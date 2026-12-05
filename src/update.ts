@@ -169,7 +169,7 @@ function fireBuffered(): void {
   if (player.casting.queuedFace !== 0) player.face = player.casting.queuedFace;
   if (bufferHeld()) return;
   player.casting.queued = null;
-  cast(k, k === 'quick-shot');
+  cast(k, k === 'quick-shot', true);
 }
 
 /** Up beside a town NPC talks to them; standing on a portal, Up warps to
