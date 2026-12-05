@@ -104,12 +104,15 @@ describe('sitting', () => {
     expect(chair.sitting).toBe(false);
   });
 
-  it('seated, you restore 5% of max HP and MP every second', () => {
+  it('seated, you restore 5% of max HP and MP in 1s ticks: nothing before the first, then one', () => {
     player.hp = Math.round(player.hpMax / 2);
     player.mp = Math.round(player.mpMax / 2);
     const hp = player.hp, mp = player.mp;
     tap('f');
-    wait(1);
+    wait(0.9); // 27 steps at 1/30s: short of the 1s tick, nothing restored
+    expect(player.hp).toBe(hp);
+    expect(player.mp).toBe(mp);
+    wait(0.2); // ...and by 1.1s, exactly one 5% tick has landed
     expect(player.hp).toBeCloseTo(hp + player.hpMax * 0.05, 0);
     expect(player.mp).toBeCloseTo(mp + player.mpMax * 0.05, 0);
   });
@@ -179,12 +182,12 @@ describe('town benches', () => {
     expect(chair.sitting).toBe(false);
   });
 
-  it('a bench restores 5% of max HP every second, like a chair', () => {
+  it('a bench restores 5% of max HP in 1s ticks, like a chair', () => {
     atBench();
     player.hp = Math.round(player.hpMax / 2);
     const hp = player.hp;
     tap('f');
-    wait(1);
+    wait(1.1); // past the first 1s tick, but short of a second
     expect(player.hp).toBeCloseTo(hp + player.hpMax * 0.05, 0);
   });
 
