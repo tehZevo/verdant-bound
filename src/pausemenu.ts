@@ -16,7 +16,7 @@ import { drawSettings } from './settingsdraw';
 import { achUi, ACHIEVEMENTS } from './achievements';
 import { drawAchievements } from './achdraw';
 import { closeKeys, keysUi } from './keys';
-import { drawSkillScreen, resetSkillScreen, skillScreen, tabSkills, visibleTabs } from './skillscreen';
+import { drawSkillScreen, resetSkillScreen, skillRowAt, skillScreen, skillScreenKey, skillTabAt, tabSkills, visibleTabs } from './skillscreen';
 import { drawHelp, helpUi, isList, linkable, resetHelp, TOPICS } from './linkhelp';
 import { text, textWidth } from './font';
 import { fmtNum } from './util';
@@ -514,8 +514,27 @@ export function drawPause(): void {
   drawStrip(m); // last, over the pages' own dimming
 }
 
+/** The skills page: a click on a tier tab opens it, one on a skill picks it,
+ *  and a second click on the picked skill learns it (as Z would). The cursor
+ *  moves to the layer clicked, so the keys carry on from there. */
+export function skillsTap(x: number, y: number, m: PauseMenu): void {
+  const [list, tiers] = stack(m).layers;
+  const tab = skillTabAt(x, y);
+  if (tab >= 0) {
+    if (tab !== skillScreen.tab) tiers.set(visibleTabs().indexOf(tab));
+    m.layer = 1;
+    return;
+  }
+  const row = skillRowAt(x, y);
+  if (row < 0) return;
+  m.layer = 0;
+  if (skillScreen.sel === row) skillScreenKey('enter');
+  else list.set(row);
+}
+
 /** Tap/click: the strip turns pages; on the stats page a tap selects a row and
- *  tapping the selected row spends; the settings page takes taps as it does
+ *  tapping the selected row spends; the skills page picks tiers and skills
+ *  (see skillsTap); the settings page takes taps as it does
  *  on its own. The town windows share the canvas, so their clicks arrive here too. */
 export function bindMenuClicks(canvas: HTMLCanvasElement): void {
   canvas.addEventListener('pointerdown', (e) => {
@@ -528,6 +547,7 @@ export function bindMenuClicks(canvas: HTMLCanvasElement): void {
     if (hit === -1 || hit === 1) { turnPage(hit); return; }
     if (hit) { enterPage(hit); return; }
     if (m.page === 'settings') { settingsTap(x, y, game.view.w, game.view.h, pageSettingsKey); return; }
+    if (m.page === 'skills') { skillsTap(x, y, m); return; }
     // the bag: a click picks a row, a second click on it opens its menu
     if (m.page === 'inventory') {
       const row = bagRowAt(x, y, m);

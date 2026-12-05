@@ -16,8 +16,8 @@ import {
   settingsTap, settingsUi, SETTING_ROWS, VOLUME_MAX,
 } from '../src/settings';
 import { keysUi } from '../src/keys';
-import { skillScreen, skillStatus, statLines, tabLabel, tabSkills } from '../src/skillscreen';
-import { bagRows, itemDelta, itemNumber, lastRow, listTop, move, openPause, rowItem, stack, VISIBLE } from '../src/pausemenu';
+import { rowBox, skillScreen, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
+import { bagRows, itemDelta, itemNumber, lastRow, listTop, move, openPause, rowItem, skillsTap, stack, VISIBLE } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
 import { addPotion, addTrophy, clearInventory } from '../src/inventory';
 import { helpUi, isList, linkable, TOPICS } from '../src/linkhelp';
@@ -547,6 +547,36 @@ describe('the Esc menu\'s page strip', () => {
     expect(skillScreen.sel).toBe(-1);
     tap('down');
     expect(skillScreen.sel).toBe(0); // the new tier's list starts at its top
+    skillScreen.tab = 0; // leave the first tier for the tests after
+  });
+
+  /** Click the middle of a box on the skills page. */
+  const clickOn = (r: Rect): void => skillsTap(r.x + r.w / 2, r.y + r.h / 2, game.pause!);
+
+  it('clicking a tier tab opens that tier, with the cursor on the tabs', () => {
+    arena(10);
+    player.job = JOBS[1];
+    openPause('skills');
+    clickOn(tabBox(1));
+    expect(skillScreen.tab).toBe(1);
+    expect(game.pause!.layer).toBe(1);
+    skillScreen.tab = 0; // leave the first tier for the tests after
+  });
+
+  it('clicking a skill picks it, and clicking it again learns it', () => {
+    arena(10);
+    player.job = JOBS[1];
+    player.sp = 1;
+    player.ranks['rush-toss'] = false;
+    openPause('skills');
+    skillScreen.tab = 1;
+    const row = tabSkills(1).indexOf('rush-toss');
+    clickOn(rowBox(row));
+    expect(skillScreen.sel).toBe(row);
+    expect(game.pause!.layer).toBe(0);
+    expect(player.ranks['rush-toss']).toBe(false); // the first click only picks it
+    clickOn(rowBox(row));
+    expect(player.ranks['rush-toss']).toBe(true);
     skillScreen.tab = 0; // leave the first tier for the tests after
   });
 
