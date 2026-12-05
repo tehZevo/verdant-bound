@@ -5,7 +5,7 @@ import { ctx } from './canvas';
 import { game, player } from './state';
 import { dev, resetStats } from './dev';
 import { spendStat, STAT_INFO, STAT_KEYS, statTotal, recalcStats } from './progress';
-import { armorDef, gear, wear, weaponWatt } from './gear';
+import { armorDef, gear, liftable, req, wear, weaponWatt } from './gear';
 import type { GearItem, GearKind } from './gear';
 import { SLOTS, inventory, itemLabel } from './inventory';
 import type { Item } from './inventory';
@@ -278,7 +278,8 @@ function wrap(s: string, n: number): string[] {
 const WORN: GearKind[] = ['weapon', 'armor'];
 
 /** The list's column and the pane to its right. */
-const BAG_LIST = { x: 4, w: 140 }, INFO = { x: 148, w: 88 };
+const BAG_LIST = { x: 4, w: 140 };
+export const INFO = { x: 148, w: 88 };
 /** Rows on screen at once. The list scrolls one row at a time past this. */
 export const VISIBLE = 8;
 const ROW_H = 16, LIST_TOP = STRIP_H + 14;
@@ -325,17 +326,26 @@ const rowCount = (item: Item): string => item.what === 'gear' ? '' : `x${item.co
 const statOf = (g: GearItem): number => g.kind === 'weapon' ? weaponWatt(g) : armorDef(g);
 const statName = (g: GearItem): string => g.kind === 'weapon' ? 'WATT' : 'DEF';
 
-/** The pane's line for the selected item: its own number and the level it was
- *  made for (the name no longer carries it), no rarity. */
+/** The pane's line under the selected item's name: a piece of gear's level
+ *  and kind, what a potion restores, or that loot is loot. */
 export function itemNumber(item: Item): string {
   if (item.what === 'potion') return `RESTORES ${POTION_HEAL[item.tier]} ${item.potion.toUpperCase()}`;
   if (item.what === 'trophy') return 'MISC LOOT';
-  return `${Math.round(statOf(item.gear))} ${statName(item.gear)} - LV.${item.gear.lvl}`;
+  return `LV ${item.gear.lvl} ${item.gear.kind.toUpperCase()}`;
 }
 
 /** The change against the piece you wear in that slot (bare skin counts 0). */
 export const itemDelta = (item: Item): number =>
   item.what === 'gear' ? Math.round(statOf(item.gear) - (gear[item.gear.kind] ? statOf(gear[item.gear.kind]!) : 0)) : 0;
+
+/** A piece of gear's own number and what it's called: `12 WATT`. */
+export const gearStat = (g: GearItem): string => `${Math.round(statOf(g))} ${statName(g)}`;
+
+/** The change, always signed: `(+3)`, `(+0)`, `(-2)`. */
+export const deltaText = (d: number): string => `(${d >= 0 ? '+' : ''}${d})`;
+
+/** The VIT a weapon needs, or null for armour (which has none). */
+export const reqText = (g: GearItem): string | null => g.kind === 'weapon' ? `REQ: ${req(g)} VIT` : null;
 
 /** One row of the list: the item's icon, its name, and its stack count. */
 function drawRow(m: PauseMenu, i: number, r: number): void {
@@ -370,9 +380,13 @@ function drawInfo(m: PauseMenu): void {
   text(ctx, rowName(sel), p.x + 4, y + 2, 1, HI, 'left');
   text(ctx, itemNumber(sel), p.x + 4, y + 12, 1, HI, 'left');
   if (sel.what === 'gear') {
-    const d = itemDelta(sel);
-    text(ctx, `${d >= 0 ? '+' : ''}${d} ${statName(sel.gear)}`, p.x + 4, y + 22, 1, d >= 0 ? BETTER : WORSE, 'left');
-    text(ctx, 'Z: EQUIP', p.x + 4, y + 32, 1, GOLD, 'left');
+    // its number, then the change against what you wear in its colour
+    const stat = gearStat(sel.gear) + ' ', d = itemDelta(sel);
+    text(ctx, stat, p.x + 4, y + 22, 1, HI, 'left');
+    text(ctx, deltaText(d), p.x + 4 + textWidth(stat), y + 22, 1, d >= 0 ? BETTER : WORSE, 'left');
+    // a weapon's VIT requirement, in the warning colour while you fall short
+    const need = reqText(sel.gear);
+    if (need) text(ctx, need, p.x + 4, y + 32, 1, liftable(sel.gear) ? HI : WORSE, 'left');
   }
 }
 
