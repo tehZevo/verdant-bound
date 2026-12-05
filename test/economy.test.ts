@@ -197,15 +197,15 @@ describe('the potion slots', () => {
 
 /* The five tiers, each sized to the job band it is made for (#993, #992). */
 describe('the potion tiers', () => {
-  it('heal about 40% of the bar in the middle of their band', () => {
-    expect(POTION_HEAL).toEqual({ tiny: 50, small: 100, medium: 400, large: 1000, huge: 4000 });
+  it('restore 100 / 300 / 1000 / 3000 / 10000', () => {
+    expect(POTION_HEAL).toEqual({ tiny: 100, small: 300, medium: 1000, large: 3000, huge: 10000 });
   });
 
-  it('cost half their heal, an MP potion double the same size of HP', () => {
+  it('an MP potion costs double the same size of HP', () => {
     expect(potionPrice('hp', 'tiny')).toBe(25);
     expect(potionPrice('mp', 'tiny')).toBe(50);
-    expect(potionPrice('hp', 'huge')).toBe(POTION_HEAL.huge / 2);
-    expect(potionPrice('mp', 'huge')).toBe(POTION_HEAL.huge);
+    expect(potionPrice('hp', 'huge')).toBe(2000);
+    expect(potionPrice('mp', 'huge')).toBe(4000);
   });
 
   it('the shop stocks one tier per band, the five bands covering the ladder', () => {
