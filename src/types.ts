@@ -448,7 +448,7 @@ export type CastName =
 /** The baked sheets a flying shot can draw: Quick Shot's arrow streak, Double
  *  Shot's pair of bolts, Bolt Flurry's volley, or a Wind Arrows gust (see
  *  fxsprites.ts). */
-export type ShotSprite = 'arrow' | 'twin' | 'flurry' | 'wind';
+export type ShotSprite = 'arrow' | 'strike' | 'stunBolt' | 'wind';
 
 export interface Shot {
   x: number;

@@ -25,20 +25,27 @@ import type { Mob, ShotSprite, SkillKey, SkillRank } from './types';
  */
 type Cast = (r: SkillRank) => void;
 
-/** Quick Shot / Double Shot: draw the bow (a short windup), release a volley of
- *  real arrows at the closest enemies (one per target, flying out at ARROW_V),
- *  then follow through. Quick Shot's arrow is a single bolt, Double Shot's a
- *  pair (`sprite`). Off a Skyward Assault hover it's a ground link, so it
- *  drops you (see links.ts). */
-const twinShot = (sprite: ShotSprite): Cast => (r) => {
+/** Fire a cast's `n` strikes one after another, NUM_GAP apart, so each
+ *  lands as the stack's next number rises: `fire(i)` looses strike i. The
+ *  first goes now. Only the look and the sound are spaced out: the cast's
+ *  targets and damage were settled when it was cast, and ride on strike 0. */
+function strikes(n: number, fire: (i: number) => void): void {
+  fire(0);
+  for (let i = 1; i < n; i++) later(i * NUM_GAP, () => fire(i));
+}
+
+/** Quick Shot / Double Shot: draw the bow (a short windup), then release
+ *  `n` strikes (Quick Shot's lone arrow, Double Shot's two bolts one after the
+ *  other), each sending one arrow at each of the closest enemies, flying out
+ *  at ARROW_V. Off a Skyward Assault hover it's a ground link, so it drops you
+ *  (see links.ts). */
+const twinShot = (sprite: ShotSprite, n: number): Cast => (r) => {
   endHover();
   pose('shoot', 'double-shot');
   const face = player.face;
   const tg = shotBox(r.targets);
   later(P.Z_WINDUP / atkSpeed(), () => {
-    sfx.shoot();
     const mx = player.x + face * 8, my = player.y + 13;
-    game.fx.push({ type: 'muzzle', x: mx, y: my, t: 0.18, face });
     // a whiff flies to the far end of the aim box (the muzzle is 8px out)
     const reach = P.SHOT_REACH - 8;
     const live = alive(tg);
@@ -46,15 +53,18 @@ const twinShot = (sprite: ShotSprite): Cast => (r) => {
     const near = live[0];
     const shots = shotCount(r);
     netShot(mx, my, face, near ? Math.abs(near.x - mx) : reach, shots);
-    // The volley fires one arrow per target (a lone arrow across the range on
-    // a whiff), each flying out at ARROW_V and landing its own arrows when it
-    // arrives, their numbers rising one per NUM_GAP. A Double Shot's four
-    // bolts reach their four targets at four times, nearest first.
-    // The first of them to land (the nearest) summons the cast's wind arrows.
+    // Each strike fires one arrow per target (a lone arrow across the range on
+    // a whiff). The first strike's arrows land the cast's hits, their numbers
+    // rising one per NUM_GAP, as the later strikes arrive; the first of them
+    // to land (the nearest) summons the cast's wind arrows.
     const ends: (Mob | undefined)[] = live.length ? live : [undefined];
-    ends.forEach((m, i) =>
-      spawnArrow(mx, my, m ? m.x : mx + face * reach,
-        m ? () => { damage(m, r.dmg, { hits: shots }); if (i === 0) windArrows(face); } : undefined, { speed: P.ARROW_V, sprite }));
+    strikes(n, (k) => {
+      sfx.shoot();
+      ends.forEach((m, i) => {
+        const onHit = m && k === 0 ? (): void => { damage(m, r.dmg, { hits: shots }); if (i === 0) windArrows(face); } : undefined;
+        spawnArrow(mx, my, m ? m.x : mx + face * reach, onHit, { speed: P.ARROW_V, sprite });
+      });
+    });
   });
 };
 
@@ -290,38 +300,33 @@ function skyAssault(r: SkillRank): void {
   });
 }
 
-/** Bolt Flurry: a volley of 4 green bolts, flown as one animated sprite;
- *  every target takes all 4 hits, and each hit stuns. Twin Echoes doubles the volley (a second one follows
- *  the first), so the burst reads heavier while every hit still lands. Like
- *  Double Shot (whose slot it takes), off a Skyward Assault hover it's a
- *  ground link, so it drops you. */
+/** Bolt Flurry: FLURRY_STRIKES green bolts loosed one after another; every
+ *  target takes all the cast's hits, and each hit stuns. The strikes are the
+ *  skill's own fixed animation: Twin Echoes doubles the hits (a taller stack),
+ *  not the bolts. Like Double Shot (whose slot it takes), off a Skyward
+ *  Assault hover it's a ground link, so it drops you. */
+const FLURRY_STRIKES = 4;
 function shellBarrage(r: SkillRank): void {
   endHover();
   pose('shoot', 'bolt-flurry');
-  sfx.flurry();
   // the box starts at the player and reaches 128px out in front of her (no gap);
   // it keeps its bottom 3/4, so the top quarter is cut off
   const tg = flurryBox().slice(0, r.targets);
   const x0 = player.x + player.face * 8, y0 = player.y + 13;
-  // Twin Echoes fires a second volley of the same size behind the first
-  const volleys = Math.ceil(shotCount(r) / r.hits);
   const aim = tg.length ? tg[0].x : x0 + player.face * 200, face = player.face;
-  for (let v = 0; v < volleys; v++) {
-    // the volley's bolts all land on the target its arrow reaches, and stun.
-    // The cast's whole hit count (its own 4, doubled by Twin Echoes) rides on
-    // the first volley, so the echo's bolts are animation and the cast's
-    // numbers rise as the single stack they are (see the skills spec).
-    const onHit = v === 0 && tg.length
-      ? (): void => { alive(tg).forEach((t) => damage(t, r.dmg, { stun: true, fx: 'stunHit', hits: shotCount(r) })); windArrows(face); }
-      : undefined;
-    // the echo trails the first volley (half a volley behind), a little lower so both show
-    spawnArrow(x0, y0 + v * 4, aim, onHit,
-      { speed: P.BOLT_V, sprite: 'flurry', dir: player.face, delay: (v * r.hits * NUM_GAP) / 2 });
-  }
+  // the first strike lands the cast's hits on every target when it reaches the
+  // nearest; the rest follow it in
+  const onHit = tg.length
+    ? (): void => { alive(tg).forEach((t) => damage(t, r.dmg, { stun: true, fx: 'stunHit', hits: shotCount(r) })); windArrows(face); }
+    : undefined;
+  strikes(FLURRY_STRIKES, (k) => {
+    sfx.flurry();
+    spawnArrow(x0, y0, aim, k === 0 ? onHit : undefined, { speed: P.BOLT_V, sprite: 'stunBolt', dir: face });
+  });
 }
 
 export const CASTS: Partial<Record<SkillKey, Cast>> = {
-  'quick-shot': twinShot('arrow'), 'double-shot': twinShot('twin'), 'feather-step': glide,
+  'quick-shot': twinShot('arrow', 1), 'double-shot': twinShot('strike', 2), 'feather-step': glide,
   'rush-toss': skyToss, 'electric-blitz': electricBlitz, 'talon-dive': airDive,
   'rising-arrows': skyfallVolley, 'skyward-assault': skyAssault, 'cyclone-sweep': midairSpin,
   'crystal-tide': crystalTide, 'ember-rain': plungingVolley,

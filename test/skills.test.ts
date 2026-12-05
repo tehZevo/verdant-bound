@@ -48,7 +48,7 @@ describe('Double Shot (Z)', () => {
     expect(m.hp).toBeLessThan(1e6);
   });
 
-  it('flies as a pair of bolts, and Quick Shot as a single arrow', () => {
+  it('flies as heavy bolts, and Quick Shot as a single arrow', () => {
     const firstShot = (): string | undefined => {
       dummy(160);
       game.shots.length = 0;
@@ -57,10 +57,25 @@ describe('Double Shot (Z)', () => {
       return game.shots[0]?.sprite;
     };
     learn(1);
-    expect(firstShot()).toBe('twin');
+    expect(firstShot()).toBe('strike');
     learn(1);
     player.ranks['double-shot'] = false;
     expect(firstShot()).toBe('arrow');
+  });
+
+  it('looses its 2 strikes one after another, not side by side', () => {
+    learn(1);
+    dummy(160);
+    game.shots.length = 0;
+    tap('z');
+    step(Math.ceil(P.Z_WINDUP / P.STEP)); // the release frame
+    expect(game.shots.length).toBe(1); // only the first strike so far
+    const bolts = new Set(game.shots);
+    for (let i = 0; i < Math.ceil(0.5 / P.STEP); i++) {
+      step(1);
+      for (const shot of game.shots) bolts.add(shot);
+    }
+    expect(bolts.size).toBe(2);
   });
 
   it('the base shot costs no MP and its upgrade costs 5', () => {
@@ -428,6 +443,21 @@ describe('Bolt Flurry (the Z upgrade)', () => {
     const nearA = seen.filter((d) => Math.abs(d.x - a.x) < Math.abs(d.x - b.x)).length;
     expect(nearA).toBe(4);
     expect(seen.length - nearA).toBe(4);
+  });
+
+  it('looses 4 separate bolts one after another, Twin Echoes or not', () => {
+    learn(70, 'bolt-flurry', 'twin-echoes');
+    dummy(150);
+    game.shots.length = 0;
+    tap('z');
+    step(1);
+    expect(game.shots.length).toBe(1); // only the first strike so far
+    const bolts = new Set(game.shots);
+    for (let i = 0; i < Math.ceil(0.5 / P.STEP); i++) {
+      step(1);
+      for (const shot of game.shots) bolts.add(shot);
+    }
+    expect(bolts.size).toBe(4);
   });
 });
 
