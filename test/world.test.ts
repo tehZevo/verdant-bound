@@ -297,6 +297,35 @@ describe('walk animation follows the held key', () => {
   });
 });
 
+describe('the world\'s sides', () => {
+  beforeEach(() => arena(1));
+  afterEach(() => release());
+
+  it('slamming into the left side stops the speed into it', () => {
+    player.x = player.w / 2 + 2;
+    player.vx = -600; // a Feather Step's worth of speed into the wall
+    step(1);
+    expect(player.x).toBe(player.w / 2);
+    expect(player.vx).toBe(0);
+  });
+
+  it('slamming into the right side stops the speed into it', () => {
+    player.x = WORLD.w - player.w / 2 - 2;
+    player.vx = 600;
+    step(1);
+    expect(player.vx).toBe(0);
+  });
+
+  it('walking away from the side starts at once', () => {
+    player.x = player.w / 2;
+    player.vx = -600;
+    step(1);
+    setKey('right', true);
+    step(1);
+    expect(player.vx).toBeGreaterThan(0);
+  });
+});
+
 describe('lying flat (Down)', () => {
   function walkLeft(frames: number): number {
     const x = player.x;

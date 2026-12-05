@@ -49,7 +49,7 @@ export function movePlayer(dt: number, locked: boolean): void {
     if (player.hang.t > 0) hover(dt);
     else walk(dt, locked);
   }
-  player.x = clamp(player.x, player.w / 2, WORLD.w - player.w / 2); // x is the centre
+  clampToWorld();
   player.anim += dt * (player.animState === 'walk' ? 9 : 4);
   if (!wasGround && player.onGround) {
     // Landing from a jump or a fall costs P.LAND_LOSS of your horizontal
@@ -128,6 +128,16 @@ function hover(dt: number): void {
   player.animState = 'jump';
 }
 
+/** Keep her inside the world's sides (x is her centre). Hitting one stops
+ *  the speed into it, like the ceiling does, so she can walk away at once
+ *  rather than first braking off the momentum that carried her there. */
+function clampToWorld(): void {
+  const lo = player.w / 2, hi = WORLD.w - player.w / 2;
+  if (player.x <= lo && player.vx < 0) player.vx = 0;
+  if (player.x >= hi && player.vx > 0) player.vx = 0;
+  player.x = clamp(player.x, lo, hi);
+}
+
 /** Walking, jumping and falling: steer, apply the skills' pushes, integrate
  *  and collide, then catch a climbable or pick the animation. */
 function walk(dt: number, locked: boolean): void {
@@ -156,7 +166,7 @@ function walk(dt: number, locked: boolean): void {
     // clamp to the world before colliding, so the ground test uses the final x;
     // vertically too: chained aerial hops (Ember Rain's stacked momentum)
     // can't carry you off the top of the map
-    player.x = clamp(player.x, player.w / 2, WORLD.w - player.w / 2);
+    clampToWorld();
     // Hitting the ceiling ends the rise, so the speed goes with the position
     // and you stop cleanly rather than sliding along the top of the map with
     // your jump's momentum still in you.
