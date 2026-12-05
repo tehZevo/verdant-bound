@@ -20,7 +20,7 @@ import { rowBox, skillScreen, skillStatus, statLines, tabBox, tabLabel, tabSkill
 import { bagRows, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, listTop, move, openPause, reqText, rowItem, skillsTap, stack, VISIBLE } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
 import { addPotion, addTrophy, clearInventory } from '../src/inventory';
-import { helpUi, isList, linkable, TOPICS } from '../src/linkhelp';
+import { helpUi, isList, linkable, topicLines, TOPICS } from '../src/linkhelp';
 import { bannerMsg, game, player } from '../src/state';
 import type { SkillKey } from '../src/types';
 import { START } from '../src/world';
@@ -377,13 +377,24 @@ describe('the Esc menu\'s HELP page', () => {  afterEach(() => {
     expect(isList()).toBe(true);
   });
 
-  it('Z again moves on to POTIONS, and once more round to the start', () => {
+  it('Z again moves on to POTIONS, then POINTS, and once more round to the start', () => {
     openPause('help');
     tap('z');
     tap('z');
     expect(TOPICS[helpUi.tab]).toBe('POTIONS');
     tap('z');
+    expect(TOPICS[helpUi.tab]).toBe('POINTS');
+    tap('z');
     expect(TOPICS[helpUi.tab]).toBe('LINKING');
+  });
+
+  it('the POINTS topic says saved skill points carry over to the next job', () => {
+    openPause('help');
+    tap('z');
+    tap('z');
+    tap('z');
+    expect(TOPICS[helpUi.tab]).toBe('POINTS');
+    expect(topicLines().join(' ')).toContain("next job's skills");
   });
 
   it('Up climbs from the list to the topic column, then up it, then to the strip', () => {

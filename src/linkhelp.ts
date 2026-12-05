@@ -18,7 +18,7 @@ import type { PauseMenu } from './types';
    ============================================================ */
 
 /** The topics, in the order Z cycles them. */
-export const TOPICS = ['LINKING', 'LINKS', 'POTIONS'] as const;
+export const TOPICS = ['LINKING', 'LINKS', 'POTIONS', 'POINTS'] as const;
 
 export const helpUi = { tab: 0, sel: 0 };
 
@@ -50,8 +50,18 @@ export const potionLines = (): string[] => [
   'You cannot drink at full, and there is a short wait between potions.',
 ];
 
+/** How skill points carry over: unspent SP is never lost, so saving it for
+ *  the next job's skills is always an option. */
+export const spLines = (): string[] => [
+  "Unsure what to spend skill points on? Save them: they carry over, and you can spend them on the next job's skills.",
+];
+
 /** The lines the showing topic explains; the skill list draws its own. */
-export const topicLines = (): string[] => TOPICS[helpUi.tab] === 'POTIONS' ? potionLines() : helpLines();
+export const topicLines = (): string[] => {
+  if (TOPICS[helpUi.tab] === 'POTIONS') return potionLines();
+  if (TOPICS[helpUi.tab] === 'POINTS') return spLines();
+  return helpLines();
+};
 
 /** Z moves to the next topic; Up/Down scroll the list when there is one. */
 export function helpKey(k: 'up' | 'down' | 'enter'): void {
