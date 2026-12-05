@@ -1,4 +1,4 @@
-import { P, TILE, WORLD } from './config';
+import { P, WORLD } from './config';
 import { dpsTick } from './dummydps';
 import { game, mobBounds, player } from './state';
 import { STICK, surfaceBetween, surfaceYAt } from './physics';
@@ -7,17 +7,13 @@ import { ANIM_RATE, idling } from './mobanim';
 import { bossMove, hurtPlayer } from './boss';
 import { INFLICT, maybeInflict, mobStatus, slowFactor, updateStatus } from './status';
 import { clamp } from './util';
+import { chaseDir } from './chase';
 import type { Mob, Platform } from './types';
 
-/** px either side of the player a chasing enemy stops turning toward them. */
-export const CHASE_SLACK = 3;
 /** How opaque a just-spawned enemy draws: 0 → 1 over SPAWN_FADE seconds,
  *  squared so the tail of the fade reads more than the start. 1 once it's in. */
 export const spawnAlpha = (m: Mob): number =>
   m.fadeIn ? (1 - m.fadeIn / P.SPAWN_FADE) ** 2 : 1;
-/** Tiles past the player a chasing enemy runs to before turning back, so a
- *  chase sweeps past you and comes at you from the other side. */
-export const CHASE_OVERSHOOT = 3 * TILE;
 
 /** Every enemy, one fixed step: timers, AI, contact damage, then falling and
  *  staying on its own platform. */
@@ -81,23 +77,10 @@ function chase(m: Mob, dt: number, lo: number, hi: number): void {
   if (m.type.jump) hop(m, dt, chaseHopGap(m));
 }
 
-/** Full speed at you, turning on the spot: no easing off as it closes in. It
- *  aims a few tiles past you, so it runs over you and turns round there,
- *  coming back from the other side instead of parking. */
+/** Full speed at you, turning on the spot (see chaseDir): no easing off as
+ *  it closes in. */
 function runAt(m: Mob, lo: number, hi: number): void {
-  const toGoal = player.x + m.dir * CHASE_OVERSHOOT - m.x;
-  // the sweep ends near the goal, once it is already past it (you moved),
-  // or pinned at its platform's end (the goal lies beyond it)
-  const pinned = (m.dir > 0 && m.x >= hi - 1) || (m.dir < 0 && m.x <= lo + 1);
-  if (Math.abs(toGoal) > CHASE_SLACK && Math.sign(toGoal) === m.dir && !pinned) {
-    m.vx = m.dir * m.spd * slowFactor(m);
-    return;
-  }
-  // at the far end of the sweep: round on the spot and set off the other way
-  // (pinned at an edge with you still beyond it, it sweeps back the other
-  // way instead of pressing on the edge)
-  const toward = Math.sign(player.x - m.x) || m.dir;
-  m.dir = pinned && toward === m.dir ? -m.dir : toward;
+  m.dir = chaseDir(m, lo, hi);
   m.vx = m.dir * m.spd * slowFactor(m);
 }
 

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { arena, climb, dummy, release, step, tap } from './helpers';
 import { BOSS, bossAlive, minions, quakes, summon } from '../src/boss';
+import { CHASE_OVERSHOOT } from '../src/chase';
 import { killMob } from '../src/combat';
 import { barrageTargets } from '../src/skills';
 import { P, WORLD } from '../src/config';
@@ -294,16 +295,26 @@ describe('a boss fight', () => {
 });
 
 describe('a boss turning round', () => {
-  it('turns to face you at once, like the regular enemies', () => {
+  /** A walking boss at x=100, heading right, with you at `px`; one step on. */
+  function walkingBossWith(px: number): Mob {
     arena(20);
     const boss = dummy(100);
     boss.boss = { act: 'walk', t: 0, cd: 99, air: false };
     boss.dir = 1;
     boss.spd = 40;
-    player.x = 60; // behind it, so it wants to face left
+    player.x = px;
     step(1);
+    return boss;
+  }
+
+  it('keeps sweeping on when you step just past it, like the regular enemies', () => {
+    const boss = walkingBossWith(100 - CHASE_OVERSHOOT / 2); // behind it, but short of its overshoot
+    expect(boss.dir).toBe(1);
+  });
+
+  it('turns round once it has run its overshoot past you', () => {
+    const boss = walkingBossWith(100 - CHASE_OVERSHOOT * 2); // its sweep's goal is already behind it
     expect(boss.dir).toBe(-1);
-    expect(boss.vx).toBeLessThan(0);
   });
 });
 
