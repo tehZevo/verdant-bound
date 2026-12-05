@@ -135,9 +135,12 @@ function walk(dt: number, locked: boolean): void {
   // ground whenever a skill's use time isn't locking movement, and is never
   // buffered. Holding it re-jumps on every landing.
   if (!locked && player.onGround && held('jump')) jump();
-  // holding Down on the ground lies you flat, but Left/Right wins: you
-  // stand straight up and walk, and lie back down when you let go
-  const walking = !locked && held('left') !== held('right');
+  // Walking is the held key, not the speed: Left/Right plays the walk from
+  // the first frame, and a slide with neither held (friction, ice, a
+  // knockback) shows the idle. Holding Down on the ground lies you flat, but
+  // Left/Right wins: you stand straight up and walk, and lie back down when
+  // you let go.
+  const walking = !locked && (held('left') || held('right'));
   const prone = player.onGround && !locked && held('down') && !walking;
   steer(dt, locked);
   skillForces(dt);
@@ -168,7 +171,7 @@ function walk(dt: number, locked: boolean): void {
   // standing on is caught before the drop-through consumes the Down press
   if (grabClimbable()) return;
   player.animState = !player.onGround ? (player.vy > 60 ? 'fall' : 'jump')
-    : prone ? 'prone' : Math.abs(player.vx) > 12 ? 'walk' : 'idle';
+    : prone ? 'prone' : walking ? 'walk' : 'idle';
 }
 
 /** Horizontal control: accelerate toward the walk speed on the ground (ice
