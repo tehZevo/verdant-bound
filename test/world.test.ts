@@ -275,6 +275,28 @@ describe('enemy waves', () => {
   });
 });
 
+describe('walk animation follows the held key', () => {
+  beforeEach(() => {
+    arena(1);
+    player.x = 300;
+    player.vx = 0;
+  });
+  afterEach(() => release());
+
+  it('pressing Right plays the walk on the very first step', () => {
+    setKey('right', true);
+    step(1);
+    expect(player.animState).toBe('walk');
+  });
+
+  it('sliding with no key held shows the idle', () => {
+    player.vx = 200;
+    step(1);
+    expect(player.vx).toBeGreaterThan(0);
+    expect(player.animState).toBe('idle');
+  });
+});
+
 describe('lying flat (Down)', () => {
   function walkLeft(frames: number): number {
     const x = player.x;
