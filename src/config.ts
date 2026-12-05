@@ -116,7 +116,7 @@ export const P = {
   TEMPEST_R: 96,       // Trefoil Tempest: radius of the sweep around you, px
   RISE_VY: 430,        // Rising Arrow: your jump matches a launched enemy's (see damage's launch), so you rise together
   RISE_VX: 40,         // ...with a little forward drift, to stay over them
-  FRICTION: 300,       // ground friction when no input (a long slide)
+  FRICTION: 500,       // ground friction when no input (a long slide)
   SLOPE_LAND: 1,       // share of a fall's speed along a ramp kept as a slide down it on landing
   AIR_BRAKE: 128,      // px/s^2: in the air, holding against your motion only slows you (never reverses)
   HIT_HOP: 130,        // px/s up when an enemy hits you: a little ~8px bump off the ground...
