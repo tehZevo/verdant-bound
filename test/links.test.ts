@@ -103,6 +103,21 @@ describe('buffering', () => {
     untilQueuedFires(); // the glide ends and the buffered shot fires
     expect(player.face).toBe(1);
   });
+  it('a skill pressed during a recovery fires the way you hold, not the stale facing', () => {
+    learn(20, 'double-shot', 'rush-toss');
+    dummy(150);
+    player.face = 1;
+    tap('z'); // a shot to the right...
+    while (player.casting.useT > 0) step(1); // ...into its recovery
+    expect(player.casting.recoverT).toBeGreaterThan(0);
+    setKey('left', true);
+    step(1);
+    expect(player.face).toBe(1); // holding Left doesn't turn her during the recovery
+    tap('q'); // but the rush it links into goes left
+    step(1);
+    expect(player.face).toBe(-1);
+    expect(player.vx).toBeLessThan(0);
+  });
 });
 
 describe("the rush's toss phase", () => {
