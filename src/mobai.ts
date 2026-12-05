@@ -5,7 +5,7 @@ import { STICK, surfaceBetween, surfaceYAt } from './physics';
 import { killMob } from './combat';
 import { ANIM_RATE, idling } from './mobanim';
 import { bossMove, hurtPlayer } from './boss';
-import { INFLICT, maybeInflict, mobStatus, slowFactor, updateStatus } from './status';
+import { INFLICT, maybeInflict, mobDotHit, mobStatus, slowFactor, updateStatus } from './status';
 import { clamp } from './util';
 import { chaseDir } from './chase';
 import type { Mob, Platform } from './types';
@@ -135,7 +135,7 @@ function contact(m: Mob, dt: number): void {
     && player.y < m.y + m.h && m.y < player.y + player.h;
   if (touching && !m.fadeIn && m.atkCd <= 0) {
     m.atkCd = 1.1;
-    if (hurtPlayer(m.dmg, m.x, m.level)) maybeInflict(player, INFLICT.mob, mobStatus(m.type));
+    if (hurtPlayer(m.dmg, m.x, m.level)) maybeInflict(player, INFLICT.mob, mobStatus(m.type), { hit: mobDotHit(m) });
   }
   m.atkCd = Math.max(0, m.atkCd - dt);
 }

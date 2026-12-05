@@ -14,6 +14,8 @@ export interface Status {
   /** Damage per second on an enemy, as a fraction of your attack, when it
    *  isn't the kind's usual rate (Ember Rain's burn). */
   dot?: number;
+  /** Damage each tick deals you, fixed by the mob that inflicted it. */
+  hit?: number;
   /** Seconds to the next damage tick. */
   tick: number;
 }
