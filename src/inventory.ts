@@ -71,9 +71,16 @@ function stackFor(kind: PotionKind, tier: PotionTier): PotionStack | null {
 }
 
 /** Drop a stack that has run dry, so the bag never shows an empty entry. */
-export const prune = (stack: PotionStack): void => {
+const prune = (stack: PotionStack): void => {
   if (stack.count <= 0) inventory.splice(inventory.indexOf(stack), 1);
 };
+
+/** Take one potion off a stack: drunk or sold, every path goes through
+ *  here, so the last one always takes the slot with it. */
+export function useOne(stack: PotionStack): void {
+  stack.count--;
+  prune(stack);
+}
 
 /** Set the stack to `n` potions, opening a slot for the tier if you carry
  *  none of it yet. Used by the shop and by a loaded save. */
@@ -88,7 +95,8 @@ export function setPotions(kind: PotionKind, n: number, tier: PotionTier = 'tiny
 /** Add `n` potions of one tier to its stack, opening a slot if needed. */
 export function addPotion(kind: PotionKind, n = 1, tier: PotionTier = 'tiny'): boolean {
   const stack = stackFor(kind, tier);
-  if (!stack || stack.count + n > CARRY_MAX) return false;
+  if (!stack) return false;
+  if (stack.count + n > CARRY_MAX) { prune(stack); return false; } // (a slot opened for nothing closes again)
   stack.count += n;
   return true;
 }
@@ -97,8 +105,7 @@ export function addPotion(kind: PotionKind, n = 1, tier: PotionTier = 'tiny'): b
 export function takePotion(kind: PotionKind, tier: PotionTier): boolean {
   const stack = stackOf(kind, tier);
   if (!stack || stack.count <= 0) return false;
-  stack.count--;
-  prune(stack);
+  useOne(stack);
   return true;
 }
 

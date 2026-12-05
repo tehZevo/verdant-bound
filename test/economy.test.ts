@@ -13,7 +13,7 @@ import { FADE_CYCLE, FADE_T, fadeAlpha, potionSlot, potionSlotCount, walletLine 
 import { miniRect } from '../src/minimap';
 import { ICON } from '../src/icons';
 import { GEAR_ART } from '../src/gearart';
-import { apply, clearSave, load, save } from '../src/save';
+import { apply, clearSave, load, save, snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
 import { mobLevel, START } from '../src/world';
 
@@ -142,6 +142,23 @@ describe('potions', () => {
     player.hp = 10;
     tap('a');
     expect(gulp).toHaveBeenCalledTimes(1);
+  });
+
+  it('drinking the last potion clears its slot from the bag', () => {
+    clearInventory();
+    addPotion('hp', 1);
+    player.hp = 10;
+    tap('a');
+    expect(inventory.length).toBe(0);
+  });
+
+  it('a save with an empty stack loads without it', () => {
+    clearInventory();
+    addPotion('hp', 1);
+    const data = snapshot();
+    data.inv = data.inv!.map((i) => ({ ...i, count: 0 }));
+    apply(data);
+    expect(inventory.length).toBe(0);
   });
 });
 
