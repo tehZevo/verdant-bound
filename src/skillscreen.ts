@@ -90,6 +90,29 @@ export function skillScreenKey(k: 'up' | 'down' | 'left' | 'right' | 'enter'): v
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', FAINT = '#5d708f', LEARNED = '#9be89b';
 const TAB_Y = 20, LIST_TOP = 38, ROW = 14, LIST_W = 108;
 
+/** A rectangle on the screen: what the skills page draws and takes clicks on. */
+export interface Rect { x: number; y: number; w: number; h: number }
+const within = (r: Rect, x: number, y: number): boolean => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+
+/** The ti-th visible tier tab, the tabs sharing the screen's width. */
+export function tabBox(ti: number): Rect {
+  const tw = Math.floor((game.view.w - 12) / visibleTabs().length);
+  return { x: 6 + ti * tw, y: TAB_Y - 3, w: tw - 2, h: 12 };
+}
+
+/** The i-th row of the tier's skill list. */
+export const rowBox = (i: number): Rect => ({ x: 6, y: LIST_TOP + i * ROW - 3, w: LIST_W, h: ROW - 1 });
+
+/** The tier tab (an index into JOBS) a click at (x, y) lands on, or -1. */
+export function skillTabAt(x: number, y: number): number {
+  const ti = visibleTabs().findIndex((_, i) => within(tabBox(i), x, y));
+  return ti < 0 ? -1 : visibleTabs()[ti];
+}
+
+/** The skill row a click at (x, y) lands on, or -1 outside the list. */
+export const skillRowAt = (x: number, y: number): number =>
+  tabSkills(skillScreen.tab).findIndex((_, i) => within(rowBox(i), x, y));
+
 /** The selected skill's numbers, one short line each. Passives are all
  *  description, so they show none; the cooldown is the only timing worth
  *  printing (the use time is felt, not read). */
@@ -128,11 +151,11 @@ function drawLearnBurst(y: number): void {
 export function drawSkillScreen(m: PauseMenu): void {
   const { w, h } = game.view;
   // the tier tabs
-  const tabs = visibleTabs(), tw = Math.floor((w - 12) / tabs.length);
+  const tabs = visibleTabs();
   const boxed = m.layer === 1;
   tabs.forEach((i, ti) => {
-    const x = 6 + ti * tw, on = i === skillScreen.tab;
-    ctx.fillStyle = on ? '#16223a' : '#0d1526'; ctx.fillRect(x, TAB_Y - 3, tw - 2, 12);
+    const box = tabBox(ti), x = box.x, tw = box.w + 2, on = i === skillScreen.tab;
+    ctx.fillStyle = on ? '#16223a' : '#0d1526'; ctx.fillRect(x, box.y, box.w, box.h);
     if (boxed && on) { ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, TAB_Y - 2.5, tw - 3, 11); }
     if (on) { ctx.fillStyle = GOLD; ctx.fillRect(x + 2, TAB_Y + 7, tw - 6, 1); }
     text(ctx, `LV ${tabLabel(i)}`, x + (tw - 2) / 2, TAB_Y, 1, on ? GOLD : DIM, 'center');
@@ -141,7 +164,8 @@ export function drawSkillScreen(m: PauseMenu): void {
   const keys = tabSkills(skillScreen.tab);
   keys.forEach((k, i) => {
     const y = LIST_TOP + i * ROW, sel = i === skillScreen.sel, learned = player.ranks[k];
-    if (sel) { ctx.fillStyle = '#16223a'; ctx.fillRect(6, y - 3, LIST_W, ROW - 1); ctx.strokeStyle = GOLD; ctx.strokeRect(6.5, y - 2.5, LIST_W - 1, ROW - 2); }
+    const box = rowBox(i);
+    if (sel) { ctx.fillStyle = '#16223a'; ctx.fillRect(box.x, box.y, box.w, box.h); ctx.strokeStyle = GOLD; ctx.strokeRect(6.5, y - 2.5, LIST_W - 1, ROW - 2); }
     ctx.drawImage(skillIcon(k), 8, y - 2);
     // a learned skill's icon is ringed in green (in place of a "LEARNED" line)
     if (learned) { ctx.strokeStyle = LEARNED; ctx.strokeRect(7.5, y - 2.5, ICON + 1, ICON + 1); }
