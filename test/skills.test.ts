@@ -10,6 +10,7 @@ import { cast } from '../src/skills';
 import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { surfaceYAt } from '../src/surface';
 import { hasStatus } from '../src/status';
+import { echoPose } from '../src/drawentities';
 
 // The kit: the four keys' skills, their upgrades, and how they chain.
 
@@ -1196,6 +1197,32 @@ describe('Glide and Acrobatics (bought with SP, not given)', () => {
       return y - player.y;
     };
     expect(climbOneFrame(true)).toBeCloseTo(climbOneFrame(false), 2);
+  });
+});
+
+describe('the Twin Echoes shadow', () => {
+  afterEach(() => release());
+
+  it('stays hidden out of combat', () => {
+    learn(20, 'twin-echoes');
+    player.combatT = 0;
+    expect(echoPose()).toBeNull();
+  });
+
+  it('mirrors a rush instead of striking the shoot pose', () => {
+    learn(1, 'twin-echoes', 'rush-toss');
+    tap('q');
+    step(2);
+    expect(player.cast).toBe('rush');
+    expect(echoPose()).toBe('rush');
+  });
+
+  it('steps out of Cyclone Sweep\'s whirl', () => {
+    learn(20, 'twin-echoes');
+    player.combatT = P.COMBAT_TIME;
+    player.skillPose = 'spin';
+    player.castT = 0.3;
+    expect(echoPose()).toBeNull();
   });
 });
 

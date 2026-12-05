@@ -315,10 +315,19 @@ function drawBubble(id: string, x: number, bottom: number, now: number): void {
   lines.forEach((l, i) => text(ctx, l, tx, by + 2 + i * 9, 1, '#1a2438', 'center'));
 }
 
-/** The Twin Echoes shadow: a solid black silhouette of the archer's own
- *  look and pose, ECHO_GAP px behind her. */
+/** The Twin Echoes shadow: a black silhouette of the archer's own look and
+ *  pose, ECHO_GAP px behind her, see-through at ECHO_ALPHA. */
 const ECHO_TINT: Tint = { col: '#000', wash: 1 };
-const ECHO_GAP = 4;
+const ECHO_GAP = 4, ECHO_ALPHA = 0.75;
+
+/** The pose the Twin Echoes shadow strikes, or null while it's hidden: it
+ *  only steps out in combat (see player.combatT), stays out of Cyclone
+ *  Sweep's whirl, and otherwise mirrors her pose, shooting only when she does. */
+export function echoPose(): Pose | null {
+  if (!isLearned('twin-echoes') || player.combatT <= 0) return null;
+  if (player.skillPose === 'spin' && player.castT > 0) return null;
+  return localPose();
+}
 
 /** Seconds into the current cast, sped up by Haste (see atkSpeed), so the
  *  shoot animation's one-two fits a hasted attack. */
@@ -341,14 +350,11 @@ export function drawPlayer(): void {
     return;
   }
   if (player.diving && !player.rolling) drawDiveTrail(myLook(), player.x, player.y + player.h, player.face, performance.now() / 1000, invulnAlpha(), DIVE_TINT);
-  // Twin Echoes: the shadow archer is a permanent companion at your side,
-  // mirroring your pose. It fires (adds its extra hits) when you attack, and
-  // stands ready the rest of the time.
-  if (isLearned('twin-echoes')) {
-    const t = performance.now() / 1000;
-    const pose = player.cast ? 'shoot' : localPose();
-    drawArcher(myLook(), player.x - player.face * ECHO_GAP, player.y + player.h, player.face, pose, t, 1,
-      player.cast ? castSince() : undefined, ECHO_TINT);
+  // Twin Echoes: the shadow archer fights at your side, mirroring your pose
+  const echo = echoPose();
+  if (echo) {
+    drawArcher(myLook(), player.x - player.face * ECHO_GAP, player.y + player.h, player.face, echo,
+      performance.now() / 1000, ECHO_ALPHA, castSince(), ECHO_TINT);
   }
   // Rush Toss's streak grows behind her with the distance slid, its tail where she set off
   if (player.rush.t > 0 && player.rush.look === 'tossRush') {
