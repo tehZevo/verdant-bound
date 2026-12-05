@@ -17,7 +17,7 @@ import {
 } from '../src/settings';
 import { keysUi } from '../src/keys';
 import { rowBox, skillScreen, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
-import { bagRows, itemDelta, itemNumber, lastRow, listTop, move, openPause, rowItem, skillsTap, stack, VISIBLE } from '../src/pausemenu';
+import { bagRows, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, listTop, move, openPause, reqText, rowItem, skillsTap, stack, VISIBLE } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
 import { addPotion, addTrophy, clearInventory } from '../src/inventory';
 import { helpUi, isList, linkable, TOPICS } from '../src/linkhelp';
@@ -1090,8 +1090,31 @@ describe('the bag list', () => {
     equip(spare);
     openPause('inventory');
     expect(rowItem(0)!.gear.lvl).toBe(20);
-    expect(itemNumber(rowItem(0)!)).toBe(`${Math.round(weaponWatt(spare))} WATT - LV.20`);
+    expect(itemNumber(rowItem(0)!)).toBe('LV 20 WEAPON');
+    expect(gearStat(spare)).toBe(`${Math.round(weaponWatt(spare))} WATT`);
     expect(itemDelta(rowItem(0)!)).toBe(Math.round(weaponWatt(spare) - weaponWatt(worn)));
+  });
+
+  it('the pane spells armor the US way and shows no requirement for it', () => {
+    const coat = gearFor('armor', 10);
+    expect(itemNumber({ what: 'gear', gear: coat })).toBe('LV 10 ARMOR');
+    expect(reqText(coat)).toBeNull();
+  });
+
+  it('a weapon lists the VIT it needs', () => {
+    expect(reqText(gearFor('weapon', 20))).toBe('REQ: 10 VIT');
+  });
+
+  it('the change is always signed, (+0) when it matches', () => {
+    expect(deltaText(0)).toBe('(+0)');
+    expect(deltaText(3)).toBe('(+3)');
+    expect(deltaText(-2)).toBe('(-2)');
+  });
+
+  it('the longest stat line fits in the pane', () => {
+    const top = gearFor('weapon', MAX_LEVEL);
+    const line = `${gearStat(top)} ${deltaText(-Math.round(weaponWatt(top)))}`; // the top weapon against bare hands' worth
+    expect(textWidth(line)).toBeLessThanOrEqual(INFO.w - 8);
   });
 });
 
