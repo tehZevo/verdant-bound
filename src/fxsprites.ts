@@ -303,15 +303,14 @@ function bolt(L: Light, glow: RampName, core: RampName, x: number, y: number, le
   L.disc(glow, x - 1, y, 0.9, 1.3);
 }
 
-/** Double Shot shot: two cyan bolts flying side by side, the lower one a few
- *  px behind, so the pair reads as two shots leaving the crossbow together.
- *  One frame. Faces right; origin at the lead bolt's tip, the pair centred
- *  on the arrow's line. */
-function twinAnim(): FxSheet {
-  const W = 30, H = 11, tip = W - 2, y = H / 2;
+/** One Double Shot strike: a single heavy cyan bolt with a speed trail
+ *  fading out behind it, so each of the cast's strikes reads as its own shot
+ *  as they fly out one after another. One frame. Faces right; origin at the tip. */
+function strikeAnim(): FxSheet {
+  const W = 34, H = 9, tip = W - 2, y = H / 2;
   return anim(W, H, tip, y, 1, (L) => {
-    bolt(L, 'cyan', 'teal', tip, y - 2, 21);
-    bolt(L, 'cyan', 'teal', tip - 5, y + 2, 21);
+    L.line('teal', 1, y, tip - 18, y, 0.1, 0.9, 0.5); // the trail, thinning to nothing
+    bolt(L, 'cyan', 'teal', tip, y, 22);
   }, 0.35);
 }
 
@@ -957,17 +956,20 @@ function blitzTrailAnim(): FxSheet {
   });
 }
 
-/** Bolt Flurry volley: 4 green bolts in a loose diamond, each a barbed bolt
- *  like Double Shot's, jostling forward and back so the volley flickers as it
- *  flies. Loops (see drawShot). Faces right; origin at the lead bolt's tip. */
-function flurryAnim(): FxSheet {
-  const W = 44, H = 21, tip = W - 2, y = H / 2;
-  const bolts = [[0, -1], [-9, -6], [-4, 4], [-13, 8]]; // each bolt on its own row, staggered back
+/** One Bolt Flurry strike: a single green bolt with a charge of stun
+ *  crackling round its head, the sparks jumping each frame. Loops (see
+ *  drawShot). Faces right; origin at the tip. */
+function stunBoltAnim(): FxSheet {
+  const W = 30, H = 13, tip = W - 3, y = H / 2;
   return anim(W, H, tip, y, FLURRY_FRAMES, (L, f) => {
-    bolts.forEach(([dx, dy], i) => {
-      const x = tip + dx - (((f + i) % FLURRY_FRAMES) - 1.5) * 1.5;
-      bolt(L, 'green', 'lime', x, y + dy, 20);
-    });
+    const R = rng(61 + f * 13);
+    L.line('green', 1, y, tip - 16, y, 0.1, 0.8, 0.45); // the trail
+    bolt(L, 'green', 'lime', tip, y, 20);
+    L.disc('lime', tip - 2, y, 1.6 + (f % 2) * 0.6, 0.9); // the charge, pulsing
+    for (let i = 0; i < 2; i++) {
+      const a = R() * Math.PI * 2, d = 3 + R() * 2;
+      L.spark('lime', tip - 3 + Math.cos(a) * d, y + Math.sin(a) * d, 0.9, i === 0);
+    }
   }, 0.35);
 }
 
@@ -1185,7 +1187,7 @@ export const FX_GEN: Record<string, () => FxSheet> = {
   crit: () => hitAnim(true, 'green'),
   muzzle: () => muzzleAnim(),
   arrow: () => arrowAnim(),
-  twin: () => twinAnim(),
+  strike: () => strikeAnim(),
   'crystal-tide': () => crystalTideAnim(),
   'crystal-tide-glow': () => crystalTideGlowAnim(),
   'trefoil-tempest': () => tempestAnim(false),
@@ -1212,7 +1214,7 @@ export const FX_GEN: Record<string, () => FxSheet> = {
   diveWindup: () => diveWindupAnim(),
   rain: () => rainAnim(),
   rainHit: () => hitAnim(false, 'gold'),
-  flurry: () => flurryAnim(),
+  stunBolt: () => stunBoltAnim(),
   tossRush: () => tossRushAnim(),
   tossFade: () => tossFadeAnim(),
   blitzRush: () => blitzRushAnim(),
