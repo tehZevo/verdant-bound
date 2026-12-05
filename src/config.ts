@@ -103,7 +103,7 @@ export const P = {
   PLUNGE_HOP: 121.5,   // px/s bump added to your upward velocity (10% under 135)
   PLUNGE_MAX: 160,     // ...capped so vy never exceeds -160 (upward); faster speeds are left untouched
   EMBER_RING: 32,      // Ember Rain: how far above your feet its ring hangs (its bolts fire from there), px
-  EMBER_BURN_DUR: 4,   // Ember Rain: seconds the burn it lights lasts (each cast restarts it)
+  EMBER_BURN_DUR: 10,  // Ember Rain: seconds the burn it lights lasts, matching a plain burn (each cast restarts it)
   EMBER_BURN_DOT: 0.4, // ...damage per second, as a fraction of your attack
   // Crystal Tide: E's ground form. Amethyst crystals erupt in a wave ahead of you.
   TIDE_CD: 8,          // s (a long cooldown, shortened by linked skills)
