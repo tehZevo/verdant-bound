@@ -83,10 +83,9 @@ export const FLY_T = 0.25;       // s a picked-up pile takes to reach you
 
 export const COIN_LIFE = 300;    // s before an uncollected pile vanishes (5 minutes)
 export const PICK_R = 16;        // px from your centre a pile can be picked up
-/** What a potion of each tier restores, flat, whatever level you are (#726).
- *  Each tier is sized to about 40% of the bar in the middle of the job band
- *  it is made for (#993). */
-export const POTION_HEAL: Record<PotionTier, number> = { tiny: 50, small: 100, medium: 400, large: 1000, huge: 4000 };
+/** What a potion of each tier restores, flat, whatever level you are (#726),
+ *  one tier per job band (#993), each about three times the last (#1211). */
+export const POTION_HEAL: Record<PotionTier, number> = { tiny: 100, small: 300, medium: 1000, large: 3000, huge: 10000 };
 export const POTION_CD = 0.5;    // s between potions of the same kind
 /** What an HP potion of each tier costs. */
 export const PRICES: Record<PotionTier, number> = { tiny: 25, small: 50, medium: 200, large: 500, huge: 2000 };
