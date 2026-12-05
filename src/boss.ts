@@ -1,5 +1,6 @@
 import { P, WORLD } from './config';
 import { clamp } from './util';
+import { chaseDir } from './chase';
 import { game, mobDmg, mobHp, player, spawnMob } from './state';
 import { areaMobs } from './floor';
 import { qAttack } from './castrules';
@@ -195,8 +196,9 @@ export function bossMove(m: Mob, dt: number, lo: number, hi: number): void {
   b.t -= dt;
   switch (b.act) {
     case 'walk': {
-      // Turn at the same pace as the regular enemies: round on the spot, at once.
-      m.dir = Math.sign(d) || m.dir;
+      // Turn like the regular enemies: sweep a few tiles past you before
+      // rounding, rather than whipping round every time you step past it.
+      m.dir = chaseDir(m, lo, hi);
       m.vx += (m.dir * m.spd - m.vx) * Math.min(1, 8 * dt);
       if (b.summonCd !== undefined) b.summonCd -= dt;
       if ((b.cd -= dt) <= 0 && b.summonCd !== undefined && b.summonCd <= 0 && minions(m).length < BOSS.SUMMON_MAX) {
