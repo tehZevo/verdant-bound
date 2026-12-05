@@ -114,6 +114,7 @@ export function arena(level = 1, x = 100): void {
   player.vx = 0;
   player.vy = 0;
   player.onGround = true;
+  player.landLock = 0;
   player.climb = null;
   player.dropBlock = null;
   player.casting.useT = 0;

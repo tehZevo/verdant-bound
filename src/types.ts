@@ -232,10 +232,11 @@ export interface Mob {
   /** Seconds of the spawn fade-in left (see SPAWN_FADE): the enemy acts
    *  normally while its sprite comes up, only the drawing is faded. */
   fadeIn?: number;
-  /** Seconds of hitstun left: it flinches and stops in place (see HITSTUN). */
+  /** Seconds of hitstun left: it flinches and stops in place (see STUN_MIN). */
   hurt?: number;
-  /** How long the current hitstun lasts in all, for easing its knockback. */
-  hurtMax?: number;
+  /** px of the knockback's slow slide left to travel away from the player
+   *  (see KNOCKBACK): the enemy is held out of its AI while it slides. */
+  knock?: number;
   /** Set when a multi-hit attack drops its HP to 0 with hits still to land:
    *  it stays (inert) to take them, and dies on the last one (or when this
    *  failsafe timer runs out). */
@@ -374,6 +375,8 @@ export interface Player extends Body {
   regenT: number;
   /** Seconds left "in combat" (since last attacking or being hit): no HP regen. */
   combatT: number;
+  /** Seconds a touchdown has left locked out of jumping (see movePlayer). */
+  landLock: number;
   hp: number;
   hpMax: number;
   mp: number;

@@ -7,7 +7,7 @@ import { deathPose, DEATH_T, ghostRise, getPlayerDeath, tombDrop, type Corpse } 
 import { bakeDeathSheet, deathFrame, loadedDeathSheet } from './deathsheet';
 import { ctx } from './canvas';
 import { game, player } from './state';
-import { bubbleUp, HITSTUN } from './combat';
+import { bubbleUp } from './combat';
 import { mobFrame } from './mobanim';
 import { spawnAlpha } from './mobai';
 import { lunge, mobAnim } from './sprites';
@@ -162,10 +162,9 @@ export function drawMob(m: Mob): void {
 
   if (s) {
     // sprites face right: mirror them when the enemy heads left
-    // hitstun: knocked a couple of pixels away from the player, easing back
-    // as the flinch wears off (the squashed look is the sprited hurt pose)
-    const f = m.hurt ? m.hurt / (m.hurtMax ?? HITSTUN) : 0, away = Math.sign(m.x - player.x) || 1;
-    ctx.translate(Math.round(m.x) + shake + Math.round(away * 2 * f), Math.round(m.y + bob));
+    // (a hurt enemy's squashed look is the sprited hurt pose; the knockback
+    // moves its real position — see KNOCKBACK — so nothing eases back here)
+    ctx.translate(Math.round(m.x) + shake, Math.round(m.y + bob));
     ctx.scale(m.dir < 0 ? -k : k, k);
     if (m.elite) {
       // a 1px (screen) gold outline: the silhouette nudged each way, under the sprite

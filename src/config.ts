@@ -33,7 +33,7 @@ export const P = {
   WALK: 66,            // halved from 131
   JUMP_V: 189,         // 10% under 210
   JUMP_H: 81.25,       // halved from 162.5
-  LAND_LOSS: 0.1,      // share of horizontal speed a landing from a jump or fall takes off: touchdowns bleed a little momentum
+  JUMP_DELAY: 0.05,    // s a touchdown locks Jump out for: you can't jump again until 0.05s has passed on the ground
   ROLL_HOP_V: 120,     // a Gale Stream jump's small hop (less than a full jump)
   ROLL_VX: 150,        // ...and the dive roll's forward speed, px/s
   ROLL_INVULN: 0.3,    // s of invulnerability the dive roll grants
@@ -64,7 +64,7 @@ export const P = {
   DELAY_TIME: 0.2,     // s of recovery after the animation (see delayTime; links skip it)
   BANNER_T: 2.4,       // s a big on-screen banner (Sage, level-up, achievement) stays up
   BANNER_FADE: 0.4,    // s of that it spends fading out (the rest is full brightness)
-  ACCEL: 1600,         // groundedAccelForce
+  ACCEL: 800,          // groundedAccelForce
   MOB_SPEED: 0.5,     // ...and the most move too fast: every enemy's spd is halved
   SPAWN_FADE: 0.5,    // s a fresh enemy takes to fade in (it can't hit you until it's in)
   MOB_HOP_V: 150,     // a jumper's hop off the ground, px/s up (about a tile high)
@@ -116,9 +116,9 @@ export const P = {
   TEMPEST_R: 96,       // Trefoil Tempest: radius of the sweep around you, px
   RISE_VY: 430,        // Rising Arrow: your jump matches a launched enemy's (see damage's launch), so you rise together
   RISE_VX: 40,         // ...with a little forward drift, to stay over them
-  FRICTION: 700,       // ground friction when no input (a short slide)
+  FRICTION: 300,       // ground friction when no input (a long slide)
   SLOPE_LAND: 1,       // share of a fall's speed along a ramp kept as a slide down it on landing
-  AIR_BRAKE: 256,      // px/s^2: in the air, holding against your motion only slows you (never reverses)
+  AIR_BRAKE: 128,      // px/s^2: in the air, holding against your motion only slows you (never reverses)
   HIT_HOP: 130,        // px/s up when an enemy hits you: a little ~8px bump off the ground...
   HIT_PUSH: 90,        // ...and this fast back, away from the enemy
 } as const;

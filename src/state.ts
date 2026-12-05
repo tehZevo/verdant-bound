@@ -49,6 +49,7 @@ export const player: Player = {
   hang: { t: 0 },
   regenT: 0,
   combatT: 0,
+  landLock: 0,
   hp: start.hpMax, hpMax: start.hpMax,
   mp: start.mpMax, mpMax: start.mpMax,
   cd,

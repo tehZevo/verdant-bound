@@ -2,7 +2,7 @@ import { P, WORLD } from './config';
 import { dpsTick } from './dummydps';
 import { game, mobBounds, player } from './state';
 import { STICK, surfaceBetween, surfaceYAt } from './physics';
-import { killMob } from './combat';
+import { killMob, KNOCK_SPEED } from './combat';
 import { ANIM_RATE, idling } from './mobanim';
 import { bossMove, hurtPlayer } from './boss';
 import { INFLICT, maybeInflict, mobDotHit, mobStatus, slowFactor, updateStatus } from './status';
@@ -28,6 +28,16 @@ export function updateMobs(dt: number): void {
     if (m.hitFlash > 0) m.hitFlash -= dt;
     if (m.barT > 0) m.barT -= dt;
     if (m.hurt) m.hurt = Math.max(0, m.hurt - dt);
+    if (m.knock) {
+      // The knockback's slow slide: a cast landing an enemy into hitstun
+      // queued KNOCKBACK px away from the player (see damage); it trickles
+      // out over KNOCK_DUR instead of snapping, away from wherever the player
+      // is now — a killing blow still knocks back before the mob dies where
+      // it lands
+      const slide = Math.min(m.knock, KNOCK_SPEED * dt);
+      m.x += (Math.sign(m.x - player.x) || 1) * slide;
+      m.knock -= slide;
+    }
     if (m.training) { dpsTick(m); continue; } // the training dummy just stands there, metering your DPS
     if (m.dying !== undefined) {
       // dead, waiting on its attacker's last hits: frozen where it was struck
@@ -44,6 +54,7 @@ export function updateMobs(dt: number): void {
     if (m.stun > 0) { m.stun -= dt; m.vx *= 0.8; }
     else if (m.airTime > 0) m.vx *= 0.9; // airborne: it stays up until it lands
     else if ((m.hurt ?? 0) > 0 && !m.boss) m.vx *= 0.7; // hitstun: flinch in place (bosses only flash)
+    else if (m.knock) { /* the knockback is still sliding it back: held out of its AI until the slide ends */ }
     else {
       think(m, dt);
       if (!carried(m)) contact(m, dt); // one you're carrying can't hurt you

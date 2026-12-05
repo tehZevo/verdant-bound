@@ -1455,8 +1455,86 @@ describe('Jump is movement, not a skill', () => {
   });
 });
 
-describe('landing costs momentum', () => {
-  it('a jump\'s touchdown bleeds P.LAND_LOSS of horizontal speed', () => {
+describe('holding both directions is no direction', () => {
+  it('you stop walking instead of moving either way', () => {
+    learn(20);
+    setKey('right', true);
+    step(10); // up to speed to the right
+    expect(player.vx).toBeGreaterThan(0);
+    setKey('left', true); // both now: no direction
+    step(10);
+    expect(player.vx).toBeCloseTo(0, 2);
+    release();
+  });
+
+  it('a jump adds no boost either way', () => {
+    learn(20);
+    setKey('left', true);
+    setKey('right', true);
+    setKey('c', true);
+    step(1);
+    expect(player.onGround).toBe(false);
+    expect(player.vx).toBeCloseTo(0, 2);
+    release();
+  });
+
+  it('pressing the second direction doesn\'t turn you around', () => {
+    learn(20);
+    setKey('left', true);
+    step(3); // facing (and walking) left
+    expect(player.face).toBe(-1);
+    setKey('right', true); // the second direction: no turn
+    step(3);
+    expect(player.face).toBe(-1);
+    release();
+  });
+
+  it('a jump with both directions doesn\'t turn you either', () => {
+    learn(20);
+    setKey('left', true);
+    step(2);
+    expect(player.face).toBe(-1);
+    setKey('right', true);
+    setKey('c', true);
+    step(1);
+    expect(player.onGround).toBe(false);
+    expect(player.face).toBe(-1);
+    release();
+  });
+});
+
+describe('slow jumps get a boost', () => {
+  it('holding no direction adds no boost', () => {
+    learn(20);
+    player.vx = 0; player.face = 1;
+    tap('c');
+    expect(player.onGround).toBe(false);
+    expect(player.vx).toBeCloseTo(0, 2);
+  });
+
+  it('the boost goes the way a held direction, not the facing', () => {
+    learn(20);
+    player.vx = 0; player.face = 1;
+    setKey('left', true);
+    setKey('c', true);
+    step(1);
+    expect(player.vx).toBeCloseTo(-P.JUMP_H * 0.995, 2);
+    release();
+  });
+
+  it('a jump at the cap speed keeps all of its momentum', () => {
+    learn(20);
+    player.vx = P.JUMP_H; // at the cap already: the boost has nothing left to give
+    setKey('right', true);
+    tap('c');
+    expect(player.onGround).toBe(false);
+    expect(player.vx).toBeCloseTo(P.JUMP_H * 0.995, 2);
+    release();
+  });
+});
+
+describe('landing keeps momentum, locks Jump', () => {
+  it('a jump\'s touchdown keeps all of its horizontal speed', () => {
     learn(20);
     setKey('right', true); // a run-jump to the right: momentum carries through the air
     tap('c');
@@ -1468,9 +1546,30 @@ describe('landing costs momentum', () => {
       landed = player.onGround;
     }
     expect(landed).toBe(true);
-    // the landing frame still steers in the air (the 0.995 a frame), then the
-    // touchdown takes its cut
-    expect(player.vx).toBeCloseTo(before * 0.995 * (1 - P.LAND_LOSS), 2);
+    // the landing frame still steers in the air (the 0.995 a frame), and the
+    // touchdown takes no cut at all
+    expect(player.vx).toBeCloseTo(before * 0.995, 2);
+    release();
+  });
+
+  it('Jump is refused until P.JUMP_DELAY has passed on the ground', () => {
+    learn(20);
+    tap('c'); // jump from a standing start
+    let landed = false;
+    for (let i = 0; i < 120 && !landed; i++) {
+      step(1);
+      landed = player.onGround;
+    }
+    expect(landed).toBe(true);
+    // holding Jump through the lockout does not re-jump...
+    setKey('jump', true);
+    const lockout = Math.ceil(P.JUMP_DELAY / P.STEP); // the lockout in 30Hz steps
+    step(lockout - 1); // ...for the first two...
+    expect(player.onGround).toBe(true);
+    // ...and the held press fires exactly when the lockout expires
+    step(1);
+    expect(player.onGround).toBe(false);
+    expect(player.vy).toBeLessThan(0);
     release();
   });
 });

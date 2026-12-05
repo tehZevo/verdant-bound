@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arena, BEE, climb, dummy, ground, release, step } from './helpers';
-import { BAR_SHOW, damage, DYING_MAX, HITSTUN, killMob } from '../src/combat';
+import { BAR_SHOW, damage, DYING_MAX, killMob, STUN_MIN } from '../src/combat';
 import { AREA_MOB_CAP, ELITE, MOB_TYPES, P } from '../src/config';
 import { drops } from '../src/economy';
 import { DRAWN, hasMobArt, paintsIdle, paintsJump } from '../src/mobart';
@@ -479,20 +479,43 @@ describe('hitstun', () => {
     damage(m, 1);
     step(1); // the hit lands on its own beat
     expect(m.hurt ?? 0).toBeGreaterThan(0);
-    expect(m.hurt).toBeLessThanOrEqual(HITSTUN);
+    expect(m.hurt).toBeLessThanOrEqual(STUN_MIN);
     step(3);
     expect(Math.abs(m.vx)).toBeLessThan(30);
-    step(Math.ceil(HITSTUN / P.STEP) + 1);
+    step(Math.ceil(STUN_MIN / P.STEP) + 1);
     expect(m.hurt).toBeFalsy();
   });
 
-  it('a 4-hit cast holds an enemy four times as long as a single hit', () => {
+  it('a 4-hit cast holds an enemy for one stun, not one per hit', () => {
     arena(1);
     const m = dummy(player.x + 60);
     damage(m, 1, { hits: 4 });
-    step(1); // the first hit lands
-    expect(m.hurt).toBeGreaterThan(3 * HITSTUN);
-    expect(m.hurt).toBeLessThanOrEqual(4 * HITSTUN);
+    step(1); // the first hit lands: the cast's one hitstun is on
+    expect(m.hurt).toBe(STUN_MIN);
+    step(13); // the later hits land inside the lockout and don't re-arm it
+    expect(m.hurt!).toBeLessThan(STUN_MIN / 2);
+  });
+
+  it('a cast that lands inside the stun does not refresh it', () => {
+    arena(1);
+    const m = dummy(player.x + 60);
+    damage(m, 1);
+    step(1); // the first cast lands: its stun is on
+    expect(m.hurt).toBe(STUN_MIN);
+    damage(m, 1); // a second cast while the stun still runs
+    step(1); // its hit lands inside the stun: the countdown keeps going
+    expect(m.hurt!).toBeLessThan(STUN_MIN);
+  });
+
+  it('the next cast out of the stun puts a new one on', () => {
+    arena(1);
+    const m = dummy(player.x + 60);
+    damage(m, 1);
+    step(Math.ceil(STUN_MIN / P.STEP) + 2); // the stun runs its course
+    expect(m.hurt).toBeFalsy();
+    damage(m, 1);
+    step(1);
+    expect(m.hurt).toBe(STUN_MIN);
   });
 });
 
