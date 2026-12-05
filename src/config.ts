@@ -158,10 +158,10 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   // it isn't listed on the Archer tab. It links into nothing until you buy the
   // upgrade on Z (Double Shot), which carries the aerial kit's four links.
   'quick-shot': { id: 'quick-shot', key: 'z', linksInto: [], keyed: true, hidden: true, name: 'Quick Shot', job: 1,
-       cd: 0, use: 0.2, delay: 0.4, mp: 0, dmg: 100, hits: 1, targets: 1,
+       cd: 0, use: 0.2, delay: 0.3, mp: 0, dmg: 100, hits: 1, targets: 1,
        desc: 'Hits the closest enemy in range' },
   'double-shot': { id: 'double-shot', key: 'z', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'trefoil-tempest'], upgrades: 'quick-shot', name: 'Double Shot', job: 1, learn: true,
-       cd: 0, use: 0.2, delay: 0.4, mp: 5, dmg: 60, hits: 2, targets: 3,
+       cd: 0, use: 0.2, delay: 0.3, mp: 5, dmg: 60, hits: 2, targets: 3,
        desc: 'Hits the 3 closest enemies in range twice' },
   'feather-step': { id: 'feather-step', key: 'd', linksInto: ['feather-step', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry'], keyed: true, noShave: true, name: 'Feather Step', job: 1, learn: true,
        cd: 0, use: 0.3, delay: 0, mp: 10, dmg: 0,
@@ -219,7 +219,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
         cd: 0, mp: 0, dmg: 0, bonus: 0.2,
         desc: 'Rush Toss, Electric Blitz, Talon Dive, Crystal Tide and Cyclone Sweep hit 20% harder, but cool down 2s slower' },
   'bolt-flurry': { id: 'bolt-flurry', key: 'z', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'trefoil-tempest'], upgrades: 'double-shot', name: 'Bolt Flurry', job: 4,
-       cd: 0, use: 0.2, delay: 0.4, mp: 120, dmg: 220, hits: 4, targets: 6,
+       cd: 0, use: 0.2, delay: 0.3, mp: 120, dmg: 220, hits: 4, targets: 6,
        desc: 'Multi-arrow burst that stuns' },
   'electric-blitz': { id: 'electric-blitz', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'double-shot', 'bolt-flurry', 'crystal-tide', 'trefoil-tempest'], upgrades: 'rush-toss', name: 'Electric Blitz', job: 4,
        cd: 0, use: 0.5, delay: 0.5, mp: 320, dmg: 380, hits: 2, targets: 10, rushHits: 2,
