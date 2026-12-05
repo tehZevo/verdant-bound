@@ -13,8 +13,8 @@ import type { Decor, Floor } from './types';
    chairs, cosmetic apart from the price. Buying one keeps it for the
    run and you carry one at a time, so any chair you own can be picked
    up again for nothing. F sits you down on it anywhere, and
-   while seated you restore a share of your max HP and MP every
-   second. You can't sit while in combat (see player.combatT), and
+   while seated you restore a share of your max HP and MP in
+   1-second ticks. You can't sit while in combat (see player.combatT), and
    F again, moving, jumping, attacking or taking damage stands you
    up. Other players see the chair and the pose (see net.ts). Saved
    with your coins. Some towns have benches: anyone can sit on one,
@@ -38,6 +38,7 @@ export const chair = { owned: [] as ChairKind[], kind: null as ChairKind | null,
 
 let seatedHp = 0;
 let seatedOn: Floor | null = null;
+let seatedT = 0; // time towards the next seated regen tick (see updateChair)
 
 /** A bench's seat height (px above the ground; see paintBench), and how
  *  far either side of its middle you can sit down on it from. */
@@ -67,6 +68,7 @@ export function sit(): boolean {
   chair.sitting = true;
   player.vx = 0;
   seatedHp = player.hp;
+  seatedT = 0;
   seatedOn = game.floor;
   return true;
 }
@@ -87,8 +89,14 @@ export function updateChair(dt: number): void {
     return;
   }
   if (pressed('f') || standsYouUp()) { stand(); return; }
-  player.hp = Math.min(player.hpMax, player.hp + player.hpMax * P.SIT_REGEN * dt);
-  player.mp = Math.min(player.mpMax, player.mp + player.mpMax * P.SIT_REGEN * dt);
+  // Seated regen ticks like the normal regen does (see tickPlayer in
+  // update.ts): 5% of max HP and MP each second, not a continuous trickle.
+  seatedT += dt;
+  if (seatedT >= P.SIT_EVERY) {
+    seatedT -= P.SIT_EVERY;
+    player.hp = Math.min(player.hpMax, player.hp + player.hpMax * P.SIT_REGEN);
+    player.mp = Math.min(player.mpMax, player.mp + player.mpMax * P.SIT_REGEN);
+  }
   seatedHp = player.hp;
 }
 
