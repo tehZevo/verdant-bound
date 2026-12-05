@@ -62,8 +62,9 @@ export const LADDER = JOBS.slice(0, 3);
 /** The top rung of the full list, 4th job included: what the \ key maxes to. */
 export const TOP_JOB = JOBS[JOBS.length - 1];
 
-/** The job a skill unlocks on. The 4th job's skills come with the 3rd, since
- *  that is where the ladder stops: they are one tier to a player, two to dev. */
+/** The job a skill unlocks on. The 4th job's skills count as the 3rd for the
+ *  row-level gate — but the skill screen only shows tabs up to your job (#964),
+ *  so in play the 4th job's skills never appear at all; only dev sees them. */
 export const unlocksAt = (job: number): number => Math.min(job, LADDER.length);
 
 /* The Sage (in every town) advances you: reaching a job's level only makes
