@@ -11,7 +11,7 @@ import { openPetShop } from './pets';
 import { openChairShop } from './chairs';
 import { visitSage } from './sage';
 import { equip, gearFor, weaponWatt, armorDef } from './gear';
-import { addPotion, clearInventory, inventory, potionCount, prune, setPotions, strongestPotion } from './inventory';
+import { addPotion, clearInventory, inventory, potionCount, setPotions, strongestPotion, useOne } from './inventory';
 import { FEED_GAIN, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
 import type { PotionKind, Sellable } from './inventory';
@@ -202,9 +202,10 @@ export function drink(kind: 'hp' | 'mp'): boolean {
   const stack = strongestPotion(kind);
   const cur = kind === 'hp' ? player.hp : player.mp, max = kind === 'hp' ? player.hpMax : player.mpMax;
   if (!stack || cur >= max || potT[kind] > 0 || player.hp <= 0) return false;
-  stack.count--;
+  const tier = stack.tier;
+  useOne(stack); // the last swig takes the slot with it
   potT[kind] = POTION_CD;
-  const v = Math.min(max, cur + POTION_HEAL[stack.tier]);
+  const v = Math.min(max, cur + POTION_HEAL[tier]);
   if (kind === 'hp') player.hp = v; else player.mp = v;
   sfx.potion();
   game.fx.push({ type: 'hit', x: player.x, y: player.y + 6, t: 0.2 });
@@ -412,8 +413,7 @@ export function sell(row: ShopRow): boolean {
   if (!slot) return false;
   if (slot.what === 'potion') {
     if (slot.count <= 0) return false;
-    slot.count--;
-    prune(slot); // the last one sold takes the slot with it
+    useOne(slot); // the last one sold takes the slot with it
   } else inventory.splice(row.slot!, 1);
   wallet.coins += row.price;
   sfx.coin();

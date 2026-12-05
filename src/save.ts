@@ -104,9 +104,11 @@ const cleanGear = (v: unknown, kind: GearKind): GearItem | null => {
   return gearFor(kind, int(i.lvl, 1, MAX_LEVEL, 1));
 };
 
-/** Rebuild one inventory slot (a piece of gear, or a stack of potions). */
+/** Rebuild one inventory slot (a piece of gear, or a stack of potions). An
+ *  empty stack is dropped, so the bag never loads one. */
 const cleanItem = (v: unknown): Item | null => {
   const i = v as Item | undefined;
+  if ((i?.what === 'potion' || i?.what === 'trophy') && !(int(i.count, 0, CARRY_MAX, 0) > 0)) return null;
   if (i?.what === 'potion') return { what: 'potion', potion: i.potion === 'mp' ? 'mp' : 'hp', tier: i.tier ?? 'tiny', count: int(i.count, 0, CARRY_MAX, 0) };
   if (i?.what === 'trophy' && i.trophy) return { what: 'trophy', trophy: String(i.trophy), count: int(i.count, 0, CARRY_MAX, 0) };
   const slot = i?.what === 'gear' ? i : undefined;
