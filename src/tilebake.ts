@@ -57,7 +57,7 @@ export function pieces(ts: Tileset): [string, () => Sprite | null][] {
     }
     out.push([K.bottom(ts, v), () => bottomDeco(ts, v)]);
   }
-  out.push([K.rope(ts), () => rope(ts)], [K.ladder(ts), () => ladder(ts)]);
+  out.push([K.rope(ts), () => rope(ts)], [K.ropeEnd(ts), () => ropeEnd(ts)], [K.ropeTop(ts), () => ropeTop(ts)], [K.ladder(ts), () => ladder(ts)]);
   return out;
 }
 
@@ -86,6 +86,8 @@ const K = {
   top: (ts: Tileset, v: number, w: boolean, e: boolean) => `${ts.name}|t|${v}|${+w}${+e}`,
   bottom: (ts: Tileset, v: number) => `${ts.name}|u|${v}`,
   rope: (ts: Tileset) => `${ts.name}|rope`,
+  ropeEnd: (ts: Tileset) => `${ts.name}|rope|end`,
+  ropeTop: (ts: Tileset) => `${ts.name}|rope|top`,
   ladder: (ts: Tileset) => `${ts.name}|ladder`,
 };
 
@@ -246,4 +248,12 @@ export function bottomDeco(ts: Tileset, v: number): Sprite | null {
 }
 
 export const rope = (ts: Tileset): Sprite => cached(ts, K.rope(ts), 16, 16, (s) => ts.rope(painter(s, px)));
+/** The rope's foot: its end piece, drawn as the last 16px of the rope. */
+export const ropeEnd = (ts: Tileset): Sprite => cached(ts, K.ropeEnd(ts), 16, 16, (s) => ts.ropeEnd(painter(s, px)));
+/** The rope's top: its own piece, or the end piece flipped upside down, so both ends are tied off. */
+export const ropeTop = (ts: Tileset): Sprite => cached(ts, K.ropeTop(ts), 16, 16, (s) => {
+  if (ts.ropeTop) return ts.ropeTop(painter(s, px));
+  const end = ropeEnd(ts).g, row = 16 * 4;
+  for (let y = 0; y < 16; y++) s.g.px.set(end.px.subarray((15 - y) * row, (16 - y) * row), y * row);
+});
 export const ladder = (ts: Tileset): Sprite => cached(ts, K.ladder(ts), 16, 16, (s) => ts.ladder(painter(s, px)));

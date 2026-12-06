@@ -1,4 +1,4 @@
-import { hash, TOP_Y, type Paint, type Tileset } from '../tilekit';
+import { hash, ropeEndLink, ropeTassel, ropeTasselTop, TOP_Y, type Paint, type Tileset } from '../tilekit';
 
 /* ============================================================
    LATE TILESETS: the top tiers, dreamlike and then cosmic.
@@ -60,6 +60,10 @@ const dreamwood: Tileset = {
       p(7 + s, y, '#ffb0d8'); p(8 - s, y, '#a8d8ff');
     }
   },
+  ropeEnd(p) { // the ribbon tied off in a little bow, its tails trailing
+    p(4, 8, '#ffb0d8', 3, 3); p(5, 9, '#d880b0'); p(9, 8, '#a8d8ff', 3, 3); p(10, 9, '#78a8d8');
+    p(7, 8, '#ffffff', 2, 2); p(7, 10, '#ffb0d8', 1, 4); p(8, 10, '#a8d8ff', 1, 5);
+  },
   ladder(p) { // candy-striped rails
     for (let y = 0; y < 16; y++) { const c = ((y >> 1) & 1) ? '#ffffff' : '#ff90c0'; p(3, y, c, 2, 1); p(11, y, c, 2, 1); }
     p(5, 7, '#a8d8b8', 6, 2); p(5, 7, '#d8f8e0', 6, 1);
@@ -105,6 +109,7 @@ const mirror: Tileset = {
   rope(p) { // frosted silver chain
     for (let y = 0; y < 16; y += 4) { p(7, y, '#c8d4e4', 2, 3); p(7, y + 1, '#5a6a88', 2, 1); p(7, y, '#ffffff'); p(8, y + 3, '#8a98b0'); }
   },
+  ropeEnd(p) { ropeEndLink(p, '#c8d4e4', '#ffffff', '#5a6a88'); },
   ladder(p) { // a glass ladder
     p(3, 0, '#a8c8e8', 2, 16); p(11, 0, '#a8c8e8', 2, 16);
     p(3, 0, '#ffffff', 1, 16); p(12, 0, '#7a98bc', 1, 16);
@@ -168,6 +173,8 @@ const starfall: Tileset = {
     p(7, 0, '#c8962a', 2, 16); p(7, 0, '#ffe070', 1, 16);
     twinkle(p, 8, 10, '#fff0b0', '#ffffff');
   },
+  ropeEnd(p) { ropeTassel(p, '#c8962a', '#ffe070', '#ffe070', '#c8962a'); },
+  ropeTop(p) { ropeTasselTop(p, '#c8962a', '#ffe070'); },
   ladder(p) { // a brass library ladder
     p(3, 0, '#a8802e', 2, 16); p(11, 0, '#a8802e', 2, 16);
     p(3, 0, '#ffe8a0', 1, 16); p(11, 0, '#ffe8a0', 1, 16);
@@ -224,6 +231,10 @@ const voidGarden: Tileset = {
   rope(p) { // a thread of violet energy
     for (let y = 0; y < 16; y++) p(8, y, y % 4 === 0 ? '#ffffff' : y % 2 ? '#8a4ad8' : '#d8a0ff');
     p(7, 4, '#5a2a98', 3, 1); p(7, 12, '#5a2a98', 3, 1);
+  },
+  ropeEnd(p) { // the thread gathers into a spark that spits off motes
+    p(8, 6, '#d8a0ff', 1, 3); p(7, 9, '#8a4ad8', 3, 3); p(8, 9, '#d8a0ff', 1, 3); p(7, 10, '#d8a0ff', 3, 1); p(8, 10, '#ffffff');
+    p(5, 12, '#d8a0ff'); p(10, 13, '#d8a0ff'); p(8, 14, '#8a4ad8');
   },
   ladder(p) { // obsidian rails with glowing rungs
     p(3, 0, '#1a1028', 2, 16); p(11, 0, '#1a1028', 2, 16);
@@ -282,6 +293,8 @@ const mansion: Tileset = {
   rope(p) { // a velvet curtain cord, twisted, with a gold thread through it
     for (let y = 0; y < 16; y++) { p(7, y, (y & 3) < 2 ? '#8a1a2a' : '#6a1220', 2, 1); if ((y & 3) === 1) p(7 + ((y >> 2) & 1), y, '#d8b050'); }
   },
+  ropeEnd(p) { ropeTassel(p, '#d8b050', '#f0d890', '#8a1a2a', '#6a1220'); },
+  ropeTop(p) { ropeTasselTop(p, '#d8b050', '#f0d890'); },
   ladder(p) { // a library ladder: dark wood rails, brass rungs
     p(3, 0, '#5a3424', 2, 16); p(11, 0, '#5a3424', 2, 16); p(3, 0, '#8a5a3a', 1, 16); p(11, 0, '#8a5a3a', 1, 16);
     for (const y of [3, 11]) { p(5, y, '#c8a040', 6, 2); p(5, y, '#f0d880', 6, 1); }

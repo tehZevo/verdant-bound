@@ -1,4 +1,4 @@
-import { hash, TOP_Y, type Paint, type Tileset } from '../tilekit';
+import { hash, ropeEndLink, ropeKnot, ropeTassel, ropeTasselTop, ropeTuft, TOP_Y, type Paint, type Tileset } from '../tilekit';
 
 /* ============================================================
    FRONTIER TILESETS: the branches off the main roads.
@@ -54,6 +54,9 @@ const wastes: Tileset = {
   rope(p) { // a scorched chain
     for (let y = 0; y < 16; y += 4) { p(7, y, '#4a3a34', 2, 3); p(7, y + 1, '#8a7a74', 1, 1); }
   },
+  ropeEnd(p) { // a last ember in the link
+    ropeEndLink(p, '#4a3a34', '#8a7a74', '#2a1e1a'); p(10, 13, '#ff8a3a');
+  },
   ladder(p) { // iron rails, rungs glowing with heat
     p(3, 0, '#2e2220', 2, 16); p(11, 0, '#2e2220', 2, 16);
     p(5, 7, '#a8401a', 6, 2); p(5, 7, '#ff9a40', 6, 1);
@@ -103,6 +106,7 @@ const keep: Tileset = {
   rope(p) { // a heavy hemp rope
     for (let y = 0; y < 16; y++) { p(7, y, '#8a6a3a', 2, 1); if (y % 3 === 0) p(7 + (y % 2), y, '#b89a5a'); }
   },
+  ropeEnd(p) { ropeKnot(p, '#8a6a3a', '#b89a5a', '#5a4424'); },
   ladder(p) { // a timber ladder
     p(3, 0, '#6a4a2a', 2, 16); p(11, 0, '#6a4a2a', 2, 16); p(3, 0, '#8a6a3a', 1, 16); p(11, 0, '#8a6a3a', 1, 16);
     p(5, 7, '#4a3a2a', 6, 2); p(5, 7, '#8a6a3a', 6, 1);
@@ -161,6 +165,8 @@ const chapel: Tileset = {
     p(7, 0, '#a83a3a', 2, 16); p(8, 0, '#d85a5a', 1, 16);
     p(7, 12, '#f0c860', 2, 2);
   },
+  ropeEnd(p) { ropeTassel(p, '#f0c860', '#fff0b0', '#d85a5a', '#a83a3a'); },
+  ropeTop(p) { ropeTasselTop(p, '#f0c860', '#fff0b0'); },
   ladder(p) { // polished oak with brass caps
     p(3, 0, '#8a5a2a', 2, 16); p(11, 0, '#8a5a2a', 2, 16);
     p(5, 7, '#f0c860', 6, 2); p(5, 7, '#fff0b0', 6, 1);
@@ -213,6 +219,7 @@ const reef: Tileset = {
     for (let y = 0; y < 16; y++) { const s = Math.round(Math.sin(y * Math.PI / 5)); p(7 + s, y, '#2ab0a0', 2, 1); }
     p(8, 5, '#5ad8c8', 2, 1);
   },
+  ropeEnd(p) { ropeTuft(p, '#2ab0a0', '#2ab0a0', '#5ad8c8', '#1a7a70'); },
   ladder(p) { // whitewashed driftwood
     p(3, 0, '#e8dcc8', 2, 16); p(11, 0, '#e8dcc8', 2, 16);
     p(5, 7, '#2ab0a0', 6, 2); p(5, 7, '#5ad8c8', 6, 1);
@@ -255,6 +262,9 @@ const summit: Tileset = {
   },
   rope(p) { // a frost-rimed rope
     for (let y = 0; y < 16; y++) { p(7, y, '#8a7a6a', 2, 1); if (y % 4 === 1) p(6, y, '#ffffff', 4, 1); }
+  },
+  ropeEnd(p) { // rime on the knot
+    ropeKnot(p, '#8a7a6a', '#ffffff', '#5a4a3a'); p(5, 7, '#ffffff', 6, 1);
   },
   ladder(p) { // frozen wooden rails
     p(3, 0, '#6a5a4a', 2, 16); p(11, 0, '#6a5a4a', 2, 16); p(3, 0, '#e8f4ff', 1, 16); p(11, 0, '#e8f4ff', 1, 16);
@@ -330,6 +340,13 @@ const toy: Tileset = {
   rope(p) { // a string of beads in every brick colour
     p(7, 0, '#f0f0f0', 1, 16);
     for (let i = 0; i < 4; i++) { const [lit, plastic, shade] = BRICKS[i]; p(6, i * 4, plastic, 3, 3); p(6, i * 4, lit); p(8, i * 4 + 2, shade); }
+  },
+  ropeEnd(p) { // the string knotted under one big red stopper bead
+    const [lit, plastic, shade] = BRICKS[0];
+    p(7, 6, '#f0f0f0', 1, 3);
+    p(6, 9, plastic, 4, 5); p(5, 10, plastic, 6, 3);
+    p(6, 9, lit, 2, 1); p(5, 10, lit); p(10, 10, shade, 1, 3); p(6, 13, shade, 4, 1);
+    p(7, 14, '#f0f0f0'); p(8, 15, '#f0f0f0');
   },
   ladder(p) { // a moulded plastic ladder piece
     p(3, 0, '#f0c020', 2, 16); p(11, 0, '#f0c020', 2, 16); p(3, 0, '#fff08a', 1, 16); p(11, 0, '#fff08a', 1, 16);

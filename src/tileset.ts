@@ -17,7 +17,7 @@
    - rope / ladder: one 16px segment, tiled down the climbable
    ============================================================ */
 
-import { hash, TOP_Y, type Paint, type Tileset } from './tilekit';
+import { hash, ropeClamp, ropeEndLink, ropeKnot, ropeTuft, TOP_Y, type Paint, type Tileset } from './tilekit';
 import { FRONTIER } from './tilesets/frontier';
 import { LATE } from './tilesets/late';
 import { MYSTIC } from './tilesets/mystic';
@@ -70,6 +70,7 @@ const beach: Tileset = {
     for (let y = 0; y < 16; y += 3) p(7, y, '#a8824e', 2, 1);
     p(5, 11, '#b08a56', 6, 3); p(5, 11, '#d8b47c', 6, 1); p(5, 13, '#7a5a30', 6, 1);
   },
+  ropeEnd(p) { ropeKnot(p, '#c8a06a', '#e6c890', '#8a6a3c'); },
   ladder(p) { // driftwood ladder lashed with rope
     p(2, 0, '#a89a86', 2, 16); p(12, 0, '#a89a86', 2, 16);
     p(2, 0, '#cfc2ae', 1, 16); p(12, 0, '#cfc2ae', 1, 16);
@@ -133,6 +134,7 @@ const forest: Tileset = {
     p(3, 3, '#5fb244', 4, 2); p(4, 3, '#8fdc6a', 2, 1); p(3, 5, '#2f6c2a', 3, 1);
     p(9, 11, '#5fb244', 4, 2); p(10, 11, '#8fdc6a', 2, 1); p(10, 13, '#2f6c2a', 3, 1);
   },
+  ropeEnd(p) { ropeTuft(p, '#3f7d3a', '#5fb244', '#8fdc6a', '#2f6c2a'); },
   ladder(p) { // rough log ladder
     p(2, 0, '#6b4a2b', 3, 16); p(11, 0, '#6b4a2b', 3, 16);
     for (let y = 1; y < 16; y += 5) { p(3, y, '#4e3520', 1, 2); p(12, y + 2, '#4e3520', 1, 2); }
@@ -199,6 +201,7 @@ const cave: Tileset = {
       p(7, y + 6, '#8a8f9c', 2, 2); p(7, y + 6, '#c4c8d4', 1, 2);
     }
   },
+  ropeEnd(p) { ropeEndLink(p, '#4a4e58', '#c4c8d4', '#1a1a20'); },
   ladder(p) { // mine ladder: dark planks with iron bands
     p(3, 0, '#5a4632', 2, 16); p(11, 0, '#5a4632', 2, 16);
     p(3, 0, '#76604a', 1, 16); p(11, 0, '#76604a', 1, 16);
@@ -260,6 +263,7 @@ const clockwork: Tileset = {
     for (let y = 0; y < 16; y++) { p(7, y, y % 2 ? '#8f98a8' : '#c8cfdc'); p(8, y, y % 2 ? '#c8cfdc' : '#6a7282'); }
     p(6, 10, '#c99a46', 4, 3); p(6, 10, '#fff0b0', 4, 1); p(6, 12, '#7a5420', 4, 1);
   },
+  ropeEnd(p) { ropeClamp(p, '#c99a46', '#fff0b0', '#7a5420', '#c8cfdc'); },
   ladder(p) { // riveted steel ladder, two round rungs per tile
     p(3, 0, '#6a7282', 2, 16); p(11, 0, '#6a7282', 2, 16);
     p(3, 0, '#c8cfdc', 1, 16); p(11, 0, '#c8cfdc', 1, 16);
