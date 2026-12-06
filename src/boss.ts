@@ -98,15 +98,17 @@ export function spawnBoss(): void {
   const w = type.w * BOSS.SCALE, h = type.h * BOSS.SCALE;
   const level = type.lvl; // the boss is this mob, so it is this mob's level
   // A boss scales on the same exponential curves as its base mob (see state.ts),
-  // just multiplied up: 10× HP and 2× damage.
+  // just multiplied up: 10× HP and 2× damage - and, like a regular mob, it rolls
+  // its hit for a random 50%-100% of that max (#1266), so no boss hits alike.
   const hp = mobHp(type, level, BOSS.HP);
+  const dmgMax = mobDmg(type, level, BOSS.DMG);
   // it stands three quarters of the way along the open ground, and patrols all of it
   const { lo, hi } = bossGround(), mid = (lo + hi) / 2;
   game.mobs.push({
     x: Math.min(lo + (hi - lo) * 0.75, hi - w), y: ground.y - h, w, h,
     vx: 0, vy: 0, home: mid, range: (hi - lo) / 2, dir: -1,
     type, name: bossName(type), hp, hpMax: hp, spd: type.spd,
-    dmg: mobDmg(type, level, BOSS.DMG),
+    dmg: Math.round(dmgMax * (0.5 + Math.random() * 0.5)),
     fly: false, col: type.col, level, exp: mobExp(level) * BOSS.EXP,
     stun: 0, atkCd: 0, airTime: 0, aggro: true, hitFlash: 0, barT: 0, anim: 0, idleT: 0,
     spawn: { x: mid, y: ground.y, types: [], minX: lo, maxX: hi },
