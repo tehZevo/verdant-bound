@@ -3,8 +3,6 @@ import { sfx } from './audio';
 import { advanceJob, nextJob } from './progress';
 import { bannerMsg, game, player } from './state';
 import { feedMsg } from './feed';
-import { sageName } from './npcart';
-import { lastTown, townLevel } from './world';
 
 /* ============================================================
    THE SAGE
@@ -13,17 +11,16 @@ import { lastTown, townLevel } from './world';
    unlocking its skills and adding to your HP and MP (see JOBS).
    ============================================================ */
 
-/** Talk to the Sage: offer the next job if you're ready, else say when to come back. */
+/** Talk to the Sage: offer the next job if you're ready, else nothing yet. */
 export function visitSage(): void {
   const n = nextJob();
   if (!n) return; // the top of the ladder: the Sage simply offers nothing
-  if (player.level < n.level) { bannerMsg(sageName(townLevel(lastTown(game.floor.place))), `RETURN TO ME AT LV.${n.level}`); return; }
-  const gain = n.hpmp - player.job.hpmp;
+  if (player.level < n.level) return; // too early: he simply says nothing
   openConfirm(`${n.title.toUpperCase()}: ${n.name.toUpperCase()}?`, () => {
     if (!advanceJob()) return;
     game.fx.push({ type: 'levelUp', x: player.x, y: player.y + player.h, t: 0.9, follow: true });
     sfx.levelUp();
-    bannerMsg(n.name.toUpperCase(), `+${gain} HP/MP - NEW SKILLS (K)`);
+    bannerMsg(n.name.toUpperCase(), 'NEW SKILLS AVAILABLE');
     feedMsg(`You are now a ${n.name}`);
   });
 }
