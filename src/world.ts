@@ -38,8 +38,8 @@ export type LayoutMix = Partial<Record<'stack' | 'zigzag' | 'open', number>>;
  *  one area can be entered from two towns and two areas can finish at the same
  *  one — the map is a graph, not a tree. A path's first floor may also follow
  *  the last of another (the seam between two areas with no stop between); that
- *  link is data on the graph, so the spill rule (#1119) finds the border
- *  without a per-border table. */
+ *  link is data on the graph, so code that needs a border finds it without a
+ *  per-border table. */
 export interface Path {
   id: string;
   /** Its area name ("Whispering Woods"): the tileset, enemies and status effects. */
