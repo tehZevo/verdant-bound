@@ -53,6 +53,9 @@ export interface SaveData {
   petCustoms?: PetCustoms;
   /** The pet upgrades you've bought. */
   petBought?: (keyof PetCustoms)[];
+  /** The pet hats you've bought, and the one worn (absent: none). */
+  petHats?: number[];
+  petHat?: number;
   /** The chairs you own (absent in older saves: the single `chair`). */
   chairs?: ChairKind[];
   /** The chair you carry (absent: none). */
@@ -85,7 +88,7 @@ export function snapshot(): SaveData {
     town: lastTown(game.floor.place),
     coins: wallet.coins,
     quests: quests.map((q) => ({ ...q })),
-    pets: [...pet.owned], petKind: pet.kind, petCustoms: pet.customs, petBought: [...pet.bought],
+    pets: [...pet.owned], petKind: pet.kind, petCustoms: pet.customs, petBought: [...pet.bought], petHats: [...pet.hats], petHat: pet.hat,
     chairs: [...chair.owned],
     chair: chair.kind,
     gear: { weapon: gear.weapon, armor: gear.armor },
@@ -182,7 +185,7 @@ export function apply(d: unknown): Place | null {
   player.hp = player.hpMax; player.mp = player.mpMax;
   wallet.coins = int(s.coins, 0, 1e9, 0);
   loadQuests(s.quests);
-  loadPets(s.pets, s.petKind, s.petCustoms, s.petBought);
+  loadPets(s.pets, s.petKind, s.petCustoms, s.petBought, s.petHats, s.petHat);
   loadChair(s.chairs ?? (s.chair ? [s.chair] : []), s.chair);
   loadCheer(s.cheer);
   gear.weapon = cleanGear(s.gear?.weapon, 'weapon');

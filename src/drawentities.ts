@@ -286,7 +286,7 @@ export function drawGhosts(): void {
     // their pet, flying where they say it is (it fetches their coins, so it
     // isn't pinned to them)
     const pet = roster.pets.get(id);
-    if (pet) drawPetKind(PET_LIST[pet.k] ?? 'goldfinch', pet.x, pet.y, now / 1000, pet.f, PET_MOTIONS[pet.m ?? 0]);
+    if (pet) drawPetKind(PET_LIST[pet.k] ?? 'goldfinch', pet.x, pet.y, now / 1000, pet.f, PET_MOTIONS[pet.m ?? 0], pet.h ?? 0);
     const name = roster.names.get(id);
     // under her feet, in the tiny font the mob labels use: it stays out of the
     // way of the bubble above her head and reads on any tile

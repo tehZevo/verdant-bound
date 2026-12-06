@@ -4,8 +4,9 @@ import { P, TILE } from '../src/config';
 import { COIN_LIFE, drops, flying, wallet } from '../src/economy';
 import { CARRY_T, carrying, equip, gearDrops, gearFor } from '../src/gear';
 import { SLOTS, inventory } from '../src/inventory';
-import { choosePet, clearPets, pet, PET, PET_KINDS, petCustoms, petSample, RANGE_RADIUS, SCOOP_RADIUS, toggleCustom } from '../src/pets';
-import { PET_LIST } from '../src/petart';
+import { chooseHat, choosePet, clearPets, pet, PET, PET_KINDS, petCustoms, petSample, RANGE_RADIUS, SCOOP_RADIUS, toggleCustom } from '../src/pets';
+import { PET_LIST, petHatSpot } from '../src/petart';
+import { PET_HAT_PRICE } from '../src/pethatart';
 import { apply, clearSave, snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
 import { TOWNS } from '../src/world';
@@ -379,6 +380,69 @@ describe('pet upgrades (COINS 4000, ITEMS 6000, RANGE 8000, POTIONS 10000) cost 
     apply({ ...snap, petBought: undefined });
     expect(pet.bought).toEqual([]);
     expect(petCustoms().coins).toBe(false);
+  });
+});
+
+describe('pet hats (2000G each, once): one hat, worn by whichever pet is out', () => {
+  beforeEach(() => {
+    pet.owned = ['goldfinch', 'owl'];
+    choosePet('goldfinch');
+  });
+
+  it('you can\'t buy one you can\'t afford', () => {
+    wallet.coins = PET_HAT_PRICE - 1;
+    expect(chooseHat(1)).toBe(false);
+    expect(pet.hats).toEqual([]);
+    expect(pet.hat).toBe(0);
+  });
+
+  it('buying one takes its price and puts it on', () => {
+    wallet.coins = PET_HAT_PRICE + 5;
+    expect(chooseHat(2)).toBe(true);
+    expect(wallet.coins).toBe(5);
+    expect(pet.hat).toBe(2);
+  });
+
+  it('after that, it comes off and goes back on for free', () => {
+    pet.hats = [2];
+    pet.hat = 2;
+    chooseHat(2);
+    expect(pet.hat).toBe(0);
+    chooseHat(2);
+    expect(pet.hat).toBe(2);
+    expect(wallet.coins).toBe(0);
+  });
+
+  it('a swapped-in pet keeps the hat on', () => {
+    pet.hats = [1];
+    pet.hat = 1;
+    choosePet('owl');
+    expect(pet.hat).toBe(1);
+  });
+
+  it('the room is told which hat it wears', () => {
+    pet.hats = [3];
+    pet.hat = 3;
+    expect(petSample()?.h).toBe(3);
+  });
+
+  it('a ground pet\'s hat rides its trot', () => {
+    const low = petHatSpot('fox', 0, 'trot');
+    const high = petHatSpot('fox', 1, 'trot');
+    expect(high[1]).toBe(low[1] - 1);
+  });
+
+  it('bought hats and the one worn survive a save and load; unknown ones are dropped', () => {
+    pet.hats = [1, 4];
+    pet.hat = 4;
+    const snap = snapshot();
+    clearPets();
+    apply(snap);
+    expect(pet.hats).toEqual([1, 4]);
+    expect(pet.hat).toBe(4);
+    apply({ ...snap, petHats: [1, 99], petHat: 99 });
+    expect(pet.hats).toEqual([1]);
+    expect(pet.hat).toBe(0);
   });
 });
 

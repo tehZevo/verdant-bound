@@ -5,6 +5,7 @@ import { drink, drops, fallDrop, flying, wallet, type Coin } from './economy';
 import { gearDrops, takeGear, takeable, type GearDrop } from './gear';
 import { sfx } from './audio';
 import { isGround, PET_LIST, type PetKind, type PetMotion } from './petart';
+import { PET_HAT_PRICE, PET_HATS } from './pethatart';
 import { STICK, surfaceBetween, surfaceYAt } from './physics';
 import { FX_DUR, TILE } from './config';
 import type { PetSample } from './ghost';
@@ -22,7 +23,8 @@ import type { Floor } from './types';
    it). A pet left far behind warps back to you in a flash of blue. Every kind
    reaches the same; the four customizations you buy at
    the keeper (coins, gear, range and potions) are what it can do. You can own several; one at a time
-   follows you. Your own pet only (others don't see it). Saved with
+   follows you. The keeper also sells hats (a cosmetic, shared like the
+   upgrades: whichever pet is out wears the one you pick). Saved with
    your coins.
    ============================================================ */
 
@@ -114,6 +116,9 @@ export const pet = {
   customs: { ...DEFAULT_CUSTOMS } as PetCustoms,
   /** the upgrades you've paid for (only these can be switched on) */
   bought: [] as (keyof PetCustoms)[],
+  /** the hats you've bought (1 = the first in PET_HATS), and the one worn (0: none) */
+  hats: [] as number[],
+  hat: 0,
 };
 
 let onFloor: Floor | null = null;
@@ -124,7 +129,7 @@ export const activePet = (): PetDef | null => (pet.kind ? PET_KINDS[pet.kind] : 
 /** What the room needs to draw our pet: its kind (as an index, so the packet
  *  stays small) and where it is. Undefined when you have none out. */
 export const petSample = (): PetSample | undefined =>
-  pet.kind ? { k: PET_LIST.indexOf(pet.kind), x: Math.round(pet.x), y: Math.round(pet.y), f: pet.face, ...motionSample() } : undefined;
+  pet.kind ? { k: PET_LIST.indexOf(pet.kind), x: Math.round(pet.x), y: Math.round(pet.y), f: pet.face, ...motionSample(), ...(pet.hat ? { h: pet.hat } : {}) } : undefined;
 
 /** A ground pet's motion on the wire: absent while it stands idle. */
 function motionSample(): { m?: 1 | 2 } {
@@ -342,11 +347,16 @@ export function buyPet(kind: PetKind): boolean {
 /** Forget every pet (a fresh start). */
 export function clearPets(): void {
   pet.owned = []; pet.kind = null; pet.target = null; pet.hop = null; pet.motion = 'idle'; pet.customs = { ...DEFAULT_CUSTOMS }; pet.bought = [];
+  pet.hats = []; pet.hat = 0;
 }
 
 /** Restore saved pets, dropping anything that isn't one. */
-export function loadPets(owned: unknown, kind: unknown, customs: unknown, bought?: unknown): void {
+export function loadPets(owned: unknown, kind: unknown, customs: unknown, bought?: unknown, hats?: unknown, hat?: unknown): void {
   clearPets();
+  if (Array.isArray(hats)) for (const n of hats) {
+    if (isPetHat(n) && !pet.hats.includes(n)) pet.hats.push(n);
+  }
+  if (pet.hats.includes(hat as number)) pet.hat = hat as number;
   if (Array.isArray(bought)) for (const k of bought) {
     if (k in CUSTOM_PRICE && !pet.bought.includes(k)) pet.bought.push(k);
   }
@@ -368,16 +378,21 @@ export function loadPets(owned: unknown, kind: unknown, customs: unknown, bought
 
 export const petShop = { open: false, sel: 0 };
 
-/** One row of the keeper's list: a pet you can buy/call, or a customization. */
+/** One row of the keeper's list: a pet you can buy/call, a customization, or a hat. */
 export type ShopRow =
   | { type: 'pet'; kind: PetKind }
-  | { type: 'custom'; key: keyof PetCustoms; label: string; desc: string };
+  | { type: 'custom'; key: keyof PetCustoms; label: string; desc: string }
+  | { type: 'hat'; n: number };
 
-/** The list: every pet (in PET_LIST's cheapest-first order), then the customs. */
+/** The list: every pet (in PET_LIST's cheapest-first order), then the customs, then the hats. */
 export const SHOP_ROWS: ShopRow[] = [
   ...PET_LIST.map((kind): ShopRow => ({ type: 'pet', kind })),
   ...PET_CUSTOMS.map((c): ShopRow => ({ type: 'custom', key: c.key, label: c.label, desc: c.desc })),
+  ...PET_HATS.map((_, i): ShopRow => ({ type: 'hat', n: i + 1 })),
 ];
+
+/** Is `n` one of the keeper's hats (1 = the first in PET_HATS)? */
+const isPetHat = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= PET_HATS.length;
 
 /** How many rows show at once (the list scrolls to keep the selection in view). */
 export const PET_SHOP_ROWS = 5;
@@ -413,9 +428,27 @@ export function toggleCustom(kind: PetKind, key: keyof PetCustoms): boolean {
   return true;
 }
 
-/** Z on a row: buy/call/send home a pet, or flip a customization. */
+/** Z on a hat row: buy it (one-time, and it goes straight on), put on one
+ *  you own, or take off the one worn. False if you can't afford it. */
+export function chooseHat(n: number): boolean {
+  if (!pet.hats.includes(n)) {
+    if (wallet.coins < PET_HAT_PRICE) return false;
+    wallet.coins -= PET_HAT_PRICE;
+    pet.hats.push(n);
+    sfx.coin();
+  } else if (pet.hat === n) {
+    pet.hat = 0;
+    return true;
+  }
+  pet.hat = n;
+  return true;
+}
+
+/** Z on a row: buy/call/send home a pet, flip a customization, or buy/wear a hat. */
 export function chooseRow(row: ShopRow): boolean {
-  return row.type === 'pet' ? choosePet(row.kind) : toggleCustom(pet.kind ?? PET_LIST[0], row.key);
+  if (row.type === 'pet') return choosePet(row.kind);
+  if (row.type === 'hat') return chooseHat(row.n);
+  return toggleCustom(pet.kind ?? PET_LIST[0], row.key);
 }
 
 /** Up/Down move through the list, Z/Enter acts on the highlighted row, Esc/X closes. */
