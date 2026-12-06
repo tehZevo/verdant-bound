@@ -76,14 +76,24 @@ export const gear: { weapon: GearItem | null; armor: GearItem | null } = {
 export const isUpgrade = (item: GearItem): boolean =>
   (gear[item.kind]?.lvl ?? 0) < item.lvl;
 
-/** The VIT you need in the arm to draw a weapon: half its level, rounded up,
- *  so the crossbows you can lift are a build choice (the Lv.35 Longshots want 18).
- *  Armour has no requirement: one gate, one slot. */
-export const req = (item: GearItem): number =>
-  item.kind === 'weapon' ? Math.ceil(item.lvl / 2) : 0;
+/** The stats a weapon asks for (#1243). */
+export type GearReq = { dex: number; vit: number };
 
-/** True when your VIT is enough to put `item` on. */
-export const liftable = (item: GearItem): boolean => statTotal('vit') >= req(item);
+/** The stats a weapon gates on, in the order they're listed. */
+export const REQ_STATS = ['dex', 'vit'] as const;
+
+/** What you need to draw a weapon: DEX half its level and VIT a quarter,
+ *  each rounded up (the Lv.35 Longshots want 18 DEX and 9 VIT). Armour has
+ *  no requirement. */
+export const req = (item: GearItem): GearReq =>
+  item.kind === 'weapon' ? { dex: Math.ceil(item.lvl / 2), vit: Math.ceil(item.lvl / 4) } : { dex: 0, vit: 0 };
+
+/** The stats you fall short of for `item`, DEX first. */
+export const shortOf = (item: GearItem): ('dex' | 'vit')[] =>
+  REQ_STATS.filter((k) => statTotal(k) < req(item)[k]);
+
+/** True when your DEX and VIT are both enough to put `item` on. */
+export const liftable = (item: GearItem): boolean => shortOf(item).length === 0;
 
 /** True when picking this up would succeed: a stack always has room for one
  *  more, a piece of gear needs a free slot. */
@@ -95,7 +105,7 @@ export function equip(item: GearItem): boolean {
   return addGear(item);
 }
 
-/** Put on the grid's i-th piece, if your VIT is enough to lift it; what it
+/** Put on the grid's i-th piece, if your DEX and VIT are enough to lift it; what it
  *  replaces takes its place in the grid. */
 export function wear(i: number): boolean {
   const slot = inventory[i];

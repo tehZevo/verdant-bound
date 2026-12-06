@@ -82,10 +82,11 @@ export const maxOut = (): void => {
 
 /** `\` : maxes out (see maxOut) - level, job, skills, a million coins - then
  *  spends the whole Lv.100 AP budget on a build that can lift the best bow:
- *  VIT exactly at its requirement (40 in all), every other point in DEX.
+ *  VIT exactly at its requirement (none past the starting 10 today), every
+ *  other point in DEX, which more than covers its DEX requirement.
  *  Nothing is left to spend. */
 export const buildStats = (): void => {
-  const need = req(gearFor('weapon', MAX_LEVEL)) - P.STAT_START;
+  const need = Math.max(0, req(gearFor('weapon', MAX_LEVEL)).vit - P.STAT_START);
   const points = (MAX_LEVEL - 1) * AP_PER_LEVEL;
   player.stats.vit = Math.min(need, points);
   player.stats.dex = Math.max(0, points - player.stats.vit);

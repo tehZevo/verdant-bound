@@ -172,9 +172,9 @@ describe('the dev stat build (\\)', () => {
   it('puts VIT exactly at the best bow\'s requirement, the rest in DEX', () => {
     maxOut();
     buildStats();
-    expect(statTotal('vit')).toBe(18);      // 10 start + 8 points: the Lv.35 Longshots' req
-    expect(player.stats.vit).toBe(8);
-    expect(player.stats.dex).toBe(91);      // the Lv.100 budget (99) less VIT's 8
+    expect(statTotal('vit')).toBe(10);      // the starting 10 already covers the Lv.35 Longshots' 9
+    expect(player.stats.vit).toBe(0);
+    expect(player.stats.dex).toBe(99);      // the whole Lv.100 budget
     expect(player.stats.wis).toBe(0);
     expect(player.ap).toBe(0);              // nothing left to spend
     expect(liftable(gearFor('weapon', MAX_LEVEL))).toBe(true);
