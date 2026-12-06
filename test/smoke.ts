@@ -182,7 +182,7 @@ check('attack keys are Q, W, E, R, all bound',
   SKILL_BAR.map((s) => s.label).join(',') === 'q,w,e,r' && SKILL_BAR.every((s) => s.skill));
 reset();
 check('Jump is movement, not a skill', !('C' in SKILLS));
-check('every skill has an icon glyph', (Object.keys(SKILLS) as (keyof typeof ICON_GLYPHS)[]).every((k) => ICON_GLYPHS[k]?.length === GLYPH));
+check('every skill has an icon glyph', (Object.keys(SKILLS) as (keyof typeof ICON_GLYPHS)[]).every((k) => ICON_GLYPHS[k]?.rows.length === GLYPH));
 check('every upgrade chain ends at a keyed base slot', (Object.keys(SKILLS) as (keyof typeof SKILLS)[])
   .every((k) => !SKILLS[k].upgrades || SKILLS[rootOf(k)].keyed));
 check('the skill bar is the keyed attack slots, Z Q W E R', SKILL_BAR.every((s) => SKILLS[s.skill].keyed));
@@ -219,10 +219,10 @@ check('town portal leads on to the next area', placeKey(game.floor.place) === 's
 {
   const keys = Object.keys(SKILLS) as (keyof typeof ICON_GLYPHS)[];
   check('every skill has an icon', keys.every((k) => ICON_GLYPHS[k]));
-  check(`icon glyphs are ${GLYPH}x${GLYPH}`, Object.values(ICON_GLYPHS).every((g) => g.length === GLYPH && g.every((r) => r.length === GLYPH)));
-  const flat = [...Object.values(ICON_GLYPHS), ...Object.values(STATUS_GLYPHS)].map((g) => g.join(''));
+  check(`icon glyphs are ${GLYPH}x${GLYPH}`, Object.values(ICON_GLYPHS).every((g) => g.rows.length === GLYPH && g.rows.every((r) => r.length === GLYPH)));
+  const flat = [...Object.values(ICON_GLYPHS), ...Object.values(STATUS_GLYPHS)].map((g) => g.rows.join(''));
   check('icons are all distinct', new Set(flat).size === flat.length);
-  check(`status glyphs are ${GLYPH}x${GLYPH}`, Object.values(STATUS_GLYPHS).every((g) => g.length === GLYPH && g.every((r) => r.length === GLYPH)));
+  check(`status glyphs are ${GLYPH}x${GLYPH}`, Object.values(STATUS_GLYPHS).every((g) => g.rows.length === GLYPH && g.rows.every((r) => r.length === GLYPH)));
 }
 
 // baked effect sheets match their generators (re-run `npm run bake` after changing an effect)

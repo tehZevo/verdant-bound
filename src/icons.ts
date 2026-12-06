@@ -1,5 +1,5 @@
 import type { SkillKey, StatusKind } from './types';
-import { PAL } from './iconpal';
+import type { IconGlyph } from './iconpal';
 import { ACTIVE_GLYPHS } from './iconactive';
 import { PASSIVE_GLYPHS } from './iconpassive';
 import { STATUS_GLYPHS } from './iconstatus';
@@ -9,13 +9,14 @@ import { STATUS_GLYPHS } from './iconstatus';
    One 10x10 icon per skill (upgrades and passives included),
    authored as 10x10 glyph grids and baked once at boot onto a shared
    frame: a white tile in a 1px black border with its corners cut out.
-   '.' is transparent (shows the frame). Icons have this one size and
-   are always drawn 1:1, never scaled.
-   Glyphs: iconactive.ts / iconpassive.ts; colours: iconpal.ts.
+   Each glyph carries its own palette ('.' is transparent and shows the
+   frame), painted from its effect's colours (iconpal.ts). Icons have this
+   one size and are always drawn 1:1, never scaled.
+   Glyphs: iconactive.ts / iconpassive.ts / iconstatus.ts.
    ============================================================ */
 
 /** Every skill's glyph, by category (iconactive.ts, iconpassive.ts). */
-const GLYPHS = { ...ACTIVE_GLYPHS, ...PASSIVE_GLYPHS } as Record<SkillKey, string[]>;
+const GLYPHS = { ...ACTIVE_GLYPHS, ...PASSIVE_GLYPHS } as Record<SkillKey, IconGlyph>;
 
 export const ICON_KEYS = Object.keys(GLYPHS) as SkillKey[];
 
@@ -54,14 +55,14 @@ export function iconFrame(x: CanvasRenderingContext2D, ox: number, oy: number): 
   x.fillStyle = '#fff'; x.fillRect(ox + BORDER, oy + BORDER, GLYPH, GLYPH);
 }
 
-function bake(glyph: string[]): HTMLCanvasElement {
+function bake(glyph: IconGlyph): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = ICON; c.height = ICON;
   const x = c.getContext('2d') as CanvasRenderingContext2D;
   iconFrame(x, 0, 0);
-  glyph.forEach((row, gy) => {
+  glyph.rows.forEach((row, gy) => {
     for (let gx = 0; gx < GLYPH; gx++) {
-      const col = PAL[row[gx]];
+      const col = glyph.pal[row[gx]];
       if (col) { x.fillStyle = col; x.fillRect(BORDER + gx, BORDER + gy, 1, 1); }
     }
   });
