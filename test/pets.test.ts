@@ -264,7 +264,7 @@ describe('pet customizations', () => {
   });
 });
 
-describe('pet upgrades (COINS 2000, ITEMS 3000, RANGE 4000, POTIONS 5000) cost once, then toggle free', () => {
+describe('pet upgrades (COINS 4000, ITEMS 6000, RANGE 8000, POTIONS 10000) cost once, then toggle free', () => {
   beforeEach(() => {
     pet.owned = ['goldfinch'];
   });
@@ -275,14 +275,14 @@ describe('pet upgrades (COINS 2000, ITEMS 3000, RANGE 4000, POTIONS 5000) cost o
   });
 
   it('you can\'t buy one you can\'t afford', () => {
-    wallet.coins = 2999;
+    wallet.coins = 5999;
     expect(toggleCustom('goldfinch', 'items')).toBe(false);
-    expect(wallet.coins).toBe(2999);
+    expect(wallet.coins).toBe(5999);
     expect(petCustoms().items).toBe(false);
   });
 
-  it('buying COINS takes 2000 and switches it on; after that it toggles for free', () => {
-    wallet.coins = 2999;
+  it('buying COINS takes 4000 and switches it on; after that it toggles for free', () => {
+    wallet.coins = 4999;
     expect(toggleCustom('goldfinch', 'coins')).toBe(true);
     expect(wallet.coins).toBe(999);
     expect(petCustoms().coins).toBe(true);
