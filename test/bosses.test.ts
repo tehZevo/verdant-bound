@@ -5,7 +5,7 @@ import { CHASE_OVERSHOOT } from '../src/chase';
 import { killMob } from '../src/combat';
 import { barrageTargets } from '../src/skills';
 import { P, WORLD } from '../src/config';
-import { game, gotoPlace, mobHp, player } from '../src/state';
+import { game, gotoPlace, mobBounds, mobHp, player } from '../src/state';
 import type { Mob, Platform } from '../src/types';
 import { isPathEnd, PATHS, samePlace, START, areaOf } from '../src/world';
 import { apply, snapshot } from '../src/save';
@@ -315,6 +315,24 @@ describe('a boss turning round', () => {
   it('turns round once it has run its overshoot past you', () => {
     const boss = walkingBossWith(100 - CHASE_OVERSHOOT * 2); // its sweep's goal is already behind it
     expect(boss.dir).toBe(-1);
+  });
+
+  it('pinned at its platform\'s end with you beyond it, it commits to the edge instead of flip-flopping', () => {
+    arena(20);
+    const boss = dummy(100);
+    boss.boss = { act: 'walk', t: 0, cd: 99, air: false };
+    boss.dir = 1;
+    boss.spd = 40;
+    const hi = mobBounds(boss)[1];
+    boss.x = hi - 0.5; // pressed against the platform's end
+    player.x = hi + 60; // and you are beyond it
+    for (let i = 0; i < 30; i++) {
+      step(1);
+      expect(boss.dir).toBe(1); // it stays committed, not flipping every frame
+    }
+    player.x = hi - 60; // you step back onto the platform
+    step(1);
+    expect(boss.dir).toBe(-1); // it turns and comes at you
   });
 });
 
