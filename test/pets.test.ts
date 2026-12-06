@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, ground, memoryStorage, settle, step } from './helpers';
-import { P } from '../src/config';
+import { P, TILE } from '../src/config';
 import { COIN_LIFE, drops, flying, wallet } from '../src/economy';
 import { CARRY_T, carrying, equip, gearDrops, gearFor } from '../src/gear';
 import { SLOTS, inventory } from '../src/inventory';
@@ -33,8 +33,13 @@ function wait(seconds: number): void {
   step(Math.ceil(seconds / P.STEP));
 }
 
-/** Where a following pet sits: just behind your shoulder. */
-const shoulder = (): number => player.x - player.face * PET.BACK;
+/** How far the pet is from you, side to side. */
+const gap = (): number => Math.abs(pet.x - player.x);
+
+/** Move yourself `dx` px along the ground (a teleport, so the pet has to catch up). */
+function shift(dx: number): void {
+  player.x += dx;
+}
 
 beforeEach(() => {
   arena();
@@ -107,13 +112,13 @@ describe('fetching coins', () => {
     step(1);
   });
 
-  it('a pet fetches a nearby pile into your wallet, and comes back', () => {
+  it('a pet fetches a nearby pile into your wallet, and stays close', () => {
     pile(-PET.BACK, 7);
     wait(1);
     expect(wallet.coins).toBe(7);
     expect(drops.length).toBe(0);
     wait(1);
-    expect(Math.abs(pet.x - shoulder())).toBeLessThan(4);
+    expect(gap()).toBeLessThanOrEqual(PET.FOLLOW);
   });
 
   it('the pile it fetched flies to the pet, not to you', () => {
@@ -145,12 +150,11 @@ describe('fetching coins', () => {
     expect(wallet.coins).toBe(0);
   });
 
-  it('it dips to the pile instead of running sideways to it', () => {
-    pile(-12, 6);
-    const x = pet.x;
-    step(1); // the frame it commits to the fetch
-    expect(drops.length).toBe(1);
-    expect(Math.abs(pet.x - x)).toBeLessThan(1); // it drops, it doesn't run
+  it('it flies low, about a third of your height above your feet', () => {
+    wait(1);
+    const aboveFeet = player.y + player.h - pet.y;
+    expect(aboveFeet).toBeGreaterThan(PET.FLY_UP - 3);
+    expect(aboveFeet).toBeLessThan(PET.FLY_UP + 3);
   });
 
   it('every pet reaches the same, with or without RANGE', () => {
@@ -160,6 +164,77 @@ describe('fetching coins', () => {
     wait(1.5);
     expect(drops.length).toBe(0);
     expect(wallet.coins).toBe(9);
+  });
+});
+
+describe('following you', () => {
+  beforeEach(() => {
+    pet.owned = ['goldfinch', 'fox'];
+  });
+
+  it('a flyer stays put while you move about within 2 tiles of it', () => {
+    choosePet('goldfinch');
+    wait(1);
+    const x = pet.x;
+    shift(PET.FOLLOW / 2);
+    wait(1);
+    expect(pet.x).toBe(x);
+  });
+
+  it('a flyer catches up once you get farther than 2 tiles, stopping 2 tiles off', () => {
+    choosePet('goldfinch');
+    wait(1);
+    shift(4 * TILE);
+    wait(1);
+    expect(gap()).toBeLessThan(PET.FOLLOW + 1);
+    expect(gap()).toBeGreaterThan(PET.FOLLOW - 2);
+  });
+
+  it('the Fox Kit stays put while you move about within 2 tiles of it', () => {
+    choosePet('fox');
+    wait(1);
+    const x = pet.x;
+    shift(PET.FOLLOW / 2);
+    wait(1);
+    expect(pet.x).toBe(x);
+  });
+
+  it('the Fox Kit trots after you once you get farther than 2 tiles, stopping 2 tiles off', () => {
+    choosePet('fox');
+    wait(1);
+    shift(4 * TILE);
+    wait(1);
+    expect(gap()).toBeLessThanOrEqual(PET.FOLLOW);
+    expect(gap()).toBeGreaterThan(PET.FOLLOW - 2);
+  });
+
+  it('left more than 8 tiles behind, it warps to you at once', () => {
+    choosePet('goldfinch');
+    wait(1);
+    shift(PET.WARP + TILE);
+    step(1);
+    expect(gap()).toBeLessThanOrEqual(PET.BACK);
+  });
+
+  it('a warp opens a blue circle where it leaves and where it lands', () => {
+    choosePet('goldfinch');
+    wait(1);
+    game.fx = [];
+    shift(PET.WARP + TILE);
+    step(1);
+    const warps = game.fx.filter((f) => f.type === 'petWarp');
+    expect(warps.length).toBe(2);
+  });
+
+  it('the Fox Kit waits for you to land before it warps', () => {
+    choosePet('fox');
+    wait(1);
+    shift(PET.WARP + TILE);
+    player.y -= 4 * TILE;
+    player.vy = -300;
+    player.onGround = false;
+    step(1);
+    expect(gap()).toBeGreaterThan(PET.WARP);
   });
 });
 
@@ -349,10 +424,10 @@ describe('the Fox Kit walks on the ground', () => {
     step(1);
   });
 
-  it('stands on the ground behind you', () => {
+  it('stands on the ground near you', () => {
     wait(1);
     expect(pet.y).toBe(ground().y);
-    expect(Math.abs(pet.x - shoulder())).toBeLessThan(1);
+    expect(gap()).toBeLessThanOrEqual(PET.FOLLOW);
   });
 
   it('trots to a pile and back, never leaving the ground', () => {
@@ -366,14 +441,41 @@ describe('the Fox Kit walks on the ground', () => {
     expect(wallet.coins).toBe(9);
     expect(lowest).toBe(ground().y);
     wait(1.5);
-    expect(Math.abs(pet.x - shoulder())).toBeLessThan(1);
+    expect(gap()).toBeLessThanOrEqual(PET.FOLLOW);
   });
 
-  it('stays on the ground while you jump', () => {
+  it('jumps along when you are in the air above it', () => {
+    player.y -= 2 * TILE;
     player.vy = -300;
     player.onGround = false;
-    wait(0.3);
+    step(1);
+    expect(pet.motion).toBe('jump');
+  });
+
+  it('comes back down to its own ground after jumping along', () => {
+    player.y -= 2 * TILE;
+    player.vy = -300;
+    player.onGround = false;
+    wait(0.2);
+    player.y = ground().y - player.h;
+    player.vy = 0;
+    player.onGround = true;
+    wait(1);
     expect(pet.y).toBe(ground().y);
+  });
+
+  it('jumps off a ledge instead of just dropping', () => {
+    const deck = { x: player.x - 40, y: ground().y - 48, w: 80, h: 16 };
+    game.floor.platforms.push(deck);
+    pet.y = deck.y;
+    pet.x = player.x;
+    shift(4 * TILE); // off the deck's end, down on the ground
+    let highest = pet.y;
+    settle(() => {
+      highest = Math.min(highest, pet.y);
+      return pet.y === ground().y;
+    }, 90);
+    expect(highest).toBeLessThan(deck.y);
   });
 
   it('hops up to you on a higher platform', () => {
@@ -382,6 +484,14 @@ describe('the Fox Kit walks on the ground', () => {
     player.y = deck.y - player.h;
     wait(1);
     expect(pet.y).toBe(deck.y);
-    expect(Math.abs(pet.x - shoulder())).toBeLessThan(1);
+    expect(gap()).toBeLessThanOrEqual(PET.FOLLOW);
+  });
+
+  it('shows its leap frame while in the air', () => {
+    const deck = { x: player.x - 40, y: ground().y - 48, w: 80, h: 16 };
+    game.floor.platforms.push(deck);
+    player.y = deck.y - player.h;
+    step(1);
+    expect(petSample()?.m).toBe(2);
   });
 });
