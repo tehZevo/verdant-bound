@@ -104,7 +104,7 @@ function buildPlan(plan: TownPlan, k: TownKit): { x: number; y: number } {
   const low = level(6, 12, 1), high = level(14, 12, 2), ledge = level(27, 5, 1, 1);
   ladder(6, low.top, G); rope(15, high.top, low.top); rope(25, high.top, G); ladder(31, ledge.top, G);
   npc('shop', at(7) + 4, low.top);
-  npc('board', at(7) + 4, G); npc('stylist', at(13), G); npc('pets', at(28) + 4, ledge.top); npc('sage', at(22) - 4, high.top);
+  npc('board', at(7) + 4, G); npc('stylist', at(13), G); npc('pets', at(28) + 4, ledge.top); npc('sage', at(18), high.top); // clear of the way down at column 22
   deco('awning', at(7) + 4, low.top); deco('flowers', at(24) - 2, high.top); deco('flowers', at(30), ledge.top);
   deco('tower', at(22) + T / 2, high.top); deco('house', at(10), low.top);
   npc('chairs', at(22) + 4, G);
@@ -127,7 +127,7 @@ function buildRest(k: TownKit): { x: number; y: number } {
   const bridge = level(13, 7, 2);
   ladder(13, bridge.top, deck.top); rope(19, bridge.top, G);
   npc('stylist', at(22), terrace.top);
-  npc('chairs', at(19), G);
+  npc('chairs', at(15) + 4, G); // just past the deck, clear of the rope at column 19
   deco('house', at(10) + T / 2, deck.top); deco('lamp', at(24), terrace.top);
   deco('flowers', at(15) - 2, bridge.top); deco('bench', at(17), G);
   return { x: at(16) + T / 2, y: bridge.top };
