@@ -8,8 +8,8 @@ import { net } from '../src/net';
 import { game, gotoPlace, player } from '../src/state';
 import { TOWN_PLANS } from '../src/townfloor';
 import type { Floor, Mob, Platform, Portal } from '../src/types';
-import { isPathEnd, isTown, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, START, TOWNS, townDepth, townLevel } from '../src/world';
-import { sageFor, sageName } from '../src/npcart';
+import { isPathEnd, isTown, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, sageJob, START, TOWNS, townDepth, townLevel } from '../src/world';
+import { sageFor } from '../src/npcart';
 import { floorOverlaps } from '../src/overlap';
 import { AREA_STYLE, decorKey } from '../src/towndecor';
 
@@ -550,30 +550,43 @@ describe('training dummy DPS meter', () => {
   });
 });
 
-describe('tier sages', () => {
-  it('the start town shows the Fleetfoot Sage', () => {
-    expect(sageFor(townLevel('saltwick'))).toBe('sage-fleetfoot');
+describe('each sage in his own town', () => {
+  /** The sage standing in a town's floor, if any. */
+  const sageIn = (town: string) => {
+    gotoPlace({ town });
+    return game.floor.npcs!.find((n) => n.kind === 'sage');
+  };
+
+  it('the Fleetfoot trainer stands in Reedmouth', () => {
+    expect(sageIn('reedmouth')?.name).toBe('FLEETFOOT TRAINER');
   });
 
-  it('the Lv.20 town still shows the Fleetfoot Sage', () => {
-    expect(sageFor(townLevel('fernwick'))).toBe('sage-fleetfoot');
+  it('the Windrunner sage stands in Mossgate', () => {
+    expect(sageIn('mossgate')?.name).toBe('WINDRUNNER SAGE');
   });
 
-  it('the Lv.30 town shows the Windrunner Sage', () => {
-    expect(sageFor(townLevel('mossgate'))).toBe('sage-windrunner');
+  it('the Stormcaller expert stands in Gearholm', () => {
+    expect(sageIn('gearholm')?.name).toBe('STORMCALLER EXPERT');
   });
 
-  it('the Lv.50 town still shows the Windrunner Sage', () => {
-    expect(sageFor(townLevel('glimmerdeep'))).toBe('sage-windrunner');
+  it('Driftwood has no sage', () => {
+    expect(sageIn('driftwood')).toBeUndefined();
   });
 
-  it('the Lv.60 town shows the Stormcaller Sage', () => {
-    expect(sageFor(townLevel('gearholm'))).toBe('sage-stormcaller');
+  it('Saltwick has no sage', () => {
+    expect(sageIn('saltwick')).toBeUndefined();
   });
 
-  it('each tier names its sage', () => {
-    expect(sageName(townLevel('saltwick'))).toBe('FLEETFOOT TRAINER');
-    expect(sageName(townLevel('mossgate'))).toBe('WINDRUNNER SAGE');
-    expect(sageName(townLevel('gearholm'))).toBe('STORMCALLER EXPERT');
+  it('each sage wears his own job\'s look', () => {
+    expect(sageFor(2)).toBe('sage-fleetfoot');
+    expect(sageFor(3)).toBe('sage-windrunner');
+    expect(sageFor(4)).toBe('sage-stormcaller');
+  });
+
+  it('each sage gives the job of the town he stands in', () => {
+    expect(sageJob('reedmouth')).toBe(2);
+    expect(sageJob('mossgate')).toBe(3);
+    expect(sageJob('gearholm')).toBe(4);
   });
 });
+

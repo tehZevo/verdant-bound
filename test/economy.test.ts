@@ -461,7 +461,7 @@ describe('the shop', () => {
 });
 
 describe('the sage', () => {
-  /** The town's sage, who stands in every plan (see #846). */
+  /** The town's sage (Mossgate has the Windrunner sage, see #1305). */
   const coach = () => game.floor.npcs!.find((n) => n.kind === 'sage')!;
 
   beforeEach(() => {

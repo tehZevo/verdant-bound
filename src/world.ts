@@ -27,8 +27,11 @@ export interface Town {
    *  the look — so "area" stays free for a path's identity. */
   look?: string;
   /** A rest: the small stop (a ground slab, a deck, a way up) rather than a
-   *  full town with its shop and sage. See TOWN_PLANS in townfloor.ts. */
+   *  full town with its shop and stylist. See TOWN_PLANS in townfloor.ts. */
   rest?: boolean;
+  /** The job this town's sage advances you to (his look and name follow it).
+   *  Each sage stands only in his own town: the others have none. */
+  sage?: number;
 }
 
 /** Layout weights for a path's floors (missing layouts never roll). */
@@ -67,12 +70,12 @@ export const TOWNS: readonly Town[] = [
   // the start: a beach whose way up is the Shore, toward the port
   { id: 'driftwood', name: 'Driftwood Rest', look: 'Sunlit Shore' },
   { id: 'saltwick', name: 'Saltwick Port', look: 'Harbor' },
-  { id: 'reedmouth', name: 'Reedmouth Village' },
+  { id: 'reedmouth', name: 'Reedmouth Village', sage: 2 },
   { id: 'fernwick', name: 'Fernwick Hamlet', rest: true },
-  { id: 'mossgate', name: 'Mossgate Village' },
+  { id: 'mossgate', name: 'Mossgate Village', sage: 3 },
   { id: 'sporehollow', name: 'Sporehollow Camp', rest: true },
   { id: 'glimmerdeep', name: 'Glimmerdeep Town', rest: true },
-  { id: 'gearholm', name: 'Gearholm City' },
+  { id: 'gearholm', name: 'Gearholm City', sage: 4 },
 ];
 
 // The straight 1-60: twelve areas of two to five floors each (the shortest at
@@ -131,8 +134,13 @@ export const seamFrom = (p: Path): Path | undefined => (p.next ? pathById(p.next
 export const seamInto = (p: Path): Path[] => PATHS.filter((q) => q.next === p.id);
 
 /** The level you reach a town at: the top of the band of the paths that end
- *  there (the start town is Lv.1). Picks the town's sage (sageFor). */
+ *  there (the start town is Lv.1). */
 export const townLevel = (id: string): number => Math.max(1, ...pathsInto(id).map((p) => p.lvl[1]));
+
+/** The job a town's sage advances you to (undefined: the town has no sage). */
+export const sageJob = (town: string): number | undefined => townById(town).sage;
+/** The town whose sage advances you to a job. */
+export const sageTown = (job: number): Town | undefined => TOWNS.find((t) => t.sage === job);
 
 /** The look a town takes its tileset and backdrop from. */
 export const townArea = (id: string): string => townById(id).look ?? pathsInto(id)[0]?.name ?? 'Harbor';
