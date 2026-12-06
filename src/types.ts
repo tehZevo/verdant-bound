@@ -93,7 +93,7 @@ export interface SkillRank {
 /** The Esc menu's screens, paged through left/right (see pausemenu.ts). */
 export type PausePage = 'stats' | 'inventory' | 'skills' | 'map' | 'settings' | 'awards' | 'help';
 /** The open Esc menu: the screen showing, and (on the stats screen) the selected row. */
-export interface PauseMenu { page: PausePage; row: number; /** Which layer of the page's stack the cursor is in (see nav.ts); 0 is the page's list. */ layer?: number; /** The bag page's item menu, open over the slot its cursor is on. */ menu?: ItemMenu | null; /** Why the last EQUIP failed, shown at the bag's foot until the cursor moves (#1243). */ warn?: string; }
+export interface PauseMenu { page: PausePage; row: number; /** Which layer of the page's stack the cursor is in (see nav.ts); 0 is the page's list. */ layer?: number; /** The bag page's item menu, open over the slot its cursor is on. */ menu?: ItemMenu | null; /** Why the last EQUIP failed, shown at the bag's foot until the cursor moves (#1243). */ warn?: string; /** The stats page's queued AP, per stat, until APPLY commits it; closing the menu drops it. */ alloc?: Partial<Record<StatKey, number>>; }
 
 /** The bag page's little menu: it sits over one slot and offers what can be
  *  done to the piece in it (see pausemenu.ts). */

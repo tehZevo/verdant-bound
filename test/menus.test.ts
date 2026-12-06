@@ -19,7 +19,7 @@ import { confirmUi } from '../src/confirm';
 import { keysUi } from '../src/keys';
 import { dev } from '../src/dev';
 import { rowBox, skillScreen, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
-import { bagRows, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, listTop, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, reqText, rowItem, skillsTap, stack, VISIBLE } from '../src/pausemenu';
+import { apLeft, bagRows, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, listTop, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, reqText, rowItem, skillsTap, stack, statRows, VISIBLE } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
 import { addPotion, addTrophy, clearInventory } from '../src/inventory';
 import { helpUi, isList, linkable, topicLines, TOPICS } from '../src/linkhelp';
@@ -439,6 +439,60 @@ describe('the Esc menu\'s HELP page', () => {  afterEach(() => {
     openPause('help');
     tap('z');
     expect(isList()).toBe(true);
+  });
+});
+
+describe('the stats page: queue points, then apply', () => {
+  /** Pick a stats-page row by kind ('apply', 'cancel') or by stat index, then press Z. */
+  function pressRow(kind: 'stat' | 'apply' | 'cancel', stat = 0): void {
+    game.pause!.row = statRows().findIndex((r) => r.kind === kind && (r.kind !== 'stat' || r.i === stat));
+    tap('z');
+  }
+
+  beforeEach(() => {
+    arena();
+    player.ap = 3;
+    player.stats.dex = 0;
+    openPause('stats');
+  });
+  afterEach(() => { game.pause = null; release(); });
+
+  it('Z on a stat queues a point without spending it', () => {
+    pressRow('stat');
+    expect(player.stats.dex).toBe(0);
+    expect(player.ap).toBe(3);
+    expect(game.pause!.alloc?.dex).toBe(1);
+    expect(apLeft(game.pause!)).toBe(2);
+  });
+
+  it('you can only queue as many points as you have AP', () => {
+    for (let i = 0; i < 5; i++) pressRow('stat');
+    expect(game.pause!.alloc?.dex).toBe(3);
+    expect(apLeft(game.pause!)).toBe(0);
+  });
+
+  it('APPLY moves the queued points into the stats', () => {
+    pressRow('stat');
+    pressRow('stat');
+    pressRow('apply');
+    expect(player.stats.dex).toBe(2);
+    expect(player.ap).toBe(1);
+    expect(game.pause!.alloc).toBeUndefined();
+  });
+
+  it('CANCEL hands the queued points back', () => {
+    pressRow('stat');
+    pressRow('cancel');
+    expect(player.stats.dex).toBe(0);
+    expect(apLeft(game.pause!)).toBe(3);
+  });
+
+  it('closing the menu drops what was not applied', () => {
+    pressRow('stat');
+    tap('escape');
+    expect(game.pause).toBeFalsy();
+    expect(player.stats.dex).toBe(0);
+    expect(player.ap).toBe(3);
   });
 });
 
