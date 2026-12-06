@@ -12,9 +12,10 @@ import { tinyable, tinyWidth } from '../src/tinyfont';
 import { tick } from '../src/loop';
 import { activeSkill, expBar, isLearned, JOBS, LADDER, MAX_LEVEL } from '../src/progress';
 import {
-  cleanSettings, DEFAULT_SETTINGS, openSettings, SET_ROW, SET_TOP, SET_W, settings, settingsBox, settingsKey,
+  cleanSettings, DEFAULT_SETTINGS, openSettings, SET_ROW, SET_TOP, SET_W, settingRows, settings, settingsBox, settingsKey,
   settingsTap, settingsUi, SETTING_ROWS, VOLUME_MAX,
 } from '../src/settings';
+import { confirmUi } from '../src/confirm';
 import { keysUi } from '../src/keys';
 import { dev } from '../src/dev';
 import { rowBox, skillScreen, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
@@ -985,12 +986,14 @@ describe('settings', () => {
     stored = memoryStorage();
     vi.stubGlobal('localStorage', stored);
     Object.assign(settings, DEFAULT_SETTINGS);
+    saving.enabled = true;
   });
   afterEach(() => {
     Object.assign(settings, DEFAULT_SETTINGS);
     settingsUi.open = false;
     menu.open = false;
     game.pause = null;
+    confirmUi.open = false;
     vi.unstubAllGlobals();
   });
 
@@ -1107,6 +1110,46 @@ describe('settings', () => {
     tap('right');
     tap('escape');
     expect(game.pause).toBeFalsy();
+  });
+
+  it('the TITLE row shows only on the Esc menu\'s settings page', () => {
+    arena();
+    expect(settingRows()).toEqual(SETTING_ROWS); // no pause menu: no TITLE
+    openPause('settings');
+    expect(settingRows()).toEqual([...SETTING_ROWS, 'title']);
+    openPause('stats');
+    expect(settingRows()).toEqual(SETTING_ROWS); // another page: no TITLE
+  });
+
+  it('TITLE asks first, and yes hands the run back to the title', () => {
+    arena();
+    openPause('settings');
+    menu.open = false;
+    settingsUi.sel = settingRows().indexOf('title');
+    tap('z');
+    expect(confirmUi.open).toBe(true);
+    expect(confirmUi.title).toBe('GO TO TITLE?');
+    expect(menu.open).toBe(false); // the world waits for the answer
+    tap('z');
+    expect(confirmUi.open).toBe(false);
+    expect(menu.open).toBe(true);
+    expect(game.pause).toBeFalsy();
+    expect(hasSave()).toBe(true); // the run is saved on the way out
+  });
+
+  it('No on the TITLE confirm leaves the run alone', () => {
+    arena();
+    openPause('settings');
+    menu.open = false;
+    settingsUi.sel = settingRows().indexOf('title');
+    tap('z');
+    expect(confirmUi.open).toBe(true);
+    tap('down');
+    expect(confirmUi.yes).toBe(false);
+    tap('z');
+    expect(confirmUi.open).toBe(false);
+    expect(menu.open).toBe(false);
+    expect(game.pause?.page).toBe('settings');
   });
 });
 

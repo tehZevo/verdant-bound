@@ -1,5 +1,8 @@
 import { closeKeys, keysKey, keysTap, keysUi, openKeys } from './keys';
 import { applySmoothing } from './canvas';
+import { openConfirm } from './confirm';
+import { goTitle } from './menu';
+import { game } from './state';
 import { DEFAULT_SMOOTHING, SETTINGS_KEY, SMOOTHING_LEVELS, toSmoothing, type Smoothing } from './viewsize';
 
 /* ============================================================
@@ -8,9 +11,11 @@ import { DEFAULT_SMOOTHING, SETTINGS_KEY, SMOOTHING_LEVELS, toSmoothing, type Sm
    localStorage (apart from the progress save, so a reset keeps
    them). The window opens from the main menu's SETTINGS row and
    from the Esc menu; its KEYS row opens the rebinding window
-   (see keys.ts). Up/Down picks a row, Left/Right (or Z)
-   changes it, and Esc closes. State and input only; see
-   settingsdraw.ts.
+   (see keys.ts). In a run the Esc page also offers a TITLE row,
+   which asks before handing the run back to the title screen
+   (#1260, see menu.ts's goTitle). Up/Down picks a row,
+   Left/Right (or Z) changes it, and Esc closes. State and input
+   only; see settingsdraw.ts.
    ============================================================ */
 
 export interface Settings {
@@ -58,11 +63,21 @@ export function saveSettings(): void {
 }
 
 /* ---------------- the window ---------------- */
-export type SettingRow = 'sound' | 'music' | 'dmgNums' | 'smoothing' | 'frameRate' | 'keys';
+export type SettingRow = 'sound' | 'music' | 'dmgNums' | 'smoothing' | 'frameRate' | 'keys' | 'title';
 export const SETTING_ROWS: SettingRow[] = ['sound', 'music', 'dmgNums', 'smoothing', 'frameRate', 'keys'];
 export const SETTING_NAMES: Record<SettingRow, string> = {
-  sound: 'SOUND', music: 'MUSIC', keys: 'KEYS', dmgNums: 'DAMAGE NUMBERS', smoothing: 'SMOOTHING', frameRate: 'FRAME RATE',
+  sound: 'SOUND', music: 'MUSIC', keys: 'KEYS', dmgNums: 'DAMAGE NUMBERS', smoothing: 'SMOOTHING', frameRate: 'FRAME RATE', title: 'TITLE',
 };
+
+/** The rows on offer right now: the settings everywhere, plus TITLE on the
+ *  Esc menu's settings page in a run (#1260) — the title's own window needs
+ *  no way back to the title it is already on. */
+export const settingRows = (): SettingRow[] =>
+  game.pause?.page === 'settings' ? [...SETTING_ROWS, 'title'] : SETTING_ROWS;
+
+/** A row with no value to step: it acts instead (opens the key editor, or
+ *  asks to go to the title), so Left/Right are free and a tap acts on it. */
+const acts = (row: SettingRow): boolean => row === 'keys' || row === 'title';
 
 export const settingsUi = { open: false, sel: 0 };
 export function openSettings(): void { settingsUi.open = true; settingsUi.sel = 0; closeKeys(); }
@@ -81,16 +96,17 @@ export function stepSetting(row: SettingRow, d: number): void {
   saveSettings();
 }
 
-/** Is the selected row one without a value (KEYS), so Left / Right are free? */
+/** Is the selected row one without a value (KEYS or TITLE), so Left / Right are free? */
 export function arrowsFree(): boolean {
-  return !keysUi.open && SETTING_ROWS[settingsUi.sel] === 'keys';
+  return !keysUi.open && acts(settingRows()[settingsUi.sel]);
 }
 
 /** A navigation key: up, down, left, right, enter, escape. */
 export function settingsKey(k: string): void {
   if (keysUi.open) { keysKey(k); return; }
-  const n = SETTING_ROWS.length, row = SETTING_ROWS[settingsUi.sel];
+  const rows = settingRows(), n = rows.length, row = rows[settingsUi.sel];
   if (k === 'enter' && row === 'keys') { openKeys(); return; }
+  if (k === 'enter' && row === 'title') { openConfirm('GO TO TITLE?', goTitle); return; }
   if (k === 'up') settingsUi.sel = (settingsUi.sel + n - 1) % n;
   else if (k === 'down') settingsUi.sel = (settingsUi.sel + 1) % n;
   else if ((k === 'left' || k === 'right') && !arrowsFree()) stepSetting(row, k === 'left' ? -1 : 1);
@@ -100,7 +116,7 @@ export function settingsKey(k: string): void {
 
 /* layout (screen space), shared with the drawing and the tap hit-test */
 export const SET_W = 176, SET_ROW = 14, SET_TOP = 24;
-export const setH = (): number => SET_TOP + SETTING_ROWS.length * SET_ROW + 14;
+export const setH = (): number => SET_TOP + settingRows().length * SET_ROW + 14;
 export const settingsBox = (w: number, h: number): { x: number; y: number } =>
   ({ x: Math.round((w - SET_W) / 2), y: Math.round((h - setH()) / 2) });
 
@@ -109,10 +125,11 @@ export const settingsBox = (w: number, h: number): { x: number; y: number } =>
  *  `key` (the Esc menu's settings page passes its own, see pausemenu.ts). */
 export function settingsTap(x: number, y: number, w: number, h: number, key: (k: string) => void = settingsKey): void {
   if (keysUi.open) { keysTap(x, y, w, h); return; }
+  const rows = settingRows();
   const b = settingsBox(w, h);
   if (x < b.x || x >= b.x + SET_W || y < b.y || y >= b.y + setH()) { settingsUi.open = false; return; }
   const i = Math.floor((y - b.y - SET_TOP + 3) / SET_ROW);
-  if (i < 0 || i >= SETTING_ROWS.length) return;
+  if (i < 0 || i >= rows.length) return;
   settingsUi.sel = i;
-  key(SETTING_ROWS[i] === 'keys' ? 'enter' : x - b.x < SET_W / 2 ? 'left' : 'right');
+  key(acts(rows[i]) ? 'enter' : x - b.x < SET_W / 2 ? 'left' : 'right');
 }
