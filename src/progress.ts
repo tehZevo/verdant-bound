@@ -317,10 +317,13 @@ function rivals(k: SkillKey): string {
 export const canSpendSp = (): boolean => player.sp > 0 || dev.on;
 
 export function spendSkill(key: SkillKey): boolean {
-  // In dev mode a skill toggles freely (no requirements): learning it still
-  // spends a point, but you can keep going below zero, and unlearning it
-  // gives the point back.
+  // In dev mode a skill toggles freely: learning it still spends a point,
+  // but you can keep going below zero, and unlearning it gives the point
+  // back. A prerequisite still has to be learned first, dev included
+  // (#1124) — the row shows what's needed until it is.
   if (dev.on) {
+    const req = SKILLS[key].requires;
+    if (!player.ranks[key] && req && !player.ranks[req]) return false;
     player.ranks[key] = !player.ranks[key];
     player.sp += player.ranks[key] ? -1 : 1;
     return true;

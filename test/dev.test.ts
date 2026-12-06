@@ -110,6 +110,19 @@ describe('dev mode (?dev)', () => {
     expect(player.ranks['fervor']).toBe(false);
     expect(player.sp).toBe(0);
   });
+
+  it('a prerequisite still has to be learned first, dev mode included', () => {
+    dev.on = true;
+    player.sp = 5;
+    player.ranks['fervor'] = false;
+    player.ranks['kindling'] = false;
+    expect(spendSkill('kindling')).toBe(false); // Kindling needs Fervor (#1124)
+    expect(player.ranks['kindling']).toBe(false);
+    expect(player.sp).toBe(5);
+    spendSkill('fervor');
+    expect(spendSkill('kindling')).toBe(true);
+    expect(player.ranks['kindling']).toBe(true);
+  });
 });
 
 describe('the dev max-out key (\\)', () => {
