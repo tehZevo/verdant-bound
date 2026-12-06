@@ -25,7 +25,13 @@ interface PetArt {
   walk?: string[][];
   /** ... and its one leaping frame, held through a hop or a fall */
   jump?: string[];
+  /** Where a hat sits on each frame (see petHatSpot): the head's top middle,
+   *  per frame so the hat rides the bob and the trot. */
+  hat: { idle: Spot[]; trot?: Spot[]; jump?: Spot };
 }
+
+/** A pixel on a pet's frame, [x, y], facing right. */
+export type Spot = [number, number];
 
 /** What a pet is doing, which picks its frames: hovering or standing, trotting, or leaping. */
 export type PetMotion = 'idle' | 'trot' | 'jump';
@@ -58,6 +64,7 @@ const GOLDFINCH: PetArt = {
     '....w.......',
     '............',
   ]],
+  hat: { idle: [[8, 2], [8, 2]] },
 };
 
 /* Swift Owl: slate blue with ear tufts, a pale face disc round big yellow
@@ -87,6 +94,7 @@ const OWL: PetArt = {
     '..wobBBBbow..',
     '....oo.oo...',
   ]],
+  hat: { idle: [[6, 3], [6, 3]] },
 };
 
 /* Leaf Sprite: a little green bud of a creature with a leaf sprouting
@@ -116,6 +124,7 @@ const SPRITE: PetArt = {
     '.....oGGGo..',
     '......ooo...',
   ]],
+  hat: { idle: [[7, 3], [7, 3]] },
 };
 
 /* Star Puff: a soft pink cloud with a gold star on top, rosy cheeks and a
@@ -145,6 +154,7 @@ const PUFF: PetArt = {
     '..oPPPPPPo..',
     '...oooooo...',
   ]],
+  hat: { idle: [[6, 3], [6, 3]] },
 };
 
 /* Fox Kit: a little orange fox with a cream chest and a white-tipped brush
@@ -254,6 +264,7 @@ const FOX: PetArt = {
     '.odd.........odd.',
     '.................',
   ],
+  hat: { idle: [[13, 3], [13, 3]], trot: [[13, 3], [13, 2], [13, 3], [13, 2]], jump: [13, 2] },
 };
 
 const PET_ART: Record<PetKind, PetArt> = { goldfinch: GOLDFINCH, owl: OWL, sprite: SPRITE, puff: PUFF, fox: FOX };
@@ -269,6 +280,15 @@ function petFrame(kind: PetKind, frame: number, motion: PetMotion): string[] {
   if (motion === 'trot' && walk) return walk[frame % PET_WALK_FRAMES];
   if (motion === 'jump' && jump) return jump;
   return frames[frame % PET_FRAMES];
+}
+
+/** Where a hat sits on a pet's frame (facing right): the middle of the hat's
+ *  bottom row goes on this pixel, the top middle of the pet's head. */
+export function petHatSpot(kind: PetKind, frame: number, motion: PetMotion = 'idle'): Spot {
+  const { hat } = PET_ART[kind];
+  if (motion === 'trot' && hat.trot) return hat.trot[frame % PET_WALK_FRAMES];
+  if (motion === 'jump' && hat.jump) return hat.jump;
+  return hat.idle[frame % PET_FRAMES];
 }
 
 /** A pet's frame as pixels: its flap / idle, its trot, or its leap. */
