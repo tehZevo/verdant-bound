@@ -41,7 +41,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          url=$(gh release view --json assets --jq '.assets[0].downloadUrl' 2>/dev/null || true)
+          url=$(gh release view --json assets --jq '.assets[0].url // empty' 2>/dev/null || true)
           if [ -n "$url" ]; then
             curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
               -H "Accept: application/octet-stream" "$url" -o release.zip
