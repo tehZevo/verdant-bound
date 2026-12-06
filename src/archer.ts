@@ -27,9 +27,10 @@ export const poseCycle = (pose: ArcherPose, feet: number, t: number, breathe = t
 const CLIMB_STEP = 8;
 export const climbPhase = (feet: number): number => Math.floor(feet / CLIMB_STEP) / POSE_FPS.climb;
 
-/** Seconds each frame of the shot's one-two holds (#1182): the four fill a
- *  0.3s shot, and a Gale Stream shot (1/GALE_RATE) shows the first two. */
-export const SHOT_FRAME_S = 0.075;
+/** Seconds each frame of the shot's one-two holds (#1182; held twice as long,
+ *  50% speed, per #1247): the four fill 0.6s, so a 0.3s shot shows the first
+ *  two and a Gale Stream shot (1/GALE_RATE) only the first. */
+export const SHOT_FRAME_S = 0.15;
 
 /** Shoot frame for seconds since the shot began: the first crossbow raised,
  *  both, the first lowered, then both lowered (held to the end). */
