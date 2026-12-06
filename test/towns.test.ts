@@ -11,6 +11,7 @@ import type { Floor, Mob, Platform, Portal } from '../src/types';
 import { isPathEnd, isTown, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, START, TOWNS, townDepth, townLevel } from '../src/world';
 import { sageFor, sageName } from '../src/npcart';
 import { floorOverlaps } from '../src/overlap';
+import { AREA_STYLE, decorKey } from '../src/towndecor';
 
 const SALTWICK = { town: 'saltwick' };
 const here = (): string => placeKey(game.floor.place);
@@ -110,6 +111,24 @@ describe('other towns', () => {
     tap('up');
     expect(here()).toBe('fernwick');
     expect(game.floor.town).toBeTruthy();
+  });
+});
+
+describe('toy town decor', () => {
+  it('a town wearing Toy Block Towers takes the toy style', () => {
+    expect(AREA_STYLE['Toy Block Towers']).toBe('toy');
+  });
+
+  it('a toy town builds its houses from bricks', () => {
+    expect(decorKey('house', 2, 'toy', 0)).toBe('decor/toy/house/0');
+  });
+
+  it('a toy town keeps the palette pieces it has no toy version of', () => {
+    expect(decorKey('bench', 2, 'toy', 0)).toBe('decor/bench/2/0');
+  });
+
+  it('a town with no style uses its palette', () => {
+    expect(decorKey('house', 2, undefined, 0)).toBe('decor/house/2/0');
   });
 });
 
