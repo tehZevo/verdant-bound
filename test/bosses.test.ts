@@ -5,7 +5,7 @@ import { CHASE_OVERSHOOT } from '../src/chase';
 import { killMob } from '../src/combat';
 import { barrageTargets } from '../src/skills';
 import { P, WORLD } from '../src/config';
-import { game, gotoPlace, mobHp, player } from '../src/state';
+import { game, gotoPlace, mobDmg, mobHp, player } from '../src/state';
 import type { Mob, Platform } from '../src/types';
 import { isPathEnd, PATHS, samePlace, START, areaOf } from '../src/world';
 import { apply, snapshot } from '../src/save';
@@ -47,6 +47,14 @@ describe('where bosses are', () => {
     expect(boss.h).toBe(boss.type.h * BOSS.SCALE);
     expect(boss.hpMax).toBe(mobHp(boss.type, boss.level, BOSS.HP));
     expect(boss.fly).toBeFalsy();
+  });
+
+  it('the boss rolls its hit for a random 50-100% of its max, like a mob', () => {
+    gotoPlace(climb(BOSS_N));
+    const boss = bossAlive()!;
+    const max = mobDmg(boss.type, boss.level, BOSS.DMG);
+    expect(boss.dmg).toBeGreaterThanOrEqual(Math.round(max * 0.5) - 1);
+    expect(boss.dmg).toBeLessThanOrEqual(max);
   });
 
   it('stays beaten when you leave the area and come back', () => {
