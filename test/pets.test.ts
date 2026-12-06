@@ -4,7 +4,7 @@ import { P, TILE } from '../src/config';
 import { COIN_LIFE, drops, flying, itemSellPrice, wallet } from '../src/economy';
 import { CARRY_T, carrying, equip, gearDrops, gearFor } from '../src/gear';
 import { SLOTS, addFood, foodCount, inventory } from '../src/inventory';
-import { buyFood, chooseHat, choosePet, clearPets, FOOD_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, RANGE_RADIUS, SCOOP_RADIUS, toggleCustom } from '../src/pets';
+import { buyFood, chooseHat, choosePet, clearPets, FOOD_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, PET_CUSTOMS, RANGE_RADIUS, toggleCustom } from '../src/pets';
 import { feed } from '../src/feed';
 import { PET_LIST, petHatSpot } from '../src/petart';
 import { PET_HAT_PRICE } from '../src/pethatart';
@@ -131,26 +131,24 @@ describe('fetching coins', () => {
     expect(flying[0].byPet).toBe(true);
   });
 
-  it('it leaves piles out of its reach', () => {
-    const far = pile(SCOOP_RADIUS + 20, 9);
+  it('without RANGE, it leaves a pile it doesn\'t pass over, even one at your feet', () => {
+    const beside = pile(12, 6); // a tile to your right; the pet waits on your left
     wait(2);
-    expect(drops).toEqual([far]);
+    expect(drops).toEqual([beside]);
+  });
+
+  it('without RANGE, the pile it doesn\'t pass over stays worth nothing to you', () => {
+    pile(12, 6);
+    wait(2);
     expect(wallet.coins).toBe(0);
   });
 
-  it('reaches a pile at your feet, on either side', () => {
-    pile(12, 6); // a tile to your right, on the ground
-    settle(() => wallet.coins > 0);
-    expect(drops.length).toBe(0);
-    expect(wallet.coins).toBe(6);
-  });
-
-  it('the reach is a radius, so a pile up the platform is out of it', () => {
-    const high = pile(0, 8);
-    high.y = player.y; // straight above your feet, a body's height up
-    wait(1);
-    expect(drops).toEqual([high]);
-    expect(wallet.coins).toBe(0);
+  it('it grabs a pile it passes over while following you', () => {
+    const x = pet.x;
+    pile(x - player.x + 2 * TILE, 4); // on the way: two tiles ahead of the pet
+    shift(5 * TILE); // you move on; it follows, over the pile
+    wait(2);
+    expect(wallet.coins).toBe(4);
   });
 
   it('it flies low, about a third of your height above your feet', () => {
@@ -324,7 +322,7 @@ describe('pet customizations', () => {
     expect(wallet.coins).toBe(7);
   });
 
-  it('RANGE on lets it reach a pile past its base reach', () => {
+  it('RANGE on lets it seek out a pile it isn\'t over', () => {
     pile(RANGE_RADIUS - 4, 5);
     wait(1);
     expect(wallet.coins).toBe(0);
@@ -667,5 +665,17 @@ describe('pet food (200G each): out of town, the pet eats one a minute', () => {
     apply(snap);
     expect(foodCount()).toBe(3);
     expect(pet.fed).toBe(30);
+  });
+});
+
+describe('the keeper describes the pickup upgrades', () => {
+  const desc = (key: string): string | undefined => PET_CUSTOMS.find((c) => c.key === key)?.desc;
+
+  it('PICKUP grabs what it passes over', () => {
+    expect(desc('pickup')).toBe('GRAB COIN PILES AND GEAR IT PASSES OVER');
+  });
+
+  it('RANGE seeks out loot near you', () => {
+    expect(desc('range')).toBe('SEEK OUT LOOT WITHIN 4 TILES OF YOU');
   });
 });
