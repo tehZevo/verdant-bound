@@ -21,20 +21,18 @@ import type { Floor } from './types';
    Kit walks instead: it trots along the ground, walks to the pile and
    back, and jumps (off a ledge, up to you, or along as you jump above
    it). A pet left far behind warps back to you in a flash of blue. Every kind
-   reaches the same; the four customizations you buy at
-   the keeper (coins, gear, range and potions) are what it can do. You can own several; one at a time
+   reaches the same; the three customizations you buy at
+   the keeper (pickup, range and potions) are what it can do. You can own several; one at a time
    follows you. The keeper also sells hats (a cosmetic, shared like the
    upgrades: whichever pet is out wears the one you pick). Saved with
    your coins.
    ============================================================ */
 
 export type { PetKind };
-/** The four customizations every pet can switch on or off, once you own it. */
+/** The customizations every pet can switch on or off, once you own it. */
 export interface PetCustoms {
-  /** fetch landed coin piles */
-  coins: boolean;
-  /** fetch dropped gear */
-  items: boolean;
+  /** fetch landed coin piles and dropped gear */
+  pickup: boolean;
   /** reach farther for what it fetches */
   range: boolean;
   /** drink an HP / MP potion for you when you're low */
@@ -58,20 +56,19 @@ export const PET_KINDS: Record<PetKind, PetDef> = {
   fox: { name: 'FOX KIT', price: 5000, desc: 'TROTS ALONG AT YOUR HEELS' },
 };
 
-/** The four customizations, in the order the keeper lists them. */
+/** The customizations, in the order the keeper lists them. */
 export const PET_CUSTOMS: { key: keyof PetCustoms; label: string; desc: string }[] = [
-  { key: 'coins', label: 'COINS', desc: 'FETCH LANDED COIN PILES' },
-  { key: 'items', label: 'ITEMS', desc: 'FETCH DROPPED GEAR' },
+  { key: 'pickup', label: 'PICKUP', desc: 'FETCH LANDED COIN PILES AND DROPPED GEAR' },
   { key: 'range', label: 'RANGE', desc: 'SEEK WHAT IT FETCHES AT ITS FULL REACH' },
   { key: 'potions', label: 'POTIONS', desc: 'DRINK AN HP / MP POTION FOR YOU' },
 ];
 
 /** The customizations every pet starts with: none (each is an upgrade you buy). */
-export const DEFAULT_CUSTOMS: PetCustoms = { coins: false, items: false, range: false, potions: false };
+export const DEFAULT_CUSTOMS: PetCustoms = { pickup: false, range: false, potions: false };
 
 /** What each upgrade costs, once (flat 2x per #1129): after that it toggles
- *  on/off for free. */
-export const CUSTOM_PRICE: Record<keyof PetCustoms, number> = { coins: 4000, items: 6000, range: 8000, potions: 10000 };
+ *  on/off for free. PICKUP is the old COINS and ITEMS combined (#1264). */
+export const CUSTOM_PRICE: Record<keyof PetCustoms, number> = { pickup: 10000, range: 8000, potions: 10000 };
 
 export const PET = {
   /** where it appears when it arrives with you: just behind you */
@@ -167,7 +164,7 @@ export function updatePet(dt: number): void {
 const stillThere = (t: Target): boolean =>
   t.kind === 'coin' ? drops.includes(t.c) : gearDrops.includes(t.d) && takeable(t.d.item);
 
-/** The nearest landed coin pile (and, when it fetches items, piece of gear)
+/** The nearest landed coin pile (and, with PICKUP, a piece of gear)
  *  within reach of you: a tile around where you stand, four tiles once you've
  *  bought RANGE. */
 function findTarget(c: PetCustoms): Target | null {
@@ -181,8 +178,10 @@ function findTarget(c: PetCustoms): Target | null {
     best = d;
     return true;
   };
-  if (c.coins) for (const coin of drops) if (coin.landed && near(coin)) found = { kind: 'coin', c: coin };
-  if (c.items) for (const d of gearDrops) if (takeable(d.item) && near(d)) found = { kind: 'gear', d };
+  if (c.pickup) {
+    for (const coin of drops) if (coin.landed && near(coin)) found = { kind: 'coin', c: coin };
+    for (const d of gearDrops) if (takeable(d.item) && near(d)) found = { kind: 'gear', d };
+  }
   return found;
 }
 
@@ -358,6 +357,8 @@ export function loadPets(owned: unknown, kind: unknown, customs: unknown, bought
   }
   if (pet.hats.includes(hat as number)) pet.hat = hat as number;
   if (Array.isArray(bought)) for (const k of bought) {
+    // an old save's COINS and ITEMS are no longer upgrades (#1264): they drop
+    // out here, so every owner rebuys the combined PICKUP.
     if (k in CUSTOM_PRICE && !pet.bought.includes(k)) pet.bought.push(k);
   }
   // customizations are global: only the upgrades you've bought can be on
