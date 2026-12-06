@@ -401,7 +401,7 @@ describe('the roster (every enemy stands on its own, with no variants)', () => {
   });
 });
 
-describe('elites (rare, bigger, tougher, worth more)', () => {
+describe('elites (rare, the same size but quicker, tougher, worth more)', () => {
   /** A plain enemy and an elite of the same type, side by side. */
   function plainAndElite(): [Mob, Mob] {
     arena();
@@ -417,12 +417,13 @@ describe('elites (rare, bigger, tougher, worth more)', () => {
     drops.length = 0;
   });
 
-  it('an elite is bigger, tougher and worth more EXP', () => {
+  it('an elite is the same size, quicker, tougher and worth more EXP', () => {
     const [plain, elite] = plainAndElite();
     expect(plain.elite).toBeFalsy();
     expect(elite.elite).toBeTruthy();
     expect(elite.w).toBe(Math.round(plain.w * ELITE.SCALE));
     expect(elite.h).toBe(Math.round(plain.h * ELITE.SCALE));
+    expect(elite.spd).toBe(Math.round(plain.spd * ELITE.SPD));
     expect(Math.round(elite.hpMax / plain.hpMax)).toBe(ELITE.HP);
     expect(elite.exp).toBe(plain.exp * ELITE.EXP);
   });
@@ -558,9 +559,22 @@ describe('the shelved Canopy Climb slimes (#714)', () => {
   it('a bouncing slime paints an idle', () => {
     expect(paintsIdle('Canopy Slime')).toBe(true);
   });
+});
 
-  it('an oozing slime paints no jump frame', () => {
-    expect(paintsJump('Slime')).toBe(false);
+describe('the leapers (#1178)', () => {
+  const LEAPERS = ['Brown Hare', 'Slime', 'Bog Slime', 'Goat', 'Ram', 'Ghost Fox', 'Cinder Hound',
+    'Magma Hound', 'Frost Wolf', 'Windup Mouse', 'Otter'];
+
+  it('jump', () => {
+    for (const n of LEAPERS) expect(MOB_TYPES.find((m) => m.n === n)?.jump, n).toBe(true);
+  });
+
+  it('paint a jump frame', () => {
+    for (const n of LEAPERS) expect(paintsJump(n), n).toBe(true);
+  });
+
+  it('a floating blob paints no jump frame', () => {
+    expect(paintsJump('Spore Puff')).toBe(false);
   });
 });
 

@@ -167,6 +167,11 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   'feather-step': { id: 'feather-step', key: 'd', linksInto: ['feather-step', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry'], keyed: true, noShave: true, name: 'Feather Step', job: 1, learn: true,
        cd: 0, use: 0.3, delay: 0, mp: 10, dmg: 0,
        desc: 'A mid-air second jump that launches you forward' },
+  // A movement passive: faster and higher jumps. Bought with SP like every
+  // other passive, so it carries the learn flag against the auto-learn below.
+  'nimble': { id: 'nimble', name: 'Nimble', job: 1, learn: true, passive: true,
+        cd: 0, mp: 0, dmg: 0,
+        desc: 'Move speed up 40%, jump height up 20%' },
   'rush-toss': { id: 'rush-toss', key: 'q', linksInto: [...LAUNCHER_LINKS.filter((k) => k !== 'rush-toss'), 'double-shot', 'bolt-flurry', 'crystal-tide', 'trefoil-tempest'], keyed: true, bar: true, name: 'Rush Toss', job: 2,
        cd: 2, use: 0.3, delay: 0.5, mp: 20, dmg: 120, targets: 6,
        desc: 'Launch enemies airborne, linking into the aerial kit' },
@@ -179,10 +184,6 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   'fervor': { id: 'fervor', name: 'Fervor', job: 2, passive: true,
         cd: 0, mp: 0, dmg: 0,
         desc: 'Each link builds a Fervor stack (up to 20): 1% crit chance each. They fade 10s after your last link' },
-  // A movement passive: faster and higher jumps.
-  'nimble': { id: 'nimble', name: 'Nimble', job: 2, passive: true,
-        cd: 0, mp: 0, dmg: 0,
-        desc: 'Move speed up 40%, jump height up 20%' },
   // The air forms of Q, W and E: their own rows and unlock levels, each with
   // no cooldown (use time only) and chaining into its ground form.
   'talon-dive': { id: 'talon-dive', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'crystal-tide', 'double-shot', 'bolt-flurry'], name: 'Talon Dive', job: 3,
@@ -195,9 +196,6 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
        cd: 0, use: 0.4, delay: 0.2, mp: 30, dmg: 160, hits: 2, targets: 6,
        desc: 'Mid-air E: rain burning bolts down onto enemies beneath you, setting them alight' },
   // Passives: no key; their effect is `bonus` (0 until learned).
-  'twin-echoes': { id: 'twin-echoes', name: 'Twin Echoes', job: 3, passive: true,
-        cd: 0, mp: 0, dmg: 0, bonus: 2,
-        desc: 'A shadow archer shoots with you, doubling the arrows your attacks fire. Each arrow deals 60% damage' },
   // Rides on the Z slot (Quick Shot, Double Shot, Bolt Flurry, Gale Stream):
   // every shot that lands summons a wind arrow into a random enemy (#706).
   'wind-arrows': { id: 'wind-arrows', name: 'Wind Arrows', job: 3, passive: true,
@@ -210,15 +208,14 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
         cd: 0, mp: 0, dmg: 0, bonus: 0.3,
         desc: 'Above 10 Fervor, an aqua barrier shields you: damage taken down 30%' },
   // Ties Ember Rain's burn into Fervor: links on burning enemies build faster.
-  'kindling': { id: 'kindling', name: 'Kindling', job: 3, passive: true,
+  // Hidden from the skill list for now (#1214); it stays in the data.
+  'kindling': { id: 'kindling', name: 'Kindling', job: 3, hidden: true, passive: true,
         requires: 'fervor',
         cd: 0, mp: 0, dmg: 0,
         desc: 'Links that hit a burning enemy build 2 Fervor instead of 1' },
-  // Trades a looser rotation for bigger numbers on the launcher and its
-  // follow-ups (OVERDRAW_SKILLS): more damage, longer cooldowns (#762).
-  'overdraw': { id: 'overdraw', name: 'Overdraw', job: 3, passive: true,
+  'haste': { id: 'haste', name: 'Haste', job: 3, passive: true,
         cd: 0, mp: 0, dmg: 0, bonus: 0.2,
-        desc: 'Rush Toss, Electric Blitz, Talon Dive, Crystal Tide and Cyclone Sweep hit 20% harder, but cool down 2s slower' },
+        desc: 'Attack speed up (shorter use time, not cooldowns)' },
   'bolt-flurry': { id: 'bolt-flurry', key: 'z', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'trefoil-tempest'], upgrades: 'double-shot', name: 'Bolt Flurry', job: 4,
        cd: 0, use: 0.2, delay: 0.3, mp: 120, dmg: 220, hits: 4, targets: 6,
        desc: 'Multi-arrow burst that stuns' },
@@ -239,14 +236,19 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
         requires: 'fervor',
         cd: 0, mp: 0, dmg: 0, bonus: 10,
         desc: 'Raises the Fervor cap from 20 to 30' },
+  'twin-echoes': { id: 'twin-echoes', name: 'Twin Echoes', job: 4, passive: true,
+        cd: 0, mp: 0, dmg: 0, bonus: 2,
+        desc: 'A shadow archer shoots with you, doubling the arrows your attacks fire. Each arrow deals 60% damage' },
+  // Trades a looser rotation for bigger numbers on the launcher and its
+  // follow-ups (OVERDRAW_SKILLS): more damage, longer cooldowns (#762).
+  'overdraw': { id: 'overdraw', name: 'Overdraw', job: 4, passive: true,
+        cd: 0, mp: 0, dmg: 0, bonus: 0.2,
+        desc: 'Rush Toss, Electric Blitz, Talon Dive, Crystal Tide and Cyclone Sweep hit 20% harder, but cool down 2s slower' },
   // Fired by holding Z: after a Double Shot / Bolt Flurry, keep Z held to stream
   // arrows into the closest enemy ahead (see rapid.ts). mp is per shot.
   'gale-stream': { id: 'gale-stream', key: 'z', name: 'Gale Stream', job: 4,
        cd: 0, use: 0.1, mp: 50, dmg: 110, hits: 2, targets: 1,
        desc: 'Hold Z after a shot: a stream of arrows into the closest enemy, and you can walk while firing' },
-  'haste': { id: 'haste', name: 'Haste', job: 4, passive: true,
-        cd: 0, mp: 0, dmg: 0, bonus: 0.2,
-        desc: 'Attack speed up (shorter use time, not cooldowns)' },
 };
 
 /** Skills you start with learned (1st job skills, except those bought with SP). */
@@ -318,7 +320,7 @@ export const MOB_TYPES: MobType[] = [
   // Sunny Meadows (the rabbit and bee, Lv.11-15)
   { n: 'Rabbit', lvl: 11, hp: 150, ...mobSize('Rabbit'), spd: 95, dmg: 4.5, col: '#f4eee4', areas: ['Sunny Meadows'], drops: ['Rabbit\'s Foot'], jump: true },
   { n: 'Bee', lvl: 13, hp: 80, ...mobSize('Bee'), spd: 100, dmg: 2.4, col: '#f0c030', fly: true, areas: ['Sunny Meadows'], drops: ['Bee Stinger'] },
-  { n: 'Brown Hare', lvl: 15, hp: 115, ...mobSize('Brown Hare'), spd: 115, dmg: 3.4, col: '#a8784a', areas: ['Sunny Meadows'], drops: ['Hare\'s Foot'] },
+  { n: 'Brown Hare', lvl: 15, hp: 115, ...mobSize('Brown Hare'), spd: 115, dmg: 3.4, col: '#a8784a', areas: ['Sunny Meadows'], drops: ['Hare\'s Foot'], jump: true },
   // Echoing Caves (the crawlers and the bat, Lv.16-20)
   { n: 'Rock Crawler', lvl: 16, hp: 115, ...mobSize('Rock Crawler'), spd: 45, dmg: 3.4, col: '#6a6878', areas: ['Echoing Caves'], drops: ['Rock Shard'] },
   { n: 'Bat', lvl: 18, hp: 80, ...mobSize('Bat'), spd: 105, dmg: 2.4, col: '#5a3a6a', fly: true, areas: ['Echoing Caves'], drops: ['Bat Wing'] },
@@ -335,14 +337,14 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Glowmoth', lvl: 20, hp: 80, ...mobSize('Glowmoth'), spd: 90, dmg: 2.4, col: '#7af0e0', fly: true, areas: ['Heartwood Hollow'], drops: ['Glowmoth Dust'] },
   // Misty Riverbank (the frogs and otter, Lv.21-25)
   { n: 'Frog', lvl: 21, hp: 115, ...mobSize('Frog'), spd: 80, dmg: 3.4, col: '#5aa84a', areas: ['Misty Riverbank'], drops: ['Frog Leg'], jump: true },
-  { n: 'Otter', lvl: 23, hp: 150, ...mobSize('Otter'), spd: 85, dmg: 4.5, col: '#8a5a34', areas: ['Misty Riverbank'], drops: ['Otter Pelt'] },
+  { n: 'Otter', lvl: 23, hp: 150, ...mobSize('Otter'), spd: 85, dmg: 4.5, col: '#8a5a34', areas: ['Misty Riverbank'], drops: ['Otter Pelt'], jump: true },
   { n: 'Poison Frog', lvl: 25, hp: 80, ...mobSize('Poison Frog'), spd: 85, dmg: 2.4, status: 'poison', col: '#3a6ae0', areas: ['Misty Riverbank'], drops: ['Poison Gland'], jump: true },
   // Craggy Mountains (the goats, Lv.26-30)
-  { n: 'Goat', lvl: 26, hp: 115, ...mobSize('Goat'), spd: 75, dmg: 3.4, col: '#e8e4dc', areas: ['Craggy Mountains'], drops: ['Goat Horn'] },
-  { n: 'Ram', lvl: 30, hp: 150, ...mobSize('Ram'), spd: 68, dmg: 4.5, col: '#8a8478', areas: ['Craggy Mountains'], drops: ['Ram Horn'] },
+  { n: 'Goat', lvl: 26, hp: 115, ...mobSize('Goat'), spd: 75, dmg: 3.4, col: '#e8e4dc', areas: ['Craggy Mountains'], drops: ['Goat Horn'], jump: true },
+  { n: 'Ram', lvl: 30, hp: 125, ...mobSize('Ram'), spd: 68, dmg: 3.8, col: '#8a8478', areas: ['Craggy Mountains'], drops: ['Ram Horn'], jump: true },
   // Parked for Phase 2 (#1023): the themes the straight 1-60 does not field
-  { n: 'Slime', lvl: 26, hp: 115, ...mobSize('Slime'), spd: 50, dmg: 3.4, status: 'poison', col: '#7ac04a', areas: ['Murky Swamp'], drops: ['Slime Goo'] },
-  { n: 'Bog Slime', lvl: 30, hp: 150, ...mobSize('Bog Slime'), spd: 42, dmg: 4.5, status: 'poison', col: '#7a5a8a', areas: ['Murky Swamp'], drops: ['Bog Goo'] },
+  { n: 'Slime', lvl: 26, hp: 115, ...mobSize('Slime'), spd: 50, dmg: 3.4, status: 'poison', col: '#7ac04a', areas: ['Murky Swamp'], drops: ['Slime Goo'], jump: true },
+  { n: 'Bog Slime', lvl: 30, hp: 150, ...mobSize('Bog Slime'), spd: 42, dmg: 4.5, status: 'poison', col: '#7a5a8a', areas: ['Murky Swamp'], drops: ['Bog Goo'], jump: true },
   // Mushroom Grotto (the mushrooms, Lv.31-35)
   { n: 'Mushling', lvl: 31, hp: 115, ...mobSize('Mushling'), spd: 55, dmg: 3.4, col: '#b4508a', areas: ['Mushroom Grotto'], drops: ['Mushroom Cap'] },
   { n: 'Spore Puff', lvl: 33, hp: 80, ...mobSize('Spore Puff'), spd: 60, dmg: 2.4, status: 'poison', col: '#c8a8f0', fly: true, areas: ['Mushroom Grotto'], drops: ['Spore Dust'] },
@@ -354,7 +356,7 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Hawk', lvl: 36, hp: 90, ...mobSize('Hawk'), spd: 110, dmg: 2.8, col: '#8a5a34', fly: true, areas: ['Craggy Mountains'], drops: ['Hawk Feather'] },
   // Dreamwood (the moth and fox, Lv.41-45)
   { n: 'Dream Moth', lvl: 41, hp: 80, ...mobSize('Dream Moth'), spd: 90, dmg: 2.4, col: '#c8b0e8', fly: true, areas: ['Dreamwood'], drops: ['Dream Dust'] },
-  { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), spd: 125, dmg: 3.4, col: '#d8e4f0', areas: ['Dreamwood'], drops: ['Spectral Pelt'] },
+  { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), spd: 125, dmg: 3.4, col: '#d8e4f0', areas: ['Dreamwood'], drops: ['Spectral Pelt'], jump: true },
   // Crystal Caverns (the golems, Lv.46-50)
   { n: 'Crystal Golem', lvl: 46, hp: 150, ...mobSize('Crystal Golem'), spd: 40, dmg: 4.5, status: 'chill', col: '#7a6ac8', areas: ['Crystal Caverns'], drops: ['Crystal Shard'] },
   { n: 'Quartz Golem', lvl: 50, hp: 115, ...mobSize('Quartz Golem'), spd: 50, dmg: 3.4, col: '#e8dce8', areas: ['Crystal Caverns'], drops: ['Quartz Chunk'] },
@@ -374,7 +376,7 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Windup Captain', lvl: 60, hp: 150, ...mobSize('Windup Captain'), spd: 62, dmg: 4.5, status: 'burn', col: '#3a5aa8', areas: ['Clockwork Spire'], drops: ['Brass Cog'] },
   // Toy Block Towers (wind-up toys, plush and bricks; #693): its assets
   // only, not on the map yet. The Brick Golem, its strongest walker, is its boss
-  { n: 'Windup Mouse', lvl: 61, hp: 80, ...mobSize('Windup Mouse'), spd: 115, dmg: 2.4, col: '#a8a8b8', areas: ['Toy Block Towers'], drops: ['Tin Gear'] },
+  { n: 'Windup Mouse', lvl: 61, hp: 80, ...mobSize('Windup Mouse'), spd: 115, dmg: 2.4, col: '#a8a8b8', areas: ['Toy Block Towers'], drops: ['Tin Gear'], jump: true },
   { n: 'Teddy Bear', lvl: 63, hp: 115, ...mobSize('Teddy Bear'), spd: 55, dmg: 3.4, col: '#b87a4a', areas: ['Toy Block Towers'], drops: ['Plush Stuffing'] },
   { n: 'Brick Golem', lvl: 65, hp: 150, ...mobSize('Brick Golem'), spd: 40, dmg: 4.5, col: '#e0402e', areas: ['Toy Block Towers'], drops: ['Toy Brick'] },
   // Mirror Lake
@@ -387,13 +389,13 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Armor Knight', lvl: 76, hp: 125, ...mobSize('Armor Knight'), spd: 45, dmg: 3.8, col: '#8a8e9c', areas: ['Old Keep'], drops: ['Knight\'s Plate'] },
   { n: 'Black Knight', lvl: 80, hp: 150, ...mobSize('Black Knight'), spd: 42, dmg: 4.5, col: '#2a2c34', areas: ['Old Keep'], drops: ['Blackened Plate'] },
   // Ember Wastes
-  { n: 'Cinder Hound', lvl: 76, hp: 115, ...mobSize('Cinder Hound'), spd: 100, dmg: 3.4, status: 'burn', col: '#3a2a26', areas: ['Ember Wastes'], drops: ['Cinder Fang'] },
-  { n: 'Magma Hound', lvl: 80, hp: 150, ...mobSize('Magma Hound'), spd: 105, dmg: 4.5, status: 'burn', col: '#a8401a', areas: ['Ember Wastes'], drops: ['Magma Fang'] },
+  { n: 'Cinder Hound', lvl: 76, hp: 115, ...mobSize('Cinder Hound'), spd: 100, dmg: 3.4, status: 'burn', col: '#3a2a26', areas: ['Ember Wastes'], drops: ['Cinder Fang'], jump: true },
+  { n: 'Magma Hound', lvl: 80, hp: 150, ...mobSize('Magma Hound'), spd: 105, dmg: 4.5, status: 'burn', col: '#a8401a', areas: ['Ember Wastes'], drops: ['Magma Fang'], jump: true },
   // Starfall Observatory
   { n: 'Star Sprite', lvl: 81, hp: 80, ...mobSize('Star Sprite'), spd: 120, dmg: 2.4, status: 'burn', col: '#fff0a0', fly: true, areas: ['Starfall Observatory'], drops: ['Star Dust'] },
   { n: 'Comet Golem', lvl: 85, hp: 115, ...mobSize('Comet Golem'), spd: 58, dmg: 3.4, status: 'burn', col: '#4a5a7a', areas: ['Starfall Observatory'], drops: ['Comet Shard'] },
   // Frozen Summit
-  { n: 'Frost Wolf', lvl: 86, hp: 80, ...mobSize('Frost Wolf'), spd: 115, dmg: 2.4, status: 'chill', col: '#c8dcf0', areas: ['Frozen Summit'], drops: ['Frost Fang'] },
+  { n: 'Frost Wolf', lvl: 86, hp: 80, ...mobSize('Frost Wolf'), spd: 115, dmg: 2.4, status: 'chill', col: '#c8dcf0', areas: ['Frozen Summit'], drops: ['Frost Fang'], jump: true },
   { n: 'Ice Yeti', lvl: 90, hp: 150, ...mobSize('Ice Yeti'), spd: 50, dmg: 4.5, status: 'chill', col: '#7ab0e0', areas: ['Frozen Summit'], drops: ['Yeti Fur'] },
   // Chapel Spire
   { n: 'Gargoyle', lvl: 91, hp: 115, ...mobSize('Gargoyle'), spd: 100, dmg: 3.4, col: '#7a7a84', fly: true, areas: ['Chapel Spire'], drops: ['Stone Wing'] },
@@ -408,7 +410,7 @@ export const AREA_MOB_CAP = 6;
  *  its last hit; DPS divides by at least MIN_T s, so the first hit doesn't read
  *  as infinite; only combos of BEST_MIN s or more can set the BEST. */
 export const DUMMY_DPS = { GAP: 2, MIN_T: 1, BEST_MIN: 3 } as const;
-export const ELITE = { CHANCE: 1 / 25, SCALE: 1.5, HP: 5, DMG: 1.5, EXP: 5, COINS: 5 } as const; // rarer, tougher, richer: 1/25, 1.5x size, 5x HP, 1.5x damage, 5x EXP, 5 piles
+export const ELITE = { CHANCE: 1 / 25, SCALE: 1, SPD: 1.2, HP: 5, DMG: 1.5, EXP: 5, COINS: 5 } as const; // rarer, tougher, quicker, richer: 1/25, the same size, 20% faster, 5x HP, 1.5x damage, 5x EXP, 5 piles (#1022)
 
 /** Animation length of each effect; an effect's lifetime t must not exceed it. */
 export const FX_DUR: Record<Fx['type'], number> = {

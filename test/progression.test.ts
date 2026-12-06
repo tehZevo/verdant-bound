@@ -176,10 +176,16 @@ describe('equipment', () => {
     clearGear();
   });
 
-  it('starts empty, and an empty slot changes nothing', () => {
+  it('starts wearing the tier-1 pieces; an empty slot falls back', () => {
+    expect(gear.weapon).toEqual({ kind: 'weapon', name: 'Repeaters', lvl: 1 });
+    expect(gear.armor).toEqual({ kind: 'armor', name: 'Linen Tabard', lvl: 1 });
+    expect(baseWatt()).toBe(5);
+    expect(gearDef()).toBe(4); // the Lv.1 tabard's flat DEF
+    unequip('weapon');
+    unequip('armor');
     expect(gear.weapon).toBeNull();
     expect(gear.armor).toBeNull();
-    expect(baseWatt()).toBe(5);
+    expect(baseWatt()).toBe(5); // the bare fallback again
     expect(gearDef()).toBe(0);
   });
 
@@ -200,7 +206,7 @@ describe('equipment', () => {
 
   it('every piece goes into the grid, whatever its level, and nothing goes on', () => {
     expect(equip(gearFor('weapon', 10))).toBe(true);
-    expect(gear.weapon).toBeNull(); // pickup no longer auto-equips
+    expect(gear.weapon?.lvl).toBe(1); // the starting Repeaters stays on; pickup doesn't auto-equip
     expect(equip(gearFor('weapon', 5))).toBe(true);
     expect(levels()).toEqual([10, 5]);
 
@@ -242,11 +248,11 @@ describe('equipment', () => {
     equip(gearFor('weapon', 20)); // the grid: [Lv.10, Lv.20]
     expect(wear(0)).toBe(true);
     expect(gear.weapon?.lvl).toBe(10);
-    expect(levels()).toEqual([20]); // the Lv.10 bow left the grid, the Lv.20 took its place
+    expect(levels()).toEqual([1, 20]); // the starting Repeaters took the Lv.10's slot in the grid
 
     expect(unequip('weapon')).toBe(true);
     expect(gear.weapon).toBeNull();
-    expect(levels()).toEqual([20, 10]);
+    expect(levels()).toEqual([1, 20, 10]); // the Lv.10 bow goes back into the grid
   });
 
   it('with the grid full, the next piece is left where it lies', () => {
@@ -274,13 +280,14 @@ describe('equipment', () => {
     expect(game.pause!.menu?.slot).toBe(1);
     tap('z'); // its first option is EQUIP
     expect(gear.weapon?.lvl).toBe(5);
-    expect(levels(0)).toBe(20); // the Lv.20 bow took its slot back
+    expect(levels(0)).toBe(20); // the Lv.20 bow kept its slot; the starting Repeaters came out
 
-    tap('z'); // the menu over the list's first row, now holding the Lv.20
-    expect(game.pause!.menu?.slot).toBe(0);
+    tap('z'); // the menu over the row, now holding the Repeaters
+    expect(game.pause!.menu?.slot).toBe(1);
     tap('down'); // down past EQUIP to TOSS
     tap('z');
-    expect(inventory).toHaveLength(0);
+    expect(inventory).toHaveLength(1); // the Repeaters is tossed; the Lv.20 remains
+    expect(levels(0)).toBe(20);
     expect(gear.weapon?.lvl).toBe(5);
     expect(game.pause).toBeTruthy();
     tap('escape');
@@ -391,7 +398,7 @@ describe('equipment', () => {
       player.y = drop.y - player.h;
       player.onGround = true;
       step(1);
-      expect(gear.weapon).toBeNull(); // it lies there until you pick it up
+      expect(inventory).toHaveLength(0); // it lies there until you pick it up
 
       tap('x');
       expect(inventory).toHaveLength(1); // it goes into the grid, not onto you
@@ -438,16 +445,20 @@ describe('equipment', () => {
 
     it('your gear and your inventory survive a reload', () => {
       equip(gearFor('weapon', 20));
-      wear(0);
+      wear(0); // the Lv.20 goes on; the starting Repeaters takes its slot
       equip(gearFor('armor', 30));
-      wear(0);
+      wear(1); // the Lv.30 goes on; the starting Tabard takes its slot
       equip(gearFor('weapon', 7)); // a spare, left in the grid
       save();
-      clearGear();
+      clearGear(); // back to the starting kit
       load();
       expect(gear.weapon?.name).toBe(gearFor('weapon', 20).name);
       expect(gear.armor?.lvl).toBe(30);
-      expect(inventory).toEqual([{ what: 'gear', gear: gearFor('weapon', 7) }]);
+      expect(inventory).toEqual([
+        { what: 'gear', gear: gearFor('weapon', 1) }, // the starting pieces the swaps left behind
+        { what: 'gear', gear: gearFor('armor', 1) },
+        { what: 'gear', gear: gearFor('weapon', 7) },
+      ]);
     });
   });
 });
@@ -481,6 +492,16 @@ describe('saving and loading', () => {
     expect(samePlace(place, { town: 'mossgate' })).toBe(true);
     // (after arena(1) the current town differs, so compare as if you were in Mossgate)
     expect(JSON.stringify({ ...snapshot(), town: 'mossgate' })).toBe(saved);
+  });
+
+  it('the starting pieces survive a save and load', () => {
+    arena(1);
+    clearGear(); // the starting kit: Repeaters and a Linen Tabard on the back
+    save();
+    gear.weapon = null; gear.armor = null; // strip them back off
+    expect(load()).not.toBe(null);
+    expect(gear.weapon?.name).toBe('Repeaters');
+    expect(gear.armor?.name).toBe('Linen Tabard');
   });
 
   it('you resume in the latest town: the town itself, or the start of the path you were on', () => {
@@ -653,14 +674,14 @@ describe('jobs and the Sage', () => {
     visitSage();
     expect(confirmUi.open).toBe(false);
     expect(player.job.job).toBe(1);
-    player.ranks['nimble'] = false;
-    expect(skillStatus('nimble').label).toBe('SEE THE SAGE');
+    player.ranks['acrobatics'] = false;
+    expect(skillStatus('acrobatics').label).toBe('SEE THE SAGE');
   });
 
   it('at Lv.10, 2nd job skills say to see the Sage, and he offers the 2nd job', () => {
     archerAt(10);
-    player.ranks['nimble'] = false;
-    expect(skillStatus('nimble').label).toBe('SEE THE SAGE');
+    player.ranks['acrobatics'] = false;
+    expect(skillStatus('acrobatics').label).toBe('SEE THE SAGE');
     visitSage();
     expect(confirmUi.open).toBe(true);
     expect(confirmUi.yes).toBe(true);
@@ -673,7 +694,7 @@ describe('jobs and the Sage', () => {
     tap('double-shot'); // Z takes the YES that is already picked
     expect(confirmUi.open).toBe(false); // the dialog is gone...
     expect(game.banner?.text).toBe('FLEETFOOT'); // ...and the banner is up on the same frame
-    expect(game.banner?.sub).toBe('+100 HP/MP - NEW SKILLS (K)');
+    expect(game.banner?.sub).toBe('NEW SKILLS AVAILABLE');
   });
 
   it('at the top of the ladder the Sage offers nothing, with no caption', () => {

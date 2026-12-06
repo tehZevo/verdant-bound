@@ -131,7 +131,7 @@ describe('misses', () => {
     player.invuln = 0;
     rollsAre(0.01);
     expect(hurtPlayer(10, 0, 22)).toBe(true);
-    expect(player.hp).toBe(player.hpMax - 10);
+    expect(player.hp).toBe(player.hpMax - 6); // the starting tabard takes 4 off the hit
   });
 });
 

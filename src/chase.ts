@@ -18,9 +18,11 @@ export function chaseDir(m: Mob, lo: number, hi: number): number {
   // or pinned at its platform's end (the goal lies beyond it)
   const pinned = (m.dir > 0 && m.x >= hi - 1) || (m.dir < 0 && m.x <= lo + 1);
   if (Math.abs(toGoal) > CHASE_SLACK && Math.sign(toGoal) === m.dir && !pinned) return m.dir;
-  // at the far end of the sweep: round on the spot and set off the other way
-  // (pinned at an edge with you still beyond it, it sweeps back the other
-  // way instead of pressing on the edge)
-  const toward = Math.sign(player.x - m.x) || m.dir;
-  return pinned && toward === m.dir ? -m.dir : toward;
+  // at the far end of the sweep: round on the spot and set off the other way.
+  // Pinned at an edge with you beyond it, it commits to the edge and presses
+  // toward you instead: the sweep back would be turned straight round again
+  // by the goal check the next frame — the every-frame flip-flop of #1261 —
+  // and the platform's end holds it anyway (mobai clamps to the platform),
+  // so pressing on is safe.
+  return Math.sign(player.x - m.x) || m.dir;
 }

@@ -9,6 +9,7 @@ import { CHAIR_LIST, chairGrid } from './chairart';
 import { POTION_TIERS, potionGrid } from './potionart';
 import { HATS, hatGrid } from './hatart';
 import { isGround, PET_FRAMES, PET_LIST, PET_WALK_FRAMES, petGrid } from './petart';
+import { PET_HATS, petHatGrid } from './pethatart';
 import { BAKED_ART } from './baked';
 import { panelGrid } from './hudart';
 import { miscGrid } from './miscart';
@@ -28,6 +29,7 @@ import type { DecorKind } from './types';
      pet/<kind>/<frame>       the pets (petart.ts)
      pet/<kind>/walk/<frame>  a ground pet's trot
      pet/<kind>/jump          a ground pet's leap
+     pethat/<n>               the pet keeper's hats (pethatart.ts)
      hat/<n>                  the hats (hatart.ts)
      hat/<n>/back             the hats seen from behind, for those that have a back view
      chair/<kind>             the chairs you sit on (chairart.ts)
@@ -70,6 +72,7 @@ export const ART_GEN: Record<string, () => Grid> = {
   ...Object.fromEntries(PET_LIST.filter(isGround).flatMap((k) =>
     Array.from({ length: PET_WALK_FRAMES }, (_, f) => [`pet/${k}/walk/${f}`, () => petGrid(k, f, 'trot')]))),
   ...Object.fromEntries(PET_LIST.filter(isGround).map((k) => [`pet/${k}/jump`, () => petGrid(k, 0, 'jump')])),
+  ...Object.fromEntries(PET_HATS.map((_, i) => [`pethat/${i + 1}`, () => petHatGrid(i + 1)])),
   ...Object.fromEntries(Object.entries(PROPS).flatMap(([area, ps]) =>
     ps.map((p, i) => [`prop/${area}/${i}`, () => paint(propSize(area, i).w, propSize(area, i).h, p)]))),
   ...Object.fromEntries(DECOR_KINDS.flatMap((kind) => TOWN_PALS.flatMap((pal, i) => Array.from({ length: DECOR_FRAMES[kind] }, (_, f) =>

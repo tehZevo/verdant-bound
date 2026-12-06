@@ -8,9 +8,9 @@ import { CARRY_T, carrying, gearDrops } from './gear';
 import { ICON, iconFrame, shadeIcon } from './icons';
 import { TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { miniRect } from './minimap';
-import { floorTile } from './itemicons';
-import { strongestPotion, type FloorItem, type PotionKind } from './inventory';
-import { drops, FLY_T, flying, npcNear, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopRows, stockCount, trainer, wallet } from './economy';
+import { floorTile, itemTile } from './itemicons';
+import { inventory, strongestPotion, type FloorItem, type Item, type PotionKind } from './inventory';
+import { drops, FLY_T, flying, npcNear, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopRows, stockCount, trainer, wallet, type ShopRow } from './economy';
 import { board, boardRows, isDone, QUEST_MAX, questTarget, quests } from './quests';
 import type { Npc } from './types';
 import { art } from './artsheets';
@@ -205,8 +205,10 @@ export function drawPotions(): void {
 }
 
 /** The shop window's list: how many rows fit at once, and how tall each is.
- *  Eight is more than the stock's four, so a full bag scrolls. */
-const LIST_ROWS = 8, ROW_H = 12;
+ *  Eight is more than the stock's four, so a full bag scrolls. The rows run
+ *  two pixels taller than the 12px icon each leads with (#1106), so the
+ *  icons breathe instead of touching. */
+const LIST_ROWS = 8, ROW_H = 14;
 
 /** The shop window's box (screen space), shared by the drawing and the
  *  click hit-test so a click lands where the window is drawn. */
@@ -225,9 +227,19 @@ export function shopTabBox(selling: boolean): { x: number; y: number; w: number;
   return { x: (selling ? bx + 44 : bx + 8) - 3, y: by + 22 - 4, w: textWidth(label) + 6, h: 12 };
 }
 
+/** The item a row's icon wears (#1106): a sell row's own bag piece, or the
+ *  piece a buy row offers — gear as it is, a potion stack built from its tier. */
+function rowItem(r: ShopRow): Item | undefined {
+  if (r.slot !== undefined) return inventory[r.slot];
+  if (r.item) return { what: 'gear', gear: r.item };
+  if (r.tier && (r.kind === 'hp' || r.kind === 'mp')) return { what: 'potion', potion: r.kind, tier: r.tier, count: 1 };
+  return undefined;
+}
+
 /** The shop window (screen space). One list, which is the shopkeeper's stock
  *  when buying and your whole bag when selling; Left/Right flip between them.
- *  Both sides read the same way: name, how many you carry, and the price. */
+ *  Both sides read the same way: the item's icon, its name, how many you
+ *  carry, and the price. */
 export function drawShop(): void {
   const { w, h } = game.view;
   ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
@@ -253,8 +265,11 @@ export function drawShop(): void {
   rows.slice(top, top + shown).forEach((r, i) => {
     const y = by + head + i * ROW_H, sel = shop.sel === top + i;
     if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 3.5, bw - 9, 13); }
+    // the item's own icon leads the row, the same tile the bag's rows wear
+    const item = rowItem(r);
+    if (item) ctx.drawImage(itemTile(item), bx + 6, y - 3);
     const name = buying && r.key ? `${r.name} - ${keyName(r.key)}` : r.name;
-    text(ctx, name, bx + 9, y, 1, HI, 'left');
+    text(ctx, name, bx + (item ? 20 : 9), y, 1, HI, 'left');
     text(ctx, `x${r.count ?? stockCount(r)}`, bx + 140, y, 1, DIM, 'left');
     text(ctx, `${r.price}G`, bx + bw - 9, y, 1, buying && wallet.coins < r.price ? '#e07a8a' : GOLD, 'right');
   });

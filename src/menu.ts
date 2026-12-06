@@ -1,10 +1,11 @@
 import { placeKey, START, type Place } from './world';
 import { CODE_LEN, lobbyCounts, MAX_PER_CHANNEL, net, newCode, parseCode, setSolo } from './net';
-import { clearSave, hasSave, saving } from './save';
+import { clearSave, hasSave, save, saving } from './save';
 import { cleanName, myName, NAME_MAX, setMyName } from './presence';
 import { openStylist, stylist, stylistKey } from './stylist';
 import { openSettings, settingsKey, settingsUi } from './settings';
 import { achKey, achUi, openAchievements } from './achievements';
+import { game } from './state';
 
 /* ============================================================
    MAIN MENU
@@ -82,6 +83,20 @@ export function initMenu(start: () => void, place: Place): void {
   menu.code = typeof location !== 'undefined' ? parseCode(location.hash.slice(1)) : '';
   // a share link lands on the code row: Enter joins
   menu.sel = menu.code && !disabled('code') ? items().indexOf('code') : 0;
+}
+
+/** Hand the run back to the title screen (the TITLE row on the Esc menu's
+ *  settings page, #1260): save first, then reopen the menu over the frozen
+ *  world. Nothing is discarded — Play starts again from the saved floor
+ *  (main.ts's onStart re-reads the save), and the menu's own rows are as
+ *  they were. */
+export function goTitle(): void {
+  save();
+  game.pause = null;
+  menu.open = true;
+  menu.edit = null; menu.note = ''; menu.confirmReset = false;
+  menu.name = myName();
+  net.started = false; // the pre-Play title state; onStart flips it back
 }
 
 function go(code: string): void {

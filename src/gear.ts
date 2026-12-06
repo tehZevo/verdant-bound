@@ -66,8 +66,11 @@ export const weaponWatt = (i: GearItem): number =>
 export const armorDef = (i: GearItem): number =>
   P.DEF_BASE * (P.DEF_END / P.DEF_BASE) ** ((i.lvl - 1) / (MAX_LEVEL - 1));
 
-/** The two slots. Both start empty (unarmed and in plain clothes at Lv.1). */
-export const gear = { weapon: null as GearItem | null, armor: null as GearItem | null };
+/** The two slots. Both start wearing the tier-1 pieces (the Repeaters and a
+ *  Linen Tabard), the same numbers the bare fallbacks give at Lv.1. */
+export const gear: { weapon: GearItem | null; armor: GearItem | null } = {
+  weapon: gearFor('weapon', 1), armor: gearFor('armor', 1),
+};
 
 /** True when `item` beats what is in its slot (the bag's sort order). */
 export const isUpgrade = (item: GearItem): boolean =>
@@ -114,9 +117,10 @@ export function unequip(kind: GearKind): boolean {
   return true;
 }
 
-/** Wipe the slots and the grid back to nothing (a new run). */
+/** Wipe the slots and the grid back to the starting kit (a new run): the
+ *  tier-1 pieces back on, the bag empty. */
 export function clearGear(): void {
-  gear.weapon = null; gear.armor = null; clearInventory();
+  gear.weapon = gearFor('weapon', 1); gear.armor = gearFor('armor', 1); clearInventory();
   recalcStats();
 }
 

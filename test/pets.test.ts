@@ -4,8 +4,9 @@ import { P, TILE } from '../src/config';
 import { COIN_LIFE, drops, flying, wallet } from '../src/economy';
 import { CARRY_T, carrying, equip, gearDrops, gearFor } from '../src/gear';
 import { SLOTS, inventory } from '../src/inventory';
-import { choosePet, clearPets, pet, PET, PET_KINDS, petCustoms, petSample, RANGE_RADIUS, SCOOP_RADIUS, toggleCustom } from '../src/pets';
-import { PET_LIST } from '../src/petart';
+import { chooseHat, choosePet, clearPets, pet, PET, PET_KINDS, petCustoms, petSample, RANGE_RADIUS, SCOOP_RADIUS, toggleCustom } from '../src/pets';
+import { PET_LIST, petHatSpot } from '../src/petart';
+import { PET_HAT_PRICE } from '../src/pethatart';
 import { apply, clearSave, snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
 import { TOWNS } from '../src/world';
@@ -22,10 +23,10 @@ function lyingGear() {
   return { item: { what: 'gear', gear: gearFor('weapon', 1) }, x: player.x - PET.BACK, y: ground().y - 4, vy: 0, landed: true, t: COIN_LIFE };
 }
 
-/** Every pet upgrade bought, with only COINS switched on. */
+/** Every pet upgrade bought, with only PICKUP switched on. */
 function ownUpgrades(): void {
-  pet.bought = ['coins', 'items', 'range', 'potions'];
-  pet.customs.coins = true;
+  pet.bought = ['pickup', 'range', 'potions'];
+  pet.customs.pickup = true;
 }
 
 /** Run the game for `seconds`. */
@@ -244,8 +245,9 @@ describe('pet perks', () => {
     pet.owned = ['goldfinch', 'sprite', 'puff'];
   });
 
-  it('a plain pet leaves gear alone', () => {
+  it('a pet without PICKUP leaves gear alone', () => {
     choosePet('goldfinch');
+    toggleCustom('goldfinch', 'pickup'); // off
     gearDrops.push(lyingGear());
     wait(1);
     expect(gearDrops.length).toBe(1);
@@ -253,7 +255,6 @@ describe('pet perks', () => {
 
   it('the Leaf Sprite fetches gear', () => {
     choosePet('sprite');
-    toggleCustom('sprite', 'items');
     const onFloor = lyingGear();
     gearDrops.push(onFloor);
     step(1);
@@ -268,7 +269,6 @@ describe('pet perks', () => {
 
   it('a full inventory: it moves on past a piece it can\'t stow', () => {
     choosePet('sprite');
-    toggleCustom('sprite', 'items');
     step(1);
     equip(gearFor('weapon', 5)); // the grid is full
     for (let i = 0; i < SLOTS; i++) inventory.push({ what: 'gear', gear: gearFor('weapon', 5) });
@@ -308,15 +308,18 @@ describe('pet customizations', () => {
     step(1);
   });
 
-  it('with only COINS on, a goldfinch leaves gear; ITEMS on makes it fetch gear', () => {
-    expect(petCustoms('goldfinch').coins).toBe(true);
-    expect(petCustoms('goldfinch').items).toBe(false);
+  it('PICKUP off, a goldfinch leaves piles and gear alone; on, it fetches them', () => {
+    expect(petCustoms('goldfinch').pickup).toBe(true);
+    toggleCustom('goldfinch', 'pickup'); // off
     gearDrops.push(lyingGear());
+    pile(-PET.BACK, 7);
     wait(1);
     expect(gearDrops.length).toBe(1);
-    toggleCustom('goldfinch', 'items');
-    wait(1);
+    expect(drops.length).toBe(1);
+    toggleCustom('goldfinch', 'pickup'); // on
+    wait(2);
     expect(gearDrops.length).toBe(0);
+    expect(wallet.coins).toBe(7);
   });
 
   it('RANGE on lets it reach a pile past its base reach', () => {
@@ -330,55 +333,132 @@ describe('pet customizations', () => {
   });
 
   it('they survive a save and load', () => {
-    toggleCustom('goldfinch', 'items');
+    toggleCustom('goldfinch', 'potions');
     const snap = snapshot();
     clearPets();
     apply(snap);
-    expect(petCustoms('goldfinch').items).toBe(true);
+    expect(petCustoms('goldfinch').potions).toBe(true);
     expect(petCustoms('goldfinch').range).toBe(false);
   });
 });
 
-describe('pet upgrades (COINS 4000, ITEMS 6000, RANGE 8000, POTIONS 10000) cost once, then toggle free', () => {
+describe('pet upgrades (PICKUP 10000, RANGE 8000, POTIONS 10000) cost once, then toggle free', () => {
   beforeEach(() => {
     pet.owned = ['goldfinch'];
   });
 
   it('you start with none', () => {
-    expect(petCustoms().coins).toBe(false);
+    expect(petCustoms().pickup).toBe(false);
     expect(pet.bought).toEqual([]);
   });
 
   it('you can\'t buy one you can\'t afford', () => {
-    wallet.coins = 5999;
-    expect(toggleCustom('goldfinch', 'items')).toBe(false);
-    expect(wallet.coins).toBe(5999);
-    expect(petCustoms().items).toBe(false);
+    wallet.coins = 9999;
+    expect(toggleCustom('goldfinch', 'pickup')).toBe(false);
+    expect(wallet.coins).toBe(9999);
+    expect(petCustoms().pickup).toBe(false);
   });
 
-  it('buying COINS takes 4000 and switches it on; after that it toggles for free', () => {
-    wallet.coins = 4999;
-    expect(toggleCustom('goldfinch', 'coins')).toBe(true);
+  it('buying PICKUP takes 10000 and switches it on; after that it toggles for free', () => {
+    wallet.coins = 10999;
+    expect(toggleCustom('goldfinch', 'pickup')).toBe(true);
     expect(wallet.coins).toBe(999);
-    expect(petCustoms().coins).toBe(true);
-    toggleCustom('goldfinch', 'coins');
-    expect(petCustoms().coins).toBe(false);
-    toggleCustom('goldfinch', 'coins');
-    expect(petCustoms().coins).toBe(true);
+    expect(petCustoms().pickup).toBe(true);
+    toggleCustom('goldfinch', 'pickup');
+    expect(petCustoms().pickup).toBe(false);
+    toggleCustom('goldfinch', 'pickup');
+    expect(petCustoms().pickup).toBe(true);
     expect(wallet.coins).toBe(999);
   });
 
   it('bought upgrades survive a save and load, and an unbought one loads off', () => {
-    pet.bought = ['coins', 'items', 'range', 'potions'];
-    pet.customs.items = true;
+    pet.bought = ['pickup', 'range', 'potions'];
+    pet.customs.pickup = true;
     const snap = snapshot();
     clearPets();
     apply(snap);
-    expect(pet.bought.length).toBe(4);
-    expect(petCustoms().items).toBe(true);
+    expect(pet.bought.length).toBe(3);
+    expect(petCustoms().pickup).toBe(true);
     apply({ ...snap, petBought: undefined });
     expect(pet.bought).toEqual([]);
-    expect(petCustoms().coins).toBe(false);
+    expect(petCustoms().pickup).toBe(false);
+  });
+
+  it('an old save\'s COINS and ITEMS unlocks are wiped, and PICKUP is rebought', () => {
+    wallet.coins = 10000;
+    apply({
+      ...snapshot(),
+      petBought: ['coins', 'items', 'range'],
+      petCustoms: { coins: true, items: true, range: true, potions: false } as never,
+    });
+    expect(pet.bought).toEqual(['range']);
+    expect(petCustoms().pickup).toBe(false);
+    expect(petCustoms().range).toBe(true);
+    expect(toggleCustom('goldfinch', 'pickup')).toBe(true); // rebought for 10000
+    expect(wallet.coins).toBe(0);
+  });
+});
+
+describe('pet hats (2000G each, once): one hat, worn by whichever pet is out', () => {
+  beforeEach(() => {
+    pet.owned = ['goldfinch', 'owl'];
+    choosePet('goldfinch');
+  });
+
+  it('you can\'t buy one you can\'t afford', () => {
+    wallet.coins = PET_HAT_PRICE - 1;
+    expect(chooseHat(1)).toBe(false);
+    expect(pet.hats).toEqual([]);
+    expect(pet.hat).toBe(0);
+  });
+
+  it('buying one takes its price and puts it on', () => {
+    wallet.coins = PET_HAT_PRICE + 5;
+    expect(chooseHat(2)).toBe(true);
+    expect(wallet.coins).toBe(5);
+    expect(pet.hat).toBe(2);
+  });
+
+  it('after that, it comes off and goes back on for free', () => {
+    pet.hats = [2];
+    pet.hat = 2;
+    chooseHat(2);
+    expect(pet.hat).toBe(0);
+    chooseHat(2);
+    expect(pet.hat).toBe(2);
+    expect(wallet.coins).toBe(0);
+  });
+
+  it('a swapped-in pet keeps the hat on', () => {
+    pet.hats = [1];
+    pet.hat = 1;
+    choosePet('owl');
+    expect(pet.hat).toBe(1);
+  });
+
+  it('the room is told which hat it wears', () => {
+    pet.hats = [3];
+    pet.hat = 3;
+    expect(petSample()?.h).toBe(3);
+  });
+
+  it('a ground pet\'s hat rides its trot', () => {
+    const low = petHatSpot('fox', 0, 'trot');
+    const high = petHatSpot('fox', 1, 'trot');
+    expect(high[1]).toBe(low[1] - 1);
+  });
+
+  it('bought hats and the one worn survive a save and load; unknown ones are dropped', () => {
+    pet.hats = [1, 4];
+    pet.hat = 4;
+    const snap = snapshot();
+    clearPets();
+    apply(snap);
+    expect(pet.hats).toEqual([1, 4]);
+    expect(pet.hat).toBe(4);
+    apply({ ...snap, petHats: [1, 99], petHat: 99 });
+    expect(pet.hats).toEqual([1]);
+    expect(pet.hat).toBe(0);
   });
 });
 
