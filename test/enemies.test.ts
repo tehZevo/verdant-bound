@@ -4,8 +4,8 @@ import { BAR_SHOW, damage, DYING_MAX, killMob, STUN_MIN } from '../src/combat';
 import { AREA_MOB_CAP, ELITE, MOB_TYPES, P } from '../src/config';
 import { drops } from '../src/economy';
 import { DRAWN, hasMobArt, paintsIdle, paintsJump } from '../src/mobart';
-import { areaMobs, floorMobs, SPILL_FLOORS, SPILL_MIN_FLOORS } from '../src/floor';
-import { pathById, PATHS, pathsFrom, pathsInto, seamFrom, seamInto, type Path } from '../src/world';
+import { areaMobs, floorMobs } from '../src/floor';
+import { pathById, PATHS, pathsFrom } from '../src/world';
 import { ANIM_RATE, BREATH, mobFrame, STANDING_VX } from '../src/mobanim';
 import { TILESETS } from '../src/tileset';
 import { BACKDROPS } from '../src/backdrop';
@@ -187,23 +187,12 @@ describe('enemy types', () => {
     expect(orphaned).toEqual([]);
   });
 
-  it('border floors field a neighbour\'s mob in long areas; short areas field only their own', () => {
-    const poolOf = (paths: readonly Path[]): Set<string> =>
-      new Set(paths.flatMap((q) => areaMobs(q.name)).map((m) => m.n));
+  it('every floor, the border ones too, fields only its own area\'s mobs', () => {
     for (const p of PATHS) {
       const own = new Set(areaMobs(p.name).map((m) => m.n));
-      // mirror spillPaths: short areas field nothing; else a no-stop seam
-      // neighbour, or the town's other paths
-      const below = poolOf(seamFrom(p) ? [seamFrom(p)!] : pathsInto(p.from[0]));
-      const above = poolOf(seamInto(p));
       for (let f = 1; f <= p.floors; f++) {
         const foreign = floorMobs({ path: p.id, floor: f }).filter((n) => !own.has(n));
-        const spills = p.floors >= SPILL_MIN_FLOORS
-          && ((f <= SPILL_FLOORS && below.size > 0) || (f > p.floors - SPILL_FLOORS && above.size > 0));
-        expect(foreign.length, `${p.name} floor ${f}`).toBeLessThanOrEqual(1);
-        expect(foreign.every((n) => below.has(n) || above.has(n)), `${p.name} floor ${f}`).toBe(true);
-        if (spills) expect(foreign, `${p.name} floor ${f}`).toHaveLength(1);
-        else expect(foreign, `${p.name} floor ${f}`).toEqual([]);
+        expect(foreign, `${p.name} floor ${f}`).toEqual([]);
       }
     }
   });
