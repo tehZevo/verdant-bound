@@ -888,16 +888,23 @@ describe('skills screen', () => {
 
   it('the Archer tab lists the skills you buy, not the starter attack', () => {
     openPause('skills');
-    expect(tabSkills(0)).toEqual(['double-shot', 'feather-step']);
+    expect(tabSkills(0)).toEqual(['double-shot', 'feather-step', 'nimble']);
   });
 
   it('the Fleetfoot tab lists its actives first, then its passives', () => {
-    expect(tabSkills(1)).toEqual(['rush-toss', 'rising-arrows', 'acrobatics', 'fervor', 'nimble']);
+    expect(tabSkills(1)).toEqual(['rush-toss', 'rising-arrows', 'acrobatics', 'fervor']);
   });
 
   it('the Windrunner tab lists its actives first, then its passives', () => {
-    // the 4th job's seven skills are on their own tab, not here
-    expect(tabSkills(2)).toEqual(['talon-dive', 'skyward-assault', 'ember-rain', 'twin-echoes', 'wind-arrows', 'aqua-barrier', 'kindling', 'overdraw']);
+    // the 4th job's skills are on their own tab, not here
+    expect(tabSkills(2)).toEqual(['talon-dive', 'skyward-assault', 'ember-rain', 'wind-arrows', 'aqua-barrier', 'haste']);
+  });
+
+  it('passives are spread evenly across the jobs, and hidden Kindling stays in the data', () => {
+    const passives = JOBS.map((_, i) => tabSkills(i).filter((k) => SKILLS[k].passive).length);
+    expect(passives).toEqual([1, 2, 3, 3]);
+    expect(SKILLS.kindling.hidden).toBe(true);
+    expect(JOBS.flatMap((_, i) => tabSkills(i))).not.toContain('kindling');
   });
 
   it('Z on a learnable skill spends the SP and learns it; Esc closes the screen', () => {
