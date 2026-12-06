@@ -1243,14 +1243,14 @@ describe('the bag list', () => {
   it('the pane gives the row its number and the change against what you wear', () => {
     const worn = gearFor('weapon', 10), spare = gearFor('weapon', 20);
     equip(worn);
-    wear(0); // the Lv.10 goes on, so the list is empty
-    expect(bagRows()).toBe(0); // the pair you wear isn't in the list
+    wear(0); // the Lv.10 goes on; the starting Repeaters takes its slot in the grid
+    expect(bagRows()).toBe(1); // the swapped-out Repeaters is in the list
     equip(spare);
     openPause('inventory');
-    expect(rowItem(0)!.gear.lvl).toBe(20);
-    expect(itemNumber(rowItem(0)!)).toBe('LV 20 WEAPON');
+    expect(rowItem(1)!.gear.lvl).toBe(20); // the spare sits below the Repeaters
+    expect(itemNumber(rowItem(1)!)).toBe('LV 20 WEAPON');
     expect(gearStat(spare)).toBe(`${Math.round(weaponWatt(spare))} WATT`);
-    expect(itemDelta(rowItem(0)!)).toBe(Math.round(weaponWatt(spare) - weaponWatt(worn)));
+    expect(itemDelta(rowItem(1)!)).toBe(Math.round(weaponWatt(spare) - weaponWatt(worn)));
   });
 
   it('the pane spells armor the US way and shows no requirement for it', () => {

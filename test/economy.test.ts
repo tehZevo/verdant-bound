@@ -7,7 +7,7 @@ import { killMob } from '../src/combat';
 import {
   buy, COIN_LIFE, coinBase, coinValue, drops, FLY_T, flying, gearPrice, NPC_R, POTION_HEAL, potionPrice, potionStock, PRICES,
   RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
-import { clearGear, equip, gear, gearDrops, gearFor } from '../src/gear';
+import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
 import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, inventory } from '../src/inventory';
 import { FADE_CYCLE, FADE_T, fadeAlpha, potionSlot, potionSlotCount, walletLine } from '../src/economydraw';
@@ -306,7 +306,7 @@ describe('the shop', () => {
     shop.sel = stock.indexOf(armor);
     tap('z');
     expect(wallet.coins).toBe(armor.price - 1);
-    expect(gear.armor).toBe(null);
+    expect(gear.armor?.name).toBe('Linen Tabard'); // refused: the starting tabard stays on
   });
 
   it('Esc closes the shop, not opening the pause menu', () => {
@@ -580,6 +580,14 @@ describe('the inventory', () => {
     release();
     arena(5);
     clearGear();
+  });
+
+  it('a new run starts wearing the tier-1 pieces', () => {
+    expect(gear.weapon).toEqual({ kind: 'weapon', name: 'Repeaters', lvl: 1 });
+    expect(gear.armor).toEqual({ kind: 'armor', name: 'Linen Tabard', lvl: 1 });
+    expect(baseWatt()).toBe(P.WATT_BASE); // the same 5 watts the bare fallback gave
+    expect(gearDef()).toBe(P.DEF_BASE);   // and the 4 DEF the Lv.1 piece gives
+    expect(inventory).toHaveLength(0);    // the bag itself still opens empty
   });
 
   it('holds 30 slots, gear one per slot and a potion stack as one slot', () => {
