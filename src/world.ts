@@ -64,9 +64,10 @@ export type Place = { town: string } | { path: string; floor: number };
 // Towns in map order (left branches first): the order picks each town's
 // layout and palette (see townPlanFor, townPal).
 export const TOWNS: readonly Town[] = [
-  // the start: a calm dock whose way up leads to the Beach
+  // the start: a beach whose way up is the Shore, toward the port
+  { id: 'driftwood', name: 'Driftwood Rest', look: 'Sunlit Shore' },
   { id: 'saltwick', name: 'Saltwick Port', look: 'Harbor' },
-  { id: 'driftwood', name: 'Driftwood Rest' },
+  { id: 'reedmouth', name: 'Reedmouth Village' },
   { id: 'fernwick', name: 'Fernwick Hamlet', rest: true },
   { id: 'mossgate', name: 'Mossgate Village' },
   { id: 'sporehollow', name: 'Sporehollow Camp', rest: true },
@@ -76,17 +77,19 @@ export const TOWNS: readonly Town[] = [
 
 // The straight 1-60: twelve areas of two to five floors each (the shortest at
 // the bottom of the map), one mob family apiece, climbed from one stop to the
-// next. The six internal seams (levels 5, 15, 25, 35, 45, 55) have no stop: an
-// area's last floor leads into the next area's first (`next`), and the seven
-// stops are the only arrivals. A town's ways up are its paths in this order,
+// next. The run starts at Driftwood's beach, and the Shore and the Woods each
+// end at a town (Saltwick Port, Reedmouth Village). The five internal seams
+// (levels 15, 25, 35, 45, 55) have no stop: an area's last floor leads into the
+// next area's first (`next`), and the seven towns past the start are the only
+// arrivals. A town's ways up are its paths in this order,
 // left to right, and a path's tier is its start town's depth + 1. Each path's
 // floors run through its area's own mix of the shared layouts (see LAYOUTS in
 // floor.ts).
 export const PATHS: readonly Path[] = [
-  { id: 'shore', name: 'Sunlit Shore', from: ['saltwick'], to: ['driftwood'], floors: 2, lvl: [1, 5], layouts: { stack: 3, open: 2 } },
-  { id: 'woods', name: 'Whispering Woods', from: ['saltwick'], to: ['driftwood'], floors: 2, lvl: [6, 10], layouts: { stack: 5, zigzag: 3, open: 1 }, next: 'shore' },
-  { id: 'meadows', name: 'Sunny Meadows', from: ['driftwood'], to: ['fernwick'], floors: 2, lvl: [11, 15], layouts: { stack: 3, open: 4 } },
-  { id: 'caves', name: 'Echoing Caves', from: ['driftwood'], to: ['fernwick'], floors: 3, lvl: [16, 20], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'meadows' },
+  { id: 'shore', name: 'Sunlit Shore', from: ['driftwood'], to: ['saltwick'], floors: 2, lvl: [1, 5], layouts: { stack: 3, open: 2 } },
+  { id: 'woods', name: 'Whispering Woods', from: ['saltwick'], to: ['reedmouth'], floors: 2, lvl: [6, 10], layouts: { stack: 5, zigzag: 3, open: 1 } },
+  { id: 'meadows', name: 'Sunny Meadows', from: ['reedmouth'], to: ['fernwick'], floors: 2, lvl: [11, 15], layouts: { stack: 3, open: 4 } },
+  { id: 'caves', name: 'Echoing Caves', from: ['reedmouth'], to: ['fernwick'], floors: 3, lvl: [16, 20], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'meadows' },
   { id: 'riverbank', name: 'Misty Riverbank', from: ['fernwick'], to: ['mossgate'], floors: 3, lvl: [21, 25], layouts: { stack: 3, open: 4 } },
   { id: 'crags', name: 'Craggy Mountains', from: ['fernwick'], to: ['mossgate'], floors: 4, lvl: [26, 30], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'riverbank' },
   { id: 'grotto', name: 'Mushroom Grotto', from: ['mossgate'], to: ['sporehollow'], floors: 4, lvl: [31, 35], layouts: { stack: 4, zigzag: 3, open: 1 } },
@@ -101,7 +104,7 @@ const TOWN_BY_ID = new Map(TOWNS.map((t) => [t.id, t]));
 const PATH_BY_ID = new Map(PATHS.map((p) => [p.id, p]));
 
 /** Where a new game starts. */
-export const START_TOWN = 'saltwick';
+export const START_TOWN = 'driftwood';
 export const START: { town: string } = { town: START_TOWN };
 
 export const townById = (id: string): Town => TOWN_BY_ID.get(id) ?? TOWN_BY_ID.get(START_TOWN)!;
@@ -221,4 +224,4 @@ export function mobLevel(p: Place): number {
 export const lastTown = (p: Place): string => (isTown(p) ? p.town : pathById(p.path)?.from[0] ?? START_TOWN);
 
 /** Every area name in the world, in map order (each once). */
-export const MAP_AREAS: readonly string[] = [...new Set([townArea(START_TOWN), ...PATHS.map((p) => p.name)])];
+export const MAP_AREAS: readonly string[] = [...new Set([...TOWNS.map((t) => townArea(t.id)), ...PATHS.map((p) => p.name)])];

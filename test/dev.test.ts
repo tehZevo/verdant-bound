@@ -71,7 +71,7 @@ describe('dev mode (?dev)', () => {
 
     it('rows show their tier, areas their level, and towns are marked', () => {
       const stops = devStops();
-      expect(stops[0].name).toBe('T1 Saltwick Port (town)');
+      expect(stops[0].name).toBe('T1 Driftwood Rest (town)');
       expect(stops[1].name).toBe('T1 Sunlit Shore Lv.1');
     });
 

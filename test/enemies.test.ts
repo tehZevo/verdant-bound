@@ -237,7 +237,7 @@ describe('enemy types', () => {
   });
 
   it('a floor fields 2 or 3 types, and no platform more than 2', () => {
-    for (const n of [2, 3, 4, 5]) { // the first two areas' floors
+    for (const n of [2, 3, 5, 6]) { // the Shore's and the Woods' floors
       const place = climb(n);
       const types = floorMobs({ path: place.path!, floor: place.floor! });
       expect(types.length).toBeGreaterThanOrEqual(2);
