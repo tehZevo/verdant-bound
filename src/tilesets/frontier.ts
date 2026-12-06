@@ -268,13 +268,13 @@ const summit: Tileset = {
    brick colour (0-3) and which half: 0-3 are left halves, 4-7 their mirrors
    (the right halves). Studs stand on the bricks' tops only. */
 /** Each brick colour: lit top, plastic, shade. */
-const BRICKS = [
+export const BRICKS = [
   ['#ff8a7a', '#e0402e', '#a82a1e'], // red
   ['#fff08a', '#f0c020', '#b88a10'], // yellow
   ['#8ac0ff', '#2a6ae0', '#1a44a0'], // blue
   ['#9aec8a', '#38a838', '#24742a'], // green
 ] as const;
-const SEAM = '#2a2030';
+export const SEAM = '#2a2030';
 /** A stud's columns in a half brick (two per half, four per brick). */
 const studAt = (x: number): boolean => x % 8 >= 2 && x % 8 <= 5;
 /** A toy block (a 7px cube with a white letter on its face), sitting on (x, y). */

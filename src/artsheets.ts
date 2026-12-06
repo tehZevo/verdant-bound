@@ -1,6 +1,6 @@
 import { loadGroup, loadImage } from './loading';
 import { BACKDROPS, LAYER, wrapPaint } from './backdrop';
-import { DECOR_FRAMES, DECOR_SIZE, paintDecor, paintSmoke, SMOKE, TOWN_PALS } from './towndecor';
+import { DECOR_FRAMES, DECOR_SIZE, paintDecor, paintSmoke, paintStyled, SMOKE, STYLE_DECOR, TOWN_PALS, type TownStyle } from './towndecor';
 import { PROPS, propSize } from './props';
 import { canvasGrid, fillRect, flipGrid, gridCanvas, newGrid, type Grid } from './grid';
 import { PORTAL_FRAMES, portalGrid, upPortalGrid } from './portalart';
@@ -82,6 +82,9 @@ export const ART_GEN: Record<string, () => Grid> = {
     ps.map((p, i) => [`prop/${area}/${i}`, () => paint(propSize(area, i).w, propSize(area, i).h, p)]))),
   ...Object.fromEntries(DECOR_KINDS.flatMap((kind) => TOWN_PALS.flatMap((pal, i) => Array.from({ length: DECOR_FRAMES[kind] }, (_, f) =>
     [`decor/${kind}/${i}/${f}`, () => paint(DECOR_SIZE[kind].w, DECOR_SIZE[kind].h, (p) => paintDecor(kind, pal, p, false, f))])))),
+  ...Object.fromEntries((Object.keys(STYLE_DECOR) as TownStyle[]).flatMap((style) => (Object.keys(STYLE_DECOR[style]) as DecorKind[]).flatMap((kind) =>
+    Array.from({ length: DECOR_FRAMES[kind] }, (_, f) =>
+      [`decor/${style}/${kind}/${f}`, () => paint(DECOR_SIZE[kind].w, DECOR_SIZE[kind].h, (p) => paintStyled(style, kind, p, f))])))),
   ...Object.fromEntries(Array.from({ length: SMOKE.frames }, (_, f) => [`decor/smoke/${f}`, () => paint(SMOKE.w, SMOKE.h, (p) => paintSmoke(p, f))])),
   ...Object.fromEntries(Object.entries(BACKDROPS).flatMap(([area, bd]) => (['far', 'mid'] as const).map((layer) =>
     [`backdrop/${area}/${layer}`, () => paint(LAYER, LAYER, (p) => bd[layer](wrapPaint((x, y, col, w, h) => p(x, y, col, w, h))))]))),

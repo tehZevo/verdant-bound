@@ -2,10 +2,10 @@ import { WORLD } from './config';
 import { game } from './state';
 import * as TB from './tilebake';
 import { BLOCK_VARIANTS, TOP_Y, variantAt, type Tileset } from './tileset';
-import { lastTown, townIndex } from './world';
+import { lastTown, townArea, townIndex } from './world';
 import { PROPS, propAt, propsFor } from './props';
 import { art } from './artsheets';
-import { BACK_DECOR, DECOR_FRAMES, DECOR_FPS, DECOR_SIZE, SMOKE, TOWN_PALS } from './towndecor';
+import { AREA_STYLE, BACK_DECOR, decorKey, DECOR_FRAMES, DECOR_FPS, DECOR_SIZE, SMOKE, TOWN_PALS, type TownStyle } from './towndecor';
 import { NB } from './nb';
 import type { Sprite } from './sprites';
 import type { Climbable, Floor } from './types';
@@ -129,14 +129,20 @@ function drawProps(g: Ctx, ts: Tileset): void {
   });
 }
 
+/** The town's decor palette (by its place on the map) and style (by its look). */
+function townLook(): { pal: number; style: TownStyle | undefined } {
+  const town = lastTown(game.floor.place);
+  return { pal: townIndex(town) % TOWN_PALS.length, style: AREA_STYLE[townArea(town)] };
+}
+
 /** Town decor that holds still, in the town's palette and facing (see
  *  towndecor.ts; baked, see artsheets.ts). The moving pieces are drawn live. */
 function drawDecor(g: Ctx, back: boolean): void {
-  const pal = townIndex(lastTown(game.floor.place)) % TOWN_PALS.length;
+  const { pal, style } = townLook();
   for (const d of game.floor.decor ?? []) {
     if (BACK_DECOR.has(d.kind) !== back || DECOR_FRAMES[d.kind] > 1) continue;
     const { w, h } = DECOR_SIZE[d.kind];
-    g.drawImage(art(`decor/${d.kind}/${pal}/0`, d.flip), Math.round(d.x - w / 2), Math.round(d.y - h));
+    g.drawImage(art(decorKey(d.kind, pal, style, 0), d.flip), Math.round(d.x - w / 2), Math.round(d.y - h));
   }
 }
 
@@ -152,7 +158,7 @@ export function smokeHidden(sx: number, sy: number): boolean {
  *  lamps, nodding flowers, rippling awnings, creaking signs, and smoke from
  *  every house's chimney. Each piece runs in its own phase. */
 export function drawDecorLive(ctx: Ctx, t: number): void {
-  const pal = townIndex(lastTown(game.floor.place)) % TOWN_PALS.length;
+  const { pal, style } = townLook();
   for (const d of game.floor.decor ?? []) {
     const { w, h } = DECOR_SIZE[d.kind], phase = Math.abs(Math.round(d.x * 0.13));
     const x0 = Math.round(d.x - w / 2), y0 = Math.round(d.y - h);
@@ -162,7 +168,7 @@ export function drawDecorLive(ctx: Ctx, t: number): void {
       if (!smokeHidden(sx, sy)) ctx.drawImage(art(`decor/smoke/${f}`, d.flip), sx, sy);
     }
     const n = DECOR_FRAMES[d.kind];
-    if (n > 1) ctx.drawImage(art(`decor/${d.kind}/${pal}/${(Math.floor(t * DECOR_FPS) + phase) % n}`, d.flip), x0, y0);
+    if (n > 1) ctx.drawImage(art(decorKey(d.kind, pal, style, (Math.floor(t * DECOR_FPS) + phase) % n), d.flip), x0, y0);
   }
 }
 

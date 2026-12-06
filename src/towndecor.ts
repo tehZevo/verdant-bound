@@ -1,4 +1,5 @@
 import type { DecorKind } from './types';
+import { BRICKS, SEAM } from './tilesets/frontier';
 
 /* ============================================================
    TOWN DECOR
@@ -173,6 +174,114 @@ export const DECOR: Record<DecorKind, Decor> = {
   house: paintHouse, tower: paintTower, lamp: paintLamp, bench: paintBench, crate: paintCrate,
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
 };
+
+/* ---- The toy town's pieces (#693): a town whose look is Toy Block Towers
+   builds its houses, tower and stalls from the area's plastic bricks, in the
+   bricks' own colours rather than a town palette. Each stands in for the
+   palette piece of its kind, at the same size and frame count. ---- */
+
+/** A wall of staggered plastic bricks (8x4, each row offset half a brick), each
+ *  brick's colour picked by its place from `cols` (indices into BRICKS). */
+function brickWall(p: DecorPaint, x0: number, y0: number, w: number, h: number, cols: readonly number[], seed = 0): void {
+  p(x0, y0, SEAM, w, h);
+  for (let row = 0; row * 4 < h; row++) {
+    const y = y0 + row * 4, off = row % 2 ? 4 : 0;
+    for (let bx = -off, k = 0; bx < w; bx += 8, k++) {
+      const [lit, plastic, shade] = BRICKS[cols[(k * 3 + row * 5 + seed) % cols.length]];
+      const x = x0 + Math.max(0, bx), bw = Math.min(bx + 7, w) - Math.max(0, bx), bh = Math.min(3, y0 + h - y);
+      if (bw <= 0 || bh <= 0) continue;
+      p(x, y, plastic, bw, bh); p(x, y, lit, bw, 1);
+      if (bh === 3) p(x, y + 2, shade, bw, 1);
+    }
+  }
+}
+/** A row of studs along the top of a brick, `w` wide, standing on y. */
+function studs(p: DecorPaint, x0: number, y: number, w: number, col: number): void {
+  const [lit, plastic] = BRICKS[col];
+  for (let x = x0 + 1; x + 3 <= x0 + w; x += 4) { p(x, y - 2, SEAM, 3, 2); p(x, y - 2, lit, 2, 1); p(x, y - 1, plastic, 2, 1); }
+}
+/** A toy window: a moulded white frame round a lit pane, a cross bar, a red sill. */
+function toyWindow(p: DecorPaint, x: number, y: number): void {
+  p(x - 1, y - 1, SEAM, 9, 9); p(x, y, '#ffffff', 7, 7);
+  p(x + 1, y + 1, GLASS, 5, 5); p(x + 1, y + 1, GLOW, 2, 2); p(x + 3, y + 1, '#ffffff', 1, 5); p(x + 1, y + 3, '#ffffff', 5, 1);
+  p(x - 1, y + 7, BRICKS[0][1], 9, 1); p(x - 1, y + 7, BRICKS[0][0], 9, 1); p(x - 1, y + 8, BRICKS[0][2], 9, 1);
+}
+
+/** A brick house: walls of blue, yellow and green bricks, a red roof stepping
+ *  in brick by brick with studs on every step, a brick chimney (where the
+ *  smoke comes out), two toy windows and a round-knobbed blue door. */
+const paintBrickHouse: Decor = (p) => {
+  const { h } = DECOR_SIZE.house, wy = h - 24;
+  brickWall(p, 40, 4, 7, 12, [1]); studs(p, 40, 4, 7, 1); // the chimney, yellow against the red roof
+  // the roof: four red courses, each stepping in 4px a side
+  for (let k = 0; k < 4; k++) {
+    const x = 4 + k * 4, w = 48 - k * 8, y = wy - (k + 1) * 4;
+    brickWall(p, x, y, w, 4, [0], k); studs(p, x, y, w, 0);
+  }
+  brickWall(p, 4, wy, 48, 24, [2, 1, 3, 2], 1);
+  p(4, wy, SEAM, 48, 1);
+  toyWindow(p, 9, wy + 4); toyWindow(p, 9, wy + 15);
+  // the door: a blue moulded panel with a yellow knob
+  p(30, h - 15, SEAM, 12, 15); p(31, h - 14, BRICKS[2][1], 10, 14); p(31, h - 14, BRICKS[2][0], 10, 1);
+  p(32, h - 12, BRICKS[2][2], 3, 5); p(37, h - 12, BRICKS[2][2], 3, 5); p(38, h - 7, BRICKS[1][0], 2, 2);
+  p(29, h - 1, '#ffffff', 14, 1); // the step
+};
+
+/** The clock tower: a tall stack of bricks with a big white clock face near
+ *  the top, studded battlements, a yellow ball on
+ *  a candy-striped spire, and a door at its foot. */
+const paintClockTower: Decor = (p) => {
+  const { h } = DECOR_SIZE.tower, wy = 14;
+  for (let i = 0; i < 6; i++) p(14, 2 + i, i % 3 === 0 ? BRICKS[0][1] : '#ffffff', 2, 1); // the spire
+  p(13, 0, BRICKS[1][1], 4, 3); p(13, 0, BRICKS[1][0], 2, 1); // its ball
+  brickWall(p, 7, 8, 16, 6, [1], 0); studs(p, 7, 8, 16, 1); // the cap
+  brickWall(p, 3, wy, 24, h - wy, [0, 2, 3, 1], 2); studs(p, 3, wy, 24, 0);
+  // the clock: a white dial in a yellow rim, hour dots, two hands
+  const cx = 15, cy = wy + 12;
+  for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) {
+    const d = x * x + y * y;
+    if (d <= 49) p(cx + x, cy + y, d > 36 ? BRICKS[1][1] : d > 30 ? BRICKS[1][2] : '#fff8e8');
+  }
+  for (const [x, y] of [[0, -5], [5, 0], [0, 5], [-5, 0]]) p(cx + x, cy + y, SEAM);
+  p(cx, cy - 4, SEAM, 1, 4); p(cx + 1, cy - 1, SEAM, 3, 1); p(cx + 1, cy - 2, SEAM, 1, 1); // the hands
+  p(cx, cy, BRICKS[0][1]); // the pin
+  toyWindow(p, 12, wy + 26);
+  p(10, h - 12, SEAM, 10, 12); p(11, h - 11, BRICKS[0][1], 8, 11); p(11, h - 11, BRICKS[0][0], 8, 1); p(16, h - 6, BRICKS[1][0], 1, 1);
+};
+
+/** A toy-shop stall: candy-striped poles under a red-and-yellow awning whose
+ *  scalloped edge ripples, a brick counter with a ball and a letter block on it. */
+const paintToyStall: Decor = (p, _c, f) => {
+  const { h } = DECOR_SIZE.awning;
+  for (const x of [1, 25]) for (let y = 6; y < h; y++) p(x, y, (y >> 1) % 2 ? BRICKS[0][1] : '#ffffff', 2, 1);
+  for (let x = 0; x < 28; x++) {
+    const [lit, plastic] = BRICKS[Math.floor(x / 4) % 2 ? 1 : 0];
+    p(x, 1, plastic, 1, 5); p(x, 1, lit, 1, 1);
+    const lift = Math.floor(x / 4) % 4 === f ? 1 : 0;
+    if (x % 4 < 3) p(x, 6, plastic, 1, (x % 4 === 1 ? 2 : 1) - lift);
+  }
+  p(0, 0, SEAM, 28, 1);
+  brickWall(p, 3, h - 10, 22, 4, [2, 3], 0); studs(p, 3, h - 10, 22, 2); // the counter
+  p(6, h - 15, SEAM, 5, 5); p(7, h - 14, BRICKS[1][1], 3, 3); p(7, h - 14, '#ffffff'); // a ball
+  p(17, h - 17, SEAM, 7, 7); p(18, h - 16, BRICKS[3][1], 5, 5); p(18, h - 16, BRICKS[3][0], 5, 1); p(20, h - 15, '#ffffff', 1, 3); p(19, h - 14, '#ffffff', 3, 1); // a block with a +
+};
+
+/** Town styles: a set of themed pieces standing in for the palette ones. */
+export type TownStyle = 'toy';
+export const STYLE_DECOR: Record<TownStyle, Partial<Record<DecorKind, Decor>>> = {
+  toy: { house: paintBrickHouse, tower: paintClockTower, awning: paintToyStall },
+};
+/** The style a town takes from its look (the area it wears), if any. */
+export const AREA_STYLE: Record<string, TownStyle> = { 'Toy Block Towers': 'toy' };
+
+/** The baked art key of a decoration's frame in a town of palette `pal` and style `style`. */
+export const decorKey = (kind: DecorKind, pal: number, style: TownStyle | undefined, f: number): string =>
+  style && STYLE_DECOR[style][kind] ? `decor/${style}/${kind}/${f}` : `decor/${kind}/${pal}/${f}`;
+
+/** Paint a styled piece's frame `f` (it ignores the town palette). */
+export function paintStyled(style: TownStyle, kind: DecorKind, p: DecorPaint, f = 0): void {
+  STYLE_DECOR[style][kind]!(p, TOWN_PALS[0], f);
+}
 
 /** Paint one decoration's frame `f` (mirrored if `flip`) with a town's palette. */
 export function paintDecor(kind: DecorKind, c: TownPal, p: DecorPaint, flip = false, f = 0): void {
