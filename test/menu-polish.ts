@@ -357,18 +357,14 @@ import { AREA_MOB_CAP, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMOTES, emoteF
   tap('right');
   check('the arrow applies', shownLook().style === 1);
   const town = placeName(game.floor.place), extra = TOWN_LOOKS[town][0];
-  check('the town stylist knows which town it is in, and unlocks its looks', stylist.town === town && isUnlocked(extra.k, extra.i));
+  check('the town stylist knows which town it is in', stylist.town === town);
   void 0;
   setMyLook({ ...DEFAULT_LOOK, [extra.k]: extra.i - 1 });
   openStylist(town);
   stylist.sel = STYLIST_ROWS.indexOf(extra.k === 'style' ? 'HAIR' : 'HAIR COLOUR'); tap('right');
   check('it offers its own extra', shownLook()[extra.k] === extra.i, `${extra.k} ${shownLook()[extra.k]} want ${extra.i}`);
   tap('x');
-  check('X closes it, and seeing it unlocked the extra for good (the menu offers it now)',
-    !stylist.open && !game.pause && isUnlocked(extra.k, extra.i) && offeredAt(null)(extra.k, extra.i));
-  openStylist(town);
-  check('a second visit has nothing new to unlock', isUnlocked(extra.k, extra.i));
-  stylist.open = false; clearUnlocks();
+  check('X closes it without buying the extra', !stylist.open && !game.pause && !isUnlocked(extra.k, extra.i));
   check('without the unlock the menu skips it', !offeredAt(null)(extra.k, extra.i) && offeredAt(town)(extra.k, extra.i));
   setMyLook(DEFAULT_LOOK);
   release();

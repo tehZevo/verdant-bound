@@ -1,5 +1,5 @@
 import { lookKey, myLook, setMyLook, stepLook, type Look } from './look';
-import { offeredAt, unlockTown } from './townlooks';
+import { offeredAt, unboughtExtras, unlockExtras } from './townlooks';
 import { wallet } from './economy';
 import { HATS } from './hatart';
 
@@ -14,7 +14,8 @@ import { HATS } from './hatart';
    The HAT row is town-only: putting on a new hat costs its price on
    top of the fee (taking one off costs just the fee).
    A town's stylist also offers its own extras (a hair style or colour,
-   and two eye colours), which opening it unlocks for good (townlooks.ts).
+   and two eye colours): keeping one you haven't bought costs its price
+   on top of the fee, and makes it yours for good (townlooks.ts).
    Up/Down picks a row, Left/Right (or Z) changes it. State and input only; see stylistdraw.ts.
    ============================================================ */
 
@@ -36,7 +37,6 @@ export const stylist = { open: false, sel: 0, town: null as string | null, draft
 
 export function openStylist(town: string | null = null): void {
   Object.assign(stylist, { open: true, sel: 0, town, draft: town ? { ...myLook() } : null, note: '' });
-  if (town) unlockTown(town);
 }
 
 /** The rows on show, and the look field each changes (undefined: DONE). */
@@ -50,11 +50,12 @@ export const shownLook = (): Look => stylist.draft ?? myLook();
 export const styleChanged = (): boolean => !!stylist.draft && lookKey(stylist.draft) !== lookKey(myLook());
 
 /** What DONE costs: nothing if the look is unchanged, else the fee, plus the
- *  price of a new hat put on. */
+ *  price of a new hat put on and of each town extra not yet bought. */
 export function styleCost(): number {
   if (!styleChanged()) return 0;
   const hat = stylist.draft!.hat;
-  return STYLE_FEE + (hat && hat !== myLook().hat ? HATS[hat - 1].price : 0);
+  const extras = unboughtExtras(stylist.town, stylist.draft!).reduce((sum, e) => sum + e.price, 0);
+  return STYLE_FEE + (hat && hat !== myLook().hat ? HATS[hat - 1].price : 0) + extras;
 }
 
 /** DONE: keep the look (in town, paying for it if it changed) and close. */
@@ -63,6 +64,7 @@ function done(): void {
   if (cost) {
     if (wallet.coins < cost) { stylist.note = `NEED ${cost} GOLD`; return; }
     wallet.coins -= cost;
+    unlockExtras(unboughtExtras(stylist.town, stylist.draft!));
     setMyLook(stylist.draft!);
   }
   stylist.open = false; stylist.draft = null;

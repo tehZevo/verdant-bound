@@ -26,9 +26,9 @@ import { npcFrame } from '../src/npcart';
 import { layerPalette } from '../src/layered';
 import { clearSave, save } from '../src/save';
 import {
-  openStylist, shownLook, ST_ROWS_W, ST_TOP, styleChanged, STYLE_FEE, stylist, stylistBox, stylistRows,
+  openStylist, shownLook, ST_ROWS_W, ST_TOP, styleChanged, styleCost, STYLE_FEE, stylist, stylistBox, stylistRows,
   STYLIST_ROWS, stylistTap } from '../src/stylist';
-import { clearUnlocks, isBasic, isUnlocked, offeredAt, TOWN_LOOKS } from '../src/townlooks';
+import { clearUnlocks, isBasic, isUnlocked, offeredAt, TOWN_LOOKS, unlockExtras } from '../src/townlooks';
 import { placeName, START, TOWNS } from '../src/world';
 import {
   achKey, achUi, bump, cleanRecord, clearAchievements, GOLD_OUTFIT, isDone, record, runBonus, visitArea } from '../src/achievements';
@@ -200,7 +200,7 @@ describe('looks: hair style, hair colour, skin, eyes and outfit', () => {
   });
 });
 
-describe('town extras (each town\'s stylist offers its own, which seeing unlocks everywhere)', () => {
+describe('town extras (each town\'s stylist sells its own, which buying unlocks everywhere)', () => {
   const extras = Object.values(TOWN_LOOKS).flat();
   const ids = extras.map((e) => `${e.k}:${e.i}`);
 
@@ -334,12 +334,10 @@ describe('the stylist', () => {
       }
     });
 
-    it('Up beside the stylist opens the window: it knows the town, its looks are new, and there is no BODY row', () => {
+    it('Up beside the stylist opens the window: it knows the town, and there is no BODY row', () => {
       visitStylist();
       expect(stylist.open).toBe(true);
       expect(stylist.town).toBe(town());
-      const extra = TOWN_LOOKS[town()][0];
-      expect(isUnlocked(extra.k, extra.i)).toBe(true);
       expect(stylistRows()[0]).toBe('HAIR');
       expect(stylistRows()).not.toContain('BODY');
     });
@@ -413,7 +411,7 @@ describe('the stylist', () => {
     });
 
     describe('its own extra', () => {
-      function tryTheExtra(): { k: 'style' | 'hair'; i: number } {
+      function tryTheExtra(): { k: 'style' | 'hair'; i: number; price: number } {
         gotoPlace(START);
         const extra = TOWN_LOOKS[town()][0];
         setMyLook({ ...DEFAULT_LOOK, [extra.k]: extra.i - 1 });
@@ -423,21 +421,41 @@ describe('the stylist', () => {
         return extra;
       }
 
-      it('is offered there, and X closes the window having seen it, which unlocks it for good', () => {
+      it('opening the window doesn\'t unlock it', () => {
         const extra = tryTheExtra();
         expect(shownLook()[extra.k]).toBe(extra.i);
         tap('x');
-        expect(stylist.open).toBe(false);
-        expect(game.pause).toBeFalsy();
-        expect(isUnlocked(extra.k, extra.i)).toBe(true);
+        expect(isUnlocked(extra.k, extra.i)).toBe(false);
+      });
+
+      it('keeping it costs its price plus the fee', () => {
+        const extra = tryTheExtra();
+        expect(styleCost()).toBe(STYLE_FEE + extra.price);
+      });
+
+      it('buying it keeps the look and unlocks it everywhere', () => {
+        const extra = tryTheExtra();
+        wallet.coins = STYLE_FEE + extra.price + 5;
+        stylist.sel = stylistRows().indexOf('DONE');
+        tap('z');
+        expect(myLook()[extra.k]).toBe(extra.i);
+        expect(wallet.coins).toBe(5);
         expect(offeredAt(null)(extra.k, extra.i)).toBe(true);
       });
 
-      it('a second visit has nothing new', () => {
+      it('without the gold for it, nothing is bought', () => {
         const extra = tryTheExtra();
-        tap('x');
-        openStylist(town());
-        expect(isUnlocked(extra.k, extra.i)).toBe(true);
+        wallet.coins = STYLE_FEE + extra.price - 1;
+        stylist.sel = stylistRows().indexOf('DONE');
+        tap('z');
+        expect(isUnlocked(extra.k, extra.i)).toBe(false);
+        expect(wallet.coins).toBe(STYLE_FEE + extra.price - 1);
+      });
+
+      it('once bought, wearing it again costs just the fee', () => {
+        const extra = tryTheExtra();
+        unlockExtras([extra]);
+        expect(styleCost()).toBe(STYLE_FEE);
       });
 
       it('without the unlock, only that town offers it', () => {
