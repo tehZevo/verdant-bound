@@ -50,7 +50,7 @@ function portalSprite(key: string, filter: string): HTMLCanvasElement {
   return c;
 }
 
-/** The portal's spinning frame in its look: the ways up rise, the town warp
+/** The portal's animated frame in its look: the ways up shine down from their fracture, the town warp
  *  spins blue, a red way down (the rests and the area floors) spins red, a
  *  town's standard-look way down spins blue, and a sealed way up (boss still
  *  up) is dark. */
