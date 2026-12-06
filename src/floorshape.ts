@@ -62,12 +62,12 @@ export const SHAPES = Object.keys(PROFILES);
 /** Hand-placed profiles, kept out of SHAPES so climb floors never pick them
  *  for their blocks: `perch` is a town's training-dummy ledge against the
  *  wall, `step` the one-tile hop up to its ladder, `plinth` the warp
- *  pedestal's low block. `dais2`/`dais3` are a climb floor's arrival dais
+ *  pedestal's low block. `safe2`/`safe3` are a climb floor's safe platform
  *  against the right wall (see floor.ts), 2 or 3 tiles high, reached by a
  *  one-tile hop and a ramp per tile above it. */
 const FIXED_PROFILES: Record<string, Profile> = {
   perch: '333', step: '1', plinth: '1',
-  dais2: '1U2222', dais3: '1U2U333',
+  safe2: '1U2222', safe3: '1U2U333',
 };
 
 /** Each slope token: which way it rises (1 up to the right, -1 down) and its run. */

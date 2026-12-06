@@ -81,7 +81,7 @@ export const bossAlive = (): Mob | undefined => game.mobs.find((m) => m.boss);
 export const bossBeaten = (area: string): boolean => game.bossesBeaten.includes(area);
 
 /** The open ground a boss and its pack fight on, as the x range a mob may
- *  stand in: the ground enemies' stretch (clear of the arrival dais), or the
+ *  stand in: the ground enemies' stretch (clear of the safe platform), or the
  *  whole floor when there is none. */
 function bossGround(): { lo: number; hi: number } {
   const zone = game.floor.spawns.find((s) => s.block === undefined && s.minX !== undefined && s.maxX !== undefined);
