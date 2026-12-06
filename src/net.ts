@@ -97,6 +97,10 @@ export const net = {
   started: false,
   /** Why multiplayer is off, if it is ('' = fine). */
   offline: '',
+  /** The player chose offline play from the main menu (#1242): a solo
+   *  session even when the browser could connect - no lobby, no rooms,
+   *  no ghosts, no chat. A per-session choice: never saved. */
+  solo: false,
   /** The UTC hour stamp of the floor room we're in (see hourStamp). */
   hour: '',
 };
@@ -135,7 +139,7 @@ export function canConnect(): boolean {
 }
 
 export function joinLobby(): void {
-  if (lobby || !canConnect()) return;
+  if (lobby || net.solo || !canConnect()) return;
   try {
     lobby = joinRoom({ appId: APP_ID, maxUsers: LOBBY_MAX, identity: 'none' }, lobbyId());
     lobbyAt = lobby.makeUserState<At>('at', { p: '', c: 0 });
@@ -143,6 +147,20 @@ export function joinLobby(): void {
     lobby.onPeerJoin((ctx) => log('lobby peer joined', ctx.userId.slice(0, 8)));
     log('joined the lobby');
   } catch (e) { console.warn('[net] lobby failed', e); lobby = null; lobbyAt = null; }
+}
+
+/** Leave the lobby room (switching to a solo session, #1242). */
+function leaveLobby(): void {
+  lobby?.leave();
+  lobby = null; lobbyAt = null; posted = '';
+}
+
+/** The main menu's online/offline choice (#1242): solo plays the session
+ *  alone - the lobby is left, rooms are never joined (see sync) - and a
+ *  session back online rejoins the lobby. Never saved: per session. */
+export function setSolo(on: boolean): void {
+  net.solo = on;
+  if (on) leaveLobby(); else joinLobby();
 }
 
 /** Players on each public channel of a place (by key), as the lobby reports them. */
@@ -361,7 +379,7 @@ export function localPose(): Pose {
 /** Record our motion; call every frame. Sends a few samples per packet, ~3x a second (see ghost.ts). */
 export function sync(): void {
   // changing floors moves us to that floor's rooms, keeping the channel number
-  if (!net.started || !canConnect()) return;
+  if (!net.started || net.solo || !canConnect()) return;
   if (!link || placeKey(game.floor.place) !== net.place) connect(net.channel);
   postLobby();
   if (link && chair.kind !== sentChair) { sentChair = chair.kind; link.who.set(whoNow()); }

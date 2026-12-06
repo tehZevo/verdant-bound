@@ -3,7 +3,7 @@ import { arena, climb, dummy, ground, step } from './helpers';
 import { P } from '../src/config';
 import { killMob } from '../src/combat';
 import { boost, BOOST, remoteKills, resetBoost, takeBatch, waveRate } from '../src/boost';
-import { canConnect, net, parseCode, roomId } from '../src/net';
+import { canConnect, net, parseCode, roomId, setSolo, sync } from '../src/net';
 import { game, gotoPlace, player, SPAWN_SPREAD } from '../src/state';
 import { SELF } from '../src/chat';
 import { cleanEmote, clearEmotes, EMOTE_MS, emoteFor, setEmote } from '../src/emotes';
@@ -195,6 +195,45 @@ describe('when multiplayer is unavailable', () => {
     vi.stubGlobal('RTCPeerConnection', undefined);
     expect(canConnect()).toBe(false);
     expect(net.offline).toContain('WEBRTC');
+  });
+});
+
+// The main menu's online/offline choice (#1242): a session chosen offline
+// plays solo even when the browser could connect - the lobby is left and
+// no room is ever joined, so there are no ghosts, no chat and no kills.
+describe('a solo session (#1242)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('RTCPeerConnection', function () {});
+    net.offline = '';
+    net.solo = false;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    net.offline = '';
+    net.solo = false;
+    net.started = false;
+    net.place = '';
+  });
+
+  it('solo never joins a room, even when the browser could connect', () => {
+    expect(canConnect()).toBe(true);
+    arena(1);
+    net.started = true;
+    setSolo(true);
+    sync();
+    sync();
+    expect(net.place).toBe(''); // connect() never ran
+  });
+
+  it('going back online connects again from the next sync', () => {
+    arena(1);
+    net.started = true;
+    setSolo(true);
+    sync();
+    expect(net.place).toBe('');
+    setSolo(false);
+    sync();
+    expect(net.place).not.toBe('');
   });
 });
 
