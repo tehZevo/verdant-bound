@@ -359,15 +359,7 @@ function levelUp(): void {
   if (pick) player.sp += 1;
   game.fx.push({ type: 'levelUp', x: player.x, y: player.y + player.h, t: 0.9, follow: true });
   sfx.levelUp();
-  // a new job opens at this level: the Sage (in any town) advances you. That
-  // prompt is the headline here, so it takes over the banner from the level-up.
-  const j = jobForLevel(player.level);
-  if (j.level === player.level && j.job > player.job.job) {
-    // the banner is the headline here, so the feed doesn't repeat it
-    bannerMsg(`BECOME A ${j.name.toUpperCase()}`, 'VISIT THE SAGE IN TOWN');
-  } else {
-    bannerMsg(`LEVEL ${player.level}`, `+1 AP${pick ? ' +1 SP' : ''} - ESC TO SPEND`);
-  }
+  bannerMsg(`LEVEL ${player.level}`, `+1 AP${pick ? ' +1 SP' : ''} - ESC TO SPEND`);
   feedMsg(`Leveled up to ${player.level}!`, { col: FEED_ITEM });
 }
 

@@ -673,7 +673,7 @@ describe('jobs and the Sage', () => {
     tap('double-shot'); // Z takes the YES that is already picked
     expect(confirmUi.open).toBe(false); // the dialog is gone...
     expect(game.banner?.text).toBe('FLEETFOOT'); // ...and the banner is up on the same frame
-    expect(game.banner?.sub).toBe('+100 HP/MP - NEW SKILLS (K)');
+    expect(game.banner?.sub).toBe('NEW SKILLS AVAILABLE');
   });
 
   it('at the top of the ladder the Sage offers nothing, with no caption', () => {
