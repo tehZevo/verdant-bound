@@ -47,7 +47,8 @@
     "galeMuzzle": {"file":"fx/galeMuzzle.png","w":20,"h":18,"frames":4,"x":1,"y":9},
     "galeHit": {"file":"fx/galeHit.png","w":31,"h":31,"frames":6,"x":15.5,"y":15.5},
     "wind": {"file":"fx/wind.png","w":36,"h":13,"frames":4,"x":34,"y":6.5},
-    "windHit": {"file":"fx/windHit.png","w":30,"h":30,"frames":6,"x":15,"y":15}
+    "windHit": {"file":"fx/windHit.png","w":30,"h":30,"frames":6,"x":15,"y":15},
+    "petWarp": {"file":"fx/petWarp.png","w":32,"h":32,"frames":7,"x":16,"y":16}
   },
   "mobs": {
     "Garden Snail": {"file":"mobs/garden-snail.png","w":17,"h":14,"frames":4,"x":0,"y":0,"fps":6,"idle":4},
@@ -352,6 +353,7 @@
     "pet/fox/walk/1": {"file":"art/pet-fox-walk-1.png","w":17,"h":13,"frames":1,"x":0,"y":0},
     "pet/fox/walk/2": {"file":"art/pet-fox-walk-2.png","w":17,"h":13,"frames":1,"x":0,"y":0},
     "pet/fox/walk/3": {"file":"art/pet-fox-walk-3.png","w":17,"h":13,"frames":1,"x":0,"y":0},
+    "pet/fox/jump": {"file":"art/pet-fox-jump.png","w":17,"h":13,"frames":1,"x":0,"y":0},
     "prop/Harbor/0": {"file":"art/prop-harbor-0.png","w":24,"h":32,"frames":1,"x":0,"y":0},
     "prop/Harbor/1": {"file":"art/prop-harbor-1.png","w":24,"h":32,"frames":1,"x":0,"y":0},
     "prop/Harbor/2": {"file":"art/prop-harbor-2.png","w":24,"h":32,"frames":1,"x":0,"y":0},

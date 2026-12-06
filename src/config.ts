@@ -421,4 +421,5 @@ export const FX_DUR: Record<Fx['type'], number> = {
   tossTrail: 0.3, blitzBolt: 0.6, tossFade: 0.16, blitzTrail: 0.35,
   galeMuzzle: 0.15, galeShot: 0.12, galeHit: 0.24, windHit: 0.3,
   assaultRise: 0.35, assaultBang: 0.3, assaultStrike: 0.3, assaultDrop: 0.4, assaultHit: 0.24,
+  petWarp: 0.35,
 };

@@ -361,6 +361,17 @@ function windHitAnim(): FxSheet {
   });
 }
 
+/** A pet warping back to you: a blue circle expands from where it appears
+ *  and fades, a bright core blinking out at its start. Origin at the centre. */
+function petWarpAnim(): FxSheet {
+  const S = 32, c = S / 2, n = 7;
+  return anim(S, S, c, c, n, (L, f) => {
+    const fade = 1 - f / n, rad = 2 + f * 2;
+    if (f < 2) L.disc('sky', c, c, 3 - f, 1.3);
+    L.ring('sky', c, c, rad, rad, 1.2, 1.2 * fade);
+  });
+}
+
 /** Double Shot tracer: twin streaks whipping out from the bow across
  *  the range. Faces right; origin at the muzzle; drawn W px long (the shot's
  *  own length), so it is never stretched. */
@@ -1232,4 +1243,5 @@ export const FX_GEN: Record<string, () => FxSheet> = {
   galeHit: () => hitAnim(false, 'lime'),
   wind: () => windAnim(),
   windHit: () => windHitAnim(),
+  petWarp: () => petWarpAnim(),
 };
