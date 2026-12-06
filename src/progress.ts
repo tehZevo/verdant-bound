@@ -159,6 +159,18 @@ export function spendStat(key: StatKey): boolean {
   return true;
 }
 
+/** Commit a queued allocation (the stats page's APPLY): each stat takes its
+ *  points out of the AP pool, then the derived stats update once. */
+export function applyStats(alloc: Partial<Record<StatKey, number>>): void {
+  for (const key of STAT_KEYS) {
+    const n = Math.min(alloc[key] ?? 0, player.ap);
+    player.ap -= n;
+    player.stats[key] += n;
+  }
+  recalcStats();
+  sfx.statUp();
+}
+
 /* ---------------- skill stats ---------------- */
 /** SP awarded on top of the per-level point when reaching each job. */
 export const SP_PER_LEVEL = 1;

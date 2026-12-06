@@ -4,7 +4,7 @@ import { critChance, critMult, critOverflow } from './combat';
 import { ctx } from './canvas';
 import { game, player } from './state';
 import { dev, resetStats } from './dev';
-import { spendStat, STAT_INFO, STAT_KEYS, statTotal, recalcStats } from './progress';
+import { applyStats, STAT_INFO, STAT_KEYS, statTotal, recalcStats } from './progress';
 import { armorDef, gear, req, REQ_STATS, shortOf, wear, weaponWatt } from './gear';
 import type { GearItem, GearKind } from './gear';
 import { SLOTS, inventory, itemLabel } from './inventory';
@@ -24,7 +24,7 @@ import { text, textWidth } from './font';
 import { fmtNum } from './util';
 import { navDown, navTab, navUp, type Layer, type Nav } from './nav';
 import { potionTap, shop, shopTap } from './economy';
-import type { PauseMenu, PausePage } from './types';
+import type { PauseMenu, PausePage, StatKey } from './types';
 
 /* ---------------- the Esc menu ----------------
    A row of full screens you page through left/right: STATS (spend AP, what
@@ -209,37 +209,64 @@ const ROW = 9, TOP = 52;
 const LIST = { x: 6, w: 96 }, NOTE = { x: 108, w: 126 };
 
 /** What each row of the stats page is, top to bottom. */
-type StatRow = { kind: 'stat'; i: number } | { kind: 'reset' };
+type StatRow = { kind: 'stat'; i: number } | { kind: 'apply' } | { kind: 'cancel' } | { kind: 'reset' };
 
-/** The stats page's rows: the stats, plus (in dev mode) RESET, which refunds
- *  them. What you wear and carry lives on the BAG page. */
+/** The stats page's rows: the stats, APPLY and CANCEL for the points queued on
+ *  them, plus (in dev mode) RESET, which refunds them. What you wear and carry
+ *  lives on the BAG page. */
 export function statRows(): StatRow[] {
   return [
     ...STAT_KEYS.map((_, i): StatRow => ({ kind: 'stat', i })),
+    { kind: 'apply' },
+    { kind: 'cancel' },
     ...(dev.on ? [{ kind: 'reset' } as StatRow] : []),
   ];
 }
 
-/** A row's y: the gear sits a little apart from the stats above it. */
+/** A row's y: the buttons sit a little apart from the stats above them. */
 const rowY = (r: number): number => TOP + r * ROW + (r >= STAT_KEYS.length ? 4 : 0);
 
-/** Z on a stats-page row: spend a point, or (dev) reset the stats. */
+/** Points queued on one stat, waiting for APPLY. */
+const queuedOn = (m: PauseMenu, key: StatKey): number => m.alloc?.[key] ?? 0;
+/** Every point queued on the page. */
+const queued = (m: PauseMenu): number => STAT_KEYS.reduce((n, k) => n + queuedOn(m, k), 0);
+/** AP left to queue: the pool less what is queued. */
+export const apLeft = (m: PauseMenu): number => player.ap - queued(m);
+
+/** Queue a point on a stat, if any AP is left. */
+function queueStat(m: PauseMenu, key: StatKey): void {
+  if (apLeft(m) <= 0) return;
+  m.alloc = { ...m.alloc, [key]: queuedOn(m, key) + 1 };
+}
+
+/** Z on a stats-page row: queue a point, commit or drop the queue, or (dev) reset the stats. */
 export function spendRow(m: PauseMenu): void {
   const r = statRows()[m.row];
   if (!r) return;
-  if (r.kind === 'stat') spendStat(STAT_KEYS[r.i]);
-  else resetStats();
+  if (r.kind === 'stat') queueStat(m, STAT_KEYS[r.i]);
+  else if (r.kind === 'apply') {
+    if (queued(m)) applyStats(m.alloc!);
+    m.alloc = undefined;
+  } else if (r.kind === 'cancel') m.alloc = undefined;
+  else {
+    m.alloc = undefined;
+    resetStats();
+  }
 }
 
-function rowLabel(r: StatRow): { label: string; col: string; value?: string } {
+function rowLabel(m: PauseMenu, r: StatRow): { label: string; col: string; value?: string } {
   if (r.kind === 'stat') return { label: STAT_INFO[STAT_KEYS[r.i]].name, col: DIM, value: `${statTotal(STAT_KEYS[r.i])}` };
+  if (r.kind === 'apply') return { label: 'APPLY', col: queued(m) ? GOLD : DIM };
+  if (r.kind === 'cancel') return { label: 'CANCEL', col: queued(m) ? GOLD : DIM };
   return { label: 'RESET STATS', col: GOLD };
 }
 
 /** The notes on the selected row. */
 function rowNote(r: StatRow | undefined): string {
   if (!r) return '';
-  if (r.kind === 'stat') return `${STAT_INFO[STAT_KEYS[r.i]].name}: ${STAT_INFO[STAT_KEYS[r.i]].desc}${player.ap ? '. Z: spend a point' : ''}`;
+  if (r.kind === 'stat') return `${STAT_INFO[STAT_KEYS[r.i]].name}: ${STAT_INFO[STAT_KEYS[r.i]].desc}`;
+  if (r.kind === 'apply') return 'Apply: the queued points go into your stats';
+  if (r.kind === 'cancel') return 'Cancel: the queued points go back to AP';
   return 'Reset your stats: every point spent comes back as AP';
 }
 
@@ -251,13 +278,17 @@ function drawStats(m: PauseMenu): void {
   text(ctx, `ATT ${Math.round(player.war)}  CRIT ${crit}  EXP ${fmtNum(player.exp)}/${fmtNum(player.expNext)}`, w / 2, STRIP_H + 14, 1, HI, 'center');
 
   text(ctx, 'STATS', LIST.x + 2, TOP - 11, 1, GOLD, 'left');
-  text(ctx, `AP ${player.ap}`, LIST.x + LIST.w - 2, TOP - 11, 1, player.ap ? GOLD : DIM, 'right');
+  const left = apLeft(m);
+  text(ctx, `AP ${left}`, LIST.x + LIST.w - 2, TOP - 11, 1, left ? GOLD : DIM, 'right');
   statRows().forEach((r, i) => {
-    const y = rowY(i), { label, col, value } = rowLabel(r);
+    const y = rowY(i), { label, col, value } = rowLabel(m, r);
     if (m.row === i) { ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(LIST.x + 0.5, y - 1.5, LIST.w - 1, ROW); }
     text(ctx, label, LIST.x + 2, y, 1, col, 'left');
-    if (value) text(ctx, value, LIST.x + 46, y, 1, HI, 'left');
-    if (r.kind === 'stat' && player.ap) text(ctx, '+', LIST.x + LIST.w - 3, y, 1, GOLD, 'right');
+    if (value) text(ctx, value, LIST.x + 30, y, 1, HI, 'left');
+    if (r.kind !== 'stat') return;
+    const n = queuedOn(m, STAT_KEYS[r.i]);
+    if (n) text(ctx, `(+${n})`, LIST.x + 54, y, 1, GOLD, 'left');
+    if (left) text(ctx, '+', LIST.x + LIST.w - 3, y, 1, GOLD, 'right');
   });
 
   // the selected row's notes, in a panel beside the list

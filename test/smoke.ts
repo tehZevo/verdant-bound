@@ -148,8 +148,10 @@ step(10);
 check('esc pauses the game', !!game.pause && game.waveT === wave0 && player.regenT === regen0,
   `paused ${!!game.pause} waveT ${game.waveT} vs ${wave0} regenT ${player.regenT} vs ${regen0}`);
 const vit0 = player.stats.vit, hp0 = player.hpMax;
-tap('down'); tap('down'); tap('z'); // off the page strip, past DEX, to VIT
-check('pause menu spends AP on a stat', player.stats.vit === vit0 + 1 && player.hpMax > hp0 && player.ap === 8);
+tap('down'); tap('down'); tap('z'); // off the page strip, past DEX, to VIT: queue a point
+check('Z on a stat only queues the point', player.stats.vit === vit0 && player.ap === 9);
+tap('down'); tap('down'); tap('z'); // past WIS, to APPLY
+check('APPLY spends the queued AP on the stat', player.stats.vit === vit0 + 1 && player.hpMax > hp0 && player.ap === 8);
 tap('right'); tap('right'); // past the BAG page, to the next one
 check('Right from the Esc menu\'s stats page pages to SKILLS, on your job\'s tier (#1170)', game.pause?.page === 'skills' && skillScreen.tab === 1 && visibleTabs().join() === '0,1', `page ${game.pause?.page} tab ${skillScreen.tab} tabs ${visibleTabs().join()}`);
 tap('down'); tap('left'); // paging leaves the cursor on the strip: down to the tiers, back to the first
