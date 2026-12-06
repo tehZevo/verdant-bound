@@ -559,9 +559,22 @@ describe('the shelved Canopy Climb slimes (#714)', () => {
   it('a bouncing slime paints an idle', () => {
     expect(paintsIdle('Canopy Slime')).toBe(true);
   });
+});
 
-  it('an oozing slime paints no jump frame', () => {
-    expect(paintsJump('Slime')).toBe(false);
+describe('the leapers (#1178)', () => {
+  const LEAPERS = ['Brown Hare', 'Slime', 'Bog Slime', 'Goat', 'Ram', 'Ghost Fox', 'Cinder Hound',
+    'Magma Hound', 'Frost Wolf', 'Windup Mouse', 'Otter'];
+
+  it('jump', () => {
+    for (const n of LEAPERS) expect(MOB_TYPES.find((m) => m.n === n)?.jump, n).toBe(true);
+  });
+
+  it('paint a jump frame', () => {
+    for (const n of LEAPERS) expect(paintsJump(n), n).toBe(true);
+  });
+
+  it('a floating blob paints no jump frame', () => {
+    expect(paintsJump('Spore Puff')).toBe(false);
   });
 });
 

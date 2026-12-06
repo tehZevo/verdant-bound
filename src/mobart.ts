@@ -37,7 +37,7 @@ export const IDLE = HURT + 1, IDLE_FRAMES = 4;
 export const IDLE_PLANS: readonly PlanKind[] = ['quad', 'bug', 'hopper', 'biped'];
 /** The jump frame's index (rising and falling alike), and the plans that paint one. */
 export const JUMP = IDLE + IDLE_FRAMES;
-export const JUMP_PLANS: readonly PlanKind[] = ['hopper'];
+export const JUMP_PLANS: readonly PlanKind[] = ['hopper', 'quad'];
 /** Does this enemy's sheet carry idle frames, and a jump frame? Its plan
  *  decides, or a bouncing blob (it hops like a hopper). */
 export const paintsIdle = (name: string): boolean => IDLE_PLANS.includes(MOB_ART[name].plan.kind) || !!MOB_ART[name].plan.feat.bounce;
@@ -81,9 +81,12 @@ export function box(p: MobPaint, x: number, y: number, w: number, h: number, fil
 const quad = (feat: { horns?: boolean; ears?: boolean; tail?: boolean; snout?: boolean; key?: boolean }): Plan => plan('quad', feat, (p, f0, L) => {
   // a 4-step gait: one diagonal pair forward, passing (body up), the other pair, passing.
   // Idle, square on all four feet: it lowers its head to sniff, blinks, looks up and flicks its tail.
-  const hurt = f0 === HURT, idle = idleBeat(f0), f = hurt || idle >= 0 ? 0 : f0 % 2;
-  const { w, h } = L, legH = 4, by = Math.round(h * 0.38), bh = h - legH - by + 1, up = f;
+  // Its jump frame (rising and falling alike) is a leap: body up off the ground, front legs
+  // tucked up under the chest, hind legs stretched out behind, head raised, tail streaming.
+  const hurt = f0 === HURT, idle = idleBeat(f0), air = f0 === JUMP, f = hurt || idle >= 0 || air ? 0 : f0 % 2;
+  const { w, h } = L, legH = 4, by = Math.round(h * 0.38), bh = h - legH - by + 1, up = air ? 2 : f;
   for (const [i, lx] of [3, 6, w - 10, w - 7].entries()) {
+    if (air) { leapLeg(p, L, lx + (i % 2 ? 1 : -1), h - legH - 1 - up, i < 2); continue; }
     // diagonal pairs step together; hurt, the legs brace apart (back legs back, front legs forward)
     const s = hurt ? (i < 2 ? -1 : 1) : idle >= 0 || f ? 0 : (i % 2 === 0) === (f0 === 0) ? 0 : 1;
     box(p, lx + s, h - legH - 1, 3, legH + 1, L.d);
@@ -91,21 +94,39 @@ const quad = (feat: { horns?: boolean; ears?: boolean; tail?: boolean; snout?: b
   }
   oval(p, 1, by - up, w - 6, bh, L.c);
   p(4, by + bh - 3 - up, L.l, w - 12, 1);
-  // hurt: the head jerks back and up
+  // hurt: the head jerks back and up; leaping, it stretches up and forward
   const sniff = idle === 1 || idle === 2 ? 1 : 0;
-  const hx = w - 8 - (hurt ? 1 : 0), hy = Math.max(4, by - 4) - up - (hurt ? 1 : 0) + sniff;
+  const hx = w - 8 - (hurt ? 1 : 0), hy = Math.max(4, by - 4) - up - (hurt || air ? 1 : 0) + sniff;
   box(p, hx, hy, 7, 6, L.c);
   if (feat.snout) { box(p, hx + 5, hy + 2, 3, 3, L.l); p(hx + 6, hy + 3, L.d); } // with a nostril
   if (idle >= 0) lookEye(p, hx + 4, hy + 2, L, idle === 2); else eye(p, hx + 4, hy + 2, L, hurt);
   if (hurt) p(hx + 5, hy + 4, OUT, 2, 1); // a yelp
   if (feat.horns) { p(hx + 1, hy - 2, L.a, 2, 2); p(hx, hy - 3, L.a, 1, 1); p(hx + 4, hy - 2, L.a, 1, 2); }
-  if (feat.ears) { p(hx + 1, hy - 3, OUT, 2, 3); p(hx + 4, hy - 3, OUT, 2, 3); p(hx + 1, hy - 2, L.a, 1, 2); p(hx + 4, hy - 2, L.a, 1, 2); }
-  if (feat.tail) { p(0, by - 1 - up + (f0 === 1 || idle === 3 ? 1 : 0), L.a, 2, 3); } // wagging
+  if (feat.ears) {
+    const back = air ? 1 : 0; // swept back by the leap
+    p(hx + 1 - back, hy - 3, OUT, 2, 3); p(hx + 4 - back, hy - 3, OUT, 2, 3); p(hx + 1 - back, hy - 2, L.a, 1, 2); p(hx + 4 - back, hy - 2, L.a, 1, 2);
+  }
+  if (feat.tail) { // wagging; leaping, it streams out level behind
+    if (air) p(0, by - up, L.a, 3, 2);
+    else p(0, by - 1 - up + (f0 === 1 || idle === 3 ? 1 : 0), L.a, 2, 3);
+  }
   if (feat.key) { // a wind-up key in its back: the shaft, then the two bows
     const kx = Math.floor((w - 6) / 2);
     p(kx, by - 1 - up, OUT); p(kx - 2, by - 3 - up, L.a, 2, 2); p(kx + 1, by - 3 - up, L.a, 2, 2);
   }
 });
+/** A quad's leg mid-leap, from the hip at (x, y) down: a hind leg (back)
+ *  stretches out behind, a front leg folds at the knee under the chest.
+ *  Painted a row at a time, each row two pixels of the leg's colour between
+ *  outline pixels, slid by that row's offset; the last row is the hoof. */
+const LEAP_LEG = { back: [0, 0, -1, -2, -3], front: [0, 0, 1, 1, 0] };
+function leapLeg(p: MobPaint, L: Look, x: number, y: number, back: boolean): void {
+  const offs = back ? LEAP_LEG.back : LEAP_LEG.front;
+  offs.forEach((o, r) => {
+    p(x + o, y + r, OUT, 4, 1);
+    if (r < offs.length - 1) p(x + o + 1, y + r, L.d, 2, 1);
+  });
+}
 
 /** Low and wide on many legs: a shell or carapace with a shine. */
 const bug = (feat: { spikes?: boolean }): Plan => plan('bug', feat, (p, f0, L) => {
@@ -217,7 +238,8 @@ const blob = (feat: { tentacles?: boolean; drip?: boolean; sparkle?: boolean; ho
  *  stretched (in the air) it is narrower and reaches the top.
  *  Walk: squash, rest, stretch, rest. Idle: a slow wobble, blinking on beat 2.
  *  Hurt: squashed flat, eyes shut, mouth open. Features: a leaf caught inside
- *  it, a vine wound round it, or glowing motes rising through its core. */
+ *  it, a vine wound round it, glowing motes rising through its core, spots on
+ *  its skin, or a drip of goo sliding down its back. */
 function bouncer(p: MobPaint, f0: number, L: Look, feat: Feats): void {
   const hurt = f0 === HURT, idle = idleBeat(f0), { w, h } = L;
   const shape = hurt ? 'squash' : f0 === JUMP ? 'stretch' : idle >= 0 ? (idle % 2 ? 'sag' : 'rest')
@@ -234,6 +256,11 @@ function bouncer(p: MobPaint, f0: number, L: Look, feat: Feats): void {
   if (feat.motes) { // two glowing motes rising through the core in turn, clear of the face
     const k = f0 % 2;
     p(inset + 4, top + bh - 3 - k, L.a); p(inset + bw - 4, top + bh - 2 - (1 - k), L.a);
+  }
+  if (feat.spots) { p(inset + 5, top + 2, L.a, 2, 1); p(inset + 3, top + bh - 4, L.a, 2, 1); }
+  if (feat.drip) { // a bead of goo sliding down its back, a pixel lower each frame
+    const k = hurt || idle >= 0 ? 1 : f0 % 4;
+    p(inset, top + Math.floor(bh / 2) - 1 + k, L.a, 1, 2);
   }
   p(inset + 2, top + 2, L.l, 2, 1); p(inset + 2, top + 3, L.l); // a shine
   const ey = top + Math.floor(bh / 2) - 2, ex = inset + bw - 6;
@@ -319,7 +346,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Bat: { look: L(18, 12, '#5a3a6a', '#3a2048', '#8a6a9a', '#ff5050', '#3a2048'), plan: flier({}) },
   'Rock Crawler': { look: L(18, 12, '#6a6878', '#44424e', '#9a98a8', '#ffd070', '#8a8898'), plan: bug({ spikes: true }) },
   // Swamp
-  Slime: { look: L(16, 13, '#7ac04a', '#4a8a2a', '#c8f0a0', '#102010', '#a8e070'), plan: blob({ drip: true }) },
+  Slime: { look: L(16, 13, '#7ac04a', '#4a8a2a', '#c8f0a0', '#102010', '#a8e070'), plan: blob({ bounce: true, drip: true }) },
   // Mushroom Grotto
   Mushling: { look: L(16, 18, '#b4508a', '#6a4a5a', '#e8dcc8', '#1a1010', '#f8c8e8'), plan: biped({ cap: true }) },
   'Spore Puff': { look: L(14, 14, '#c8a8f0', '#8a6ab8', '#f0e8ff', '#2a1a3a', '#9ff3ea'), plan: blob({ sparkle: true, spots: true }) },
@@ -378,7 +405,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Windup Mouse': { look: L(16, 11, '#a8a8b8', '#6a6a7a', '#e8e8f0', '#101010', '#d8b050'), plan: quad({ ears: true, tail: true, snout: true, key: true }) },
   'Teddy Bear': { look: L(18, 20, '#b87a4a', '#7a4a2a', '#e8c098', '#101010', '#e8a0a0'), plan: biped({ ears: true, arms: true }) },
   'Brick Golem': { look: L(22, 24, '#e0402e', '#a82a1e', '#ff8a7a', '#ffffff', '#f0c020'), plan: biped({ studs: true, arms: true }) },
-  'Bog Slime': { look: L(18, 14, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ drip: true, spots: true }) },
+  'Bog Slime': { look: L(18, 14, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true }) },
   Toadstool: { look: L(20, 22, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true }) },
   'Quartz Golem': { look: L(18, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: biped({ crystal: true, arms: true }) },
   'Ruin Sentinel': { look: L(18, 22, '#8a7a4a', '#5a4a2a', '#c8b070', '#ff6a5a', '#7af0e0'), plan: biped({ helm: true, arms: true }) },

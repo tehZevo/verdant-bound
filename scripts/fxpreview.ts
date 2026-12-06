@@ -9,7 +9,7 @@ import { encodePng } from './png';
    ones), one row each, scaled up on a dark background with the origin
    marked, written to .tmp/fxpreview.png for reviewing the art.
    npm run fxpreview -- --mobs [name...]: the same for enemies (frames, then
-   the hurt pose), drawn opaque. */
+   the hurt pose, the idle and the jump frame), drawn opaque. */
 
 const SCALE = 4, PAD = 4, BG = [24, 26, 34];
 const args = process.argv.slice(2), opaque = args[0] === '--mobs' || args[0] === '--art', mobs = args[0] === '--mobs';
@@ -29,7 +29,7 @@ const sheets = names.map((n, i) => {
   }
   if (!mobs) return FX_GEN[n]();
   const a = MOB_GEN[n]();
-  return { w: a.hurt.w, h: a.hurt.h, ox: 0, oy: 0, frames: [...a.frames, a.hurt].map((s) => s.g) };
+  return { w: a.hurt.w, h: a.hurt.h, ox: 0, oy: 0, frames: [...a.frames, a.hurt, ...a.idle, ...(a.jump ? [a.jump] : [])].map((s) => s.g) };
 });
 const W = Math.max(...sheets.map((s) => s.frames.length * (s.w + PAD))) * SCALE;
 const H = sheets.reduce((a, s) => a + (s.h + PAD) * SCALE, 0);
