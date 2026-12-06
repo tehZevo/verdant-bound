@@ -88,7 +88,7 @@ export function arena(level = 1, x = 100): void {
   resetSeed(); // the floor's first wave shouldn't bias the test's own rolls
   game.mobs = [];
   game.floor.spawns = [];
-  // open ground: take away the arrival dais (the only tiles that are neither
+  // open ground: take away the safe platform (the only tiles that are neither
   // the ground slab nor part of a numbered block)
   game.floor.platforms = game.floor.platforms.filter((p) => p.ground || p.block !== undefined);
   game.pause = null;

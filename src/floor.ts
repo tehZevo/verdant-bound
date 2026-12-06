@@ -246,23 +246,23 @@ export const groundSize = (): number =>
   Math.min(GROUND_CAP, groupSize(Math.floor((WORLD.w - 48) / TILE)));
 
 /** The ground slab is one zone holding up to `cap` enemies of its one or two
- *  types, between `lo` and `hi` (the whole width, or the stretch the arrival
- *  dais leaves free). */
+ *  types, between `lo` and `hi` (the whole width, or the stretch the safe
+ *  platform leaves free). */
 function groundSpawn(ground: Platform, types: readonly string[], lo = 0, hi = WORLD.w, cap = groundSize()): Spawn {
   const spots: { x: number; y: number }[] = [];
   for (let x = lo + 48; x <= hi - 48; x += TILE) spots.push({ x, y: ground.y });
   return { x: (lo + hi) / 2, y: ground.y, types: [...new Set(types)].slice(0, 2), spots, cap, minX: lo + 24, maxX: hi - 24 };
 }
 
-/** The arrival dais: a solid block on the ground against one wall, 2 or 3
+/** The safe platform: a solid block on the ground against one wall, 2 or 3
  *  tiles high, that you arrive on and that carries the way back down. */
-interface Dais { tiles: Platform[]; tops: Platform[]; x: number; w: number }
+interface SafePlatform { tiles: Platform[]; tops: Platform[]; x: number; w: number }
 
-/** Raise the arrival dais against a random wall, rising from a one-tile hop
+/** Raise the safe platform against a random wall, rising from a one-tile hop
  *  at its foot up ramps to its flat top. */
-function raiseDais(rng: () => number, ground: Platform): Dais {
+function raiseSafePlatform(rng: () => number, ground: Platform): SafePlatform {
   const tall = chance(rng, 0.5), left = chance(rng, 0.5);
-  const shape = makeShape(tall ? 'dais3' : 'dais2', 0, ground.y - TILE, 0, left, rng);
+  const shape = makeShape(tall ? 'safe3' : 'safe2', 0, ground.y - TILE, 0, left, rng);
   const w = shape.w, x = left ? 0 : WORLD.w - w;
   for (const t of shape.tiles) t.x += x;
   const topY = Math.min(...shape.tiles.map((t) => t.y));
@@ -272,10 +272,10 @@ function raiseDais(rng: () => number, ground: Platform): Dais {
 /** The exit portal on the summit's walkable top (`tops`, the highest block's
  *  summit tiles; `top`, the tile its climb ends on), at a random spot along
  *  it (not always the middle) so the top of the climb varies; and the way
- *  back down to the town below, on the arrival dais near its wall (or, if a
+ *  back down to the town below, on the safe platform near its wall (or, if a
  *  climb lands everywhere there, on the ground at the far end). Neither
  *  stands over a rope or ladder. */
-function floorPortals(rng: () => number, place: Place, ground: Platform, tops: Platform[], top: Platform, climbs: Climbable[], dais: Dais): Portal[] {
+function floorPortals(rng: () => number, place: Place, ground: Platform, tops: Platform[], top: Platform, climbs: Climbable[], safePlatform: SafePlatform): Portal[] {
   const centre = (t: Platform): number => t.x + t.w / 2;
   const clear = tops.filter((t) => !coversClimb(centre(t), t.y, climbs));
   // the last block is placed with room for it (see placePlatform)
@@ -291,11 +291,11 @@ function floorPortals(rng: () => number, place: Place, ground: Platform, tops: P
   // in from the far end until it clears any climb landing on the ground
   let backX = WORLD.w - 4 * TILE, backY = ground.y;
   while (backX > WORLD.w / 2 && coversClimb(backX, ground.y, climbs)) backX -= TILE;
-  // on the dais: as near its wall as it stands clear of a climb landing there
-  const wall = dais.x === 0 ? 0 : WORLD.w;
-  const spots = dais.tops.map((t) => t.x + t.w / 2).filter((x) => x - PORTAL_W / 2 >= 0 && x + PORTAL_W / 2 <= WORLD.w);
-  const onDais = spots.filter((x) => !coversClimb(x, dais.tops[0].y, climbs)).sort((a, b) => Math.abs(a - wall) - Math.abs(b - wall))[0];
-  if (onDais !== undefined) { backX = onDais; backY = dais.tops[0].y; }
+  // on the safe platform: as near its wall as it stands clear of a climb landing there
+  const wall = safePlatform.x === 0 ? 0 : WORLD.w;
+  const spots = safePlatform.tops.map((t) => t.x + t.w / 2).filter((x) => x - PORTAL_W / 2 >= 0 && x + PORTAL_W / 2 <= WORLD.w);
+  const onSafe = spots.filter((x) => !coversClimb(x, safePlatform.tops[0].y, climbs)).sort((a, b) => Math.abs(a - wall) - Math.abs(b - wall))[0];
+  if (onSafe !== undefined) { backX = onSafe; backY = safePlatform.tops[0].y; }
   const back: Portal = { x: backX, y: backY, w: PORTAL_W, h: 56, to: { town: lastTown(place) }, down: true, red: true, label: placeName({ town: lastTown(place) }) };
   return [portal, back];
 }
@@ -323,12 +323,12 @@ export function generateFloor(place: Place): Floor {
   const spawns: Spawn[] = [];
   const layout = pickLayout(seeded(hashStr(seedId + '-layout')), pathById(place.path)?.layouts);
 
-  // The arrival dais goes up first, on its own stream so it never changes the
+  // The safe platform goes up first, on its own stream so it never changes the
   // rest of the layout's rolls, and the first block sits a step over its top.
-  const dais = raiseDais(seeded(hashStr(seedId + '-dais')), ground);
-  c.platforms.push(...dais.tiles);
+  const safePlatform = raiseSafePlatform(seeded(hashStr(seedId + '-safe')), ground);
+  c.platforms.push(...safePlatform.tiles);
   let prev: Platform = ground;
-  let y = dais.tops[0].y - STEP;
+  let y = safePlatform.tops[0].y - STEP;
   let summitTop: Platform = ground;
   // the highest block's full walkable top row (not just the tile the climb
   // ends on) — the exit portal picks a spot along it so the climb's finish varies
@@ -361,15 +361,15 @@ export function generateFloor(place: Place): Floor {
     // ground-to-first one
     y = minY - STEP - TILE * intIn(rng, 0, 1); // stays on the 16px grid
   }
-  // the ground's enemies keep off the dais (a tile's gap from its foot)
-  const lo = dais.x === 0 ? dais.w + TILE : 0, hi = dais.x > 0 ? dais.x - TILE : WORLD.w;
+  // the ground's enemies keep off the safe platform (a tile's gap from its foot)
+  const lo = safePlatform.x === 0 ? safePlatform.w + TILE : 0, hi = safePlatform.x > 0 ? safePlatform.x - TILE : WORLD.w;
   spawns.push(groundSpawn(ground, pair, lo, hi));
-  const portals = floorPortals(rng, place, ground, summitTops, summitTop, [...c.ropes, ...c.ladders], dais);
+  const portals = floorPortals(rng, place, ground, summitTops, summitTop, [...c.ropes, ...c.ladders], safePlatform);
 
   // its own stream, so rolling a modifier never changes the layout
   const mods = rollMods(areaOf(place), seeded(hashStr(seedId + '-mods')));
   return trim({
     place, platforms: c.platforms, ropes: c.ropes, ladders: c.ladders, spawns, portal: portals[0], portals,
-    town: false, h: GEN_H, layout, ...(mods.length ? { mods } : {}), arrive: dais.tops,
+    town: false, h: GEN_H, layout, ...(mods.length ? { mods } : {}), arrive: safePlatform.tops,
   });
 }

@@ -252,7 +252,7 @@ export function gotoPlace(place: Place): void {
   spawnStart();
   spawnBoss();
   spawnDummy();
-  // Drop the player onto the arrival dais (a random tile of its top), or
+  // Drop the player onto the safe platform (a random tile of its top), or
   // with none onto the ground slab around its centre. Either way arrivals
   // are spread so players arriving together don't stand on the same pixel
   // (a ghost hidden exactly behind you is invisible).

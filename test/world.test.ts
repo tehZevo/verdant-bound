@@ -558,7 +558,7 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('every gap between platforms is 2-3 tiles of headroom, the first one (above the arrival dais) too', () => {
+  it('every gap between platforms is 2-3 tiles of headroom, the first one (above the safe platform) too', () => {
     const bad: string[] = [];
     for (const n of [1, 2, 3, 4]) {
       gotoPlace(climb(n));
@@ -834,7 +834,7 @@ describe('the return portal', () => {
     confirmUi.open = false;
   });
 
-  it('every combat floor has one on the arrival dais, back to the town below the path', () => {
+  it('every combat floor has one on the safe platform, back to the town below the path', () => {
     const back = standInIt();
     expect(back.y).toBe(game.floor.arrive![0].y);
     expect(back.to.town).toBe('saltwick');
@@ -951,16 +951,16 @@ describe('the camera on a fresh floor', () => {
   });
 });
 
-describe('the arrival dais', () => {
+describe('the safe platform', () => {
   const pathFloors = Array.from({ length: 32 }, (_, i) => i + 1).filter((n) => !isTown(climb(n)));
-  /** The dais's tiles: neither the ground slab nor part of a numbered block. */
-  const daisTiles = (): Platform[] => game.floor.platforms.filter((p) => !p.ground && p.block === undefined);
+  /** The safe platform's tiles: neither the ground slab nor part of a numbered block. */
+  const safeTiles = (): Platform[] => game.floor.platforms.filter((p) => !p.ground && p.block === undefined);
 
   it('every combat floor raises one against a wall', () => {
     const bad: string[] = [];
     for (const n of pathFloors) {
       gotoPlace(climb(n));
-      const tiles = daisTiles();
+      const tiles = safeTiles();
       const atWall = tiles.some((t) => t.x === 0) || tiles.some((t) => t.x + t.w === WORLD.w);
       if (!atWall) bad.push(`floor ${n}`);
     }
@@ -991,7 +991,7 @@ describe('the arrival dais', () => {
     const bad: string[] = [];
     for (const n of pathFloors) {
       gotoPlace(climb(n));
-      const tiles = daisTiles(), lo = Math.min(...tiles.map((t) => t.x)), hi = Math.max(...tiles.map((t) => t.x + t.w));
+      const tiles = safeTiles(), lo = Math.min(...tiles.map((t) => t.x)), hi = Math.max(...tiles.map((t) => t.x + t.w));
       const groundZone = game.floor.spawns.find((s) => s.y === ground().y)!;
       if (groundZone.minX < hi && groundZone.maxX > lo) bad.push(`floor ${n}`);
     }

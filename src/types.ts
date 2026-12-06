@@ -582,7 +582,7 @@ export interface Floor {
   layout?: string;
   /** Modifiers this floor rolled (see floormods.ts); none on most. */
   mods?: FloorMod[];
-  /** Climb floors: the arrival dais's flat top tiles, where you arrive (see
+  /** Climb floors: the safe platform's flat top tiles, where you arrive (see
    *  floor.ts). Towns have none: you arrive on the ground. */
   arrive?: Platform[];
   /** World height for this floor: its content plus a little sky (WORLD.h while on it). */
