@@ -591,7 +591,7 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('a rope hangs one pixel above the surface it reaches', () => {
+  it('a rope\'s foot hangs 1-2 tiles above the surface it reaches', () => {
     const bad: string[] = [];
     for (const n of pathFloors) {
       gotoPlace(climb(n));
@@ -602,10 +602,26 @@ describe('floor layouts', () => {
           .map((p) => surfaceYAt(p, c.x))
           .filter((y) => y > c.y1)
           .reduce((best, y) => Math.min(best, y), ground().y);
-        if (surface - c.y2 !== 1) bad.push(`floor ${n}: foot ${c.y2}, surface ${surface}`);
+        const gap = surface - c.y2;
+        if (gap < 16 || gap > 32) bad.push(`floor ${n}: foot ${c.y2}, surface ${surface}`);
       }
     }
     expect(bad).toEqual([]);
+  });
+  it('a jump from the ground catches a rope whose foot hangs two tiles up', () => {
+    arena();
+    const g = ground();
+    game.floor.ropes.length = 0;
+    game.floor.ladders.length = 0;
+    game.floor.ropes.push({ x: player.x, y1: g.y - 120, y2: g.y - P.ROPE_GAP[1] });
+    setKey('up', true);
+    step(2);
+    expect(player.climb).toBe(null); // standing under it, it's out of reach
+    setKey('c', true); // jump, still holding Up
+    step(20);
+    setKey('c', false);
+    setKey('up', false);
+    expect(player.climb).not.toBe(null);
   });
 });
 
