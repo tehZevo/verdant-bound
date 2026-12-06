@@ -16,6 +16,7 @@ import {
   settingsTap, settingsUi, SETTING_ROWS, VOLUME_MAX,
 } from '../src/settings';
 import { keysUi } from '../src/keys';
+import { dev } from '../src/dev';
 import { rowBox, skillScreen, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
 import { bagRows, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, listTop, move, openPause, reqText, rowItem, skillsTap, stack, VISIBLE } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
@@ -492,27 +493,32 @@ describe('the Esc menu\'s page strip', () => {
     expect(game.pause!.row).toBe(-1); // the BAG opens with no slot picked
   });
 
-  it('the page you left keeps the row you left it on', () => {
+  it('a page opens fresh, and Down into an empty list lands on the top row (#1170)', () => {
     arena(30);
     openPause();
     tap('down');
     expect(game.pause!.row).toBe(0); // the first Down lands on DEX
     tap('down');
     expect(game.pause!.row).toBe(1); // and each press moves one row down
+    tap('up');
+    tap('up'); // climbing to the strip clears the pick
+    expect(game.pause!.row).toBe(-1);
+    tap('down');
+    expect(game.pause!.row).toBe(0); // back down lands on the top row, not the row you left it on
     game.pause = null;
     openPause();
     expect(game.pause!.row).toBe(-1); // a later visit opens with nothing picked
     tap('down');
-    expect(game.pause!.row).toBe(1); // and the first Down lands where you left it
+    expect(game.pause!.row).toBe(0); // and the first Down lands on the top row too
   });
 
   it('a remembered bag row is kept inside a bag that has since shrunk (#1104)', () => {
     arena(30);
     clearInventory();
-    lastRow.inventory = 9;
     addTrophy('Blue Shell');
     addTrophy('Rabbit Foot');
     openPause('inventory');
+    lastRow.inventory = 9; // remembered within this visit
     tap('down');
     expect(game.pause!.row).toBe(1); // the last item, not past the end
   });
@@ -529,7 +535,7 @@ describe('the Esc menu\'s page strip', () => {
     expect(game.pause!.layer).toBe(2); // the strip, above the tiers (1) and the list (0)
   });
 
-  it('the skills page opens with no skill picked, and Down returns to the one you left', () => {
+  it('the skills page opens with no skill picked, and Down lands on the top skill (#1170)', () => {
     arena(10);
     player.job = JOBS[1];
     openPause('skills');
@@ -545,22 +551,22 @@ describe('the Esc menu\'s page strip', () => {
     expect(skillScreen.sel).toBe(-1); // a later visit opens with nothing picked
     tap('down');
     tap('down');
-    expect(skillScreen.sel).toBe(1); // down into the list, back on the skill you left
+    expect(skillScreen.sel).toBe(0); // the first Down lands on the top skill, not the one you left
   });
 
   it('changing the job tier leaves no skill picked', () => {
     arena(10);
     player.job = JOBS[1];
     openPause('skills');
+    expect(skillScreen.tab).toBe(1); // it opens on the job's own tier (#1170)
     tap('down');
     tap('down');
-    expect(skillScreen.sel).toBe(0); // in the first tier's list
-    tap('right'); // the arrows move the tier above the list
-    expect(skillScreen.tab).toBe(1);
+    expect(skillScreen.sel).toBe(0); // in that tier's list
+    tap('left'); // the arrows move the tier above the list
+    expect(skillScreen.tab).toBe(0);
     expect(skillScreen.sel).toBe(-1);
     tap('down');
     expect(skillScreen.sel).toBe(0); // the new tier's list starts at its top
-    skillScreen.tab = 0; // leave the first tier for the tests after
   });
 
   /** Click the middle of a box on the skills page. */
@@ -570,10 +576,10 @@ describe('the Esc menu\'s page strip', () => {
     arena(10);
     player.job = JOBS[1];
     openPause('skills');
+    skillScreen.tab = 0; // start on a tier other than the one clicked
     clickOn(tabBox(1));
     expect(skillScreen.tab).toBe(1);
     expect(game.pause!.layer).toBe(1);
-    skillScreen.tab = 0; // leave the first tier for the tests after
   });
 
   it('clicking a skill picks it, and clicking it again learns it', () => {
@@ -582,7 +588,6 @@ describe('the Esc menu\'s page strip', () => {
     player.sp = 1;
     player.ranks['rush-toss'] = false;
     openPause('skills');
-    skillScreen.tab = 1;
     const row = tabSkills(1).indexOf('rush-toss');
     clickOn(rowBox(row));
     expect(skillScreen.sel).toBe(row);
@@ -590,7 +595,6 @@ describe('the Esc menu\'s page strip', () => {
     expect(player.ranks['rush-toss']).toBe(false); // the first click only picks it
     clickOn(rowBox(row));
     expect(player.ranks['rush-toss']).toBe(true);
-    skillScreen.tab = 0; // leave the first tier for the tests after
   });
 
   it('the stats page opens with no stat picked, even after you picked one (#1036)', () => {
@@ -604,7 +608,7 @@ describe('the Esc menu\'s page strip', () => {
     expect(game.pause!.page).toBe('stats');
     expect(game.pause!.row).toBe(-1); // nothing picked on the way back in
     tap('down');
-    expect(game.pause!.row).toBe(1); // the first Down returns to the stat you left
+    expect(game.pause!.row).toBe(0); // paging back in unremembers the row: Down lands on the top (#1170)
   });
 
   it('the bag opens with no item picked', () => {
@@ -621,7 +625,7 @@ describe('the Esc menu\'s page strip', () => {
     expect(game.pause!.page).toBe('inventory');
     expect(game.pause!.row).toBe(-1); // nothing picked on the way back in
     tap('down');
-    expect(game.pause!.row).toBe(1); // the first Down returns to the item you left
+    expect(game.pause!.row).toBe(0); // paging back in unremembers the row: Down lands on the top (#1170)
   });
 
   it('on SKILLS, one Down descends from the strip to the tier row', () => {
@@ -756,6 +760,7 @@ describe('main menu online/offline choice (#1242)', () => {
 describe('skills screen', () => {
   afterEach(() => {
     game.pause = null;
+    dev.on = false;
     release();
   });
 
@@ -766,16 +771,25 @@ describe('skills screen', () => {
     step(1);
   }
 
-  it('the skills page opens on the first tier, and keeps it there', () => {
+  it('the skills page opens pre-scrolled to your job\'s tier (#1170)', () => {
     arena(10);
     player.job = JOBS[1];
     openPause('skills');
     expect(game.pause?.page).toBe('skills');
-    expect(skillScreen.tab).toBe(0);
-    skillScreen.tab = 1;
+    expect(skillScreen.tab).toBe(1); // your current job's tier, not the first
+    skillScreen.tab = 0;
     press('escape');
     openPause('skills');
-    expect(skillScreen.tab).toBe(1); // the tier you left it on
+    expect(skillScreen.tab).toBe(1); // opening fresh pre-scrolls back to the job's tier
+  });
+
+  it('it opens on the job\'s tier, not the latest tier with unlocked skills (#1170)', () => {
+    arena(10);
+    player.job = JOBS[1];
+    dev.on = true; // every tier shows, and skills can be learned ahead of the job
+    player.ranks['talon-dive'] = true; // a tier-2 skill, learned before the job allows it
+    openPause('skills');
+    expect(skillScreen.tab).toBe(1); // the job's tier, not the one holding the newest skill
   });
 
   describe('in the Esc menu, the arrows change tier, then the page at the ends', () => {

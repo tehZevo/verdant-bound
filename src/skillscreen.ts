@@ -36,9 +36,12 @@ function learn(key: SkillKey): void {
 }
 
 /** Show the skills of the tier you're on (it's opened as a page of the Esc
- *  menu, see pausemenu.ts). The tier is yours to pick and stays put between
- *  openings; the selected skill is the one you last had, -1 for none. */
+ *  menu, see pausemenu.ts). Opening fresh pre-scrolls to your current job's
+ *  tier (#1170) — not the tier you last browsed, and not the latest tier with
+ *  unlocked skills, since a dev can learn skills before their job lets them.
+ *  The selected skill is the one you last had, -1 for none. */
 export const resetSkillScreen = (sel = -1): void => {
+  skillScreen.tab = Math.max(0, JOBS.findIndex((j) => j.job === player.job.job));
   skillScreen.sel = sel;
 };
 
