@@ -7,7 +7,11 @@ import { generateFloor, LAYOUTS, type Layout } from '../src/floor';
 import { grip, ICE_GRIP, modLine, rollMods } from '../src/floormods';
 import { coinValue, drops } from '../src/economy';
 import { gear, gearFor } from '../src/gear';
-import { cleanPlace, isIcy, isTown, mobLevel, pathById, PATHS, pathsInto, placeKey, townDepth } from '../src/world';
+import { cleanPlace, isIcy, isTown, mobLevel, pathById, PATHS, pathsInto, placeKey, START, START_TOWN, townDepth, TOWNS } from '../src/world';
+import { forgetDiscoveries, pathFound } from '../src/discovery';
+import { FLOOR_H, hereOnMap, MAP, mapUi, shownStops } from '../src/worldmap';
+import { move, openPause } from '../src/pausemenu';
+import { clearSave } from '../src/save';
 import { killMob } from '../src/combat';
 import { spawnAlpha } from '../src/mobai';
 import { makeShape, SHAPES } from '../src/floorshape';
@@ -687,6 +691,86 @@ describe('the map', () => {
       const tiers = pathsByTier();
       for (let t = 2; t <= 6; t++) expect(lowest(tiers.get(t)!)).toBeGreaterThan(highest(tiers.get(t - 1)!));
     });
+  });
+});
+
+describe('the world map (Esc menu MAP page)', () => {
+  beforeEach(() => {
+    forgetDiscoveries();
+  });
+
+  /** The map's stop for a town or an area. */
+  const stopFor = (id: string) => MAP.find((m) => m.id === id)!;
+  /** The ids of the stops the map shows. */
+  const shownIds = () => shownStops().map((m) => m.id);
+
+  it('the start town sits at the bottom', () => {
+    const lowest = Math.min(...MAP.map((m) => m.y0));
+    expect(stopFor(START_TOWN).y0).toBe(lowest);
+  });
+
+  it('an area is a stretch of trail as long as its floors', () => {
+    const caves = stopFor('caves');
+    expect(caves.y1 - caves.y0).toBe(pathById('caves')!.floors * FLOOR_H);
+  });
+
+  it('an area at a seam starts where the one below it ends', () => {
+    expect(stopFor('woods').y0).toBe(stopFor('shore').y1);
+  });
+
+  it('the town an area leads to sits above it', () => {
+    expect(stopFor('driftwood').y0).toBeGreaterThan(stopFor('woods').y1);
+  });
+
+  it('every town and area is on the map', () => {
+    expect(MAP.length).toBe(TOWNS.length + PATHS.length);
+  });
+
+  it('a place you haven\'t been to is not shown', () => {
+    gotoPlace(START);
+    expect(shownIds()).toEqual([START_TOWN]);
+  });
+
+  it('setting foot in an area shows it', () => {
+    gotoPlace({ path: 'shore', floor: 1 });
+    expect(shownIds()).toContain('shore');
+  });
+
+  it('the stops are listed highest first', () => {
+    gotoPlace(START);
+    gotoPlace({ path: 'shore', floor: 1 });
+    expect(shownIds()).toEqual(['shore', START_TOWN]);
+  });
+
+  it('what you\'ve found survives a fresh start', () => {
+    gotoPlace({ path: 'shore', floor: 1 });
+    clearSave();
+    expect(pathFound('shore')).toBe(true);
+  });
+
+  it('your spot on an area climbs with its floors', () => {
+    const one = hereOnMap({ path: 'caves', floor: 1 })!;
+    const two = hereOnMap({ path: 'caves', floor: 2 })!;
+    expect(two.y - one.y).toBe(FLOOR_H);
+  });
+
+  it('your spot in a town is the town\'s', () => {
+    expect(hereOnMap({ town: 'driftwood' })!.y).toBe(stopFor('driftwood').y0);
+  });
+
+  it('the page opens with no stop picked', () => {
+    gotoPlace({ path: 'shore', floor: 2 });
+    openPause('map');
+    expect(mapUi.sel).toBe(-1);
+  });
+
+  it('Down from the page strip picks the stop you\'re at', () => {
+    gotoPlace(START);
+    gotoPlace({ path: 'shore', floor: 1 });
+    gotoPlace(START);
+    openPause('map');
+    move(game.pause!, 'down');
+    expect(shownStops()[mapUi.sel].id).toBe(START_TOWN);
   });
 });
 

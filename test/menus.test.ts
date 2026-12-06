@@ -414,7 +414,7 @@ describe('the Esc menu\'s HELP page', () => {  afterEach(() => {
     tap('up');
     expect(game.pause?.layer).toBe(2); // ...and past the top, onto the page strip
     tap('left');
-    expect(game.pause?.page).toBe('awards');
+    expect(game.pause?.page).toBe('map');
   });
 
   it('Down scrolls the list', () => {
