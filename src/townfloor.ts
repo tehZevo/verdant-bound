@@ -114,8 +114,8 @@ function buildPlan(plan: TownPlan, k: TownKit): { x: number; y: number } {
 
 /** A rest: half the art of a town. A deck with a ladder and the shopkeeper, a
  *  terrace to its right, and a bridge between them up top holding the way down.
- *  The shop is the one service it keeps; no sage, no quest board. The ways up
- *  stand on the ground below. */
+ *  It keeps two services, the shop and the quest board: no sage, stylist or
+ *  chair merchant. The ways up stand on the ground below. */
 function buildRest(k: TownKit): { x: number; y: number } {
   const { G, T, level, at, ladder, rope, npc, deco } = k;
   const deck = level(7, 8, 1);
@@ -126,8 +126,6 @@ function buildRest(k: TownKit): { x: number; y: number } {
   rope(28, terrace.top, G);
   const bridge = level(13, 7, 2);
   ladder(13, bridge.top, deck.top); rope(19, bridge.top, G);
-  npc('stylist', at(22), terrace.top);
-  npc('chairs', at(15) + 4, G); // just past the deck, clear of the rope at column 19
   deco('house', at(10) + T / 2, deck.top); deco('lamp', at(24), terrace.top);
   deco('flowers', at(15) - 2, bridge.top); deco('bench', at(17), G);
   return { x: at(16) + T / 2, y: bridge.top };
