@@ -167,6 +167,11 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   'feather-step': { id: 'feather-step', key: 'd', linksInto: ['feather-step', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry'], keyed: true, noShave: true, name: 'Feather Step', job: 1, learn: true,
        cd: 0, use: 0.3, delay: 0, mp: 10, dmg: 0,
        desc: 'A mid-air second jump that launches you forward' },
+  // A movement passive: faster and higher jumps. Bought with SP like every
+  // other passive, so it carries the learn flag against the auto-learn below.
+  'nimble': { id: 'nimble', name: 'Nimble', job: 1, learn: true, passive: true,
+        cd: 0, mp: 0, dmg: 0,
+        desc: 'Move speed up 40%, jump height up 20%' },
   'rush-toss': { id: 'rush-toss', key: 'q', linksInto: [...LAUNCHER_LINKS.filter((k) => k !== 'rush-toss'), 'double-shot', 'bolt-flurry', 'crystal-tide', 'trefoil-tempest'], keyed: true, bar: true, name: 'Rush Toss', job: 2,
        cd: 2, use: 0.3, delay: 0.5, mp: 20, dmg: 120, targets: 6,
        desc: 'Launch enemies airborne, linking into the aerial kit' },
@@ -179,10 +184,6 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   'fervor': { id: 'fervor', name: 'Fervor', job: 2, passive: true,
         cd: 0, mp: 0, dmg: 0,
         desc: 'Each link builds a Fervor stack (up to 20): 1% crit chance each. They fade 10s after your last link' },
-  // A movement passive: faster and higher jumps.
-  'nimble': { id: 'nimble', name: 'Nimble', job: 2, passive: true,
-        cd: 0, mp: 0, dmg: 0,
-        desc: 'Move speed up 40%, jump height up 20%' },
   // The air forms of Q, W and E: their own rows and unlock levels, each with
   // no cooldown (use time only) and chaining into its ground form.
   'talon-dive': { id: 'talon-dive', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'crystal-tide', 'double-shot', 'bolt-flurry'], name: 'Talon Dive', job: 3,
@@ -195,9 +196,6 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
        cd: 0, use: 0.4, delay: 0.2, mp: 30, dmg: 160, hits: 2, targets: 6,
        desc: 'Mid-air E: rain burning bolts down onto enemies beneath you, setting them alight' },
   // Passives: no key; their effect is `bonus` (0 until learned).
-  'twin-echoes': { id: 'twin-echoes', name: 'Twin Echoes', job: 3, passive: true,
-        cd: 0, mp: 0, dmg: 0, bonus: 2,
-        desc: 'A shadow archer shoots with you, doubling the arrows your attacks fire. Each arrow deals 60% damage' },
   // Rides on the Z slot (Quick Shot, Double Shot, Bolt Flurry, Gale Stream):
   // every shot that lands summons a wind arrow into a random enemy (#706).
   'wind-arrows': { id: 'wind-arrows', name: 'Wind Arrows', job: 3, passive: true,
@@ -210,15 +208,14 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
         cd: 0, mp: 0, dmg: 0, bonus: 0.3,
         desc: 'Above 10 Fervor, an aqua barrier shields you: damage taken down 30%' },
   // Ties Ember Rain's burn into Fervor: links on burning enemies build faster.
-  'kindling': { id: 'kindling', name: 'Kindling', job: 3, passive: true,
+  // Hidden from the skill list for now (#1214); it stays in the data.
+  'kindling': { id: 'kindling', name: 'Kindling', job: 3, hidden: true, passive: true,
         requires: 'fervor',
         cd: 0, mp: 0, dmg: 0,
         desc: 'Links that hit a burning enemy build 2 Fervor instead of 1' },
-  // Trades a looser rotation for bigger numbers on the launcher and its
-  // follow-ups (OVERDRAW_SKILLS): more damage, longer cooldowns (#762).
-  'overdraw': { id: 'overdraw', name: 'Overdraw', job: 3, passive: true,
+  'haste': { id: 'haste', name: 'Haste', job: 3, passive: true,
         cd: 0, mp: 0, dmg: 0, bonus: 0.2,
-        desc: 'Rush Toss, Electric Blitz, Talon Dive, Crystal Tide and Cyclone Sweep hit 20% harder, but cool down 2s slower' },
+        desc: 'Attack speed up (shorter use time, not cooldowns)' },
   'bolt-flurry': { id: 'bolt-flurry', key: 'z', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'trefoil-tempest'], upgrades: 'double-shot', name: 'Bolt Flurry', job: 4,
        cd: 0, use: 0.2, delay: 0.3, mp: 120, dmg: 220, hits: 4, targets: 6,
        desc: 'Multi-arrow burst that stuns' },
@@ -239,14 +236,19 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
         requires: 'fervor',
         cd: 0, mp: 0, dmg: 0, bonus: 10,
         desc: 'Raises the Fervor cap from 20 to 30' },
+  'twin-echoes': { id: 'twin-echoes', name: 'Twin Echoes', job: 4, passive: true,
+        cd: 0, mp: 0, dmg: 0, bonus: 2,
+        desc: 'A shadow archer shoots with you, doubling the arrows your attacks fire. Each arrow deals 60% damage' },
+  // Trades a looser rotation for bigger numbers on the launcher and its
+  // follow-ups (OVERDRAW_SKILLS): more damage, longer cooldowns (#762).
+  'overdraw': { id: 'overdraw', name: 'Overdraw', job: 4, passive: true,
+        cd: 0, mp: 0, dmg: 0, bonus: 0.2,
+        desc: 'Rush Toss, Electric Blitz, Talon Dive, Crystal Tide and Cyclone Sweep hit 20% harder, but cool down 2s slower' },
   // Fired by holding Z: after a Double Shot / Bolt Flurry, keep Z held to stream
   // arrows into the closest enemy ahead (see rapid.ts). mp is per shot.
   'gale-stream': { id: 'gale-stream', key: 'z', name: 'Gale Stream', job: 4,
        cd: 0, use: 0.1, mp: 50, dmg: 110, hits: 2, targets: 1,
        desc: 'Hold Z after a shot: a stream of arrows into the closest enemy, and you can walk while firing' },
-  'haste': { id: 'haste', name: 'Haste', job: 4, passive: true,
-        cd: 0, mp: 0, dmg: 0, bonus: 0.2,
-        desc: 'Attack speed up (shorter use time, not cooldowns)' },
 };
 
 /** Skills you start with learned (1st job skills, except those bought with SP). */
@@ -339,7 +341,7 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Poison Frog', lvl: 25, hp: 80, ...mobSize('Poison Frog'), spd: 85, dmg: 2.4, status: 'poison', col: '#3a6ae0', areas: ['Misty Riverbank'], drops: ['Poison Gland'], jump: true },
   // Craggy Mountains (the goats, Lv.26-30)
   { n: 'Goat', lvl: 26, hp: 115, ...mobSize('Goat'), spd: 75, dmg: 3.4, col: '#e8e4dc', areas: ['Craggy Mountains'], drops: ['Goat Horn'] },
-  { n: 'Ram', lvl: 30, hp: 150, ...mobSize('Ram'), spd: 68, dmg: 4.5, col: '#8a8478', areas: ['Craggy Mountains'], drops: ['Ram Horn'] },
+  { n: 'Ram', lvl: 30, hp: 125, ...mobSize('Ram'), spd: 68, dmg: 3.8, col: '#8a8478', areas: ['Craggy Mountains'], drops: ['Ram Horn'] },
   // Parked for Phase 2 (#1023): the themes the straight 1-60 does not field
   { n: 'Slime', lvl: 26, hp: 115, ...mobSize('Slime'), spd: 50, dmg: 3.4, status: 'poison', col: '#7ac04a', areas: ['Murky Swamp'], drops: ['Slime Goo'] },
   { n: 'Bog Slime', lvl: 30, hp: 150, ...mobSize('Bog Slime'), spd: 42, dmg: 4.5, status: 'poison', col: '#7a5a8a', areas: ['Murky Swamp'], drops: ['Bog Goo'] },
@@ -408,7 +410,7 @@ export const AREA_MOB_CAP = 6;
  *  its last hit; DPS divides by at least MIN_T s, so the first hit doesn't read
  *  as infinite; only combos of BEST_MIN s or more can set the BEST. */
 export const DUMMY_DPS = { GAP: 2, MIN_T: 1, BEST_MIN: 3 } as const;
-export const ELITE = { CHANCE: 1 / 25, SCALE: 1.5, HP: 5, DMG: 1.5, EXP: 5, COINS: 5 } as const; // rarer, tougher, richer: 1/25, 1.5x size, 5x HP, 1.5x damage, 5x EXP, 5 piles
+export const ELITE = { CHANCE: 1 / 25, SCALE: 1, SPD: 1.2, HP: 5, DMG: 1.5, EXP: 5, COINS: 5 } as const; // rarer, tougher, quicker, richer: 1/25, the same size, 20% faster, 5x HP, 1.5x damage, 5x EXP, 5 piles (#1022)
 
 /** Animation length of each effect; an effect's lifetime t must not exceed it. */
 export const FX_DUR: Record<Fx['type'], number> = {
@@ -421,4 +423,5 @@ export const FX_DUR: Record<Fx['type'], number> = {
   tossTrail: 0.3, blitzBolt: 0.6, tossFade: 0.16, blitzTrail: 0.35,
   galeMuzzle: 0.15, galeShot: 0.12, galeHit: 0.24, windHit: 0.3,
   assaultRise: 0.35, assaultBang: 0.3, assaultStrike: 0.3, assaultDrop: 0.4, assaultHit: 0.24,
+  petWarp: 0.35,
 };

@@ -151,8 +151,11 @@ const vit0 = player.stats.vit, hp0 = player.hpMax;
 tap('down'); tap('down'); tap('z'); // off the page strip, past DEX, to VIT
 check('pause menu spends AP on a stat', player.stats.vit === vit0 + 1 && player.hpMax > hp0 && player.ap === 8);
 tap('right'); tap('right'); // past the BAG page, to the next one
-check('Right from the Esc menu\'s stats page pages to SKILLS, on the first tier', game.pause?.page === 'skills' && skillScreen.tab === 0 && visibleTabs().join() === '0,1', `page ${game.pause?.page} tab ${skillScreen.tab} tabs ${visibleTabs().join()}`);
-tap('down'); tap('right'); // paging leaves the cursor on the strip: down to the tiers, over to your job's
+check('Right from the Esc menu\'s stats page pages to SKILLS, on your job\'s tier (#1170)', game.pause?.page === 'skills' && skillScreen.tab === 1 && visibleTabs().join() === '0,1', `page ${game.pause?.page} tab ${skillScreen.tab} tabs ${visibleTabs().join()}`);
+tap('down'); tap('left'); // paging leaves the cursor on the strip: down to the tiers, back to the first
+check('Left moves to the previous tier', skillScreen.tab === 0, `tab ${skillScreen.tab}`);
+tap('down'); tap('up'); // down into the list, and back up to the tiers
+tap('right'); // over to your job's tier
 check('Right moves to the next tier', skillScreen.tab === 1, `tab ${skillScreen.tab}`);
 // Rising Arrows is the airborne follow-up to Rush Toss, so the rush is bought first.
 tap('down'); tap('z'); // nothing is picked on a new tier: down into the list, Q: Rush Toss

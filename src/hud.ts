@@ -295,10 +295,11 @@ function drawBuffs(x: number, y: number): void {
 function drawOverlays(w: number, h: number): void {
   if (dev.open) { drawDev(); return; }
   if (skillEditor.open) { drawSkillEditor(); return; }
-  if (game.pause) { drawPause(); return; } // the Esc menu's pages (see pausemenu.ts)
-  // the confirm dialog stacks on top of an open NPC window (the sage's
-  // ADVANCE asks before the menu closes)
+  // the confirm dialog stacks on top of an open window (the sage's
+  // ADVANCE asks before the menu closes; the TITLE row asks before a run
+  // goes back to the title menu, #1260)
   if (confirmUi.open) { drawConfirm(); return; }
+  if (game.pause) { drawPause(); return; } // the Esc menu's pages (see pausemenu.ts)
   if (warpUi.open) { drawWarp(); return; }
   if (shop.open) { drawShop(); return; }
   if (trainer.open) { drawTrainer(); return; }

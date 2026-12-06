@@ -9,8 +9,9 @@ import { openBoard } from './quests';
 import { lastTown, placeName } from './world';
 import { openPetShop } from './pets';
 import { openChairShop } from './chairs';
+import { openConfirm } from './confirm';
 import { visitSage } from './sage';
-import { equip, gearFor, weaponWatt, armorDef } from './gear';
+import { equip, gearFor, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
 import { addPotion, clearInventory, inventory, potionCount, setPotions, strongestPotion, useOne } from './inventory';
 import { FEED_GAIN, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
@@ -405,6 +406,23 @@ export function buy(row: ShopRow): boolean {
   return true;
 }
 
+/** True when this piece would raise your stats if you wore it: its WATT over
+ *  your WATT, its DEF over your DEF (bare fists already count as your WATT and
+ *  bare skin as 0 DEF — see baseWatt and gearDef in gear.ts). */
+const beatsEquipped = (g: GearItem): boolean =>
+  g.kind === 'weapon' ? weaponWatt(g) > baseWatt() : armorDef(g) > gearDef();
+
+/** Z on a sell row: gear that would beat what you wear asks first (#1221),
+ *  and spare gear, potions and trophies sell straight away. */
+function sellRow(row: ShopRow): void {
+  const g = row.item;
+  if (g && beatsEquipped(g)) {
+    openConfirm(`SELL THIS GEAR? IT WOULD RAISE YOUR ${g.kind === 'weapon' ? 'WATT' : 'DEF'}`, () => { sell(row); });
+    return;
+  }
+  sell(row);
+}
+
 /** Sell one of the row's item: a whole piece off the grid, one potion off its
  *  stack. The rows come from the bag, so the row is there as long as the
  *  window's cursor points at it. */
@@ -464,7 +482,7 @@ export function shopInput(): void {
   if (pressed('up')) shop.sel = (shop.sel + n - 1) % n;
   if (pressed('down')) shop.sel = (shop.sel + 1) % n;
   if (pressed('double-shot') || pressed('enter') || pressed(' ') || pressed('x')) {
-    if (shop.selling) sell(rows[shop.sel]); else buy(rows[shop.sel]);
+    if (shop.selling) sellRow(rows[shop.sel]); else buy(rows[shop.sel]);
   }
   if (pressed('escape')) shop.open = false;
 }

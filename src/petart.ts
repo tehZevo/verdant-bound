@@ -4,9 +4,9 @@ import { fillRect, newGrid, type Grid } from './grid';
    PET ART
    The pets the pet keeper sells, each its own little creature facing
    right: the flyers have two frames of flapping / floating, the ground
-   pet two idle frames plus a trot. And the keeper herself. Character grids: a palette key per pixel, '.' clear.
+   pet two idle frames, a trot and a leap. And the keeper herself. Character grids: a palette key per pixel, '.' clear.
    Baked to PNG with the rest of the scenery (artsheets.ts:
-   pet/<kind>/<frame>, pet/<kind>/walk/<frame>, npc/pets/<frame>).
+   pet/<kind>/<frame>, pet/<kind>/walk/<frame>, pet/<kind>/jump, npc/pets/<frame>).
    ============================================================ */
 
 export type PetKind = 'goldfinch' | 'owl' | 'sprite' | 'puff' | 'fox';
@@ -23,7 +23,20 @@ interface PetArt {
   frames: string[][];
   /** a ground pet's trot (only ground pets have one: it walks instead of flying) */
   walk?: string[][];
+  /** ... and its one leaping frame, held through a hop or a fall */
+  jump?: string[];
+  /** Where a hat sits on each frame (see petHatSpot): the head's top middle,
+   *  per frame so the hat rides the bob and the trot. */
+  hat: { idle: Spot[]; trot?: Spot[]; jump?: Spot };
 }
+
+/** A pixel on a pet's frame, [x, y], facing right. */
+export type Spot = [number, number];
+
+/** What a pet is doing, which picks its frames: hovering or standing, trotting, or leaping. */
+export type PetMotion = 'idle' | 'trot' | 'jump';
+/** The motions by their index on the wire (see PetSample's `m`). */
+export const PET_MOTIONS: PetMotion[] = ['idle', 'trot', 'jump'];
 
 /* Goldfinch: a round gold bird with a white wing beating over its back. */
 const GOLDFINCH: PetArt = {
@@ -51,6 +64,7 @@ const GOLDFINCH: PetArt = {
     '....w.......',
     '............',
   ]],
+  hat: { idle: [[8, 2], [8, 2]] },
 };
 
 /* Swift Owl: slate blue with ear tufts, a pale face disc round big yellow
@@ -80,6 +94,7 @@ const OWL: PetArt = {
     '..wobBBBbow..',
     '....oo.oo...',
   ]],
+  hat: { idle: [[6, 3], [6, 3]] },
 };
 
 /* Leaf Sprite: a little green bud of a creature with a leaf sprouting
@@ -109,6 +124,7 @@ const SPRITE: PetArt = {
     '.....oGGGo..',
     '......ooo...',
   ]],
+  hat: { idle: [[7, 3], [7, 3]] },
 };
 
 /* Star Puff: a soft pink cloud with a gold star on top, rosy cheeks and a
@@ -138,11 +154,13 @@ const PUFF: PetArt = {
     '..oPPPPPPo..',
     '...oooooo...',
   ]],
+  hat: { idle: [[6, 3], [6, 3]] },
 };
 
 /* Fox Kit: a little orange fox with a cream chest and a white-tipped brush
    held up behind it. It stands on the ground: the idle sways the tail;
-   the trot moves its legs in diagonal pairs, riding high as they pass. */
+   the trot moves its legs in diagonal pairs, riding high as they pass; the
+   leap stretches out, forepaws reaching ahead and hind legs kicked back. */
 const FOX: PetArt = {
   pal: { o: '#4a2412', O: '#f0802e', R: '#c25a1e', c: '#fff4e0', C: '#e0c4a0', k: OUT, d: '#3a2014' },
   frames: [[
@@ -231,6 +249,22 @@ const FOX: PetArt = {
     '....oRO...oRO....',
     '....odd...odd....',
   ]],
+  jump: [
+    '...........o..o..',
+    '..........oRooRo.',
+    '.oo.......oOOOOo.',
+    'occo.....oOOOkOOo',
+    'occco....oOOcccOk',
+    'oOcOo....ooccccco',
+    'oOOOOo.oooOcccco.',
+    '.oOOOOoOOOOOccco.',
+    '..oOOOOOOOOOOCo..',
+    '...ooRCCCCCCRo...',
+    '..oRRo......oRRo.',
+    '.odd.........odd.',
+    '.................',
+  ],
+  hat: { idle: [[13, 3], [13, 3]], trot: [[13, 3], [13, 2], [13, 3], [13, 2]], jump: [13, 2] },
 };
 
 const PET_ART: Record<PetKind, PetArt> = { goldfinch: GOLDFINCH, owl: OWL, sprite: SPRITE, puff: PUFF, fox: FOX };
@@ -240,11 +274,28 @@ export const PET_LIST = Object.keys(PET_ART) as PetKind[];
 /** Does this pet walk on the ground (rather than fly)? */
 export const isGround = (kind: PetKind): boolean => !!PET_ART[kind].walk;
 
-/** A pet's frame as pixels: its flap / idle, or (`walk`) its trot. */
-export function petGrid(kind: PetKind, frame: number, walk = false): Grid {
-  const { pal, frames, walk: trot } = PET_ART[kind];
-  const all = [...frames, ...(trot ?? [])];
-  const rows = walk && trot ? trot[frame % PET_WALK_FRAMES] : frames[frame % PET_FRAMES];
+/** The rows of a pet's frame in a motion (a flyer only has its flap). */
+function petFrame(kind: PetKind, frame: number, motion: PetMotion): string[] {
+  const { frames, walk, jump } = PET_ART[kind];
+  if (motion === 'trot' && walk) return walk[frame % PET_WALK_FRAMES];
+  if (motion === 'jump' && jump) return jump;
+  return frames[frame % PET_FRAMES];
+}
+
+/** Where a hat sits on a pet's frame (facing right): the middle of the hat's
+ *  bottom row goes on this pixel, the top middle of the pet's head. */
+export function petHatSpot(kind: PetKind, frame: number, motion: PetMotion = 'idle'): Spot {
+  const { hat } = PET_ART[kind];
+  if (motion === 'trot' && hat.trot) return hat.trot[frame % PET_WALK_FRAMES];
+  if (motion === 'jump' && hat.jump) return hat.jump;
+  return hat.idle[frame % PET_FRAMES];
+}
+
+/** A pet's frame as pixels: its flap / idle, its trot, or its leap. */
+export function petGrid(kind: PetKind, frame: number, motion: PetMotion = 'idle'): Grid {
+  const { pal } = PET_ART[kind];
+  const all = petRows(kind);
+  const rows = petFrame(kind, frame, motion);
   // every frame the same size (the widest, the tallest), so the pet doesn't jitter
   const g = newGrid(Math.max(...all.flat().map((r) => r.length)), Math.max(...all.map((f) => f.length)));
   rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) fillRect(g, x, y, 1, 1, pal[ch]); }));
@@ -252,5 +303,8 @@ export function petGrid(kind: PetKind, frame: number, walk = false): Grid {
 }
 
 /** Every pet's rows (for checks: sizes, palettes). */
-export const petRows = (kind: PetKind): string[][] => [...PET_ART[kind].frames, ...(PET_ART[kind].walk ?? [])];
+export function petRows(kind: PetKind): string[][] {
+  const { frames, walk, jump } = PET_ART[kind];
+  return [...frames, ...(walk ?? []), ...(jump ? [jump] : [])];
+}
 export const petPal = (kind: PetKind): Record<string, string> => PET_ART[kind].pal;

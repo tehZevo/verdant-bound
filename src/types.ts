@@ -250,7 +250,8 @@ export interface Mob {
   /** Seconds it has stood still (its idle's clock); 0 while it moves. */
   idleT: number;
   spawn: Spawn;
-  /** A rare, tougher spawn (see ELITE in config.ts): bigger, gold-outlined, worth more. */
+  /** A rare, tougher spawn (see ELITE in config.ts): the same size but gold-outlined
+   *  and quicker, worth more. */
   elite?: boolean;
   /** A town's training dummy: it takes hits and shows their numbers, but never dies, moves or fights back. */
   training?: boolean;
@@ -473,7 +474,8 @@ export interface Shot {
 export type FxKind = 'tracer' | 'crystal-tide' | 'trefoil-tempest' | 'trefoil-tempest-air' | 'spin' | 'levelUp' | 'muzzle' | 'hit' | 'crit' | 'rush' | 'swoosh' | 'rain' | 'rainHit' | 'stunHit' | 'spirit'
   | 'skySwoosh' | 'diveHit' | 'crystalHit' | 'tempestHit' | 'skyHit' | 'spinHit'
   | 'emberHalo' | 'emberFan' | 'emberFlare' | 'burning' | 'climbRise' | 'diveWindup' | 'diveLand' | 'tossTrail' | 'blitzBolt' | 'tossFade' | 'blitzTrail'
-  | 'galeMuzzle' | 'galeShot' | 'galeHit' | 'windHit' | 'assaultRise' | 'assaultBang' | 'assaultStrike' | 'assaultDrop' | 'assaultHit';
+  | 'galeMuzzle' | 'galeShot' | 'galeHit' | 'windHit' | 'assaultRise' | 'assaultBang' | 'assaultStrike' | 'assaultDrop' | 'assaultHit'
+  | 'petWarp';
 /** The looping effect on the archer for a ground rush's slide (see drawRushAura). */
 export type RushLook = 'tossRush' | 'blitzRush';
 
