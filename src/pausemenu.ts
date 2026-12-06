@@ -15,6 +15,8 @@ import { arrowsFree, settingsKey, settingsTap, settingsUi, SETTING_ROWS, stepSet
 import { drawSettings } from './settingsdraw';
 import { achUi, ACHIEVEMENTS } from './achievements';
 import { drawAchievements } from './achdraw';
+import { hereStop, mapUi, shownStops } from './worldmap';
+import { drawWorldMap } from './worldmapdraw';
 import { closeKeys, keysUi } from './keys';
 import { drawSkillScreen, resetSkillScreen, skillRowAt, skillScreen, skillScreenKey, skillTabAt, tabSkills, visibleTabs } from './skillscreen';
 import { drawHelp, helpUi, isList, linkable, resetHelp, TOPICS } from './linkhelp';
@@ -27,21 +29,22 @@ import type { PauseMenu, PausePage } from './types';
 /* ---------------- the Esc menu ----------------
    A row of full screens you page through left/right: STATS (spend AP, what
    you wear), INVENTORY (the 30-slot grid), SKILLS (the skill screen, also K),
-   SETTINGS, AWARDS (achievements) and HELP (how linking works, also H). A
+   SETTINGS, AWARDS (achievements), MAP (the world as far as you've been)
+   and HELP (how linking works, also H). A
    strip along the top names them all and marks the one showing. Drawn over
    the frozen game by hud.ts; this module also owns the menu's tap/click
    input, since both share the layout. */
 
 /** The screens, in paging order, and their names on the strip. */
-export const PAGES: PausePage[] = ['stats', 'inventory', 'skills', 'settings', 'awards', 'help'];
-const PAGE_NAMES: Record<PausePage, string> = { stats: 'STATS', inventory: 'BAG', skills: 'SKILLS', settings: 'SETTINGS', awards: 'AWARDS', help: 'HELP' };
+export const PAGES: PausePage[] = ['stats', 'inventory', 'skills', 'settings', 'awards', 'map', 'help'];
+const PAGE_NAMES: Record<PausePage, string> = { stats: 'STATS', inventory: 'BAG', skills: 'SKILLS', map: 'MAP', settings: 'SETTINGS', awards: 'AWARDS', help: 'HELP' };
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', FAINT = '#5d708f', BG = '#0a1120';
 
 /** The page strip's height; each page draws below it. */
 export const STRIP_H = 16;
 /** The strip's page-turn arrows' width, at either end. */
-const ARROW_W = 14;
+const ARROW_W = 8;
 
 /* ---- the page's stack of layers (see nav.ts) ----
    Bottom to top: the page's list, its own tab row (the skills page's
@@ -125,6 +128,11 @@ function listLayer(m: PauseMenu): Layer {
       // a row with a value steps it; one without lets Left/Right turn the page
       tab: (d) => { if (arrowsFree()) turnPage(d); else stepSetting(SETTING_ROWS[settingsUi.sel], d); },
     };
+    case 'map': return {
+      count: () => shownStops().length, get: () => mapUi.sel, set: (i) => mapUi.sel = i,
+      // Down lands on the stop you're at
+      home: () => Math.max(0, shownStops().indexOf(hereStop(game.floor.place)!)),
+    };
     case 'awards': return { count: () => ACHIEVEMENTS.length, get: () => achUi.sel, set: (i) => achUi.sel = i };
     // the help page's list only exists on the topic that has one
     default: return { count: () => (isList() ? linkable().length : 0), get: () => helpUi.sel, set: (i) => helpUi.sel = i };
@@ -170,6 +178,7 @@ function enterPage(page: PausePage): void {
   if (page === 'skills') resetSkillScreen();
   if (page === 'settings') { settingsUi.sel = 0; closeKeys(); }
   if (page === 'awards') achUi.sel = 0;
+  if (page === 'map') mapUi.sel = -1;
   if (page === 'help') resetHelp();
   // the strip is the top layer of every page's stack
   m.layer = stack(m).layers.length - 1;
@@ -523,6 +532,7 @@ export function drawPause(): void {
   else if (m.page === 'inventory') drawBag(m);
   else if (m.page === 'skills') drawSkillScreen(m);
   else if (m.page === 'settings') drawSettings(w, h, true);
+  else if (m.page === 'map') drawWorldMap(w, h, STRIP_H);
   else if (m.page === 'awards') drawAchievements(w, h, STRIP_H);
   else drawHelp(m, STRIP_H);
   drawStrip(m); // last, over the pages' own dimming

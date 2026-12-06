@@ -91,7 +91,7 @@ export interface SkillRank {
 /** Esc menu cursor. */
 /** col 2 is the SETTINGS button (top right), col 3 the AWARDS button (top left). */
 /** The Esc menu's screens, paged through left/right (see pausemenu.ts). */
-export type PausePage = 'stats' | 'inventory' | 'skills' | 'settings' | 'awards' | 'help';
+export type PausePage = 'stats' | 'inventory' | 'skills' | 'map' | 'settings' | 'awards' | 'help';
 /** The open Esc menu: the screen showing, and (on the stats screen) the selected row. */
 export interface PauseMenu { page: PausePage; row: number; /** Which layer of the page's stack the cursor is in (see nav.ts); 0 is the page's list. */ layer?: number; /** The bag page's item menu, open over the slot its cursor is on. */ menu?: ItemMenu | null; }
 

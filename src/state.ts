@@ -6,6 +6,7 @@ import { baseWatt } from './gear';
 import { FEED_ITEM, feedMsg } from './feed';
 import { spawnBoss } from './boss';
 import { visitArea } from './achievements';
+import { discover } from './discovery';
 import { sfx } from './audio';
 import type {
   Banner, DmgNum, Fx, Mob, PauseMenu, MobType, Player, Shot, SkillKey, Spawn,
@@ -240,6 +241,7 @@ function spawnDummy(): void {
 export function gotoPlace(place: Place): void {
   game.floor = generateFloor(place);
   visitArea(areaOf(place));
+  discover(place);
   // arriving in a town puts it on the summit portal's warp list for the run
   if (isTown(place) && !game.visited.includes(place.town)) game.visited.push(place.town);
   WORLD.h = game.floor.h;

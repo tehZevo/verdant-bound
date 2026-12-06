@@ -851,8 +851,9 @@ describe('achievements', () => {
   });
 
   describe('the achievements list', () => {
-    it('Left twice from the stats page pages round to AWARDS, Down walks it, Esc resumes', () => {
+    it('Left three times from the stats page pages round to AWARDS, Down walks it, Esc resumes', () => {
       tap('escape');
+      tap('left');
       tap('left');
       tap('left');
       expect(game.pause?.page).toBe('awards');
