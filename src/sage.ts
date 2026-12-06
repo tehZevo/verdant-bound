@@ -3,6 +3,7 @@ import { sfx } from './audio';
 import { advanceJob, nextJob } from './progress';
 import { bannerMsg, game, player } from './state';
 import { feedMsg } from './feed';
+import { FX_DUR } from './config';
 
 /* ============================================================
    THE SAGE
@@ -18,8 +19,8 @@ export function visitSage(): void {
   if (player.level < n.level) return; // too early: he simply says nothing
   openConfirm(`${n.title.toUpperCase()}: ${n.name.toUpperCase()}?`, () => {
     if (!advanceJob()) return;
-    game.fx.push({ type: 'levelUp', x: player.x, y: player.y + player.h, t: 0.9, follow: true });
-    sfx.levelUp();
+    game.fx.push({ type: 'jobUp', x: player.x, y: player.y + player.h, t: FX_DUR.jobUp, follow: true });
+    sfx.jobUp();
     bannerMsg(n.name.toUpperCase(), 'NEW SKILLS AVAILABLE');
     feedMsg(`You are now a ${n.name}`);
   });

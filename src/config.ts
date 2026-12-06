@@ -421,7 +421,7 @@ export const ELITE = { CHANCE: 1 / 25, SCALE: 1, SPD: 1.2, HP: 5, DMG: 1.5, EXP:
 
 /** Animation length of each effect; an effect's lifetime t must not exceed it. */
 export const FX_DUR: Record<Fx['type'], number> = {
-  tracer: 0.14, levelUp: 0.9,
+  tracer: 0.14, levelUp: 1.1, jobUp: 1.6,
   'crystal-tide': 1.1, 'trefoil-tempest': 0.8, 'trefoil-tempest-air': 0.8, spin: SKILLS['cyclone-sweep'].use ?? P.USE_TIME,
   muzzle: 0.18, hit: 0.24, crit: 0.28, rush: 0.4, swoosh: 0.2,
   rain: 0.4, rainHit: 0.24, stunHit: 0.3, spirit: 0.3,
