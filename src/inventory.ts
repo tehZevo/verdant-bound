@@ -23,14 +23,16 @@ export interface GearSlot { what: 'gear'; gear: GearItem }
 export interface PotionStack { what: 'potion'; potion: PotionKind; tier: PotionTier; count: number }
 /** A slot holding a stack of one mob's trophy (see #750 and gear.ts). */
 export interface TrophyStack { what: 'trophy'; trophy: string; count: number }
-export type Item = GearSlot | PotionStack | TrophyStack;
+/** A slot holding the pet food you carry (#1130): one stack, eaten by the pet out. */
+export interface FoodStack { what: 'food'; count: number }
+export type Item = GearSlot | PotionStack | TrophyStack | FoodStack;
 
 /** What lies on the floor waiting to be picked up (see gear.ts): a mob's three
  *  rolls — its trophy, a piece of gear, a potion. */
 export type FloorItem = GearSlot | PotionStack | TrophyStack;
 
-/** What the shopkeeper buys back: gear, potions, and a mob's misc loot. */
-export type Sellable = GearSlot | PotionStack | TrophyStack;
+/** What the shopkeeper buys back: gear, potions, a mob's misc loot, and pet food. */
+export type Sellable = GearSlot | PotionStack | TrophyStack | FoodStack;
 
 /** The carried items, in the order they were picked up. The grid draws its
  *  empty slots after the last one. */
@@ -71,13 +73,13 @@ function stackFor(kind: PotionKind, tier: PotionTier): PotionStack | null {
 }
 
 /** Drop a stack that has run dry, so the bag never shows an empty entry. */
-const prune = (stack: PotionStack): void => {
+const prune = (stack: PotionStack | FoodStack): void => {
   if (stack.count <= 0) inventory.splice(inventory.indexOf(stack), 1);
 };
 
-/** Take one potion off a stack: drunk or sold, every path goes through
- *  here, so the last one always takes the slot with it. */
-export function useOne(stack: PotionStack): void {
+/** Take one potion (or pet food) off a stack: drunk, eaten or sold, every
+ *  path goes through here, so the last one always takes the slot with it. */
+export function useOne(stack: PotionStack | FoodStack): void {
   stack.count--;
   prune(stack);
 }
@@ -135,6 +137,36 @@ export function addTrophy(name: string, n = 1): boolean {
   return true;
 }
 
+/* Pet food (#1130): one stack, bought at the pet keeper, eaten one at a time
+   by the pet you have out (see pets.ts). */
+
+/** The slot holding your pet food, if you carry any. */
+const foodStack = (): FoodStack | undefined => inventory.find((i): i is FoodStack => i.what === 'food');
+
+/** How much pet food you carry. */
+export const foodCount = (): number => foodStack()?.count ?? 0;
+
+/** Add `n` pet food to its stack, opening a slot when you carry none. False
+ *  when the bag is full or the stack would pass CARRY_MAX. */
+export function addFood(n = 1): boolean {
+  let stack = foodStack();
+  if (!stack) {
+    if (invFull()) return false;
+    inventory.push((stack = { what: 'food', count: 0 }));
+  }
+  if (stack.count + n > CARRY_MAX) return false;
+  stack.count += n;
+  return true;
+}
+
+/** Eat one pet food off the stack (the last takes the slot). False when you have none. */
+export function takeFood(): boolean {
+  const stack = foodStack();
+  if (!stack) return false;
+  useOne(stack);
+  return true;
+}
+
 /** The colour each kind of loot wears (the placeholder for the art pass, #751). */
 export function lootColour(item: FloorItem): string {
   if (item.what === 'trophy') return '#7fc97f';
@@ -147,7 +179,8 @@ export function lootColour(item: FloorItem): string {
  *  and a Large HP Potion heal very differently. Gear carries no level here -
  *  the bag's detail pane shows it (see pausemenu.itemNumber). */
 export const itemLabel = (i: Item): string =>
-  i.what === 'gear' ? i.gear.name
+  i.what === 'food' ? 'Pet Food'
+  : i.what === 'gear' ? i.gear.name
     : i.what === 'potion'
       ? `${i.tier[0].toUpperCase()}${i.tier.slice(1)} ${i.potion.toUpperCase()} Potion`
       : i.trophy;

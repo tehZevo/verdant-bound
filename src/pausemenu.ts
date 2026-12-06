@@ -344,6 +344,7 @@ const statName = (g: GearItem): string => g.kind === 'weapon' ? 'WATT' : 'DEF';
 export function itemNumber(item: Item): string {
   if (item.what === 'potion') return `RESTORES ${POTION_HEAL[item.tier]} ${item.potion.toUpperCase()}`;
   if (item.what === 'trophy') return 'MISC LOOT';
+  if (item.what === 'food') return 'FEEDS YOUR PET';
   return `LV ${item.gear.lvl} ${item.gear.kind.toUpperCase()}`;
 }
 

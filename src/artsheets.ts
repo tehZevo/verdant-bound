@@ -13,6 +13,7 @@ import { PET_HATS, petHatGrid } from './pethatart';
 import { BAKED_ART } from './baked';
 import { panelGrid } from './hudart';
 import { miscGrid } from './miscart';
+import { petBowlGrid, petFoodGrid } from './petfoodart';
 import { TROPHIES, trophyGrid } from './trophyart';
 import { GEAR_ART, gearGrid } from './gearart';
 import type { DecorKind } from './types';
@@ -35,6 +36,8 @@ import type { DecorKind } from './types';
      chair/<kind>             the chairs you sit on (chairart.ts)
      potion/<kind>/<tier>     the inventory's potion icons (potionart.ts)
      misc/bag                 the generic misc loot icon (miscart.ts)
+     misc/petfood             the pet food icon (petfoodart.ts)
+     misc/petbowl             the food bowl at the pet keeper's stall
      trophy/<name>            each mob drop's own icon (trophyart.ts)
      gear/<kind>/<name>       each gear tier's own icon (gearart.ts)
      hud/panel                the panel behind the bottom bars (hudart.ts)
@@ -58,6 +61,8 @@ export const ART_GEN: Record<string, () => Grid> = {
   'npc/board': boardGrid,
   'hud/panel': panelGrid,
   'misc/bag': miscGrid,
+  'misc/petfood': petFoodGrid,
+  'misc/petbowl': petBowlGrid,
   ...Object.fromEntries(Object.keys(TROPHIES).map((n) => [`trophy/${n}`, () => trophyGrid(n)])),
   ...Object.fromEntries((['weapon', 'armor'] as const).flatMap((k) =>
     Object.keys(GEAR_ART[k]).map((n) => [`gear/${k}/${n}`, () => gearGrid(k, n)]))),

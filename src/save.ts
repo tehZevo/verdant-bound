@@ -56,6 +56,8 @@ export interface SaveData {
   /** The pet hats you've bought, and the one worn (absent: none). */
   petHats?: number[];
   petHat?: number;
+  /** s left of the food the pet last ate. */
+  petFed?: number;
   /** The chairs you own (absent in older saves: the single `chair`). */
   chairs?: ChairKind[];
   /** The chair you carry (absent: none). */
@@ -88,7 +90,7 @@ export function snapshot(): SaveData {
     town: lastTown(game.floor.place),
     coins: wallet.coins,
     quests: quests.map((q) => ({ ...q })),
-    pets: [...pet.owned], petKind: pet.kind, petCustoms: pet.customs, petBought: [...pet.bought], petHats: [...pet.hats], petHat: pet.hat,
+    pets: [...pet.owned], petKind: pet.kind, petCustoms: pet.customs, petBought: [...pet.bought], petHats: [...pet.hats], petHat: pet.hat, petFed: pet.fed,
     chairs: [...chair.owned],
     chair: chair.kind,
     gear: { weapon: gear.weapon, armor: gear.armor },
@@ -111,8 +113,9 @@ const cleanGear = (v: unknown, kind: GearKind): GearItem | null => {
  *  empty stack is dropped, so the bag never loads one. */
 const cleanItem = (v: unknown): Item | null => {
   const i = v as Item | undefined;
-  if ((i?.what === 'potion' || i?.what === 'trophy') && !(int(i.count, 0, CARRY_MAX, 0) > 0)) return null;
+  if ((i?.what === 'potion' || i?.what === 'trophy' || i?.what === 'food') && !(int(i.count, 0, CARRY_MAX, 0) > 0)) return null;
   if (i?.what === 'potion') return { what: 'potion', potion: i.potion === 'mp' ? 'mp' : 'hp', tier: i.tier ?? 'tiny', count: int(i.count, 0, CARRY_MAX, 0) };
+  if (i?.what === 'food') return { what: 'food', count: int(i.count, 0, CARRY_MAX, 0) };
   if (i?.what === 'trophy' && i.trophy) return { what: 'trophy', trophy: String(i.trophy), count: int(i.count, 0, CARRY_MAX, 0) };
   const slot = i?.what === 'gear' ? i : undefined;
   const gear = cleanGear(slot?.gear, slot?.gear.kind === 'armor' ? 'armor' : 'weapon');
@@ -185,7 +188,7 @@ export function apply(d: unknown): Place | null {
   player.hp = player.hpMax; player.mp = player.mpMax;
   wallet.coins = int(s.coins, 0, 1e9, 0);
   loadQuests(s.quests);
-  loadPets(s.pets, s.petKind, s.petCustoms, s.petBought, s.petHats, s.petHat);
+  loadPets(s.pets, s.petKind, s.petCustoms, s.petBought, s.petHats, s.petHat, s.petFed);
   loadChair(s.chairs ?? (s.chair ? [s.chair] : []), s.chair);
   loadCheer(s.cheer);
   gear.weapon = cleanGear(s.gear?.weapon, 'weapon');

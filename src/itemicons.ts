@@ -82,6 +82,7 @@ const hasTrophyArt = (name: string): boolean => !!TROPHIES[name];
  *  (or its slot's glyph). */
 export function itemTile(item: Item): CanvasImageSource {
   if (item.what === 'potion') return art(`potion/${item.potion}/${item.tier}`);
+  if (item.what === 'food') return art('misc/petfood');
   if (item.what === 'trophy') return art(hasTrophyArt(item.trophy) ? `trophy/${item.trophy}` : 'misc/bag');
   return hasGearArt(item.gear) ? art(`gear/${item.gear.kind}/${item.gear.name}`) : gearTile(item.gear.kind);
 }
@@ -100,6 +101,7 @@ const floorBaked = new Map<string, HTMLCanvasElement>();
 export function floorTile(item: Item): CanvasImageSource {
   const trophy = item.what === 'trophy' && hasTrophyArt(item.trophy) ? item.trophy : null;
   const gear = item.what === 'gear' && hasGearArt(item.gear) ? item.gear : null;
+  if (item.what === 'food') return art('misc/petfood'); // never on the floor; the bare glyph isn't needed
   const key = item.what === 'potion' ? `potion/${item.potion}/${item.tier}`
     : trophy ? `trophy/${trophy}` : item.what === 'trophy' ? 'misc/bag'
     : gear ? `gear/${gear.kind}/${gear.name}` : `gear/${item.gear.kind}`;
