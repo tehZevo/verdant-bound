@@ -1,4 +1,4 @@
-import { hash, TOP_Y, type Paint, type Tileset } from '../tilekit';
+import { hash, ropeFray, ropeKnot, ropeTassel, ropeTasselTop, ropeTuft, TOP_Y, type Paint, type Tileset } from '../tilekit';
 
 /* ============================================================
    NATURE TILESETS: the early, earthly areas.
@@ -78,6 +78,7 @@ const swamp: Tileset = {
     p(7, 0, '#3e5422', 2, 16); p(7, 0, '#5a7a30', 1, 16);
     for (const [x, y, h] of [[6, 1, 4], [9, 5, 5], [5, 9, 3], [9, 11, 4], [6, 13, 3]]) p(x, y, '#6a8a36', 1, h);
   },
+  ropeEnd(p) { ropeTuft(p, '#3e5422', '#6a8a36', '#8aaa4a', '#2e4018'); },
   ladder(p) { // rotting planks: crooked rails, a split rung
     p(2, 0, '#4a3a2a', 2, 16); p(12, 0, '#4a3a2a', 2, 16);
     p(2, 0, '#5e4a36', 1, 16); p(12, 0, '#5e4a36', 1, 16);
@@ -137,6 +138,7 @@ const mountain: Tileset = {
     for (let y = 0; y < 16; y++) { p(7, y, (y >> 1) % 2 ? '#d04a3a' : '#f4f0e8'); p(8, y, (y >> 1) % 2 ? '#f4f0e8' : '#a83a2e'); }
     p(6, 4, '#8a8e98', 4, 2); p(6, 4, '#c8ccd4', 4, 1); // a carabiner clip
   },
+  ropeEnd(p) { ropeKnot(p, '#d04a3a', '#f4f0e8', '#a83a2e'); },
   ladder(p) { // steel rungs with snow on them
     p(3, 0, '#5e626c', 2, 16); p(11, 0, '#5e626c', 2, 16);
     p(3, 0, '#8a8e98', 1, 16); p(11, 0, '#8a8e98', 1, 16);
@@ -189,6 +191,8 @@ const sky: Tileset = {
     for (let y = 0; y < 16; y++) { p(7, y, y % 3 === 0 ? '#c8962a' : '#ffd060'); p(8, y, y % 3 === 1 ? '#c8962a' : '#e8b440'); }
     p(6, 9, '#fff0b0', 4, 2); p(6, 11, '#c8962a', 4, 1);
   },
+  ropeEnd(p) { ropeTassel(p, '#c8962a', '#fff0b0', '#ffd060', '#c8962a'); },
+  ropeTop(p) { ropeTasselTop(p, '#c8962a', '#fff0b0'); },
   ladder(p) { // white marble rails with gold rungs
     p(3, 0, '#d4e0f4', 2, 16); p(11, 0, '#d4e0f4', 2, 16);
     p(3, 0, '#ffffff', 1, 16); p(11, 0, '#ffffff', 1, 16);
@@ -248,6 +252,7 @@ const meadow: Tileset = {
     for (let y = 0; y < 16; y++) { p(7, y, (y & 1) ? '#d8b85a' : '#f0d888'); p(8, y, (y & 1) ? '#f0d888' : '#b8963a'); }
     p(6, 6, '#f0d888', 1, 2); p(9, 12, '#d8b85a', 1, 2); // loose straws
   },
+  ropeEnd(p) { ropeKnot(p, '#d8b85a', '#f0d888', '#b8963a'); },
   ladder(p) { // painted white wood
     p(3, 0, '#e8e4dc', 2, 16); p(11, 0, '#e8e4dc', 2, 16);
     p(4, 0, '#bcb6aa', 1, 16); p(12, 0, '#bcb6aa', 1, 16);
@@ -308,6 +313,7 @@ const riverbank: Tileset = {
     for (let y = 1; y < 16; y += 3) p(7, y, '#6a5a40', 2, 1);
     p(6, 8, '#8a7454', 4, 3); p(6, 8, '#a8906a', 4, 1);
   },
+  ropeEnd(p) { ropeKnot(p, '#8a7454', '#a8906a', '#6a5a40'); },
   ladder(p) { // bamboo: green segmented rails, lashed rung
     p(3, 0, '#8ab44a', 2, 16); p(11, 0, '#8ab44a', 2, 16);
     p(3, 0, '#b4d870', 1, 16); p(11, 0, '#b4d870', 1, 16);
@@ -370,6 +376,7 @@ const hills: Tileset = {
     for (let y = 2; y < 16; y += 4) p(8, y, '#8a6e44', 1, 1);
     p(5, 10, '#6a5030', 6, 2); p(5, 10, '#8a6e44', 6, 1);
   },
+  ropeEnd(p) { ropeKnot(p, '#b89a6a', '#d4b888', '#8a6e44'); },
   ladder(p) { // weathered grey wood
     p(3, 0, '#8a8478', 2, 16); p(11, 0, '#8a8478', 2, 16);
     p(3, 0, '#aaa498', 1, 16); p(11, 0, '#aaa498', 1, 16);
@@ -441,6 +448,7 @@ const canopy: Tileset = {
     }
     leaf(p, 2, 4); leaf(p, 11, 12);
   },
+  ropeEnd(p) { ropeTuft(p, VINE, LEAF, LEAF_LIT, '#143a14'); },
   ladder(p) { // two vines with branch rungs lashed across
     for (let y = 0; y < 16; y++) { p(3 + (y % 6 < 3 ? 0 : 1), y, VINE, 2, 1); p(11 + (y % 6 < 3 ? 1 : 0), y, VINE, 2, 1); }
     p(3, 6, '#5a4a36', 11, 3); p(3, 6, '#7a6a50', 11, 1); p(4, 8, '#2e2418', 9, 1);
@@ -511,6 +519,9 @@ const heartwood: Tileset = {
     for (let y = 0; y < 16; y++) { const x = 7 + (y % 6 < 3 ? 0 : 1); p(x, y, '#2a4a44', 2, 1); p(x + ((y >> 1) % 2), y, '#4a7a70'); }
     for (const y of [4, 12]) { p(6, y, SAP, 4, 2); p(7, y, SAP_HOT); }
   },
+  ropeEnd(p) { // a last glowing node
+    ropeFray(p, '#2a4a44', '#4a7a70'); p(6, 7, SAP, 4, 2); p(7, 7, SAP_HOT);
+  },
   ladder(p) { // two root rails, sapwood rungs grown across
     p(3, 0, '#2a4a44', 2, 16); p(11, 0, '#2a4a44', 2, 16); p(3, 0, '#4a7a70', 1, 16); p(11, 0, '#4a7a70', 1, 16);
     p(4, 7, '#2ab0a8', 8, 2); p(4, 7, SAP_LIT, 8, 1); p(7, 7, SAP_HOT);
@@ -565,6 +576,7 @@ const tidePools: Tileset = {
     p(6, 0, '#4a7a98', 4, 16); p(6, 0, '#7ab0cc', 1, 16); p(9, 0, '#2e5a76', 1, 16);
     for (const y of [2, 10]) { p(5, y, '#4a7a98', 6, 2); p(5, y, '#7ab0cc', 6, 1); }
   },
+  ropeEnd(p) { ropeKnot(p, '#4a7a98', '#7ab0cc', '#2e5a76'); },
   ladder(p) { // bleached driftwood rails with rope lashings
     p(3, 0, '#b8b0a0', 2, 16); p(11, 0, '#b8b0a0', 2, 16);
     p(3, 0, '#d8d0c0', 1, 16); p(11, 0, '#d8d0c0', 1, 16);
@@ -620,6 +632,7 @@ const harbor: Tileset = {
     p(6, 0, '#a8844e', 4, 16); p(6, 0, '#d0ac74', 1, 16); p(9, 0, '#6a4e2a', 1, 16);
     for (let y = 1; y < 16; y += 4) { p(6, y, '#6a4e2a', 2, 1); p(8, y + 1, '#6a4e2a', 2, 1); }
   },
+  ropeEnd(p) { ropeKnot(p, '#a8844e', '#d0ac74', '#6a4e2a'); },
   ladder(p) { // a dock ladder: plank rails, rungs on iron brackets
     p(2, 0, '#6e4a30', 3, 16); p(11, 0, '#6e4a30', 3, 16);
     p(2, 0, '#9a6e4a', 1, 16); p(11, 0, '#9a6e4a', 1, 16);

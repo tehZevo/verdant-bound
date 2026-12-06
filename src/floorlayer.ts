@@ -195,8 +195,15 @@ function tileVertical(g: Ctx, s: Sprite, x: number, y1: number, y2: number): voi
   }
 }
 
+/** How far each end piece reaches along the rope before the plain strand takes over. */
+const ROPE_END = 8;
+
+/** A rope: the strand tiled down its length, tied off by an end piece at the top and the foot. */
 function drawRope(g: Ctx, ts: Tileset, r: Climbable): void {
-  tileVertical(g, TB.rope(ts), Math.round(r.x) - 8, Math.round(r.y1), Math.round(r.y2));
+  const x = Math.round(r.x) - 8, y1 = Math.round(r.y1), y2 = Math.round(r.y2);
+  tileVertical(g, TB.rope(ts), x, y1 + ROPE_END, y2 - ROPE_END);
+  g.drawImage(TB.ropeTop(ts).c, x, y1);
+  g.drawImage(TB.ropeEnd(ts).c, x, y2 - 16);
 }
 
 function drawLadder(g: Ctx, ts: Tileset, l: Climbable): void {

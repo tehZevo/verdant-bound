@@ -1,4 +1,4 @@
-import { hash, TOP_Y, type Paint, type Tileset } from '../tilekit';
+import { hash, ropeFray, ropeTuft, TOP_Y, type Paint, type Tileset } from '../tilekit';
 
 /* ============================================================
    MYSTERIOUS TILESETS: the middle tier, where things get strange.
@@ -73,6 +73,9 @@ const grotto: Tileset = {
     p(7, 0, '#e8dcf0', 1, 16);
     for (const y of [3, 11]) { p(6, y, '#3fbfb4', 4, 2); p(7, y, '#9ff3ea', 2, 1); }
   },
+  ropeEnd(p) { // a last glowing node
+    ropeFray(p, '#c8b8d8', '#e8dcf0'); p(6, 7, '#3fbfb4', 4, 2); p(7, 7, '#9ff3ea', 2, 1);
+  },
   ladder(p) { // pale stalks with little cap rungs
     p(3, 0, '#d8c8b0', 2, 16); p(11, 0, '#d8c8b0', 2, 16);
     p(3, 0, '#f0e4d0', 1, 16); p(11, 0, '#f0e4d0', 1, 16);
@@ -135,6 +138,11 @@ const crystal: Tileset = {
       p(6, y + 1, lit, 2, 3); p(8, y + 1, dark, 2, 3); p(7, y, lit, 2, 1); p(7, y + 4, dark, 2, 1); p(6, y + 1, '#ffffff');
     }
   },
+  ropeEnd(p) { // the wire ends in a crystal drop
+    p(7, 6, '#8a8f9c', 1, 2); p(8, 6, '#c4c8d4', 1, 2);
+    p(7, 8, '#a8e8ff', 2, 1); p(6, 9, '#a8e8ff', 2, 3); p(8, 9, '#3a88c8', 2, 3); p(7, 12, '#3a88c8', 2, 2); p(7, 14, '#5a44b0', 1, 1);
+    p(6, 9, '#ffffff');
+  },
   ladder(p) { // silver rails with crystal-studded rungs
     p(3, 0, '#8a8f9c', 2, 16); p(11, 0, '#8a8f9c', 2, 16);
     p(3, 0, '#e8ecf4', 1, 16); p(11, 0, '#e8ecf4', 1, 16);
@@ -194,6 +202,9 @@ const ruins: Tileset = {
   rope(p) { // a kelp strand with float bladders
     for (let y = 0; y < 16; y++) { const x = 7 + Math.round(Math.sin(y * Math.PI / 8)); p(x, y, '#3a8a48', 2, 1); p(x, y, '#5ab060'); }
     p(5, 4, '#c8b040', 2, 2); p(10, 12, '#c8b040', 2, 2); p(5, 4, '#f0e070'); p(10, 12, '#f0e070');
+  },
+  ropeEnd(p) { // a last float bladder
+    ropeTuft(p, '#3a8a48', '#3a8a48', '#5ab060', '#24603a'); p(10, 12, '#c8b040', 2, 2); p(10, 12, '#f0e070');
   },
   ladder(p) { // corroded bronze, gone verdigris
     p(3, 0, '#3a8a78', 2, 16); p(11, 0, '#3a8a78', 2, 16);
