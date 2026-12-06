@@ -42,12 +42,15 @@ export interface PetDef {
   desc: string;
 }
 
+/** The pets the keeper sells. Every kind costs the same flat 5000G (#1129):
+ *  the kind is a cosmetic choice, and what a pet fetches comes from the
+ *  upgrades below, not its price. */
 export const PET_KINDS: Record<PetKind, PetDef> = {
-  goldfinch: { name: 'GOLDFINCH', price: 400, desc: 'A SMALL BIRD, HAPPY TO HELP' },
-  owl: { name: 'SWIFT OWL', price: 1500, desc: 'FLIES FAST, AND FROM FARTHER' },
-  sprite: { name: 'LEAF SPRITE', price: 3000, desc: 'A LEAFY COMPANION' },
+  goldfinch: { name: 'GOLDFINCH', price: 5000, desc: 'A SMALL BIRD, HAPPY TO HELP' },
+  owl: { name: 'SWIFT OWL', price: 5000, desc: 'FLIES FAST, AND FROM FARTHER' },
+  sprite: { name: 'LEAF SPRITE', price: 5000, desc: 'A LEAFY COMPANION' },
   puff: { name: 'STAR PUFF', price: 5000, desc: 'A DRIFTING MOTE OF A STAR' },
-  fox: { name: 'FOX KIT', price: 6000, desc: 'TROTS ALONG AT YOUR HEELS' },
+  fox: { name: 'FOX KIT', price: 5000, desc: 'TROTS ALONG AT YOUR HEELS' },
 };
 
 /** The four customizations, in the order the keeper lists them. */
@@ -61,8 +64,9 @@ export const PET_CUSTOMS: { key: keyof PetCustoms; label: string; desc: string }
 /** The customizations every pet starts with: none (each is an upgrade you buy). */
 export const DEFAULT_CUSTOMS: PetCustoms = { coins: false, items: false, range: false, potions: false };
 
-/** What each upgrade costs, once: after that it toggles on/off for free. */
-export const CUSTOM_PRICE: Record<keyof PetCustoms, number> = { coins: 2000, items: 3000, range: 4000, potions: 5000 };
+/** What each upgrade costs, once (flat 2x per #1129): after that it toggles
+ *  on/off for free. */
+export const CUSTOM_PRICE: Record<keyof PetCustoms, number> = { coins: 4000, items: 6000, range: 8000, potions: 10000 };
 
 export const PET = {
   /** where it hovers: behind you and up by your head */
