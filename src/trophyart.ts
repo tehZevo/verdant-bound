@@ -177,6 +177,42 @@ const BRICK = [
   '.oooooooo.',
   '..........',
 ];
+const CANDLE = [ // a candle stub in its dish, still burning
+  '.....r....',
+  '....ryr...',
+  '....ryr...',
+  '.....k....',
+  '...owwgo..',
+  '...owwgo..',
+  '..owwwwgo.',
+  '.olcccccdo',
+  'oddddddddo',
+  '.oooooooo.',
+];
+const STRINGS = [ // a marionette's control bar, its strings hanging
+  'oooooooooo',
+  'oyyyyyyyYo',
+  'ooooYYoooo',
+  '...oYYo...',
+  '.w.oYYo.w.',
+  '.w.oYYo.w.',
+  '.w..oo..w.',
+  '.w..w...w.',
+  '.w..w...w.',
+  '.c..c...c.',
+];
+const JOINT = [ // a wooden ball joint, pinned with brass
+  '...oooo...',
+  '..ollcco..',
+  '.olccccdo.',
+  '.olccccdo.',
+  'oyyyyyyyYo',
+  'oYYYYYYYYo',
+  '.occccddo.',
+  '.ocddddo..',
+  '..odddo...',
+  '...ooo....',
+];
 const SIGIL = [ // a stone disc carved with a rune
   '...oooo...',
   '..ollllo..',
@@ -559,6 +595,9 @@ export const TROPHIES: Record<string, Trophy> = {
   'Tin Gear': { col: '#a8a8b8', rows: COG },
   'Plush Stuffing': { col: '#f0e8d8', rows: FUR },
   'Toy Brick': { col: '#e0402e', rows: BRICK },
+  'Candle Stub': { col: '#c8a040', rows: CANDLE },
+  'Puppet Strings': { col: '#8a2a5a', rows: STRINGS },
+  'Wooden Joint': { col: '#a87a4a', rows: JOINT },
   'Mirror Shard': { col: '#a8c8e8', rows: MIRROR },
   'Shadow Shard': { col: '#3a4a6a', rows: MIRROR },
   'Ray Fin': { col: '#5ad8c8', rows: FIN },

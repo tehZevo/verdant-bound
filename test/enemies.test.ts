@@ -636,3 +636,25 @@ describe('the Cool Gull (#1126)', () => {
     expect(hasMobArt('Cool Gull')).toBe(true);
   });
 });
+
+describe('Haunted Mansion (#803)', () => {
+  it('fields its three enemies', () => {
+    expect(areaMobs('Haunted Mansion').map((m) => m.n)).toEqual(['Candelabra', 'Marionette', 'Jointed Puppet']);
+  });
+
+  it('is guarded by a giant jointed puppet', () => {
+    expect(bossType('Haunted Mansion').n).toBe('Jointed Puppet');
+  });
+
+  it('has its own tileset', () => {
+    expect(TILESETS['Haunted Mansion']?.name).toBe('Haunted Mansion');
+  });
+
+  it('has its own backdrop', () => {
+    expect(BACKDROPS['Haunted Mansion']).toBeDefined();
+  });
+
+  it('the candelabra floats', () => {
+    expect(MOB_TYPES.find((m) => m.n === 'Candelabra')?.fly).toBe(true);
+  });
+});

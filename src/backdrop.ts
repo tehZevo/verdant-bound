@@ -324,6 +324,33 @@ export const BACKDROPS: Record<string, Backdrop> = {
     },
     particles: { kind: 'glints', cols: ['#ffffff', '#fff08a', '#ff8a7a', '#8ac0ff'], n: 12 },
   },
+  'Haunted Mansion': { // #803: a candlelit interior, moonlight through tall windows
+    // far: striped damask wallpaper, and tall arched windows with the moon's light in them
+    far: (p) => {
+      for (let x = 0; x < LAYER; x += 16) { p(x, 0, '#3a2a4a30', 2, LAYER); for (let y = 8; y < LAYER; y += 16) p(x + 7, y, '#4a3a5a38', 2, 3); }
+      scatter(4, 145, (x, y, r) => {
+        const w = 18 + Math.round(r * 6), h = 50 + Math.round(r * 20);
+        p(x, y, '#1a1428a0', w + 4, h + 4); blob(p, x + w / 2 + 2, y + 2, w / 2 + 2, '#1a1428a0'); // the frame, arched
+        p(x + 2, y + 2, '#8ab0d870', w, h); blob(p, x + w / 2 + 2, y + 2, w / 2, '#8ab0d870'); // the glass, moonlit
+        p(x + w / 2 + 1, y - w / 2 + 2, '#1a1428a0', 2, h + w / 2); p(x + 2, y + h / 2, '#1a1428a0', w, 2); // the mullions
+      });
+    },
+    // mid: chandeliers hanging on long chains, and portraits whose eyes glint
+    mid: (p) => {
+      scatter(3, 146, (x, y) => {
+        p(x, y - 60, '#2a2030a0', 1, 60); // the chain
+        p(x - 10, y, '#a8803ac0', 21, 2); p(x - 6, y + 2, '#a8803ac0', 13, 2); p(x - 1, y + 4, '#a8803ac0', 3, 3);
+        for (const dx of [-10, -5, 0, 5, 10]) { p(x + dx, y - 4, '#f4ecd8c0', 1, 4); blob(p, x + dx, y - 6, 2, '#ffd07050'); p(x + dx, y - 6, '#fff0b0e0', 1, 2); }
+      });
+      scatter(3, 147, (x, y, r) => {
+        const w = 16 + Math.round(r * 6), h = 20 + Math.round(r * 6);
+        p(x, y, '#a8803a90', w, h); p(x + 2, y + 2, '#1e1626c0', w - 4, h - 4); // gilt frame, dark canvas
+        blob(p, x + w / 2, y + h / 2, 4, '#3a2e44c0'); p(x + w / 2 - 4, y + h - 6, '#3a2e44c0', 9, 4); // a sitter in shadow
+        p(x + w / 2 - 2, y + h / 2 - 1, '#c8f0ffe0'); p(x + w / 2 + 1, y + h / 2 - 1, '#c8f0ffe0'); // its eyes, watching
+      });
+    },
+    particles: { kind: 'fireflies', cols: ['#c8f0ff', '#a8e8d8', '#ffffff'], n: 8 },
+  },
   'Frozen Summit': {
     // far: snow-capped peaks; near: drifting mist and ice spires
     far: (p) => scatter(4, 71, (x, y, r) => { const h = 50 + Math.round(r * 50); peak(p, x, y, h, '#3a5a8a60', '#e8f4ff90', Math.round(h * 0.3)); }),

@@ -1,4 +1,4 @@
-import { box, eye, OUT, oval, type Feats, type Look, type MobPaint, type PlanKind } from './mobart';
+import { box, candleTops, eye, OUT, oval, paintCandelabra, WAX, type Feats, type Look, type MobPaint, type PlanKind } from './mobart';
 
 /* ============================================================
    DRAWN DEATHS
@@ -21,13 +21,14 @@ export type DeathStory =
   | 'deflate' | 'burst' | 'gutter' // blob
   | 'faceplant' | 'crumble'   // biped
   | 'wither'                  // bloom
+  | 'snuff'                   // candle
   | 'retreat' | 'shellbreak'; // shell-dwellers (deathdrawn.ts)
 
 /** Each plan's stories; the first is its default. */
 export const PLAN_STORIES: Record<PlanKind, DeathStory[]> = {
   quad: ['legsup', 'slump'], bug: ['flip', 'crack'], hopper: ['splat', 'faint'],
   flier: ['fold', 'flutter'], blob: ['deflate', 'burst', 'gutter'],
-  biped: ['faceplant', 'crumble'], bloom: ['wither'],
+  biped: ['faceplant', 'crumble'], bloom: ['wither'], candle: ['snuff'],
 };
 
 export type DeathPainter = (p: MobPaint, t: number) => void;
@@ -480,6 +481,24 @@ function bloomDeath(_story: DeathStory, L: Look): DeathPainter {
   };
 }
 
+function candleDeath(L: Look): DeathPainter {
+  const { w, h } = L, tops = candleTops(w);
+  return (p, t) => {
+    // its flames gutter out one by one, each leaving a curl of smoke; then it
+    // drops to the ground, and its candles jump out of their cups and roll away
+    const lit = tops.map((_, i) => t < 0.12 + i * 0.12), landed = t >= 0.6;
+    paintCandelabra(p, L, t < 0.45 ? 0 : 1, beat(t), landed ? null : lit, 0, t < 0.2 ? 'shut' : 'dead');
+    if (landed) tops.forEach(([x], i) => {
+      const a = tossed(seg(t, 0.6, 1), x, 8, (i - 1) * 22 - 6, h - 2);
+      if (a.rolled) p(a.x, a.y, WAX, 5, 2); else p(a.x, a.y - 3, WAX, 2, 5);
+    });
+    tops.forEach(([x, top], i) => { // smoke curling up from each wick as it goes out
+      const s = seg(t, 0.12 + i * 0.12, 0.5 + i * 0.12);
+      if (s > 0 && s < 1) for (let k = 0; k < 3; k++) p(r(x + Math.sin(s * 7 + k) * 2), r(top - 2 - s * 14 - k * 3), '#8a8aa0');
+    });
+  };
+}
+
 /** The painter for an enemy dying by `story`, from its body plan (the plan's
  *  default story if this one isn't one of its own). */
 export function planDeath(kind: PlanKind, story: DeathStory, L: Look, f: Feats): DeathPainter {
@@ -492,5 +511,6 @@ export function planDeath(kind: PlanKind, story: DeathStory, L: Look, f: Feats):
     case 'blob': return blobDeath(s, L, f);
     case 'biped': return bipedDeath(s, L, f);
     case 'bloom': return bloomDeath(s, L);
+    case 'candle': return candleDeath(L);
   }
 }
