@@ -2,7 +2,8 @@ import { hash, TOP_Y, type Paint, type Tileset } from '../tilekit';
 
 /* ============================================================
    LATE TILESETS: the top tiers, dreamlike and then cosmic.
-   Dreamwood, Mirror Lake, Starfall Observatory, Void Garden.
+   Dreamwood, Mirror Lake, Starfall Observatory, Void Garden,
+   Haunted Mansion (parquet floors in a candlelit interior).
    ============================================================ */
 
 /** A 5-point twinkle centred on (x, y). */
@@ -231,6 +232,63 @@ const voidGarden: Tileset = {
   },
 };
 
+/* ---------------- Haunted Mansion: parquet floors, candles, cobwebs (#803) ---------------- */
+/** The parquet's two woods (each slat's colour), and the seam between slats. */
+const PARQUET = ['#5a3424', '#4a2a1c'] as const, PARQUET_SEAM = '#2a160e';
+/** A cobweb in a top-left corner, `n` px across: two radial threads and a sagging arc. */
+function cobweb(p: Paint, x: number, y: number, n: number): void {
+  for (let i = 0; i < n; i++) { p(x + i, y, '#9a9aac'); p(x, y + i, '#9a9aac'); p(x + i, y + Math.floor(i / 2), '#d8d8e4'); }
+  for (let i = 1; i < n - 1; i++) p(x + n - 1 - i, y + i, '#8a8a9c'); // the arc
+}
+const mansion: Tileset = {
+  name: 'Haunted Mansion',
+  sky: ['#141024', '#241a36', '#3a2a44'],
+  fill(x, y, v) {
+    // basket-weave parquet: 8px squares of two 4px slats, turned a quarter
+    // each square; each slat dark along its far edge
+    const across = (((x >> 3) + (y >> 3) + v) & 1) === 0, along = across ? y & 7 : x & 7;
+    if ((along & 3) === 3) return PARQUET_SEAM;
+    if (hash(x, y, v + 170) < 0.02) return '#7a4a34'; // a worn spot catching the light
+    return PARQUET[along >> 2];
+  },
+  surface(x, d, v) {
+    // polished floorboards: a lit edge, a board with a seam every 6px, a shadow under it
+    if (d === 0) return '#c8905a';
+    if (d === 1) return (x + v * 3) % 6 === 0 ? '#5a3424' : '#a8703a';
+    if (d === 2) return '#3a2216';
+    return null;
+  },
+  edge: { outer: '#140a10', inner: '#3a2218', light: '#8a5a3a', style: 'bevel', r: 0 },
+  glow: [1],
+  top(p, v) {
+    const y = TOP_Y;
+    if (v === 1) { // a brass candlestick, lit
+      p(8, y - 1, '#7a5a20', 5, 1); p(9, y - 2, '#c8a040', 3, 1); p(10, y - 5, '#c8a040', 1, 3);
+      p(10, y - 8, '#f4ecd8', 1, 3); p(10, y - 10, '#ff9a2a', 1, 2); p(10, y - 9, '#fff0b0');
+    }
+    if (v === 2) { // a stack of dusty books
+      p(4, y - 2, '#6a1a2a', 8, 2); p(5, y - 4, '#1a3a2a', 7, 2); p(4, y - 6, '#3a2a5a', 6, 2);
+      p(4, y - 2, '#e8d8b0', 1, 2); p(11, y - 4, '#e8d8b0', 1, 2); p(4, y - 6, '#a898b0', 6, 1);
+    }
+    if (v === 3) { // a cracked urn draped with a cobweb
+      p(12, y - 7, '#5a5a6a', 4, 7); p(11, y - 5, '#5a5a6a', 6, 3); p(12, y - 8, '#7a7a8a', 4, 1); p(12, y - 6, '#8a8a9a', 1, 4);
+      p(14, y - 5, '#2a2a34', 1, 2); cobweb(p, 11, y - 8, 4);
+    }
+  },
+  bottom(p, v) {
+    if (v === 1 || v === 2) cobweb(p, v === 1 ? 2 : 8, 0, 6); // a cobweb strung in the corner under the boards
+    if (v === 3) { p(10, 0, '#9a9aac', 1, 6); p(9, 6, '#1a1018', 3, 2); p(8, 6, '#1a1018'); p(12, 6, '#1a1018'); p(8, 8, '#1a1018'); p(12, 8, '#1a1018'); } // a spider on its thread
+  },
+  rope(p) { // a velvet curtain cord, twisted, with a gold thread through it
+    for (let y = 0; y < 16; y++) { p(7, y, (y & 3) < 2 ? '#8a1a2a' : '#6a1220', 2, 1); if ((y & 3) === 1) p(7 + ((y >> 2) & 1), y, '#d8b050'); }
+  },
+  ladder(p) { // a library ladder: dark wood rails, brass rungs
+    p(3, 0, '#5a3424', 2, 16); p(11, 0, '#5a3424', 2, 16); p(3, 0, '#8a5a3a', 1, 16); p(11, 0, '#8a5a3a', 1, 16);
+    for (const y of [3, 11]) { p(5, y, '#c8a040', 6, 2); p(5, y, '#f0d880', 6, 1); }
+  },
+};
+
 export const LATE: Record<string, Tileset> = {
   Dreamwood: dreamwood, 'Mirror Lake': mirror, 'Starfall Observatory': starfall, 'Void Garden': voidGarden,
+  'Haunted Mansion': mansion,
 };

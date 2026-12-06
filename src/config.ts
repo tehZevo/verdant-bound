@@ -381,6 +381,11 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Windup Mouse', lvl: 61, hp: 80, ...mobSize('Windup Mouse'), spd: 115, dmg: 2.4, col: '#a8a8b8', areas: ['Toy Block Towers'], drops: ['Tin Gear'], jump: true },
   { n: 'Teddy Bear', lvl: 63, hp: 115, ...mobSize('Teddy Bear'), spd: 55, dmg: 3.4, col: '#b87a4a', areas: ['Toy Block Towers'], drops: ['Plush Stuffing'] },
   { n: 'Brick Golem', lvl: 65, hp: 150, ...mobSize('Brick Golem'), spd: 40, dmg: 4.5, col: '#e0402e', areas: ['Toy Block Towers'], drops: ['Toy Brick'] },
+  // Haunted Mansion (puppets and a floating candelabra; #803): its assets only,
+  // not on the map yet. The Jointed Puppet, its strongest walker, is its boss
+  { n: 'Candelabra', lvl: 96, hp: 80, ...mobSize('Candelabra'), spd: 70, dmg: 2.4, col: '#c8a040', fly: true, areas: ['Haunted Mansion'], drops: ['Candle Stub'] },
+  { n: 'Marionette', lvl: 98, hp: 115, ...mobSize('Marionette'), spd: 80, dmg: 3.4, col: '#e8d8c0', areas: ['Haunted Mansion'], drops: ['Puppet Strings'] },
+  { n: 'Jointed Puppet', lvl: 100, hp: 150, ...mobSize('Jointed Puppet'), spd: 45, dmg: 4.5, col: '#a87a4a', areas: ['Haunted Mansion'], drops: ['Wooden Joint'] },
   // Mirror Lake
   { n: 'Reflection', lvl: 66, hp: 115, ...mobSize('Reflection'), spd: 85, dmg: 3.4, status: 'chill', col: '#a8c8e8', areas: ['Mirror Lake'], drops: ['Mirror Shard'] },
   { n: 'Dark Reflection', lvl: 70, hp: 150, ...mobSize('Dark Reflection'), spd: 95, dmg: 4.5, status: 'chill', col: '#2a3a5a', areas: ['Mirror Lake'], drops: ['Shadow Shard'] },

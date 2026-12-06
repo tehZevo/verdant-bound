@@ -212,6 +212,21 @@ export const PROPS: Record<string, Prop[]> = {
     (p) => { p(11, B - 10, '#8a8a9a', 2, 10); p(11, B - 10, '#c8c8d8', 1, 10); for (const x of [4, 14]) { p(x, B - 20, '#b8902a', 6, 10); p(x + 1, B - 19, '#f0d060', 4, 8); p(x + 2, B - 17, '#b8902a', 2, 4); } p(10, B - 14, '#b8902a', 4, 4); }, // a giant wind-up key
     (p) => { p(4, B - 10, '#8a4a2a', 16, 10); p(4, B - 10, '#b87a4a', 16, 2); p(5, B - 13, '#d8b050', 14, 3); p(5, B - 13, '#f8e090', 14, 1); p(11, B - 7, '#f8e090', 2, 2); p(15, B - 16, '#8a8a9a', 1, 3); p(14, B - 17, '#c8c8d8', 3, 1); }, // a music box, its crank up
   ],
+  'Haunted Mansion': [ // #803
+    (p) => { // a grandfather clock, stopped at midnight
+      p(7, B - 30, '#3a2218', 10, 30); p(8, B - 29, '#5a3424', 8, 28); p(6, B - 31, '#3a2218', 12, 2); p(6, B - 2, '#3a2218', 12, 2);
+      disc(p, 12, B - 24, 3, '#e8dcc0'); p(12, B - 27, '#1a1018', 1, 3); p(12, B - 24, '#1a1018');
+      p(10, B - 18, '#1a1018', 4, 12); p(11, B - 17, '#c8a040', 1, 8); disc(p, 11, B - 8, 1, '#f0d880'); // the pendulum, still
+    },
+    (p) => { // a tall candle stand, its three flames lit
+      p(11, B - 22, '#7a5a20', 2, 20); p(8, B - 2, '#7a5a20', 8, 2); p(5, B - 22, '#c8a040', 14, 2); p(11, B - 22, '#f0d880', 1, 20);
+      for (const x of [5, 11, 17]) { p(x, B - 27, '#f4ecd8', 2, 5); p(x, B - 30, '#ff9a2a', 2, 3); p(x, B - 29, '#fff0b0', 1, 1); }
+    },
+    (p) => { // an armchair under a dust sheet, its shape just showing
+      p(5, B - 18, '#c8c8d8', 14, 18); p(3, B - 12, '#c8c8d8', 18, 10); p(5, B - 18, '#e8e8f0', 14, 2); p(3, B - 12, '#e8e8f0', 4, 1); p(17, B - 12, '#e8e8f0', 4, 1);
+      p(6, B - 4, '#a8a8b8', 2, 4); p(16, B - 4, '#a8a8b8', 2, 4); p(10, B - 16, '#a8a8b8', 1, 10); p(4, B - 2, '#a8a8b8', 16, 1); // folds hanging to the floor
+    },
+  ],
   'Frozen Summit': [
     (p) => pine(p, '#2a4a50', '#1a3a40', '#ffffff'),
     (p) => { shard(p, 12, 16, 4, '#e8f8ff', '#9ac8e8'); shard(p, 7, 8, 2, '#d8f0ff', '#8ab8d8'); disc(p, 12, B - 1, 7, '#ffffff'); }, // an ice spike in a drift

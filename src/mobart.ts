@@ -1,7 +1,7 @@
 /* ============================================================
    MOB ART
    Each area's enemies, painted from a handful of body plans
-   (quadruped, bug, hopper, flier, blob, biped, bloom) with their own
+   (quadruped, bug, hopper, flier, blob, biped, bloom, candle) with their own
    colours and features. Four frames each (FRAMES): a stride or a wing beat, plus
    a hurt frame (HURT) for hitstun: eyes squeezed shut, mouth open, body
    recoiling, like a MapleStory mob's hit1. The walkers' plans also paint
@@ -23,7 +23,7 @@ export interface Look {
 }
 /** A body plan's painter, tagged with which plan it is and its features (the
  *  death painters in mobdeath.ts draw the same body dying). */
-export type PlanKind = 'quad' | 'bug' | 'hopper' | 'flier' | 'blob' | 'biped' | 'bloom';
+export type PlanKind = 'quad' | 'bug' | 'hopper' | 'flier' | 'blob' | 'biped' | 'bloom' | 'candle';
 export type Feats = Record<string, boolean | undefined>;
 type Plan = ((p: MobPaint, f: number, L: Look) => void) & { kind: PlanKind; feat: Feats };
 const plan = (kind: PlanKind, feat: Feats, paint: (p: MobPaint, f: number, L: Look) => void): Plan =>
@@ -270,8 +270,9 @@ function bouncer(p: MobPaint, f0: number, L: Look, feat: Feats): void {
 }
 
 /** Upright on two legs. Features: cap (mushroom), helm, key (wind-up), crystal, rocky, arms,
- *  ears (a bear's, round), studs (built of toy bricks). */
-const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean; ears?: boolean; studs?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
+ *  ears (a bear's, round), studs (built of toy bricks), strings (a marionette's, up to its
+ *  head and hands), joints (a wooden puppet's: pegged elbows and knees, a hinged jaw). */
+const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean; ears?: boolean; studs?: boolean; strings?: boolean; joints?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
   // hurt: legs braced apart, head knocked back, arms flung up. Walking:
   // together, one stride, together, the other stride. Idle, feet together:
   // it glances back, blinks, then sinks a pixel on the out-breath.
@@ -311,7 +312,26 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
     const mid = ty + Math.floor((h - legH - ty) / 2);
     p(tx + 1, mid, L.d, tw - 2, 1); p(tx + Math.floor(tw / 2), ty + 1, L.d, 1, mid - ty - 1); p(tx + 3, mid + 1, L.d, 1, h - legH - mid - 4);
   }
+  // the arms' tops (hurt, flung up), for the pegs and strings that hang from them
+  const armY = (back: boolean): number => (hurt ? ty - 3 : back ? ty + 2 + f : ty + 3 - f);
+  if (feat.joints) { // pegs at the elbows and knees, buttons down its chest; a dummy's hinged jaw and a rosy cheek
+    p(tx - 2, armY(true) + 3, L.l); p(tx + tw + 1, armY(false) + 3, L.l);
+    p(tx + 2 + f - spread, h - 3, L.l); p(tx + tw - 3 - f + spread, h - 3, L.l);
+    for (const y of [ty + 3, ty + 6]) p(tx + Math.floor(tw / 2), y, L.a);
+    if (!hurt) { p(hx + hw - 5, ty - 2, L.d, 1, 2); p(hx + hw - 2, ty - 2, L.d, 1, 2); p(hx + hw - 4, ty - 2, OUT, 2, 1); }
+    p(hx + hw - 6, ty - 3, L.a);
+  }
+  if (feat.strings) { // a harlequin lattice on its tunic; a ruff at its neck; pale strings from the top of the frame to its hands and head
+    for (let y = ty + 3; y < h - legH - 3; y++) for (let x = tx + 1; x < tx + tw - 1; x++) {
+      if ((x - tx + y - ty) % 4 === 0 || (x - tx - y + ty + 64) % 4 === 0) p(x, y, L.a);
+    }
+    p(tx, ty, L.a, tw, 2); p(tx + 1, ty + 2, L.a, tw - 2, 1);
+    p(tx - 2, 0, STRING, 1, armY(true)); p(tx + tw + 1, 0, STRING, 1, armY(false));
+    p(hx + Math.floor(hw / 2), 0, STRING, 1, ty - 6);
+  }
 });
+/** A marionette's string: pale and half see-through. */
+const STRING = '#e8e8f0a0';
 
 /** A flower on a stem, petals opening and closing. */
 const bloom: Plan = plan('bloom', {}, (p, f0, L) => {
@@ -325,6 +345,59 @@ const bloom: Plan = plan('bloom', {}, (p, f0, L) => {
   for (const [dx, dy] of [[-r, 0], [r, 0], [0, -r], [0, r - 1]]) oval(p, cx - 2 + dx, 5 + dy, 5, 5, L.c);
   oval(p, cx - 3, 4, 7, 7, L.a);
   eye(p, cx + 1, 6, L, hurt || f0 === 3, 2);
+});
+
+/** A candelabra (the candle plan), floating `oy` px down its box: three candles
+ *  on a brass stand with a face in its knob. `lit` says which flames still burn
+ *  (left, centre, right), `null` that the candles are gone from their cups; a
+ *  flame's `lean` blows it back (hurt). Its face: eyes open, squeezed shut
+ *  (hurt) or X'd out (dead, see mobdeath.ts's snuff). */
+export function paintCandelabra(p: MobPaint, L: Look, oy: number, flick: number, lit: readonly boolean[] | null, lean: number, face: 'open' | 'shut' | 'dead'): void {
+  const { w } = L, cx = Math.floor(w / 2);
+  const y = oy + 3; // the stand's rows start below the headroom for the centre flame's tip
+  // the stand: a flat foot, a stem, the knob with the face, and the curved arms
+  p(cx - 3, y + 17, OUT, 7, 2); p(cx - 2, y + 17, L.c, 5, 1);
+  p(cx - 1, y + 15, OUT, 3, 2); p(cx, y + 15, L.d, 1, 2);
+  oval(p, cx - 4, y + 9, 9, 7, L.c);
+  p(cx - 2, y + 10, L.l, 2, 1);
+  for (const side of [-1, 1]) { // an arm sweeping out and up to its cup
+    const x = side < 0 ? 1 : w - 5;
+    p(side < 0 ? 2 : cx + 4, y + 12, OUT, cx - 5, 2); p(side < 0 ? 3 : cx + 4, y + 12, L.d, cx - 6, 1);
+    p(x + 1, y + 9, OUT, 2, 4); p(x + 1, y + 10, L.c, 1, 2);
+    p(x, y + 8, OUT, 4, 2); p(x + 1, y + 8, L.l, 2, 1);
+  }
+  p(cx - 2, y + 8, OUT, 5, 2); p(cx - 1, y + 8, L.l, 3, 1); // the centre cup
+  // the candles, wax dripping down their fronts, each with its flame
+  candleTops(w).forEach(([x, top], i) => {
+    if (!lit) return;
+    top += oy;
+    p(x, top, WAX, 2, y + 8 - top); p(x + 1, top + 1, WAX_SHADE, 1, y + 7 - top); p(x, top + 1, '#ffffff');
+    if (lit[i]) flame(p, L, x - lean, top, (flick + i) % 2, lean > 0);
+    else p(x, top - 1, OUT, 1, 1); // a spent wick
+  });
+  // the face, looking ahead (right)
+  const ey = y + 11;
+  if (face === 'dead') { p(cx, ey, OUT); p(cx + 2, ey, OUT); p(cx + 1, ey + 1, OUT); p(cx, ey + 2, OUT); p(cx + 2, ey + 2, OUT); return; }
+  eye(p, cx, ey, L, face === 'shut'); eye(p, cx + 2, ey, L, face === 'shut');
+  if (face === 'shut') p(cx + 1, ey + 3, OUT, 2, 1); else p(cx + 1, ey + 3, L.d, 2, 1);
+}
+/** Each candle's left column and top (left, centre, right), in a candelabra
+ *  floating at the top of its box. */
+export const candleTops = (w: number): [number, number][] => [[2, 7], [Math.floor(w / 2) - 1, 5], [w - 4, 7]];
+export const WAX = '#f4ecd8', WAX_SHADE = '#c8bca0';
+/** A candle's flame above its top at (x, top): a tall orange tongue with a
+ *  white-hot core, its tip flicking side to side; blown back, it streams low. */
+function flame(p: MobPaint, L: Look, x: number, top: number, flick: number, blown: boolean): void {
+  if (blown) { p(x, top - 2, L.a, 3, 2); p(x + 2, top - 1, '#ffffff'); return; }
+  p(x, top - 4, L.a, 2, 4); p(x + flick, top - 5, L.a); p(x, top - 2, '#ffffff', 2, 1); p(x + (1 - flick), top - 1, L.e);
+}
+
+/** A haunted candelabra, floating and flickering. Its flames flick on alternate
+ *  frames and it rises and sinks a pixel. Hurt: the flames blown back, eyes
+ *  squeezed shut, mouth open. */
+const candle: Plan = plan('candle', {}, (p, f0, L) => {
+  const hurt = f0 === HURT;
+  paintCandelabra(p, L, hurt ? 0 : (f0 & 3) >> 1, f0 % 2, [true, true, true], hurt ? 1 : 0, hurt ? 'shut' : 'open');
 });
 
 /* ---------------- the roster ---------------- */
@@ -405,6 +478,10 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Windup Mouse': { look: L(16, 11, '#a8a8b8', '#6a6a7a', '#e8e8f0', '#101010', '#d8b050'), plan: quad({ ears: true, tail: true, snout: true, key: true }) },
   'Teddy Bear': { look: L(18, 20, '#b87a4a', '#7a4a2a', '#e8c098', '#101010', '#e8a0a0'), plan: biped({ ears: true, arms: true }) },
   'Brick Golem': { look: L(22, 24, '#e0402e', '#a82a1e', '#ff8a7a', '#ffffff', '#f0c020'), plan: biped({ studs: true, arms: true }) },
+  // Haunted Mansion (#803): its puppets, and the candles that light it
+  Candelabra: { look: L(18, 23, '#c8a040', '#7a5a20', '#f0d880', '#5af0c8', '#ff9a2a'), plan: candle },
+  Marionette: { look: L(15, 24, '#e8d8c0', '#8a6a4a', '#fff4e4', '#1a1018', '#8a2a5a'), plan: biped({ strings: true, arms: true }) },
+  'Jointed Puppet': { look: L(20, 24, '#a87a4a', '#6a4a2a', '#d8a878', '#5af0c8', '#e86a7a'), plan: biped({ joints: true, arms: true }) },
   'Bog Slime': { look: L(18, 14, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true }) },
   Toadstool: { look: L(20, 22, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true }) },
   'Quartz Golem': { look: L(18, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: biped({ crystal: true, arms: true }) },
