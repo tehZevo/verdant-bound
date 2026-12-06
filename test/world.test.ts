@@ -717,11 +717,11 @@ describe('the world map (Esc menu MAP page)', () => {
   });
 
   it('an area at a seam starts where the one below it ends', () => {
-    expect(stopFor('woods').y0).toBe(stopFor('shore').y1);
+    expect(stopFor('caves').y0).toBe(stopFor('meadows').y1);
   });
 
   it('the town an area leads to sits above it', () => {
-    expect(stopFor('driftwood').y0).toBeGreaterThan(stopFor('woods').y1);
+    expect(stopFor('reedmouth').y0).toBeGreaterThan(stopFor('woods').y1);
   });
 
   it('every town and area is on the map', () => {

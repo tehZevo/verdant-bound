@@ -102,11 +102,12 @@ import { AREA_MOB_CAP, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMOTES, emoteF
   const stops = devStops();
   check('the dev menu lists every town, each followed by the areas that climb out of it',
     stops.length === PATHS.length + TOWNS.length
-    && stops[0].name === 'T1 Saltwick Port (town)' && placeKey(stops[0].place) === 'saltwick'
+    && stops[0].name === 'T1 Driftwood Rest (town)' && placeKey(stops[0].place) === 'driftwood'
     && stops[1].name === 'T1 Sunlit Shore Lv.1' && placeKey(stops[1].place) === 'shore-1'
     && stops.filter((s) => s.name.endsWith('(town)')).length === TOWNS.length);
-  dev.sel = PATHS.length; setKey('enter', true); devInput(P.STEP); clearPressed(); setKey('enter', false);
-  check('picking a town warps there and closes the menu', samePlace(game.floor.place, stops[PATHS.length].place) && game.floor.town && !dev.open);
+  const mossgate = stops.findIndex((s) => placeKey(s.place) === 'mossgate');
+  dev.sel = mossgate; setKey('enter', true); devInput(P.STEP); clearPressed(); setKey('enter', false);
+  check('picking a town warps there and closes the menu', samePlace(game.floor.place, stops[mossgate].place) && game.floor.town && !dev.open);
   dev.on = false;
   // text chat
   check('chat keeps only what the font draws, upper-cased and capped',

@@ -67,7 +67,7 @@ describe('the warp pedestal', () => {
     atTheSummit();
     tap('up');
     expect(warpUi.open).toBe(false);
-    expect(here()).toBe('meadows-1');
+    expect(here()).toBe('shore-1');
   });
 
   it('a town you can\'t afford says so and stays on the list', () => {
