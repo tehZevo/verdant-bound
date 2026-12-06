@@ -1,5 +1,6 @@
 import type { Place } from './world';
 import type { BossState } from './boss';
+import type { MobTier } from './config';
 export type SkillKey = 'quick-shot' | 'double-shot' | 'feather-step' | 'acrobatics' | 'rush-toss' | 'rising-arrows' | 'crystal-tide'
   | 'trefoil-tempest' | 'skyward-assault' | 'bolt-flurry' | 'electric-blitz' | 'talon-dive' | 'ember-rain' | 'cyclone-sweep'
   | 'twin-echoes' | 'fervor' | 'haste' | 'nimble' | 'aqua-barrier' | 'kindling' | 'gale-stream'
@@ -150,6 +151,9 @@ export interface MobType {
   hp: number;
   w: number;
   h: number;
+  /** Its size tier (MOB_TIERS): its drawn sprite is exactly that tall. Every
+   *  new mob has one; the older ones gain theirs as their art is re-fit. */
+  tier?: MobTier;
   spd: number;
   dmg: number;
   col: string;
