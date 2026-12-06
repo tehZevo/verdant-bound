@@ -67,7 +67,7 @@ export const TOP_JOB = JOBS[JOBS.length - 1];
  *  so in play the 4th job's skills never appear at all; only dev sees them. */
 export const unlocksAt = (job: number): number => Math.min(job, LADDER.length);
 
-/* The Sage (in every town) advances you: reaching a job's level only makes
+/* The Sage (each job's in its own town, see sage.ts) advances you: reaching a job's level only makes
    you eligible; you take the job by visiting the Sage, which unlocks that
    job's skills and adds to your HP and MP (+100 at the 2nd job, +200 at the
    3rd, +400 at the 4th: the same flat amount to both pools). */

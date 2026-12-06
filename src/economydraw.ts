@@ -2,7 +2,6 @@ import { ctx } from './canvas';
 import { game, player } from './state';
 import { pet } from './pets';
 import { labelShadow, text, textWidth } from './font';
-import { nextJob } from './progress';
 import { keyName } from './input';
 import { CARRY_T, carrying, gearDrops } from './gear';
 import { ICON, iconFrame, shadeIcon } from './icons';
@@ -17,7 +16,7 @@ import { art } from './artsheets';
 import { benchHere, chair } from './chairs';
 import { DECOR_SIZE } from './towndecor';
 import { npcFrame, sageFor, sageName } from './npcart';
-import { lastTown, townLevel } from './world';
+import { advanceLabel, hereSage } from './sage';
 
 /* Coins, town NPCs and the shop window (drawing only; see economy.ts). */
 
@@ -104,7 +103,7 @@ export function drawNpcs(): void {
 /** Town NPCs (see npcart.ts): idling, and waving at you when you can talk
  *  to them; the quest board just stands there. */
 function drawNpc(n: Npc, near: boolean): void {
-  const look = n.kind === 'sage' ? sageFor(townLevel(lastTown(game.floor.place))) : n.kind;
+  const look = n.kind === 'sage' ? sageFor(hereSage()!) : n.kind;
   const sprite = n.kind === 'board' ? art('npc/board')
     : art(`npc/${look}/${npcFrame(performance.now() / 1000, near, (n.x * 0.37) % 4)}`);
   ctx.drawImage(sprite, Math.round(n.x - sprite.width / 2), Math.round(n.y - sprite.height + 1));
@@ -129,12 +128,13 @@ export function drawTrainer(): void {
   const bw = 208, bh = 52 + SAGE_ITEMS.length * 14, bx = Math.round((w - bw) / 2), by = Math.round((h - bh) / 2);
   ctx.fillStyle = '#101a2e'; ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-  text(ctx, sageName(townLevel(lastTown(game.floor.place))), w / 2, by + 6, 1, GOLD, 'center');
+  const job = hereSage()!;
+  text(ctx, sageName(job), w / 2, by + 6, 1, GOLD, 'center');
   text(ctx, `${wallet.coins}G`, bx + bw - 6, by + 6, 1, GOLD, 'right');
   SAGE_ITEMS.forEach((label, i) => {
     const y = by + 24 + i * 14, sel = trainer.sel === i;
     const cost = label === 'ADVANCE' ? 0 : RESPEC_PRICE; // both resets cost the same
-    const now = label === 'ADVANCE' ? nextJob()?.name ?? 'AT THE TOP' : label === 'RESKILL' ? `${player.sp} SP` : `${player.ap} AP`;
+    const now = label === 'ADVANCE' ? advanceLabel(job) : label === 'RESKILL' ? `${player.sp} SP` : `${player.ap} AP`;
     if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 3.5, bw - 9, 13); }
     text(ctx, `${label}  > ${now}`, bx + 9, y, 1, HI, 'left');
     text(ctx, cost ? `${cost}G` : '', bx + bw - 9, y, 1, wallet.coins >= cost ? GOLD : '#e07a8a', 'right');

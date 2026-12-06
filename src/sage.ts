@@ -2,20 +2,42 @@ import { openConfirm } from './confirm';
 import { sfx } from './audio';
 import { advanceJob, nextJob } from './progress';
 import { bannerMsg, game, player } from './state';
+import { lastTown, sageJob, sageTown } from './world';
 import { feedMsg } from './feed';
 import { FX_DUR } from './config';
 
 /* ============================================================
    THE SAGE
-   An old man in every town who advances your job. Reaching Lv.10, 30 and
-   60 makes you eligible; talking to him (and saying yes) takes the job,
-   unlocking its skills and adding to your HP and MP (see JOBS).
+   Three of them, one per advancement, each in his own town: the Fleetfoot
+   trainer in Reedmouth, the Windrunner sage in Mossgate, the Stormcaller
+   expert in Gearholm (see TOWNS' `sage`). Reaching Lv.10, 30 and 60 makes
+   you eligible; talking to that job's sage (and saying yes) takes it,
+   unlocking its skills and adding to your HP and MP (see JOBS). A sage only
+   gives his own job: one you skipped is taken back in its own town.
    ============================================================ */
 
-/** Talk to the Sage: offer the next job if you're ready, else nothing yet. */
-export function visitSage(): void {
+/** The job the sage in the town you're in advances you to. */
+export const hereSage = (): number | undefined => sageJob(lastTown(game.floor.place));
+
+/** Where the job you'd take next is given, when it isn't `job` (the sage
+ *  you're talking to): the town's first word, e.g. "Reedmouth". */
+const elsewhere = (next: number): string => sageTown(next)?.name.split(' ')[0] ?? '';
+
+/** What the sage who gives `job` shows on his ADVANCE row: the job you'd take
+ *  next, and the town it's given in when that isn't here. */
+export function advanceLabel(job: number): string {
+  const n = nextJob();
+  if (!n) return 'AT THE TOP';
+  return n.job === job ? n.name : `${n.name}: ${elsewhere(n.job)}`;
+}
+
+/** Talk to the sage who gives `job`: offer it if it's your next and you're
+ *  ready, point you to the right town if your next is another sage's, else
+ *  nothing yet. */
+export function visitSage(job: number): void {
   const n = nextJob();
   if (!n) return; // the top of the ladder: the Sage simply offers nothing
+  if (n.job !== job) { feedMsg(`The ${n.name} advancement is in ${sageTown(n.job)?.name}`); return; }
   if (player.level < n.level) return; // too early: he simply says nothing
   openConfirm(`${n.title.toUpperCase()}: ${n.name.toUpperCase()}?`, () => {
     if (!advanceJob()) return;

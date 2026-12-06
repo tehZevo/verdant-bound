@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, climb, dummy, ground, memoryStorage, SNAIL, step, tap } from './helpers';
 import { GEAR_POOL, MOB_TYPES, P } from '../src/config';
 import { confirmUi } from '../src/confirm';
-import { visitSage } from '../src/sage';
+import { advanceLabel, visitSage } from '../src/sage';
+import { feed } from '../src/feed';
 import { skillStatus } from '../src/skillscreen';
 import { hurtPlayer } from '../src/boss';
 import { killMob } from '../src/combat';
@@ -695,7 +696,7 @@ describe('jobs and the Sage', () => {
 
   it('below Lv.10 the Sage sends you away, and 2nd job skills are not yours yet', () => {
     archerAt(9);
-    visitSage();
+    visitSage(2);
     expect(confirmUi.open).toBe(false);
     expect(player.job.job).toBe(1);
     player.ranks['acrobatics'] = false;
@@ -706,14 +707,14 @@ describe('jobs and the Sage', () => {
     archerAt(10);
     player.ranks['acrobatics'] = false;
     expect(skillStatus('acrobatics').label).toBe('SEE THE SAGE');
-    visitSage();
+    visitSage(2);
     expect(confirmUi.open).toBe(true);
     expect(confirmUi.yes).toBe(true);
   });
 
   it('saying yes closes the dialog and the upgrade banner shows at once', () => {
     archerAt(10);
-    visitSage();
+    visitSage(2);
     expect(confirmUi.title).toBe('2ND JOB: FLEETFOOT?');
     tap('double-shot'); // Z takes the YES that is already picked
     expect(confirmUi.open).toBe(false); // the dialog is gone...
@@ -725,7 +726,7 @@ describe('jobs and the Sage', () => {
     archerAt(60);
     advanceJob();
     advanceJob();
-    visitSage();
+    visitSage(4);
     expect(confirmUi.open).toBe(false);
     expect(player.job.job).toBe(3);
   });
@@ -734,7 +735,7 @@ describe('jobs and the Sage', () => {
     archerAt(10);
     player.ranks['nimble'] = false;
     const hp = player.hpMax, mp = player.mpMax;
-    visitSage();
+    visitSage(2);
     confirmUi.open = false;
     confirmUi.onYes();
     expect(player.job.job).toBe(2);
@@ -744,6 +745,30 @@ describe('jobs and the Sage', () => {
   });
 
 
+
+  it('a sage gives only his own job: a skipped one is not offered', () => {
+    archerAt(30);
+    visitSage(3); // the Windrunner sage, to an archer who never took Fleetfoot
+    expect(confirmUi.open).toBe(false);
+    expect(player.job.job).toBe(1);
+  });
+
+  it('a sage points you to the town of the job you skipped', () => {
+    archerAt(30);
+    feed.length = 0;
+    visitSage(3);
+    expect(feed.at(-1)?.text).toBe('The Fleetfoot advancement is in Reedmouth Village');
+  });
+
+  it("the ADVANCE row names the job when it is this sage's to give", () => {
+    archerAt(10);
+    expect(advanceLabel(2)).toBe('Fleetfoot');
+  });
+
+  it("the ADVANCE row names the job's town when it is another sage's", () => {
+    archerAt(10);
+    expect(advanceLabel(3)).toBe('Fleetfoot: Reedmouth');
+  });
 
   it('by the 3rd job the bonus is +200 in all, and there is no job after it', () => {
     archerAt(60);

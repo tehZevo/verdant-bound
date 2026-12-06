@@ -1,6 +1,6 @@
 import { NPC_R } from './economy';
 import { WORLD, TILE } from './config';
-import { pathsFrom, pathsInto, placeName, townById, townIndex, townLevel, type Place } from './world';
+import { pathsFrom, pathsInto, placeName, sageJob, townById, townIndex, type Place } from './world';
 import { sageName } from './npcart';
 import type { Rng } from './rng';
 import { makeShape } from './floorshape';
@@ -54,7 +54,7 @@ function buildPlan(plan: TownPlan, k: TownKit): { x: number; y: number } {
   if (plan === 'plaza' || plan === 'loft') {
     // two decks over the ground, the east one a tile higher: the west deck
     // (columns 8-15, ladder left, rope right) holds the shop, the east one
-    // (columns 21-28) the sage
+    // (columns 21-28) the sage, in the town that has one
     const west = level(8, 8, 1);
     ladder(8, west.top, G); rope(15, west.top, G);
     npc('shop', at(9) + 4, west.top);
@@ -171,9 +171,11 @@ export function townFloor(town: string, rng: Rng): Floor {
   const ladder = (col: number, top: number, bottom: number): void => { ladders.push({ x: at(col), y1: top, y2: bottom }); };
   const rope = (col: number, top: number, bottom: number): void => { ropes.push({ x: at(col), y1: top, y2: bottom }); };
   const npc = (kind: Npc['kind'], x: number, y: number): void => {
-    const name = { shop: 'SHOP', stylist: 'STYLIST', board: 'QUESTS', pets: 'PETS',
-      sage: sageName(townLevel(town)), chairs: 'CHAIRS' }[kind];
     if (kind === 'chairs' && !hasChairs(town)) return;
+    const sage = sageJob(town);
+    if (kind === 'sage' && !sage) return; // each sage stands only in his own town
+    const name = kind === 'sage' ? sageName(sage!)
+      : { shop: 'SHOP', stylist: 'STYLIST', board: 'QUESTS', pets: 'PETS', chairs: 'CHAIRS' }[kind];
     npcs.push({ x, y, kind, name });
   };
   const deco = (kind: DecorKind, x: number, y: number, flip = false): void => { decor.push({ x, y, kind, ...(flip ? { flip } : {}) }); };

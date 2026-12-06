@@ -10,7 +10,7 @@ import { lastTown, placeName } from './world';
 import { FOOD_PRICE, openPetShop } from './pets';
 import { openChairShop } from './chairs';
 import { openConfirm } from './confirm';
-import { visitSage } from './sage';
+import { hereSage, visitSage } from './sage';
 import { equip, gearFor, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
 import { addPotion, clearInventory, inventory, potionCount, setPotions, strongestPotion, useOne } from './inventory';
 import { FEED_GAIN, feedMsg } from './feed';
@@ -351,8 +351,8 @@ export function shopStock(): ShopRow[] {
 }
 
 /* ---------------- the sage (respec) ----------------
-   One NPC per town, two services, both paid in coins: advance to the next
-   job (see sage.ts), or reset the build. The reset zeroes the skills (Quick
+   One NPC in each job's town (see sage.ts), three services: advance to his
+   job, or reset the skills or the stats, both paid in coins. The reset zeroes the skills (Quick
    Shot stays) and hands back the whole SP budget the level and job entitle
    you to, rather than refunding what was spent. */
 
@@ -502,7 +502,7 @@ export function trainerInput(): void {
     const row = SAGE_ITEMS[trainer.sel];
     if (row === 'RESTAT') resetStatPoints();
     else if (row === 'RESKILL') resetPoints();
-    else visitSage();
+    else visitSage(hereSage()!);
   }
   if (pressed('escape') || pressed('pick-up')) trainer.open = false;
 }

@@ -346,12 +346,9 @@ const ART: Record<NpcLook, { rows: string[]; pal: Record<string, string>; wave: 
   chairs: { rows: CHAIRS, pal: CHAIRS_PAL, wave: CHAIRS_WAVE, eyes: 7 },
 };
 
-/** Which sage a town shows, by the level you reach it at: the one whose
- *  advancement you'd take there (Fleetfoot until Lv.30, Windrunner until
- *  Lv.60, then Stormcaller). Every town in a tier shows the same sage. */
-export function sageFor(level: number): SageLook {
-  return level >= 60 ? 'sage-stormcaller' : level >= 30 ? 'sage-windrunner' : 'sage-fleetfoot';
-}
+/** A sage's look, by the job he advances you to (the 2nd: Fleetfoot, the
+ *  3rd: Windrunner, the 4th: Stormcaller). */
+export const sageFor = (job: number): SageLook => SAGE_LOOKS[job - 2];
 
 /** The name the sage goes by, the same tier as his look (see sageFor). */
 const SAGE_NAME: Record<SageLook, string> = {
@@ -359,8 +356,8 @@ const SAGE_NAME: Record<SageLook, string> = {
   'sage-windrunner': 'WINDRUNNER SAGE',
   'sage-stormcaller': 'STORMCALLER EXPERT',
 };
-/** The name of the sage standing in the town you reach at `level`. */
-export const sageName = (level: number): string => SAGE_NAME[sageFor(level)];
+/** The name of the sage who advances you to `job`. */
+export const sageName = (job: number): string => SAGE_NAME[sageFor(job)];
 
 /** The rows of an NPC's frame (see NPC_FRAMES). */
 export function npcRows(kind: NpcLook, frame: number): string[] {
