@@ -72,8 +72,10 @@ addEventListener('visibilitychange', () => { if (document.hidden && !menu.open) 
 addEventListener('pagehide', () => { if (!menu.open) save(); });
 
 initMenu(() => {
-  // generate the saved floor from the chosen instance's seed, then go online
-  gotoPlace(resumePlace);
+  // generate the saved floor from the chosen instance's seed, then go online.
+  // Re-read the save rather than the boot's copy: the TITLE row (#1260) hands
+  // a run back to the menu, and Play from there must resume where it saved.
+  gotoPlace(load());
   save(); // your character now exists: the look locks (town stylists change it from here)
   net.net.started = true;
   bannerMsg('Verdant Bound', 'Arrow keys to move, C to jump, Z to attack');

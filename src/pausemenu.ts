@@ -11,7 +11,7 @@ import { SLOTS, inventory, itemLabel } from './inventory';
 import type { Item } from './inventory';
 import { itemTile } from './itemicons';
 import { clamp } from './util';
-import { arrowsFree, settingsKey, settingsTap, settingsUi, SETTING_ROWS, stepSetting } from './settings';
+import { arrowsFree, settingRows, settingsKey, settingsTap, settingsUi, stepSetting } from './settings';
 import { drawSettings } from './settingsdraw';
 import { achUi, ACHIEVEMENTS } from './achievements';
 import { drawAchievements } from './achdraw';
@@ -121,9 +121,9 @@ function listLayer(m: PauseMenu): Layer {
       home: () => homeRow('skills', tabSkills(skillScreen.tab).length),
     };
     case 'settings': return {
-      count: () => SETTING_ROWS.length, get: () => settingsUi.sel, set: (i) => settingsUi.sel = i,
+      count: () => settingRows().length, get: () => settingsUi.sel, set: (i) => settingsUi.sel = i,
       // a row with a value steps it; one without lets Left/Right turn the page
-      tab: (d) => { if (arrowsFree()) turnPage(d); else stepSetting(SETTING_ROWS[settingsUi.sel], d); },
+      tab: (d) => { if (arrowsFree()) turnPage(d); else stepSetting(settingRows()[settingsUi.sel], d); },
     };
     case 'awards': return { count: () => ACHIEVEMENTS.length, get: () => achUi.sel, set: (i) => achUi.sel = i };
     // the help page's list only exists on the topic that has one
