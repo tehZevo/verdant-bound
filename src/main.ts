@@ -76,7 +76,7 @@ initMenu(() => {
   gotoPlace(resumePlace);
   save(); // your character now exists: the look locks (town stylists change it from here)
   net.net.started = true;
-  bannerMsg('Archer', 'Elven Bow · Arrow keys to move');
+  bannerMsg('Verdant Bound', 'Arrow keys to move, C to jump, Z to attack');
 }, resumePlace);
 bindMenu(cv);
 bindChat(cv);

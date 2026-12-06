@@ -339,7 +339,7 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Poison Frog', lvl: 25, hp: 80, ...mobSize('Poison Frog'), spd: 85, dmg: 2.4, status: 'poison', col: '#3a6ae0', areas: ['Misty Riverbank'], drops: ['Poison Gland'], jump: true },
   // Craggy Mountains (the goats, Lv.26-30)
   { n: 'Goat', lvl: 26, hp: 115, ...mobSize('Goat'), spd: 75, dmg: 3.4, col: '#e8e4dc', areas: ['Craggy Mountains'], drops: ['Goat Horn'] },
-  { n: 'Ram', lvl: 30, hp: 150, ...mobSize('Ram'), spd: 68, dmg: 4.5, col: '#8a8478', areas: ['Craggy Mountains'], drops: ['Ram Horn'] },
+  { n: 'Ram', lvl: 30, hp: 125, ...mobSize('Ram'), spd: 68, dmg: 3.8, col: '#8a8478', areas: ['Craggy Mountains'], drops: ['Ram Horn'] },
   // Parked for Phase 2 (#1023): the themes the straight 1-60 does not field
   { n: 'Slime', lvl: 26, hp: 115, ...mobSize('Slime'), spd: 50, dmg: 3.4, status: 'poison', col: '#7ac04a', areas: ['Murky Swamp'], drops: ['Slime Goo'] },
   { n: 'Bog Slime', lvl: 30, hp: 150, ...mobSize('Bog Slime'), spd: 42, dmg: 4.5, status: 'poison', col: '#7a5a8a', areas: ['Murky Swamp'], drops: ['Bog Goo'] },
@@ -408,7 +408,7 @@ export const AREA_MOB_CAP = 6;
  *  its last hit; DPS divides by at least MIN_T s, so the first hit doesn't read
  *  as infinite; only combos of BEST_MIN s or more can set the BEST. */
 export const DUMMY_DPS = { GAP: 2, MIN_T: 1, BEST_MIN: 3 } as const;
-export const ELITE = { CHANCE: 1 / 25, SCALE: 1.5, HP: 5, DMG: 1.5, EXP: 5, COINS: 5 } as const; // rarer, tougher, richer: 1/25, 1.5x size, 5x HP, 1.5x damage, 5x EXP, 5 piles
+export const ELITE = { CHANCE: 1 / 25, SCALE: 1, SPD: 1.2, HP: 5, DMG: 1.5, EXP: 5, COINS: 5 } as const; // rarer, tougher, quicker, richer: 1/25, the same size, 20% faster, 5x HP, 1.5x damage, 5x EXP, 5 piles (#1022)
 
 /** Animation length of each effect; an effect's lifetime t must not exceed it. */
 export const FX_DUR: Record<Fx['type'], number> = {
