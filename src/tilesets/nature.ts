@@ -2,7 +2,8 @@ import { hash, TOP_Y, type Paint, type Tileset } from '../tilekit';
 
 /* ============================================================
    NATURE TILESETS: the early, earthly areas.
-   Tide Pools, Swamp, Mountain, Sky, Meadow, Riverbank, Hills, Canopy Climb.
+   Tide Pools, Swamp, Mountain, Sky, Meadow, Riverbank, Hills, Canopy Climb,
+   Heartwood Hollow.
    (Pieces and sizes: see tileset.ts / tilekit.ts.)
    ============================================================ */
 
@@ -447,6 +448,75 @@ const canopy: Tileset = {
   },
 };
 
+/* ---------------- Heartwood Hollow: inside the great tree, lit by its own sap (#715) ----------------
+   Dark heartwood split by glowing teal sap veins; the surfaces you stand on
+   are bright sapwood, white-hot at the top and fading to deep teal, the
+   light source of the whole dark interior. */
+const SAP = '#4ae0d0', SAP_HOT = '#d8fff8', SAP_LIT = '#7af0e0', SAP_DIM = '#1a7a78';
+/** Where a sap vein runs down the fill in variant v at row y (two of the four variants carry one). */
+const veinAt = (y: number, v: number): number => 4 + v * 3 + Math.round(1.5 * Math.sin(y * 0.4 + v * 2));
+/** A glowing sap bead: a bright drop with a white-hot glint. */
+const bead = (p: Paint, x: number, y: number): void => { p(x, y, SAP, 2, 2); p(x, y, SAP_HOT); };
+const heartwood: Tileset = {
+  name: 'Heartwood Hollow',
+  glow: [1, 3],
+  sky: ['#06141a', '#0a2228', '#030a0e'],
+  fill(x, y, v) {
+    // the heartwood's grain: dark fibres running up and down, wavering
+    const fibre = (x + Math.round(Math.sin((y + v * 4) * 0.3))) % 5;
+    let col = fibre === 0 ? '#08201f' : fibre === 2 ? '#163e3c' : '#10302f';
+    if (v === 1 || v === 3) { // a sap vein glowing through it, haloed
+      const d = Math.abs(x - veinAt(y, v));
+      if (d === 0) col = SAP; else if (d === 1) col = '#1e5e5a';
+    }
+    if (hash(x, y, v + 90) < 0.012) col = SAP_LIT; // a fleck of sap
+    return col;
+  },
+  surface(x, d, v) {
+    // bright sapwood: white-hot at the top, fading into deep teal, then sap
+    // seeping down into the heartwood by 0-4px
+    if (d === 0) return SAP_HOT;
+    if (d === 1) return SAP_LIT;
+    if (d === 2) return x % 6 === v ? SAP_LIT : SAP;
+    if (d === 3) return '#2ab0a8';
+    const seep = Math.floor(hash(x >> 1, v, 91) * 5);
+    if (d <= 3 + seep) return d === 3 + seep ? SAP : SAP_DIM;
+    return null;
+  },
+  edge: { outer: '#041012', inner: '#0e2c2e', surfOuter: '#0e5a58', surfInner: SAP_LIT, style: 'round', r: 3 },
+  top(p, v, w, e) {
+    const y = TOP_Y;
+    // sap welling over exposed ends
+    if (w) { p(0, y, SAP, 2, 3); p(0, y, SAP_HOT, 1, 1); p(1, y + 3, SAP_DIM); }
+    if (e) { p(18, y, SAP, 2, 3); p(19, y, SAP_HOT, 1, 1); p(18, y + 3, SAP_DIM); }
+    if (v === 1) { bead(p, 5, y - 2); bead(p, 9, y - 4); p(10, y - 2, SAP_DIM, 1, 2); bead(p, 13, y - 2); } // sap welling up in beads
+    else if (v === 2) { // a pale shoot curling up, two teal leaves
+      for (let i = 0; i < 6; i++) p(11 + Math.round(Math.sin(i * 0.7)), y - 1 - i, '#a8d8c8');
+      p(12, y - 5, '#2ab0a8', 3, 2); p(12, y - 5, SAP_LIT, 2, 1); p(8, y - 4, '#2ab0a8', 3, 2); p(9, y - 4, SAP_LIT, 2, 1);
+    } else if (v === 3) { // a cluster of glowing caps
+      for (const [x, h, r] of [[6, 4, 2], [9, 6, 3], [13, 3, 2]]) {
+        p(x, y - h, '#a8d8c8', 1, h); p(x - r, y - h - 1, SAP, r * 2 + 1, 2); p(x - r + 1, y - h - 1, SAP_HOT, r, 1);
+      }
+    }
+  },
+  bottom(p, v) {
+    // sap dripping from the underside: a thread, then a glowing drop
+    for (let i = 0; i < 1 + (v >> 1); i++) {
+      const x = 3 + Math.floor(hash(i, v, 92) * 11), len = 2 + Math.floor(hash(v, i, 93) * 7);
+      p(x, 0, SAP_DIM, 1, len); p(x, 0, '#2ab0a8', 1, 1);
+      p(x - 1, len, SAP, 3, 2); p(x, len + 2, SAP); p(x - 1, len, SAP_HOT);
+    }
+  },
+  rope(p) { // a root fibre, twisted, glowing nodes along it
+    for (let y = 0; y < 16; y++) { const x = 7 + (y % 6 < 3 ? 0 : 1); p(x, y, '#2a4a44', 2, 1); p(x + ((y >> 1) % 2), y, '#4a7a70'); }
+    for (const y of [4, 12]) { p(6, y, SAP, 4, 2); p(7, y, SAP_HOT); }
+  },
+  ladder(p) { // two root rails, sapwood rungs grown across
+    p(3, 0, '#2a4a44', 2, 16); p(11, 0, '#2a4a44', 2, 16); p(3, 0, '#4a7a70', 1, 16); p(11, 0, '#4a7a70', 1, 16);
+    p(4, 7, '#2ab0a8', 8, 2); p(4, 7, SAP_LIT, 8, 1); p(7, 7, SAP_HOT);
+  },
+};
+
 /* ---------------- Tide Pools: wet slate, algae, anemones, starfish, kelp ---------------- */
 const tidePools: Tileset = {
   name: 'Tide Pools',
@@ -560,4 +630,5 @@ const harbor: Tileset = {
 export const NATURE: Record<string, Tileset> = {
   'Murky Swamp': swamp, 'Craggy Mountains': mountain, 'Endless Sky': sky, 'Sunny Meadows': meadow, 'Misty Riverbank': riverbank, 'Rolling Hills': hills,
   'Tide Pools': tidePools, Harbor: harbor, 'Canopy Climb': canopy,
+  'Heartwood Hollow': heartwood,
 };

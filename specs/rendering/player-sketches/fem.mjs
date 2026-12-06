@@ -118,26 +118,24 @@ export const HAIR_FRONT = Object.fromEntries([-1, 0, 1].map((l) => [l, hairCel(s
 // Lashes: the eye's top row runs a pixel past its outer corner, then flicks
 // up a pixel. The back brow loses its outer pixel to keep clear of the flick.
 export const LASHES = [[10, 7, 'o'], [9, 6, 'o'], [9, 7, 's'], [10, 14, 'o'], [9, 15, 'o']];
-// Eyes shut: a dark line across each eye, running out past the corners like
-// the lashes.
-const BLINK = [[9, 7, 's'], [10, 8, 'ss'], [10, 12, 'ss'], [11, 7, 'oooss'], [11, 12, 'ooo'], [12, 8, 'ss'], [12, 12, 'ss']];
 export const SWAY = [[20, 1, '.ZR'], [21, 2, '.']];
 
 /** A hair layer where it lands in her frame. */
 export const lower = ([x, y, rows]) => [x, y + HEAD_DY, rows];
 
-const frame = (turn, lag, { blink = false, sway = false } = {}) => stack([
+const frame = (turn, lag, { sway = false } = {}) => stack([
   lower(HAIR_BACK[lag]),
   [BACK_ARM[0] - turn, BACK_ARM[1], BACK_ARM[2]],
   [0, 0, sway ? poke(body(turn), SWAY) : body(turn)],
-  [0, HEAD_DY, poke(HEAD_F, blink ? BLINK : LASHES)],
+  [0, HEAD_DY, poke(HEAD_F, LASHES)],
   lower(HAIR_FRONT[lag]),
   [FRONT_ARM[0] + turn, FRONT_ARM[1], FRONT_ARM[2]],
 ]);
 
-// Like his idle: turn left, centre, right (scarf swaying), centre... and a
-// blink. Each frame's hair lags with the turn before it.
+// Like his idle: turn left, centre, right (scarf swaying), centre... Each
+// frame's hair lags with the turn before it. She blinks on the face's own
+// clock in the game (#712), not on an idle frame.
 const TURNS = [-1, 0, 1, 0, -1, 0, 1, 0];
-export const FRAMES = TURNS.map((t, i) => frame(t, TURNS[(i + 7) % 8], { sway: i === 2 || i === 3, blink: i === 7 }));
+export const FRAMES = TURNS.map((t, i) => frame(t, TURNS[(i + 7) % 8], { sway: i === 2 || i === 3 }));
 export const MS = FRAMES.map(() => 600);
 export const NAME = 'Female idle';

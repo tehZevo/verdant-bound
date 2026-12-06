@@ -56,8 +56,8 @@ export const devTag = (): string => (dev.on ? '-dev' : '');
 export const DEV_GOLD = 1_000_000;
 
 /** Max the player out for testing: level 100 (with its job and a stack of
- *  ability points), a Lv.100 weapon, every skill learned except Haste, every
- *  cooldown reset, every charge restored, and a million coins. The job is the
+ *  ability points), a Lv.100 weapon, every skill learned except Haste and
+ *  Overdraw, every cooldown reset, every charge restored, and a million coins. The job is the
  *  top of JOBS, not the level's, so this reaches the 4th job the ladder's
  *  third rung stops at. */
 export const maxOut = (): void => {
@@ -72,7 +72,7 @@ export const maxOut = (): void => {
   wallet.coins = DEV_GOLD;
   equip(gearFor('weapon', MAX_LEVEL)); // the best bow, so the watt scales too
   for (const k of Object.keys(SKILLS) as SkillKey[]) {
-    if (k !== 'haste') player.ranks[k] = true;
+    if (k !== 'haste' && k !== 'overdraw') player.ranks[k] = true;
   }
   for (const k of Object.keys(player.cd)) player.cd[k] = 0;
   player.blitz.charges = P.BLITZ_MAX;

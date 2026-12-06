@@ -24,6 +24,7 @@ const DRAWN_DEATH: Record<string, Drawn> = {
   'Enemy Crab': { kind: 'bug', look: look(20, 12, '#e8643c', '#b8401f', '#ff9a6a', '#0d1424', '#e8643c'), feat: {} },
   'Blue Crab': { kind: 'bug', look: look(20, 13, '#4a8ae8', '#2a4aa8', '#9ac8ff', '#0d1424', '#b8dcff'), feat: {} },
   Gull: { kind: 'flier', look: look(18, 12, '#f4f7fc', '#9aa6b8', '#ffffff', '#0d1424', '#9aa6b8'), feat: { beak: true } },
+  'Cool Gull': { kind: 'flier', look: look(18, 12, '#f4f7fc', '#9aa6b8', '#ffffff', '#141820', '#9aa6b8'), feat: { beak: true } },
   'Storm Gull': { kind: 'flier', look: look(18, 12, '#6a7488', '#262c3a', '#ffe870', '#f0f4ff', '#262c3a'), feat: { beak: true, stripes: true } },
   Boar: { kind: 'quad', look: look(23, 18, '#e79ac4', '#c56f9f', '#ffd0e8', SHUT, '#d07fae'), feat: { snout: true, tail: true } },
   'Wild Boar': { kind: 'quad', look: look(23, 18, '#8a5a3a', '#5a3a24', '#b88a5a', '#1e120a', '#f0e8c8'), feat: { snout: true, horns: true, ears: true } },

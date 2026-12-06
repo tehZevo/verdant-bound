@@ -24,4 +24,5 @@ export const PAL: Record<string, string> = {
   k: '#f55cc4', // Trefoil Tempest pink
   i: '#62c6f2', I: '#2a8fd0', // Skyward Assault light blue
   n: '#ff5a4a', // Cyclone Sweep red highlight
+  t: '#5ff0c8', T: '#1f9a8a', // Wind Arrows teal
 };

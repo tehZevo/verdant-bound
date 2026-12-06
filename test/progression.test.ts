@@ -201,28 +201,46 @@ describe('equipment', () => {
     tap('z'); // TOSS
     step(12);
     const hit = game.dmgNums[game.dmgNums.length - 1];
-    expect(hit.v).toBeGreaterThan(player.war * 0.6 * 0.9); // Double Shot's 60%, less variance
+    expect(hit.v).toBeGreaterThan(player.war * 0.4); // Double Shot's 60%, variance floors at 70%
   });
 
   it('every piece goes into the grid, whatever its level, and nothing goes on', () => {
     expect(equip(gearFor('weapon', 10))).toBe(true);
     expect(gear.weapon?.lvl).toBe(1); // the starting Repeaters stays on; pickup doesn't auto-equip
-    expect(equip(gearFor('weapon', 4))).toBe(true);
-    expect(levels()).toEqual([10, 4]);
+    expect(equip(gearFor('weapon', 5))).toBe(true);
+    expect(levels()).toEqual([10, 5]);
 
     expect(equip(gearFor('armor', 20))).toBe(true);
-    expect(levels()).toEqual([10, 4, 20]);
+    expect(levels()).toEqual([10, 5, 20]);
+  });
+
+  describe('the gear ladder', () => {
+    it('a level between steps gets the step below it', () => {
+      expect(gearFor('weapon', 7).name).toBe('Spanners');
+    });
+
+    it('the piece\'s level is its step, not the level it was made at', () => {
+      expect(gearFor('weapon', 9).lvl).toBe(5);
+    });
+
+    it('the weapons top out at the Lv.35 Longshots', () => {
+      expect(gearFor('weapon', 90)).toEqual({ kind: 'weapon', name: 'Longshots', lvl: 35 });
+    });
+
+    it('the armour tops out at the Lv.30 Crown Regalia', () => {
+      expect(gearFor('armor', 90)).toEqual({ kind: 'armor', name: 'Crown Regalia', lvl: 30 });
+    });
   });
 
   it('a weapon needs VIT to lift: half its level, rounded up; armour needs none', () => {
-    expect(req(gearFor('weapon', 40))).toBe(20);
-    expect(req(gearFor('armor', 40))).toBe(0);
+    expect(req(gearFor('weapon', 35))).toBe(18);
+    expect(req(gearFor('armor', 30))).toBe(0);
 
-    equip(gearFor('weapon', 40));
+    equip(gearFor('weapon', 35));
     expect(wear(0)).toBe(false); // 10 base VIT isn't enough
-    player.stats.vit = 10;
+    player.stats.vit = 8;
     expect(wear(0)).toBe(true);
-    expect(gear.weapon?.lvl).toBe(40);
+    expect(gear.weapon?.lvl).toBe(35);
   });
 
   it('wearing a piece swaps what you had on into the grid; taking it off puts it back', () => {
@@ -253,15 +271,15 @@ describe('equipment', () => {
 
   it('in the Esc menu, Z opens a piece\'s menu: it goes on, then goes', () => {
     equip(gearFor('weapon', 20));
-    equip(gearFor('weapon', 7)); // into the list's second row, below the Lv.20
+    equip(gearFor('weapon', 5)); // into the list's second row, below the Lv.20
     tap('escape');
     game.pause!.page = 'inventory';
-    game.pause!.row = 1; // the list's second row, the Lv.7 bow
+    game.pause!.row = 1; // the list's second row, the Lv.5 bow
 
     tap('z'); // the menu opens over the row; nothing happens yet
     expect(game.pause!.menu?.slot).toBe(1);
     tap('z'); // its first option is EQUIP
-    expect(gear.weapon?.lvl).toBe(7);
+    expect(gear.weapon?.lvl).toBe(5);
     expect(levels(0)).toBe(20); // the Lv.20 bow kept its slot; the starting Repeaters came out
 
     tap('z'); // the menu over the row, now holding the Repeaters
@@ -270,7 +288,7 @@ describe('equipment', () => {
     tap('z');
     expect(inventory).toHaveLength(1); // the Repeaters is tossed; the Lv.20 remains
     expect(levels(0)).toBe(20);
-    expect(gear.weapon?.lvl).toBe(7);
+    expect(gear.weapon?.lvl).toBe(5);
     expect(game.pause).toBeTruthy();
     tap('escape');
   });
@@ -416,17 +434,26 @@ describe('equipment', () => {
       vi.unstubAllGlobals();
     });
 
+    it('a saved piece snaps down to its step on load', () => {
+      equip({ kind: 'weapon', name: 'Spanners', lvl: 7 });
+      wear(0);
+      save();
+      clearGear();
+      load();
+      expect(gear.weapon?.lvl).toBe(5);
+    });
+
     it('your gear and your inventory survive a reload', () => {
       equip(gearFor('weapon', 20));
       wear(0); // the Lv.20 goes on; the starting Repeaters takes its slot
-      equip(gearFor('armor', 34));
-      wear(1); // the Lv.34 goes on; the starting Tabard takes its slot
+      equip(gearFor('armor', 30));
+      wear(1); // the Lv.30 goes on; the starting Tabard takes its slot
       equip(gearFor('weapon', 7)); // a spare, left in the grid
       save();
       clearGear(); // back to the starting kit
       load();
       expect(gear.weapon?.name).toBe(gearFor('weapon', 20).name);
-      expect(gear.armor?.lvl).toBe(34);
+      expect(gear.armor?.lvl).toBe(30);
       expect(inventory).toEqual([
         { what: 'gear', gear: gearFor('weapon', 1) }, // the starting pieces the swaps left behind
         { what: 'gear', gear: gearFor('armor', 1) },
@@ -590,11 +617,11 @@ describe('stats', () => {
     arena(1);
     clearGear();
     const plain = player.war; // a bare 5-watt bow × 10 DEX
-    equip(gearFor('weapon', 40));
-    player.stats.vit = 10; // enough VIT to lift a Lv.40 bow (see #820)
+    equip(gearFor('weapon', 35));
+    player.stats.vit = 8; // enough VIT to lift the Lv.35 Longshots (see #820)
     wear(0);
     expect(player.war).toBeGreaterThan(plain);
-    expect(player.war).toBeCloseTo(16.27 * 10, 0); // a Lv.40 bow's watt × 10 DEX
+    expect(player.war).toBeCloseTo(13.99 * 10, 0); // the Lv.35 Longshots' watt × 10 DEX
   });
 
   it('each DEX point adds one watt of attack, at any level', () => {

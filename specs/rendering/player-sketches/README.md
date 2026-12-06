@@ -18,7 +18,7 @@ Sketches for the player sprite redesign (#390), starting with the male body. The
   - a small dark mouth, 2px, set a row of skin below the eyes (like MapleStory's). Emotes may use both mouth rows to open it.
   - the emotes were drawn on an earlier eye (lash, iris and pupil, white and iris) and still start from it
 - **Weapons:** none in the base sprite. The sprite will be split into layers later (weapons, hats and so on).
-- **Idle:** the legs stay full height. Every 0.6s the body turns a pixel (left, center, right, center): the head and the torso's outline stay still while the front of the torso (scarf knot and drape, mantle opening, buckle) and the front arm slide together, and the back arm swings the other way. The scarf tail stirs, and he blinks once a cycle.
+- **Idle:** the legs stay full height. Every 0.6s the body turns a pixel (left, center, right, center): the head and the torso's outline stay still while the front of the torso (scarf knot and drape, mantle opening, buckle) and the front arm slide together, and the back arm swings the other way. The scarf tail stirs. Blinks aren't part of any pose: the face blinks on its own clock, every few seconds, in every pose (#712).
 - **Emotes** (MapleStory's F1–F7 set, as original art):
 
   | Emote | Face |

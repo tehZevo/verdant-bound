@@ -275,6 +275,57 @@ describe('enemy waves', () => {
   });
 });
 
+describe('walk animation follows the held key', () => {
+  beforeEach(() => {
+    arena(1);
+    player.x = 300;
+    player.vx = 0;
+  });
+  afterEach(() => release());
+
+  it('pressing Right plays the walk on the very first step', () => {
+    setKey('right', true);
+    step(1);
+    expect(player.animState).toBe('walk');
+  });
+
+  it('sliding with no key held shows the idle', () => {
+    player.vx = 200;
+    step(1);
+    expect(player.vx).toBeGreaterThan(0);
+    expect(player.animState).toBe('idle');
+  });
+});
+
+describe('the world\'s sides', () => {
+  beforeEach(() => arena(1));
+  afterEach(() => release());
+
+  it('slamming into the left side stops the speed into it', () => {
+    player.x = player.w / 2 + 2;
+    player.vx = -600; // a Feather Step's worth of speed into the wall
+    step(1);
+    expect(player.x).toBe(player.w / 2);
+    expect(player.vx).toBe(0);
+  });
+
+  it('slamming into the right side stops the speed into it', () => {
+    player.x = WORLD.w - player.w / 2 - 2;
+    player.vx = 600;
+    step(1);
+    expect(player.vx).toBe(0);
+  });
+
+  it('walking away from the side starts at once', () => {
+    player.x = player.w / 2;
+    player.vx = -600;
+    step(1);
+    setKey('right', true);
+    step(1);
+    expect(player.vx).toBeGreaterThan(0);
+  });
+});
+
 describe('lying flat (Down)', () => {
   function walkLeft(frames: number): number {
     const x = player.x;
@@ -507,7 +558,7 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('every gap between platforms is 2-3 tiles of headroom, the first one (above the ground) too', () => {
+  it('every gap between platforms is 2-3 tiles of headroom, the first one (above the safe platform) too', () => {
     const bad: string[] = [];
     for (const n of [1, 2, 3, 4]) {
       gotoPlace(climb(n));
@@ -526,7 +577,7 @@ describe('floor layouts', () => {
       }
       const sorted = [...blocks.entries()].sort((a, b) => a[0] - b[0]).map(([, b]) => b);
       sorted.forEach((b, i) => {
-        const below = i === 0 ? ground().y : sorted[i - 1].top;
+        const below = i === 0 ? game.floor.arrive![0].y : sorted[i - 1].top;
         const tiles = (below - b.bot) / 16;
         if (tiles < 2 || tiles > 3) bad.push(`floor ${n} gap ${i}: ${tiles}`);
       });
@@ -783,9 +834,9 @@ describe('the return portal', () => {
     confirmUi.open = false;
   });
 
-  it('every combat floor has one on the ground, back to the town below the path', () => {
+  it('every combat floor has one on the safe platform, back to the town below the path', () => {
     const back = standInIt();
-    expect(back.y).toBeGreaterThanOrEqual(game.floor.platforms[0].y - 1);
+    expect(back.y).toBe(game.floor.arrive![0].y);
     expect(back.to.town).toBe('saltwick');
   });
 
@@ -897,5 +948,53 @@ describe('the camera on a fresh floor', () => {
       if (Math.abs(game.cam.x - want.x) > 1 || Math.abs(game.cam.y - want.y) > 1) off.push(n);
     }
     expect(off).toEqual([]);
+  });
+});
+
+describe('the safe platform', () => {
+  const pathFloors = Array.from({ length: 32 }, (_, i) => i + 1).filter((n) => !isTown(climb(n)));
+  /** The safe platform's tiles: neither the ground slab nor part of a numbered block. */
+  const safeTiles = (): Platform[] => game.floor.platforms.filter((p) => !p.ground && p.block === undefined);
+
+  it('every combat floor raises one against a wall', () => {
+    const bad: string[] = [];
+    for (const n of pathFloors) {
+      gotoPlace(climb(n));
+      const tiles = safeTiles();
+      const atWall = tiles.some((t) => t.x === 0) || tiles.some((t) => t.x + t.w === WORLD.w);
+      if (!atWall) bad.push(`floor ${n}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('it stands 2 or 3 tiles high', () => {
+    const bad: string[] = [];
+    for (const n of pathFloors) {
+      gotoPlace(climb(n));
+      const tiles = (ground().y - game.floor.arrive![0].y) / TILE;
+      if (tiles < 2 || tiles > 3) bad.push(`floor ${n}: ${tiles}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('you arrive standing on its top', () => {
+    gotoPlace(climb(2));
+    expect(game.floor.arrive!.includes(player.plat!)).toBe(true);
+  });
+
+  it('you arrive with your feet on its top', () => {
+    gotoPlace(climb(2));
+    expect(player.y + player.h).toBe(game.floor.arrive![0].y);
+  });
+
+  it('the ground\'s enemies keep off it', () => {
+    const bad: string[] = [];
+    for (const n of pathFloors) {
+      gotoPlace(climb(n));
+      const tiles = safeTiles(), lo = Math.min(...tiles.map((t) => t.x)), hi = Math.max(...tiles.map((t) => t.x + t.w));
+      const groundZone = game.floor.spawns.find((s) => s.y === ground().y)!;
+      if (groundZone.minX < hi && groundZone.maxX > lo) bad.push(`floor ${n}`);
+    }
+    expect(bad).toEqual([]);
   });
 });

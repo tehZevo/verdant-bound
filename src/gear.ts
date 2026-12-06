@@ -1,11 +1,11 @@
 import { GEAR_POOL, P, POTION_POOL } from './config';
 import { MAX_LEVEL, recalcStats, statTotal } from './progress';
-import { COIN_LIFE, fallDrop, potionStock } from './economy';
+import { COIN_LIFE, coinOnce, fallDrop, potionStock } from './economy';
 import { addGear, addPotion, addTrophy, CARRY_MAX, clearInventory, invFull, inventory, itemLabel, potionCount, type FloorItem } from './inventory';
 import { game, player } from './state';
 import { FEED_ITEM, feedMsg } from './feed';
-import { sfx } from './audio';
 import { pressed } from './input';
+import { questTrophy } from './quests';
 import type { Floor, LootRates, Mob } from './types';
 
 /* ============================================================
@@ -13,10 +13,10 @@ import type { Floor, LootRates, Mob } from './types';
  * plus a 30-slot inventory of spares (see inventory.ts).
  *
  * Every piece you pick up goes into the inventory; what you wear is
- * only what you put on from there. Each piece keeps its own name and
- * level, and is scaled to the level it is found or bought at, so a
- * pair picked up in the Craggy Mountains is worth more than one
- * bought on the Beach.
+ * only what you put on from there. Each piece is a specific item at a
+ * specific level, on a five-level ladder (see GEAR_LADDER): a mob or a
+ * shop hands out the step at or below its level, so a pair picked up in
+ * the Craggy Mountains is worth more than one bought on the Beach.
  * ============================================================ */
 
 export type GearKind = 'weapon' | 'armor';
@@ -25,23 +25,33 @@ export interface GearItem {
   kind: GearKind;
   /** The name shown in the menu, e.g. "Windlaces". */
   name: string;
-  /** The level it was made for; everything about it scales off this. */
+  /** Its step on the ladder; everything about it scales off this. */
   lvl: number;
 }
 
-/** The names each slot wears, one per 5 levels of the area it comes from.
- *  Weapons are a pair of repeating crossbows, one per hand, so each name is
- *  plural; armour is light, courtly cloth, plain tabard to royal regalia. */
-const NAMES: Record<GearKind, string[]> = {
-  weapon: ['Repeaters', 'Spanners', 'Twinstaves', 'Windlaces', 'Bolters', 'Storm Repeaters', 'Needleworks', 'Longshots'],
-  armor: ['Linen Tabard', 'Court Surcoat', 'Woven Mantle', 'Runed Tabard', 'Gilded Raiment', 'Sovereign Surcoat', 'Crown Regalia'],
+/** Every piece there is, per slot: one item per five-level step, lowest
+ *  first. Weapons are a pair of repeating crossbows, one per hand, so each
+ *  name is plural; armour is light, courtly cloth, plain tabard to royal
+ *  regalia. The top step is the best there is. */
+export const GEAR_LADDER: Record<GearKind, { lvl: number; name: string }[]> = {
+  weapon: [
+    { lvl: 1, name: 'Repeaters' }, { lvl: 5, name: 'Spanners' }, { lvl: 10, name: 'Twinstaves' },
+    { lvl: 15, name: 'Windlaces' }, { lvl: 20, name: 'Bolters' }, { lvl: 25, name: 'Storm Repeaters' },
+    { lvl: 30, name: 'Needleworks' }, { lvl: 35, name: 'Longshots' },
+  ],
+  armor: [
+    { lvl: 1, name: 'Linen Tabard' }, { lvl: 5, name: 'Court Surcoat' }, { lvl: 10, name: 'Woven Mantle' },
+    { lvl: 15, name: 'Runed Tabard' }, { lvl: 20, name: 'Gilded Raiment' }, { lvl: 25, name: 'Sovereign Surcoat' },
+    { lvl: 30, name: 'Crown Regalia' },
+  ],
 };
 
-/** Make a piece of gear for the given level: the tier is picked by level,
- *  so every piece of a tier is identical (no random rolls to compare). */
+/** The piece of gear for the given level: the ladder's step at or below it
+ *  (never rounded up), so every piece of a step is identical. */
 export function gearFor(kind: GearKind, lvl: number): GearItem {
-  const t = Math.max(0, Math.min(NAMES[kind].length - 1, Math.floor((lvl - 1) / 5)));
-  return { kind, name: NAMES[kind][t], lvl: Math.max(1, Math.round(lvl)) };
+  const steps = GEAR_LADDER[kind];
+  const step = steps.filter((s) => s.lvl <= lvl).pop() ?? steps[0];
+  return { kind, name: step.name, lvl: step.lvl };
 }
 
 /** A weapon's watt: its attack stat, 10 at Lv.1 scaling exponentially to 100 at
@@ -67,7 +77,7 @@ export const isUpgrade = (item: GearItem): boolean =>
   (gear[item.kind]?.lvl ?? 0) < item.lvl;
 
 /** The VIT you need in the arm to draw a weapon: half its level, rounded up,
- *  so the crossbows you can lift are a build choice (Lv.100 Longshots want 50).
+ *  so the crossbows you can lift are a build choice (the Lv.35 Longshots want 18).
  *  Armour has no requirement: one gate, one slot. */
 export const req = (item: GearItem): number =>
   item.kind === 'weapon' ? Math.ceil(item.lvl / 2) : 0;
@@ -128,6 +138,8 @@ export interface GearDrop {
   vy: number; landed: boolean;
   /** s left before it fades (same lifetime as a coin pile). */
   t: number;
+  /** The enemy that dropped it, for collect quests (see quests.ts). */
+  from?: string;
 }
 
 /** The table one kill rolls: the game's three rates, a boss's multiplied. */
@@ -162,7 +174,7 @@ function pick<T extends { rarity?: number }>(pool: T[], rate: number): T | null 
 export function dropGear(m: Mob): void {
   const t = dropTable(m), y = m.y + m.h - GEAR_LIFT;
   const drop = (item: FloorItem): void => {
-    gearDrops.push({ item, x: m.x, y, vy: -150, landed: false, t: COIN_LIFE });
+    gearDrops.push({ item, x: m.x, y, vy: -150, landed: false, t: COIN_LIFE, from: m.name });
   };
   // Each trophy on the mob's list rolls on its own, at the game's trophy rate.
   for (const trophy of m.type.drops ?? ['Trophy'])
@@ -193,8 +205,8 @@ export function updateGear(dt: number): void {
     if (Math.abs(d.y - (player.y + player.h)) > 16) continue;
     if (takeGear(d)) took = true;
   }
-  // the whole sweep is one chirp, the way a pile of coins sounds once
-  if (took) sfx.coin();
+  // the whole sweep is one chirp, shared with the gold pickup on the same press
+  if (took) coinOnce();
 }
 
 /** Take a piece off the floor into the grid. False (and it stays lying there)
@@ -204,7 +216,10 @@ export function takeGear(d: GearDrop, byPet = false): boolean {
   if (!takeable(d.item)) return false;
   if (d.item.what === 'gear') equip(d.item.gear);
   else if (d.item.what === 'potion') addPotion(d.item.potion, d.item.count, d.item.tier);
-  else addTrophy(d.item.trophy, d.item.count);
+  else {
+    addTrophy(d.item.trophy, d.item.count);
+    if (d.from) questTrophy(d.from, d.item.count);
+  }
   gearDrops.splice(gearDrops.indexOf(d), 1);
   carrying.push({ x: d.x, y: d.y, item: d.item, t: 0, byPet });
   // the feed names what went in, the way it names the gold you scoop up

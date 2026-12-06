@@ -1,8 +1,8 @@
 // Her sit and prone, as his (prone.mjs) on her body. Sitting, her skirt
 // drapes over her lap and her legs show only below it; her hair hangs as at
-// rest and sinks with her on the out-breath. Prone, her body is his (the
+// rest. One still frame, as his. Prone, her body is his (the
 // mantle over her back) and her hair falls short behind her head onto it.
-import { poke, sink } from './png.mjs';
+import { poke } from './png.mjs';
 import { BACK_ARM, body, FRONT_ARM, HEAD_DY, HEAD_F, LASHES, PAL } from './fem.mjs';
 import { FEMALE } from './hair.mjs';
 import { swingArm } from './walk.mjs';
@@ -18,18 +18,14 @@ const SIT_LEGS = [ // rows 22-27: the skirt over her lap, a thigh out level past
   '..............FffffF',
   '..............FFFFFF',
 ];
-function sitBody(low) {
-  const torso = body(0).slice(0, 22);
-  return [0, 17, [...(low ? sink(torso, 20) : torso).slice(17), ...SIT_LEGS]];
-}
-const down = ([x, y, rows], dy) => [x, y + dy, rows];
+const sitBody = () => [0, 17, [...body(0).slice(17, 22), ...SIT_LEGS]];
 const SIT_SWING = 3;
-export const SIT = [0, 1].map((dy) => ({
-  body: sitBody(dy === 1), head: [0, dy],
-  back: down(swingArm(BACK_ARM, SIT_SWING), dy), front: down(swingArm(FRONT_ARM, SIT_SWING), dy),
-  hands: [[13 + SIT_SWING, 23 + dy], [6 + SIT_SWING, 23 + dy]],
+export const SIT = [{
+  body: sitBody(), head: [0, 0],
+  back: swingArm(BACK_ARM, SIT_SWING), front: swingArm(FRONT_ARM, SIT_SWING),
+  hands: [[13 + SIT_SWING, 23], [6 + SIT_SWING, 23]],
   hair: 'lag0',
-}));
+}];
 
 /* ---- prone ---- her head where his is (hers sit 2px under his: HEAD_DY + 1) */
 export const PRONE = { ...HIS_PRONE, head: [HIS_PRONE.head[0], HIS_PRONE.head[1] - 2], hair: 'tuck' };
@@ -39,5 +35,5 @@ const draw = ({ body: b, back, front, head, hair: key }) => { const hair = FEMAL
   withHead(hair.back, head), back, b, withHead([0, 0, poke(HEAD_F, LASHES)], head), withHead(hair.front, head), front,
 ]); };
 export const FRAMES = [...SIT, PRONE].map(draw);
-export const MS = [833, 833, 1000];
+export const MS = [1000, 1000];
 export const NAME = 'Sit, prone (female)';

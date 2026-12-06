@@ -38,6 +38,10 @@ export interface Tileset {
   bottom?(p: Paint, v: number): void;
   rope(p: Paint): void;
   ladder(p: Paint): void;
+  /** Which fill variant (0 to BLOCK_VARIANTS - 1) the block at grid cell (tx,
+   *  ty) uses, for a fill laid out across tiles (bricks two tiles wide);
+   *  without it, each block's variant is random. */
+  blockAt?(tx: number, ty: number): number;
 }
 
 /** Small integer hash → 0..1, for patterns and per-tile variants. */

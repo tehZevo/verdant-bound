@@ -1,10 +1,9 @@
 // His sit and prone. Sitting (on a chair or a town bench), the thighs rest
-// level on the seat and the shins hang off its front edge; he breathes
-// slowly, the upper body sinking a pixel on the out-breath, his hands in his
-// lap. Prone (holding Down on the ground) he lies flat on his belly, his head
+// level on the seat and the shins hang off its front edge, his hands in his
+// lap: one still frame, the crossbows put away (#1172). Prone (holding Down on the ground) he lies flat on his belly, his head
 // propped up on his fists at the front, his legs out behind. Prone reaches
 // past the frame, so both are drawn on a wider canvas (OX, OY).
-import { rle, sink } from './png.mjs';
+import { rle } from './png.mjs';
 import { BACK_ARM, body, FRONT_ARM, HEAD, PAL } from './big.mjs';
 import { swingArm } from './walk.mjs';
 export { PAL };
@@ -20,20 +19,15 @@ const SIT_LEGS = [ // rows 22-27: the hem over the lap, a thigh out level, the s
   '.............FffffF.',
   '.............FFFFFF.',
 ];
-/** The body from the scarf to the belt, then the lap and legs; `low`, the
- *  torso a pixel lower (breathing out), its shirt a row shorter. */
-function sitBody(low) {
-  const torso = body(0).slice(0, 22);
-  return [0, 15, [...(low ? sink(torso, 21) : torso).slice(15), ...SIT_LEGS]];
-}
-const down = ([x, y, rows], dy) => [x, y + dy, rows];
+/** The body from the scarf to the belt, then the lap and legs. */
+const sitBody = () => [0, 15, [...body(0).slice(15, 22), ...SIT_LEGS]];
 // the hands forward, resting on the thigh
 const SIT_SWING = 3;
-export const SIT = [0, 1].map((dy) => ({
-  body: sitBody(dy === 1), head: [0, dy],
-  back: down(swingArm(BACK_ARM, SIT_SWING), dy), front: down(swingArm(FRONT_ARM, SIT_SWING), dy),
-  hands: [[14 + SIT_SWING, 21 + dy], [5 + SIT_SWING, 21 + dy]],
-}));
+export const SIT = [{
+  body: sitBody(), head: [0, 0],
+  back: swingArm(BACK_ARM, SIT_SWING), front: swingArm(FRONT_ARM, SIT_SWING),
+  hands: [[14 + SIT_SWING, 21], [5 + SIT_SWING, 21]],
+}];
 
 /* ---- prone ----
    On his belly, flat on the ground: the mantle over his back, the belt and trousers behind,
@@ -69,5 +63,5 @@ export function stackWide(layers) {
 }
 const draw = ({ body: b, back, front, head }) => stackWide([back, b, [...head, HEAD], front]);
 export const FRAMES = [...SIT, PRONE].map(draw);
-export const MS = [833, 833, 1000]; // sitting breathes at 1.2fps, as today's
+export const MS = [1000, 1000]; // the sit holds one frame
 export const NAME = 'Sit, prone (male)';

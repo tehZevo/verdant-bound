@@ -35,7 +35,7 @@ describe('the message feed', () => {
     expect(feedAlpha(line, line.at)).toBe(1);
     expect(feedAlpha(line, line.at + FEED_FADE_MS)).toBeCloseTo(1, 5);
     expect(feedAlpha(line, line.at + 2500)).toBeCloseTo(0.5, 1);
-    expect(feedAlpha(line, line.at + FEED_LIFE_MS)).toBe(0);
+    expect(feedAlpha(line, line.at + FEED_LIFE_MS)).toBeCloseTo(0, 10); // l.at carries performance.now()'s fraction: the boundary lands on an epsilon, not an exact 0
     expect(feedLines(line.at + FEED_LIFE_MS + 1)).toHaveLength(0);
   });
 

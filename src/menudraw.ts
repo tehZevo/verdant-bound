@@ -23,6 +23,7 @@ const GREEN = '#7ac04a';
 
 const HINT: Record<ItemId, string> = {
   play: 'PLAY ON THE PUBLIC CHANNELS',
+  mode: '< > OR Z: PLAY ONLINE OR ALONE',
   channel: '< > PICK A CHANNEL   Z PLAY',
   code: 'TYPE A CODE   ENTER JOINS',
   create: 'MAKE A CODE FOR FRIENDS',
@@ -37,8 +38,10 @@ export function drawMenu(): void {
   const { w, h } = game.view;
   ctx.fillStyle = '#070c16c8'; ctx.fillRect(0, 0, w, h);
   text(ctx, 'VERDANT BOUND', w / 2, 10, 2, GREEN, 'center');
-  // without multiplayer (no WebCrypto on this page) say so up front
+  // without multiplayer (no WebCrypto on this page) say so up front; a
+  // chosen solo session (#1242) says so too
   if (net.offline) text(ctx, 'LOCAL ONLY - NO MULTIPLAYER', w / 2, 28, 1, '#ff9f6b', 'center');
+  else if (net.solo) text(ctx, 'SOLO SESSION - NO MULTIPLAYER', w / 2, 28, 1, '#ff9f6b', 'center');
   else text(ctx, 'EUREKALAND', w / 2, 28, 1, DIM, 'center');
   text(ctx, hasSave() ? `LV ${player.level} · ${placeName(menu.place).toUpperCase()}` : 'A NEW ADVENTURE', w / 2, 38, 1, HI, 'center');
 
@@ -59,12 +62,19 @@ export function drawMenu(): void {
       case 'play':
         text(ctx, 'PLAY', w / 2, y, 1, GOLD, 'center');
         break;
+      case 'mode': {
+        // the session's online/offline choice (#1242), per session only
+        text(ctx, 'MODE', L, y, 1, DIM, 'left');
+        text(ctx, net.solo ? '< OFFLINE >' : '< ONLINE >', R, y, 1, net.solo ? DIM : HI, 'right');
+        break;
+      }
       case 'channel': {
         const c = menu.channel || autoChannel(counts);
         const n = counts.get(c) ?? 0;
         const label = menu.channel ? `CH ${c}` : `AUTO: CH ${c}`;
         text(ctx, 'CHANNEL', L, y, 1, DIM, 'left');
         if (net.offline) text(ctx, 'LOCAL ONLY', R, y, 1, DIM, 'right');
+        else if (net.solo) text(ctx, 'OFFLINE', R, y, 1, DIM, 'right');
         else text(ctx, `< ${label} ${n}/${MAX_PER_CHANNEL} >`, R, y, 1, HI, 'right');
         break;
       }

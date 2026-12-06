@@ -103,6 +103,21 @@ describe('buffering', () => {
     untilQueuedFires(); // the glide ends and the buffered shot fires
     expect(player.face).toBe(1);
   });
+  it('a skill pressed during a recovery fires the way you hold, not the stale facing', () => {
+    learn(20, 'double-shot', 'rush-toss');
+    dummy(150);
+    player.face = 1;
+    tap('z'); // a shot to the right...
+    while (player.casting.useT > 0) step(1); // ...into its recovery
+    expect(player.casting.recoverT).toBeGreaterThan(0);
+    setKey('left', true);
+    step(1);
+    expect(player.face).toBe(1); // holding Left doesn't turn her during the recovery
+    tap('q'); // but the rush it links into goes left
+    step(1);
+    expect(player.face).toBe(-1);
+    expect(player.vx).toBeLessThan(0);
+  });
 });
 
 describe("the rush's toss phase", () => {
@@ -165,7 +180,7 @@ describe("the rush's toss phase", () => {
     learn(20, 'rush-toss');
     player.war = 100; // a round attack stat: the hit is this × the skill's 120%
     const m = dummy(130); // one the slide runs into and picks up
-    vi.spyOn(Math, 'random').mockReturnValue(0.5); // no crit, average variance
+    vi.spyOn(Math, 'random').mockReturnValue(1); // no crit, full variance (the 0.7-1 roll tops out at 1)
     const hit = Math.round(appliedDamage(SKILLS['rush-toss'].dmg / 100)); // 120% of your attack, buffs included
     tap('q'); // the frame the cast starts
     step(slideFrames() - 3); // mid-slide: the scoop has landed
@@ -637,10 +652,10 @@ describe('Fervor', () => {
     expect(player.fervor).toBe(30);
   });
 
-  it('each stack adds 5% crit chance', () => {
+  it('each stack adds 1% crit chance', () => {
     learn(20, 'fervor');
     stockFervor(10);
-    expect(critChance()).toBeCloseTo(0.15 + 0.5, 9);
+    expect(critChance()).toBeCloseTo(0.15 + 0.1, 9);
   });
 
   it('keeps every stack until 10s after the last link', () => {

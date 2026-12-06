@@ -3,7 +3,7 @@ import type { BossState } from './boss';
 export type SkillKey = 'quick-shot' | 'double-shot' | 'feather-step' | 'acrobatics' | 'rush-toss' | 'rising-arrows' | 'crystal-tide'
   | 'trefoil-tempest' | 'skyward-assault' | 'bolt-flurry' | 'electric-blitz' | 'talon-dive' | 'ember-rain' | 'cyclone-sweep'
   | 'twin-echoes' | 'fervor' | 'haste' | 'nimble' | 'aqua-barrier' | 'kindling' | 'gale-stream'
-  | 'eye-of-the-storm' | 'overdraw';
+  | 'eye-of-the-storm' | 'overdraw' | 'wind-arrows';
 
 /** A status effect (see status.ts). */
 export type StatusKind = 'poison' | 'burn' | 'chill';
@@ -14,6 +14,8 @@ export interface Status {
   /** Damage per second on an enemy, as a fraction of your attack, when it
    *  isn't the kind's usual rate (Ember Rain's burn). */
   dot?: number;
+  /** Damage each tick deals you, fixed by the mob that inflicted it. */
+  hit?: number;
   /** Seconds to the next damage tick. */
   tick: number;
 }
@@ -152,7 +154,8 @@ export interface MobType {
   dmg: number;
   col: string;
   fly?: boolean;
-  /** A jumper: it patrols in hops, standing in its idle between them (see mobai.ts). */
+  /** A jumper: it walks its patrol like the rest and hops at random on top of
+   *  it, and hops as it chases you, near constantly with you above it (see mobai.ts). */
   jump?: boolean;
   /** The element this kind's touch inflicts on you (see status.ts). Roughly a
    *  third of the roster has one; the rest hit for plain damage. */
@@ -217,20 +220,23 @@ export interface Mob {
   atkCd: number;
   /** >0 while launched by Rush Toss; grants the airborne damage bonus. */
   airTime: number;
-  /** A jumper's countdown (s) to its next hop. */
+  /** A jumper's countdown (s) to its next hop (random while it patrols, steady while it chases). */
   hopT?: number;
+  /** Its patrol's countdown (s) to the next stop or start (see patrol). */
+  paceT?: number;
+  /** Stopped for a moment on its patrol. */
+  paused?: boolean;
   /** Set once the player attacks it; only then does it chase the player. */
   aggro: boolean;
   hitFlash: number;
   /** Seconds of the spawn fade-in left (see SPAWN_FADE): the enemy acts
    *  normally while its sprite comes up, only the drawing is faded. */
   fadeIn?: number;
-  /** Seconds of hitstun left: it flinches and stops in place (see HITSTUN). */
+  /** Seconds of hitstun left: it flinches and stops in place (see STUN_MIN). */
   hurt?: number;
-  /** How long the current hitstun lasts in all, for easing its knockback. */
-  hurtMax?: number;
-  /** Seconds spent turning round toward the player while chasing (see CHASE_TURN). */
-  turn?: number;
+  /** px of the knockback's slow slide left to travel away from the player
+   *  (see KNOCKBACK): the enemy is held out of its AI while it slides. */
+  knock?: number;
   /** Set when a multi-hit attack drops its HP to 0 with hits still to land:
    *  it stays (inert) to take them, and dies on the last one (or when this
    *  failsafe timer runs out). */
@@ -369,6 +375,8 @@ export interface Player extends Body {
   regenT: number;
   /** Seconds left "in combat" (since last attacking or being hit): no HP regen. */
   combatT: number;
+  /** Seconds a touchdown has left locked out of jumping (see movePlayer). */
+  landLock: number;
   hp: number;
   hpMax: number;
   mp: number;
@@ -442,6 +450,11 @@ export interface Player extends Body {
 export type CastName =
   | 'shoot' | 'jump' | 'rush' | 'barrage' | 'tornado' | 'dive' | 'moon';
 
+/** The baked sheets a flying shot can draw: Quick Shot's arrow streak, Double
+ *  Shot's pair of bolts, Bolt Flurry's volley, or a Wind Arrows gust (see
+ *  fxsprites.ts). */
+export type ShotSprite = 'arrow' | 'strike' | 'stunBolt' | 'wind';
+
 export interface Shot {
   x: number;
   y: number;
@@ -451,7 +464,7 @@ export interface Shot {
   /** Runs when the arrow reaches its target (applies the hit). */
   onHit?: () => void;
   /** Which baked sprite to draw (default: the arrow streak). */
-  sprite?: 'arrow' | 'flurry';
+  sprite?: ShotSprite;
   /** Seconds before it launches (hidden and still until then). */
   delay?: number;
 }
@@ -460,7 +473,7 @@ export interface Shot {
 export type FxKind = 'tracer' | 'crystal-tide' | 'trefoil-tempest' | 'trefoil-tempest-air' | 'spin' | 'levelUp' | 'muzzle' | 'hit' | 'crit' | 'rush' | 'swoosh' | 'rain' | 'rainHit' | 'stunHit' | 'spirit'
   | 'skySwoosh' | 'diveHit' | 'crystalHit' | 'tempestHit' | 'skyHit' | 'spinHit'
   | 'emberHalo' | 'emberFan' | 'emberFlare' | 'burning' | 'climbRise' | 'diveWindup' | 'diveLand' | 'tossTrail' | 'blitzBolt' | 'tossFade' | 'blitzTrail'
-  | 'galeMuzzle' | 'galeShot' | 'galeHit' | 'assaultRise' | 'assaultBang' | 'assaultStrike' | 'assaultDrop' | 'assaultHit';
+  | 'galeMuzzle' | 'galeShot' | 'galeHit' | 'windHit' | 'assaultRise' | 'assaultBang' | 'assaultStrike' | 'assaultDrop' | 'assaultHit';
 /** The looping effect on the archer for a ground rush's slide (see drawRushAura). */
 export type RushLook = 'tossRush' | 'blitzRush';
 
@@ -569,6 +582,9 @@ export interface Floor {
   layout?: string;
   /** Modifiers this floor rolled (see floormods.ts); none on most. */
   mods?: FloorMod[];
+  /** Climb floors: the safe platform's flat top tiles, where you arrive (see
+   *  floor.ts). Towns have none: you arrive on the ground. */
+  arrive?: Platform[];
   /** World height for this floor: its content plus a little sky (WORLD.h while on it). */
   h: number;
 }

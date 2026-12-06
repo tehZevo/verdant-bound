@@ -13,10 +13,10 @@ import { poseCycle } from '../src/archer';
 import { HATS } from '../src/hatart';
 import {
   CLIMB, DIVE, FALL, FEMALE_CLIMB, FEMALE_DIVE, FEMALE_FALL, FEMALE_IDLE, FEMALE_JUMP, FEMALE_RUSH, FEMALE_SHOOT, FEMALE_SPIN, FEMALE_WALK, IDLE, JUMP,
-  FEMALE_PRONE, FEMALE_ROLL, FEMALE_SIT, PRONE, ROLL, RUSH, SHOOT, SIT, SPIN, LAYER_PAD, stackRows, WALK, withEmote,
+  FEMALE_PRONE, FEMALE_ROLL, FEMALE_SIT, PRONE, ROLL, RUSH, SHOOT, SIT, SPIN, LAYER_PAD, stackRows, WALK, withFace,
   FEMALE_HAIRS, LAYER_H, LAYER_W, MALE_HAIRS, ROLL_OX, ROLL_OY, ROLL_SQ,
 } from '../src/layered';
-import { EMOTE_MS, EMOTES, emoteFor } from '../src/emotes';
+import { BLINK_EVERY, BLINK_MS, blinking, EMOTE_MS, EMOTES, emoteFor } from '../src/emotes';
 import { hurtPlayer } from '../src/boss';
 import { dev } from '../src/dev';
 import { NPC_R, wallet } from '../src/economy';
@@ -471,9 +471,9 @@ describe('the archer\'s sprites', () => {
       ['the female jump', async () => import('../specs/rendering/player-sketches/femjump.mjs')],
       ['the female fall', async () => shift(await import('../specs/rendering/player-sketches/femjump.mjs'), 1)],
       ['the male shot', async () => import('../specs/rendering/player-sketches/shoot.mjs')],
-      ['the male spin', async () => shift(await import('../specs/rendering/player-sketches/shoot.mjs'), 3)],
+      ['the male spin', async () => shift(await import('../specs/rendering/player-sketches/shoot.mjs'), 4)],
       ['the female shot', async () => import('../specs/rendering/player-sketches/femshoot.mjs')],
-      ['the female spin', async () => shift(await import('../specs/rendering/player-sketches/femshoot.mjs'), 3)],
+      ['the female spin', async () => shift(await import('../specs/rendering/player-sketches/femshoot.mjs'), 4)],
       ['the male rush', async () => import('../specs/rendering/player-sketches/rush.mjs')],
       ['the male dive', async () => shift(await import('../specs/rendering/player-sketches/rush.mjs'), 2)],
       ['the female rush', async () => import('../specs/rendering/player-sketches/femrush.mjs')],
@@ -522,6 +522,18 @@ describe('the archer\'s sprites', () => {
         for (const hand of [0, 1] as const) expect(held(FEMALE_IDLE[0], hand, 8, 1)).toBe('g');
       });
 
+      it('the shot is a one-two: front up, both up, front down, both down (#1182)', () => {
+        for (const shot of [SHOOT, FEMALE_SHOOT]) {
+          expect(shot.map((f) => f.xbow)).toEqual([['d45', 'level'], ['level', 'level'], ['level', 'd45'], ['d45', 'd45']]);
+        }
+      });
+
+      it('the walk dips the crossbow of the hand swinging back, the rest held level (#1168)', () => {
+        for (const walk of [WALK, FEMALE_WALK]) {
+          expect(walk.map((f) => f.xbow)).toEqual([['level', 'level'], ['d45', 'level'], ['level', 'level'], ['level', 'd45']]);
+        }
+      });
+
       it('the fist covers the crossbow\'s grip', () => {
         expect(held(IDLE[0], 1, 0, 0)).not.toBe('k');
         expect(held(IDLE[0], 1, 0, 0)).not.toBe('K');
@@ -529,6 +541,15 @@ describe('the archer\'s sprites', () => {
 
       it('the climb puts the crossbows away', () => {
         expect(roomy(CLIMB[0])).toEqual(stackRows(CLIMB[0], 80, 80, 30, 30));
+      });
+
+      it('the sit puts the crossbows away (#1172)', () => {
+        for (const f of [...SIT, ...FEMALE_SIT]) expect(roomy(f)).toEqual(stackRows(f, 80, 80, 30, 30));
+      });
+
+      it('the sit holds one still frame for each body (#1172)', () => {
+        expect(SIT.length).toBe(1);
+        expect(FEMALE_SIT.length).toBe(1);
       });
 
       it('the roll puts the crossbows away', () => {
@@ -545,11 +566,11 @@ describe('the archer\'s sprites', () => {
 
     it('each emote shows on the face as its sketch draws it', async () => {
       const emo = await import('../specs/rendering/player-sketches/emo.mjs');
-      for (const e of EMOTES) expect(stackRows(withEmote(IDLE[0], e)), e).toEqual(emo.EMOTES[e]);
+      for (const e of EMOTES) expect(stackRows(withFace(IDLE[0], e)), e).toEqual(emo.EMOTES[e]);
     });
 
     describe('her flinch (#1101), on her lashes', () => {
-      const rest = stackRows(FEMALE_IDLE[0]), hit = stackRows(withEmote(FEMALE_IDLE[0], 'flinch'));
+      const rest = stackRows(FEMALE_IDLE[0]), hit = stackRows(withFace(FEMALE_IDLE[0], 'flinch'));
       /** Where a letter is in a grid of rows, as 'row,col' cells. */
       const cellsOf = (rows: string[], ch: string): string[] => rows.flatMap((r, y) => [...r].flatMap((c, x) => (c === ch ? [`${y},${x}`] : [])));
 
@@ -581,8 +602,57 @@ describe('the archer\'s sprites', () => {
       });
     });
 
+    it('the climb draws its arms behind the body, nothing in front (#1173)', () => {
+      for (const f of [...CLIMB, ...FEMALE_CLIMB]) expect(f.front.rows.join('').replace(/\./g, '')).toBe('');
+    });
+
     it('an emote leaves a pose with no face (the climb, from behind) faceless', () => {
-      expect(withEmote(CLIMB[0], 'smile')).toBe(CLIMB[0]);
+      expect(withFace(CLIMB[0], 'smile')).toBe(CLIMB[0]);
+    });
+
+    describe('the face clock (#712)', () => {
+      /** How many pupil pixels a frame shows. */
+      const pupils = (rows: string[]): number => rows.join('').split('e').length - 1;
+
+      it('no pose bakes a blink in: every idle frame has its eyes open', () => {
+        for (const f of [...IDLE, ...FEMALE_IDLE]) expect(pupils(stackRows(f))).toBe(4);
+      });
+
+      it('a blink shuts his eyes in a pose other than the idle', () => {
+        expect(pupils(stackRows(withFace(WALK[1], undefined, true)))).toBe(0);
+      });
+
+      it('a blink shuts her eyes, under her lashes', () => {
+        expect(pupils(stackRows(withFace(FEMALE_WALK[1], undefined, true)))).toBe(0);
+      });
+
+      it('an emote shows over a blink', () => {
+        expect(stackRows(withFace(IDLE[0], 'smile', true))).toEqual(stackRows(withFace(IDLE[0], 'smile')));
+      });
+
+      it('the roll keeps its eyes shut', () => {
+        expect(pupils(stackRows(ROLL))).toBe(0);
+      });
+
+      /** Each time `id` starts a blink in the first `ms`, sampled every 10ms. */
+      const blinkStarts = (id: string, ms: number): number[] => {
+        const starts: number[] = [];
+        for (let t = 10; t < ms; t += 10) if (blinking(id, t) && !blinking(id, t - 10)) starts.push(t);
+        return starts;
+      };
+
+      it('blinks once every few seconds', () => {
+        expect(blinkStarts('robin', BLINK_EVERY * 10).length).toBe(10);
+      });
+
+      it('each blink is short', () => {
+        const start = blinkStarts('robin', BLINK_EVERY)[0];
+        expect(blinking('robin', start + BLINK_MS + 10)).toBe(false);
+      });
+
+      it('two players blink at different moments', () => {
+        expect(blinkStarts('robin', BLINK_EVERY * 10)).not.toEqual(blinkStarts('wren', BLINK_EVERY * 10));
+      });
     });
 
     it('the two bodies share the sketch frames their pose is built from', async () => {

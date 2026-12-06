@@ -123,6 +123,11 @@ export const PROPS: Record<string, Prop[]> = {
     (p) => { p(6, B - 5, '#5a4a36', 13, 5); p(6, B - 5, '#7a6a50', 13, 1); for (const [x, w] of [[4, 6], [12, 7]]) { p(x, B - 9, '#d8b070', w, 2); p(x + 1, B - 10, '#f0d090', w - 2, 1); } }, // bracket fungus on a stub
     (p) => { disc(p, 12, B - 4, 7, '#6a5034'); p(5, B - 5, '#8a6a44', 15, 2); p(8, B - 7, '#c8d8e8', 2, 2); p(11, B - 7, '#a8d0e8', 2, 2); p(14, B - 7, '#c8d8e8', 2, 2); }, // a nest of eggs
   ],
+  'Heartwood Hollow': [ // #715: sap and fungus inside the great tree
+    (p) => { p(4, B - 3, '#0e2c2e', 17, 3); p(5, B - 3, '#2ab0a8', 15, 2); p(6, B - 3, '#7af0e0', 13, 1); p(8, B - 3, '#d8fff8', 3, 1); p(12, B - 8, '#4ae0d0', 2, 3); p(12, B - 8, '#d8fff8'); p(16, B - 6, '#4ae0d0', 1, 2); }, // a pool of glowing sap, a drop falling in
+    (p) => { for (const [x, h, r] of [[8, 9, 4], [14, 14, 5], [18, 6, 3]]) { p(x, B - h, '#a8d8c8', 2, h); disc(p, x, B - h - 1, r, '#2ab0a8'); p(x - r + 1, B - h - 2, '#7af0e0', r * 2 - 1, 1); p(x - 1, B - h - 3, '#d8fff8', 2, 1); } }, // tall glowing caps
+    (p) => { disc(p, 12, B - 5, 8, '#163e3c'); disc(p, 12, B - 5, 5, '#10302f'); for (let i = 0; i < 9; i++) p(8 + i, B - 9 + Math.round(1.5 * Math.sin(i)), '#4ae0d0'); p(11, B - 9, '#d8fff8'); }, // a burl, split by a glowing crack
+  ],
   'Whispering Woods': [
     (p) => { disc(p, 12, B - 6, 7, '#2e6a2e'); disc(p, 9, B - 8, 4, '#3f8a3a'); disc(p, 15, B - 5, 4, '#245a26'); p(14, B - 9, '#e8643c'); p(8, B - 5, '#e8643c'); }, // a berry bush
     (p) => { p(8, B - 8, '#6a4a2a', 9, 8); p(8, B - 8, '#8a6a44', 9, 2); p(10, B - 7, '#a88a60', 5, 1); shroom(p, 18, 3, 2, '#e8dcc8', '#c8503a', '#fff'); }, // a stump
@@ -201,6 +206,11 @@ export const PROPS: Record<string, Prop[]> = {
   'Sky Reef': [
     (p) => { for (const [x, h] of [[8, 12], [11, 18], [15, 14]]) { p(x, B - h, '#ff8a9a', 2, h); p(x - 1, B - h, '#ffc8d0', 1, 3); p(x + 2, B - h + 4, '#ff8a9a', 2, 1); } }, // pink coral
     (p) => { disc(p, 12, B - 6, 6, '#ffffff'); disc(p, 12, B - 7, 3, '#7ad8f0'); p(9, B - 1, '#c8e8f8', 7, 1); }, // a cloud anemone
+  ],
+  'Toy Block Towers': [ // #693
+    (p) => { for (const [x, y, c, l] of [[5, B - 8, '#e0402e', '#ff8a7a'], [13, B - 8, '#2a6ae0', '#8ac0ff'], [9, B - 16, '#f0c020', '#fff08a']] as const) { p(x, y, '#2a2030', 8, 8); p(x + 1, y + 1, c, 6, 6); p(x + 1, y + 1, l, 6, 1); p(x + 3, y + 3, '#ffffff', 2, 3); } }, // a stack of letter blocks
+    (p) => { p(11, B - 10, '#8a8a9a', 2, 10); p(11, B - 10, '#c8c8d8', 1, 10); for (const x of [4, 14]) { p(x, B - 20, '#b8902a', 6, 10); p(x + 1, B - 19, '#f0d060', 4, 8); p(x + 2, B - 17, '#b8902a', 2, 4); } p(10, B - 14, '#b8902a', 4, 4); }, // a giant wind-up key
+    (p) => { p(4, B - 10, '#8a4a2a', 16, 10); p(4, B - 10, '#b87a4a', 16, 2); p(5, B - 13, '#d8b050', 14, 3); p(5, B - 13, '#f8e090', 14, 1); p(11, B - 7, '#f8e090', 2, 2); p(15, B - 16, '#8a8a9a', 1, 3); p(14, B - 17, '#c8c8d8', 3, 1); }, // a music box, its crank up
   ],
   'Frozen Summit': [
     (p) => pine(p, '#2a4a50', '#1a3a40', '#ffffff'),

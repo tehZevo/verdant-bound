@@ -1,10 +1,11 @@
 // Her climb, as his (climb.mjs) on her body and 2px lower: from behind, her
 // long wavy hair covers the back of her head and falls down her back to
-// the skirt, over the body, with only the shoulders, the arms and the
-// skirt and legs showing past it.
+// the skirt, over the body and both arms (behind her, as his: #1173), with
+// only the shoulders, the arms' reach past it, and the skirt and legs
+// showing.
 import { rle } from './png.mjs';
 import { PAL } from './fem.mjs';
-import { HEAD_REAR, mirror } from './climb.mjs';
+import { HEAD_REAR, merge, mirror, NONE } from './climb.mjs';
 export { PAL };
 
 const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
@@ -54,19 +55,10 @@ const BODY = [
 const HIGH = [-1, 9, ['.DD.', 'DssD', 'DSsD', 'YppY', 'YpPY', 'DssD', 'DsSD', 'QccQ', 'QcCQ'].map(rle)];
 const LOW = [15, 13, ['.DD.', 'DssD', 'DsSD', 'YppY', 'YPpY', 'QccQ'].map(rle)];
 const mirrorAt = ([x, y]) => [17 - x, y];
-/** Two cels as one. */
-function merge(a, b) {
-  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
-  const w = Math.max(a[0] + a[2][0].length, b[0] + b[2][0].length) - x, h = Math.max(a[1] + a[2].length, b[1] + b[2].length) - y;
-  const out = Array.from({ length: h }, () => Array(w).fill('.'));
-  for (const [cx, cy, rows] of [a, b]) rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') out[cy - y + j][cx - x + i] = ch; }));
-  return [x, y, out.map((r) => r.join(''))];
-}
-// both arms in front: her hair covers her back from shoulder to shoulder
-const NONE = [0, 0, ['.']];
-const STEP = { body: [0, 17, BODY], back: NONE, front: merge(LOW, HIGH), hands: [[16, 14], [0, 10]], hair: HAIR_REAR };
+// both arms behind the body and her hair, so only their reach past it shows
+const STEP = { body: [0, 17, BODY], back: merge(LOW, HIGH), front: NONE, hands: [[16, 14], [0, 10]], hair: HAIR_REAR };
 export const CLIMB = [STEP, {
-  body: mirror(STEP.body), back: NONE, front: mirror(STEP.front), hands: STEP.hands.map(mirrorAt), hair: mirror(HAIR_REAR),
+  body: mirror(STEP.body), back: mirror(STEP.back), front: NONE, hands: STEP.hands.map(mirrorAt), hair: mirror(HAIR_REAR),
 }];
 
 export const W = 22, H = 28, OX = 2, OY = 0;

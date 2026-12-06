@@ -1,8 +1,8 @@
 import { P, WORLD } from './config';
 import { clamp } from './util';
+import { chaseDir } from './chase';
 import { game, mobDmg, mobHp, player, spawnMob } from './state';
 import { areaMobs } from './floor';
-import { CHASE_TURN } from './mobai';
 import { qAttack } from './castrules';
 import { areaOf, isPathEnd } from './world';
 import { mobExp, passiveBonus } from './progress';
@@ -42,8 +42,10 @@ export const BOSS = {
   JUMP: 420, QUAKE_R: 110, QUAKE_DMG: 1.3,
   /** summoning: the boss level it starts at, and the level its summons turn elite */
   SUMMON_LVL: 30, ELITE_LVL: 60,
-  /** s between summons, how many it calls each time, and the most alive at once */
-  SUMMON_CD: 9, SUMMON_N: 2, SUMMON_MAX: 4,
+  /** s between summons, how many it calls each time (half on each side), and the most alive at once */
+  SUMMON_CD: 9, SUMMON_N: 6, SUMMON_MAX: 6,
+  /** px between the summons standing on one side of the boss */
+  SUMMON_GAP: 24,
 } as const;
 
 export type BossAct = 'walk' | 'windCharge' | 'charge' | 'windSlam' | 'slam' | 'windSummon';
@@ -78,6 +80,14 @@ export const bossAlive = (): Mob | undefined => game.mobs.find((m) => m.boss);
 /** This area's boss is beaten, so its way up stays open. */
 export const bossBeaten = (area: string): boolean => game.bossesBeaten.includes(area);
 
+/** The open ground a boss and its pack fight on, as the x range a mob may
+ *  stand in: the ground enemies' stretch (clear of the safe platform), or the
+ *  whole floor when there is none. */
+function bossGround(): { lo: number; hi: number } {
+  const zone = game.floor.spawns.find((s) => s.block === undefined && s.minX !== undefined && s.maxX !== undefined);
+  return { lo: zone?.minX ?? 24, hi: zone?.maxX ?? WORLD.w - 24 };
+}
+
 /** On an area's last floor, put its boss on the ground (unless you've
  *  already beaten it). */
 export function spawnBoss(): void {
@@ -90,14 +100,16 @@ export function spawnBoss(): void {
   // A boss scales on the same exponential curves as its base mob (see state.ts),
   // just multiplied up: 10× HP and 2× damage.
   const hp = mobHp(type, level, BOSS.HP);
+  // it stands three quarters of the way along the open ground, and patrols all of it
+  const { lo, hi } = bossGround(), mid = (lo + hi) / 2;
   game.mobs.push({
-    x: WORLD.w * 0.75, y: ground.y - h, w, h,
-    vx: 0, vy: 0, home: WORLD.w / 2, range: WORLD.w / 2 - 24, dir: -1,
+    x: Math.min(lo + (hi - lo) * 0.75, hi - w), y: ground.y - h, w, h,
+    vx: 0, vy: 0, home: mid, range: (hi - lo) / 2, dir: -1,
     type, name: bossName(type), hp, hpMax: hp, spd: type.spd,
     dmg: mobDmg(type, level, BOSS.DMG),
     fly: false, col: type.col, level, exp: mobExp(level) * BOSS.EXP,
     stun: 0, atkCd: 0, airTime: 0, aggro: true, hitFlash: 0, barT: 0, anim: 0, idleT: 0,
-    spawn: { x: WORLD.w / 2, y: ground.y, types: [], minX: 24, maxX: WORLD.w - 24 },
+    spawn: { x: mid, y: ground.y, types: [], minX: lo, maxX: hi },
     boss: { act: 'walk', t: 0, cd: BOSS.CD, air: false, ...(level >= BOSS.SUMMON_LVL ? { summonCd: BOSS.SUMMON_CD } : {}) },
   });
 }
@@ -105,18 +117,21 @@ export function spawnBoss(): void {
 /** The enemies a boss has summoned that are still up. */
 export const minions = (m: Mob): Mob[] => game.mobs.filter((o) => !o.boss && m.boss?.pack && o.spawn === m.boss.pack);
 
-/** Call in SUMMON_N of the area's own enemies at the boss's sides (up to
- *  SUMMON_MAX alive); elites from a Lv.ELITE_LVL+ boss. They come in angry. */
+/** Call in SUMMON_N of the area's own enemies (up to SUMMON_MAX alive),
+ *  alternating sides of the boss and spread SUMMON_GAP apart along the
+ *  ground, so a full call lands three on each side; elites from a
+ *  Lv.ELITE_LVL+ boss. They come in angry. */
 export function summon(m: Mob): void {
   const b = m.boss!;
   const ground = game.floor.platforms[0];
-  b.pack ??= { x: m.x, y: ground.y, types: [], minX: 24, maxX: WORLD.w - 24 };
+  const { lo, hi } = bossGround();
+  b.pack ??= { x: m.x, y: ground.y, types: [], minX: lo, maxX: hi };
   const pool = areaMobs(areaOf(game.floor.place)).filter((t) => !t.fly && t !== m.type);
   const types = pool.length ? pool : [m.type];
   const n = Math.min(BOSS.SUMMON_N, BOSS.SUMMON_MAX - minions(m).length);
   for (let i = 0; i < n; i++) {
-    const side = i % 2 ? 1 : -1;
-    b.pack.x = clamp(m.x + side * (m.w / 2 + 16), 24, WORLD.w - 24);
+    const side = i % 2 ? 1 : -1, nth = Math.floor(i / 2); // nth out from the boss on its side
+    b.pack.x = clamp(m.x + side * (m.w / 2 + 16 + nth * BOSS.SUMMON_GAP), lo, hi);
     spawnMob(b.pack, types[Math.floor(Math.random() * types.length)], m.level >= BOSS.ELITE_LVL);
     const s = game.mobs[game.mobs.length - 1];
     s.aggro = true;
@@ -181,14 +196,9 @@ export function bossMove(m: Mob, dt: number, lo: number, hi: number): void {
   b.t -= dt;
   switch (b.act) {
     case 'walk': {
-      // Turn at the same pace as the regular enemies (see CHASE_TURN): a beat
-      // stopped on the spot, not a snap-rotate to face the player.
-      const want = Math.sign(d) || m.dir;
-      if (want !== m.dir) {
-        m.vx = 0;
-        if ((m.turn ?? 0) < CHASE_TURN) { m.turn = (m.turn ?? 0) + dt; break; }
-        m.turn = 0; m.dir = want;
-      } else m.turn = 0;
+      // Turn like the regular enemies: sweep a few tiles past you before
+      // rounding, rather than whipping round every time you step past it.
+      m.dir = chaseDir(m, lo, hi);
       m.vx += (m.dir * m.spd - m.vx) * Math.min(1, 8 * dt);
       if (b.summonCd !== undefined) b.summonCd -= dt;
       if ((b.cd -= dt) <= 0 && b.summonCd !== undefined && b.summonCd <= 0 && minions(m).length < BOSS.SUMMON_MAX) {

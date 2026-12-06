@@ -78,7 +78,7 @@ export function box(p: MobPaint, x: number, y: number, w: number, h: number, fil
 
 /* ---------------- body plans ---------------- */
 /** Four legs, a long body and a head up front. Features: horns, ears, tail, mane. */
-const quad = (feat: { horns?: boolean; ears?: boolean; tail?: boolean; snout?: boolean }): Plan => plan('quad', feat, (p, f0, L) => {
+const quad = (feat: { horns?: boolean; ears?: boolean; tail?: boolean; snout?: boolean; key?: boolean }): Plan => plan('quad', feat, (p, f0, L) => {
   // a 4-step gait: one diagonal pair forward, passing (body up), the other pair, passing.
   // Idle, square on all four feet: it lowers its head to sniff, blinks, looks up and flicks its tail.
   const hurt = f0 === HURT, idle = idleBeat(f0), f = hurt || idle >= 0 ? 0 : f0 % 2;
@@ -101,6 +101,10 @@ const quad = (feat: { horns?: boolean; ears?: boolean; tail?: boolean; snout?: b
   if (feat.horns) { p(hx + 1, hy - 2, L.a, 2, 2); p(hx, hy - 3, L.a, 1, 1); p(hx + 4, hy - 2, L.a, 1, 2); }
   if (feat.ears) { p(hx + 1, hy - 3, OUT, 2, 3); p(hx + 4, hy - 3, OUT, 2, 3); p(hx + 1, hy - 2, L.a, 1, 2); p(hx + 4, hy - 2, L.a, 1, 2); }
   if (feat.tail) { p(0, by - 1 - up + (f0 === 1 || idle === 3 ? 1 : 0), L.a, 2, 3); } // wagging
+  if (feat.key) { // a wind-up key in its back: the shaft, then the two bows
+    const kx = Math.floor((w - 6) / 2);
+    p(kx, by - 1 - up, OUT); p(kx - 2, by - 3 - up, L.a, 2, 2); p(kx + 1, by - 3 - up, L.a, 2, 2);
+  }
 });
 
 /** Low and wide on many legs: a shell or carapace with a shine. */
@@ -189,7 +193,7 @@ const flier = (feat: { beak?: boolean; stripes?: boolean; antennae?: boolean; ge
 
 /** A round floating or oozing body. Features: tentacles, drips, sparkle, hood;
  *  bounce makes it a see-through slime that hops (see bouncer). */
-const blob = (feat: { tentacles?: boolean; drip?: boolean; sparkle?: boolean; hood?: boolean; spots?: boolean; bounce?: boolean; leaf?: boolean; vine?: boolean }): Plan => plan('blob', feat, (p, f0, L) => {
+const blob = (feat: { tentacles?: boolean; drip?: boolean; sparkle?: boolean; hood?: boolean; spots?: boolean; bounce?: boolean; leaf?: boolean; vine?: boolean; motes?: boolean }): Plan => plan('blob', feat, (p, f0, L) => {
   if (feat.bounce) { bouncer(p, f0, L, feat); return; }
   // hurt: eyes screwed shut, mouth open (the body keeps its natural height)
   // drips and tentacles at half the rate of the sparkle
@@ -213,7 +217,7 @@ const blob = (feat: { tentacles?: boolean; drip?: boolean; sparkle?: boolean; ho
  *  stretched (in the air) it is narrower and reaches the top.
  *  Walk: squash, rest, stretch, rest. Idle: a slow wobble, blinking on beat 2.
  *  Hurt: squashed flat, eyes shut, mouth open. Features: a leaf caught inside
- *  it, or a vine wound round it. */
+ *  it, a vine wound round it, or glowing motes rising through its core. */
 function bouncer(p: MobPaint, f0: number, L: Look, feat: Feats): void {
   const hurt = f0 === HURT, idle = idleBeat(f0), { w, h } = L;
   const shape = hurt ? 'squash' : f0 === JUMP ? 'stretch' : idle >= 0 ? (idle % 2 ? 'sag' : 'rest')
@@ -227,6 +231,10 @@ function bouncer(p: MobPaint, f0: number, L: Look, feat: Feats): void {
     for (let x = 1; x < bw - 1; x++) p(inset + x, top + 2 + Math.floor((x * (bh - 4)) / bw), L.a);
     p(inset + bw - 5, top, L.a, 2, 1); p(inset + bw - 4, top + 1, L.a);
   }
+  if (feat.motes) { // two glowing motes rising through the core in turn, clear of the face
+    const k = f0 % 2;
+    p(inset + 4, top + bh - 3 - k, L.a); p(inset + bw - 4, top + bh - 2 - (1 - k), L.a);
+  }
   p(inset + 2, top + 2, L.l, 2, 1); p(inset + 2, top + 3, L.l); // a shine
   const ey = top + Math.floor(bh / 2) - 2, ex = inset + bw - 6;
   if (idle >= 0) { lookEye(p, ex, ey, L, idle === 2, 2); lookEye(p, ex - 4, ey, L, idle === 2, 2); }
@@ -234,8 +242,9 @@ function bouncer(p: MobPaint, f0: number, L: Look, feat: Feats): void {
   if (hurt) p(ex - 2, ey + 3, OUT, 2, 2);
 }
 
-/** Upright on two legs. Features: cap (mushroom), helm, key (wind-up), crystal, rocky, glow. */
-const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
+/** Upright on two legs. Features: cap (mushroom), helm, key (wind-up), crystal, rocky, arms,
+ *  ears (a bear's, round), studs (built of toy bricks). */
+const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean; ears?: boolean; studs?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
   // hurt: legs braced apart, head knocked back, arms flung up. Walking:
   // together, one stride, together, the other stride. Idle, feet together:
   // it glances back, blinks, then sinks a pixel on the out-breath.
@@ -269,6 +278,12 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
   if (feat.key) { p(tx - 2, ty + 3, L.a, 2, 1); box(p, tx - 4, ty + 1 + f, 3, 5, L.a); }
   if (feat.crystal) { p(hx + 1, ty - 8, L.a, 2, 2); p(hx + hw - 3, ty - 8, L.a, 2, 2); p(tx + tw - 3, ty + 2, L.a, 2, 3); }
   if (feat.rocky) { p(tx + 3, ty + 3, L.d, 2, 1); p(tx + tw - 4, ty + 6, L.d, 2, 1); p(tx + 2, ty + 8, L.a, 2, 1); }
+  if (feat.ears) { box(p, hx - 1, ty - 7, 3, 3, L.c); box(p, hx + hw - 2, ty - 7, 3, 3, L.c); p(hx, ty - 6, L.a); p(hx + hw - 1, ty - 6, L.a); }
+  if (feat.studs) { // studs on its head, and its body stacked from bricks: a seam across, staggered seams down
+    p(hx + 1, ty - 7, L.a, 2, 1); p(hx + hw - 3, ty - 7, L.a, 2, 1);
+    const mid = ty + Math.floor((h - legH - ty) / 2);
+    p(tx + 1, mid, L.d, tw - 2, 1); p(tx + Math.floor(tw / 2), ty + 1, L.d, 1, mid - ty - 1); p(tx + 3, mid + 1, L.d, 1, h - legH - mid - 4);
+  }
 });
 
 /** A flower on a stem, petals opening and closing. */
@@ -355,6 +370,14 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   // Canopy Climb (#714): see-through slimes, bouncing
   'Canopy Slime': { look: L(16, 14, '#6ae08ab0', '#2e9a54c0', '#f0fff4', '#0a2010', '#3a8a2a'), plan: blob({ bounce: true, leaf: true }) },
   'Vine Slime': { look: L(18, 15, '#3aa868b8', '#1a6a3ac8', '#d8ffe0', '#06180a', '#1e4a14'), plan: blob({ bounce: true, vine: true }) },
+  // Heartwood Hollow (#715): lit by the tree's sap, so their glow is teal
+  'Sap Slime': { look: L(16, 14, '#4ae0d0a8', '#1a9a90c0', '#e8fffc', '#04201e', '#d8fff8'), plan: blob({ bounce: true, motes: true }) },
+  'Borer Beetle': { look: L(18, 12, '#3a5a58', '#1e3634', '#7af0e0', '#9ff3ea', '#3fd8c8'), plan: bug({ spikes: true }) },
+  Glowmoth: { look: L(18, 16, '#3a8a84', '#1e5a56', '#d8fff8', '#04201e', '#4ae0d0'), plan: flier({ antennae: true }) },
+  // Toy Block Towers (#693): wind-up toys, plush and bricks
+  'Windup Mouse': { look: L(16, 11, '#a8a8b8', '#6a6a7a', '#e8e8f0', '#101010', '#d8b050'), plan: quad({ ears: true, tail: true, snout: true, key: true }) },
+  'Teddy Bear': { look: L(18, 20, '#b87a4a', '#7a4a2a', '#e8c098', '#101010', '#e8a0a0'), plan: biped({ ears: true, arms: true }) },
+  'Brick Golem': { look: L(22, 24, '#e0402e', '#a82a1e', '#ff8a7a', '#ffffff', '#f0c020'), plan: biped({ studs: true, arms: true }) },
   'Bog Slime': { look: L(18, 14, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ drip: true, spots: true }) },
   Toadstool: { look: L(20, 22, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true }) },
   'Quartz Golem': { look: L(18, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: biped({ crystal: true, arms: true }) },

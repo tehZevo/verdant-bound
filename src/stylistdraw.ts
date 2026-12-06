@@ -2,6 +2,8 @@ import { ctx } from './canvas';
 import { text } from './font';
 import { ARCHER_H } from './archer';
 import { drawLayered } from './layered';
+import { blinking } from './emotes';
+import { SELF } from './chat';
 import { BODY_NAMES, EYES, HAIR_COLS, HAT_NAMES, OUTFITS, SKINS, STYLE_NAMES, type Look } from './look';
 import { isBasic } from './townlooks';
 import { rowKey, shownLook, ST_H, ST_ROW, ST_ROWS_W, ST_TOP, ST_W, styleCost, stylist, stylistBox, stylistRows } from './stylist';
@@ -48,8 +50,8 @@ export function drawStylist(w: number, h: number): void {
 /** The preview: the idle, three times the size, in the hat, standing on `feet`
  *  centred on `cx`. */
 function drawPreview(l: Look, cx: number, feet: number): void {
-  const k = 3, t = performance.now() / 1000;
+  const k = 3, now = performance.now();
   ctx.imageSmoothingEnabled = false;
-  const { img, left, top } = drawLayered(l, t);
+  const { img, left, top } = drawLayered(l, now / 1000, 'idle', undefined, undefined, blinking(SELF, now));
   ctx.drawImage(img, Math.round(cx + left * k), feet + top * k, img.width * k, img.height * k);
 }

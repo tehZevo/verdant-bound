@@ -81,6 +81,19 @@ export const PASSIVE_GLYPHS: Partial<Record<SkillKey, string[]>> = {
     '...aaaa...',
   ],
   // Kindling: an arrow with an ember catching on its head (burn feeds Fervor)
+  // Wind Arrows: a pale arrow with a teal gust curling round its shaft
+  'wind-arrows': [
+    '..........',
+    '..........',
+    '.tt....i..',
+    't..t...ii.',
+    'xxxtxxxiii',
+    '.TT.t.tii.',
+    'T....t.i..',
+    '.TT.......',
+    '..........',
+    '..........',
+  ],
   'kindling': [
     '..........',
     '......R...',

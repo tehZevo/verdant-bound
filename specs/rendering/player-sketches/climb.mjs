@@ -1,7 +1,8 @@
 // His climb (ropes and ladders), seen from behind: no face, the back of his
 // head and hair, the mantle over his shoulders with the scarf tail down his
 // back, one arm reaching high and the other pulling down, the legs stepping
-// up opposite. Two steps, the second the first mirrored, as today's sprite.
+// up opposite. Both arms are behind the body (#1173): only what reaches past
+// the head and shoulders shows. Two steps, the second the first mirrored, as today's sprite.
 // Drawn on a canvas a little wider than the frame (OX), as the reaching arms
 // pass the frame's sides.
 import { rle } from './png.mjs';
@@ -62,12 +63,22 @@ const LOW = [15, 11, ['.DD.', 'DssD', 'DsSD', 'YppY', 'YPpY', 'QccQ'].map(rle)];
 export const mirror = ([x, y, rows]) => [17 - (x + rows[0].length - 1), y, rows.map((r) => [...r].reverse().join(''))];
 /** A hand point mirrored the same way. */
 const mirrorAt = ([x, y]) => [17 - x, y];
+/** Two cels as one. */
+export function merge(a, b) {
+  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  const w = Math.max(a[0] + a[2][0].length, b[0] + b[2][0].length) - x, h = Math.max(a[1] + a[2].length, b[1] + b[2].length) - y;
+  const out = Array.from({ length: h }, () => Array(w).fill('.'));
+  for (const [cx, cy, rows] of [a, b]) rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') out[cy - y + j][cx - x + i] = ch; }));
+  return [x, y, out.map((r) => r.join(''))];
+}
+/** An empty layer: nothing in front. */
+export const NONE = [0, 0, ['.']];
 
-// the hands (back, front, as the other poses'): the high one always in front,
-// so it shows past the head on either step
-const STEP = { body: [0, 15, BODY], back: LOW, front: HIGH, hands: [[16, 12], [0, 8]] };
+// both arms behind the body, so only their reach past the silhouette shows;
+// the hands (back, front, as the other poses') are the low one and the high one
+const STEP = { body: [0, 15, BODY], back: merge(LOW, HIGH), front: NONE, hands: [[16, 12], [0, 8]] };
 export const CLIMB = [STEP, {
-  body: mirror(STEP.body), back: mirror(LOW), front: mirror(HIGH), hands: STEP.hands.map(mirrorAt),
+  body: mirror(STEP.body), back: mirror(STEP.back), front: NONE, hands: STEP.hands.map(mirrorAt),
 }];
 
 export const W = 22, H = 28, OX = 2, OY = 0;

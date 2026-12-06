@@ -27,6 +27,8 @@ export interface PetSample {
   y: number;
   /** Facing, +1 or -1. */
   f: number;
+  /** A ground pet trotting (absent: it stands idle). */
+  m?: 1;
 }
 
 /** The wire format: compact so a packet stays tiny even with several samples. */

@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arena, BEE, climb, dummy, ground, release, step } from './helpers';
-import { BAR_SHOW, damage, DYING_MAX, HITSTUN, killMob } from '../src/combat';
+import { BAR_SHOW, damage, DYING_MAX, killMob, STUN_MIN } from '../src/combat';
 import { AREA_MOB_CAP, ELITE, MOB_TYPES, P } from '../src/config';
 import { drops } from '../src/economy';
 import { DRAWN, hasMobArt, paintsIdle, paintsJump } from '../src/mobart';
 import { areaMobs, floorMobs, SPILL_FLOORS, SPILL_MIN_FLOORS } from '../src/floor';
 import { pathById, PATHS, pathsFrom, pathsInto, seamFrom, seamInto, type Path } from '../src/world';
-import { ANIM_RATE, BREATH, mobFrame } from '../src/mobanim';
-import { CHASE_TURN } from '../src/mobai';
+import { ANIM_RATE, BREATH, mobFrame, STANDING_VX } from '../src/mobanim';
+import { TILESETS } from '../src/tileset';
+import { BACKDROPS } from '../src/backdrop';
+import { bossType } from '../src/boss';
 import { game, gotoPlace, mobBounds, mobDmg, player, spawnMob, spawnWave } from '../src/state';
 import { update } from '../src/update';
 import { surfaceYAt } from '../src/physics';
@@ -34,27 +36,67 @@ describe('enemy movement', () => {
         }
       }
       for (const m of game.mobs) {
-        if (!m.training && (stillFrames.get(m) ?? 0) > 45) frozen.push(`floor ${n}: ${m.type} at x ${Math.round(m.x)}`);
+        // a patrol pauses (MOB_PAUSE_T), so only standing longer than its longest pause counts
+        if (!m.training && (stillFrames.get(m) ?? 0) > P.MOB_PAUSE_T[1] / P.STEP + 15) frozen.push(`floor ${n}: ${m.type} at x ${Math.round(m.x)}`);
       }
     }
     expect(frozen).toEqual([]);
   });
 
-  describe('a jumper (Frog)', () => {
-    function frog(): Mob {
-      arena(1);
-      spawnMob({ x: 100, y: ground().y, types: ['Frog'] } as never, MOB_TYPES.find((t) => t.n === 'Frog')!);
-      const m = game.mobs[game.mobs.length - 1];
-      m.fadeIn = 0;
-      player.x = 400; // well out of its way
+  /** A fresh enemy of kind `name` at x 100, faded in, with the player well out of its way. */
+  function lone(name: string): Mob {
+    arena(1);
+    spawnMob({ x: 100, y: ground().y, types: [name] } as never, MOB_TYPES.find((t) => t.n === name)!);
+    const m = game.mobs[game.mobs.length - 1];
+    m.fadeIn = 0;
+    player.x = 400;
+    return m;
+  }
+
+  describe('a patrol stops and goes (#1176)', () => {
+    /** A snail partway through a walk, its next stop `t` s away. */
+    function walking(t: number): Mob {
+      const m = lone('Garden Snail');
+      m.paused = false;
+      m.paceT = t;
       return m;
     }
+
+    it('walks while its walk lasts', () => {
+      const m = walking(10);
+      step(15);
+      expect(Math.abs(m.vx)).toBeGreaterThan(STANDING_VX);
+    });
+
+    it('stops when its walk runs out', () => {
+      const m = walking(0.01);
+      step(15);
+      expect(Math.abs(m.vx)).toBeLessThan(STANDING_VX);
+    });
+
+    it('stands for a pause no longer than MOB_PAUSE_T', () => {
+      const m = walking(0.01);
+      step(1);
+      expect(m.paceT).toBeLessThanOrEqual(P.MOB_PAUSE_T[1]);
+    });
+
+    it('walks on once its pause runs out', () => {
+      const m = walking(0.01);
+      step(1);
+      m.paceT = 0.01;
+      step(15);
+      expect(Math.abs(m.vx)).toBeGreaterThan(STANDING_VX);
+    });
+  });
+
+  describe('a jumper (Frog)', () => {
+    const frog = (): Mob => lone('Frog');
     /** Step until the frog is in the air (or give up after two seconds). */
     function untilAirborne(m: Mob): void {
       for (let i = 0; i < 120 && m.vy === 0; i++) step(1);
     }
 
-    it('patrols in hops: it leaves the ground, then lands', () => {
+    it('hops at random: it leaves the ground, then lands', () => {
       const m = frog();
       untilAirborne(m);
       expect(m.vy).toBeLessThan(0);
@@ -62,18 +104,36 @@ describe('enemy movement', () => {
       expect(m.vy).toBe(0);
     });
 
-    it('hops forward', () => {
+    it('hops up where it stands while its patrol pauses', () => {
       const m = frog();
-      untilAirborne(m);
-      expect(Math.abs(m.vx)).toBeGreaterThan(0);
+      m.paused = true;
+      m.paceT = 10;
+      step(15); // settle to a stand
+      m.hopT = 0;
+      step(1);
+      expect(m.vy).toBeLessThan(0);
+      expect(Math.abs(m.vx)).toBeLessThan(STANDING_VX);
     });
 
-    it('stands still between hops', () => {
+    it('hops along while it walks, carried by its walk', () => {
       const m = frog();
-      untilAirborne(m);
-      for (let i = 0; i < 60 && m.vy !== 0; i++) step(1);
+      m.paused = false;
+      m.paceT = 10;
+      step(15); // up to its walking speed
+      m.hopT = 0;
       step(1);
-      expect(m.vx).toBe(0);
+      expect(m.vy).toBeLessThan(0);
+      expect(Math.abs(m.vx)).toBeGreaterThan(STANDING_VX);
+    });
+
+    it('walks between hops, like any other enemy', () => {
+      const m = frog();
+      m.paused = false;
+      m.paceT = 10;
+      m.hopT = 10;
+      step(15);
+      expect(m.vy).toBe(0);
+      expect(Math.abs(m.vx)).toBeGreaterThan(STANDING_VX);
     });
 
     it('a hop is not a launch', () => {
@@ -198,6 +258,51 @@ describe('enemy types', () => {
 
 
 
+describe('a chasing jumper (#1174)', () => {
+  /** An angry Frog at x 100, you on the ground at x 160, `above` px up. */
+  function angryFrog(above = 0): Mob {
+    arena(1, 160);
+    spawnMob({ x: 100, y: ground().y, types: ['Frog'] } as never, MOB_TYPES.find((t) => t.n === 'Frog')!);
+    const m = game.mobs[game.mobs.length - 1];
+    m.fadeIn = 0;
+    m.aggro = true;
+    m.hopT = 5; // a long patrol wait, which the chase cuts short
+    player.y = ground().y - player.h - above;
+    return m;
+  }
+  /** Step one frame with you held where you are (no falling). */
+  function hold(): void {
+    const y = player.y;
+    step(1);
+    player.y = y; player.vy = 0;
+  }
+  afterEach(() => { game.mobs.length = 0; });
+
+  it('with you on its level, its next hop is at most MOB_CHASE_HOP_GAP away', () => {
+    const m = angryFrog();
+    hold();
+    expect(m.hopT).toBeLessThanOrEqual(P.MOB_CHASE_HOP_GAP[1]);
+  });
+
+  it('with you above it, its next hop is at most MOB_CLIMB_HOP_GAP away', () => {
+    const m = angryFrog(40);
+    hold();
+    expect(m.hopT).toBeLessThanOrEqual(P.MOB_CLIMB_HOP_GAP[1]);
+  });
+
+  it('with you above it, it is soon in the air', () => {
+    const m = angryFrog(40);
+    for (let i = 0; i < 20 && m.vy === 0; i++) hold();
+    expect(m.vy).toBeLessThan(0);
+  });
+
+  it('keeps running at you through its hop', () => {
+    const m = angryFrog(40);
+    for (let i = 0; i < 20 && m.vy === 0; i++) hold();
+    expect(Math.sign(m.vx)).toBe(1);
+  });
+});
+
 describe('chasing', () => {
   // a chasing enemy aims 3 tiles (48px) past you, so it keeps going as it closes
   function chaser(playerX: number): Mob {
@@ -225,24 +330,20 @@ describe('chasing', () => {
     expect(m.x).toBeGreaterThan(player.x - 10);
   });
 
-  it('three tiles past you, it stops to turn round, then comes back at full speed', () => {
+  it('three tiles past you, it turns round at once and comes back at full speed', () => {
     const m = chaser(160);
     m.x = player.x + 48;
     m.vx = 60;
     step(1);
-    expect(m.dir).toBe(1);
-    expect(m.vx).toBe(0);
-    step(Math.ceil(CHASE_TURN / P.STEP));
     expect(m.dir).toBe(-1);
     expect(m.vx).toBeCloseTo(-60, 6);
   });
 
   it('already past its turn point (you slipped behind it), it turns back toward you', () => {
     const m = chaser(200);
-    m.x = player.x + 80;
+    const [, hi] = mobBounds(m);
+    m.x = Math.min(player.x + 80, hi - 2); // clear of the platform's edge, or the clamp eats the turn
     step(1);
-    expect(m.vx).toBe(0);
-    step(Math.ceil(CHASE_TURN / P.STEP) + 1);
     expect(m.dir).toBe(-1);
     expect(m.vx).toBeLessThan(0);
   });
@@ -277,6 +378,17 @@ describe('the roster (every enemy stands on its own, with no variants)', () => {
       expect(fielded.length).toBeLessThanOrEqual(AREA_MOB_CAP);
       for (const m of fielded) expect(m.areas).toContain(area);
     }
+  });
+
+  it('the Bat fields in Echoing Caves at Lv.18, between the crawlers (#1161)', () => {
+    const bat = MOB_TYPES.find((m) => m.n === 'Bat')!;
+    expect(bat.areas).toEqual(['Echoing Caves']);
+    expect(bat.lvl).toBe(18); // the middle mob: it fields on every cave floor
+    const cave = MOB_TYPES.filter((m) => m.areas?.includes('Echoing Caves')).map((m) => m.lvl);
+    expect(cave).toEqual([16, 18, 20]);
+    const hawk = MOB_TYPES.find((m) => m.n === 'Hawk')!;
+    expect(hawk.areas).toEqual(['Craggy Mountains']); // the Hawk stays parked
+    expect(hawk.lvl).toBe(36);
   });
 
   it('a wave spawns the enemy its zone names', () => {
@@ -367,20 +479,43 @@ describe('hitstun', () => {
     damage(m, 1);
     step(1); // the hit lands on its own beat
     expect(m.hurt ?? 0).toBeGreaterThan(0);
-    expect(m.hurt).toBeLessThanOrEqual(HITSTUN);
+    expect(m.hurt).toBeLessThanOrEqual(STUN_MIN);
     step(3);
     expect(Math.abs(m.vx)).toBeLessThan(30);
-    step(Math.ceil(HITSTUN / P.STEP) + 1);
+    step(Math.ceil(STUN_MIN / P.STEP) + 1);
     expect(m.hurt).toBeFalsy();
   });
 
-  it('a 4-hit cast holds an enemy four times as long as a single hit', () => {
+  it('a 4-hit cast holds an enemy for one stun, not one per hit', () => {
     arena(1);
     const m = dummy(player.x + 60);
     damage(m, 1, { hits: 4 });
-    step(1); // the first hit lands
-    expect(m.hurt).toBeGreaterThan(3 * HITSTUN);
-    expect(m.hurt).toBeLessThanOrEqual(4 * HITSTUN);
+    step(1); // the first hit lands: the cast's one hitstun is on
+    expect(m.hurt).toBe(STUN_MIN);
+    step(13); // the later hits land inside the lockout and don't re-arm it
+    expect(m.hurt!).toBeLessThan(STUN_MIN / 2);
+  });
+
+  it('a cast that lands inside the stun does not refresh it', () => {
+    arena(1);
+    const m = dummy(player.x + 60);
+    damage(m, 1);
+    step(1); // the first cast lands: its stun is on
+    expect(m.hurt).toBe(STUN_MIN);
+    damage(m, 1); // a second cast while the stun still runs
+    step(1); // its hit lands inside the stun: the countdown keeps going
+    expect(m.hurt!).toBeLessThan(STUN_MIN);
+  });
+
+  it('the next cast out of the stun puts a new one on', () => {
+    arena(1);
+    const m = dummy(player.x + 60);
+    damage(m, 1);
+    step(Math.ceil(STUN_MIN / P.STEP) + 2); // the stun runs its course
+    expect(m.hurt).toBeFalsy();
+    damage(m, 1);
+    step(1);
+    expect(m.hurt).toBe(STUN_MIN);
   });
 });
 
@@ -426,5 +561,75 @@ describe('the shelved Canopy Climb slimes (#714)', () => {
 
   it('an oozing slime paints no jump frame', () => {
     expect(paintsJump('Slime')).toBe(false);
+  });
+});
+
+describe('Heartwood Hollow (#715)', () => {
+  it('fields its three enemies', () => {
+    expect(areaMobs('Heartwood Hollow').map((m) => m.n)).toEqual(['Sap Slime', 'Borer Beetle', 'Glowmoth']);
+  });
+
+  it('its slime hops', () => {
+    expect(paintsJump('Sap Slime')).toBe(true);
+  });
+
+  it('its moth flies', () => {
+    expect(MOB_TYPES.find((m) => m.n === 'Glowmoth')?.fly).toBe(true);
+  });
+
+  it('has its own tileset', () => {
+    expect(TILESETS['Heartwood Hollow']?.name).toBe('Heartwood Hollow');
+  });
+
+  it('has its own backdrop', () => {
+    expect(BACKDROPS['Heartwood Hollow']).toBeDefined();
+  });
+});
+
+describe('Toy Block Towers (#693)', () => {
+  const toys = TILESETS['Toy Block Towers'];
+
+  it('fields its three enemies', () => {
+    expect(areaMobs('Toy Block Towers').map((m) => m.n)).toEqual(['Windup Mouse', 'Teddy Bear', 'Brick Golem']);
+  });
+
+  it('is guarded by a giant brick golem', () => {
+    expect(bossType('Toy Block Towers').n).toBe('Brick Golem');
+  });
+
+  it('has its own tileset', () => {
+    expect(toys?.name).toBe('Toy Block Towers');
+  });
+
+  it('has its own backdrop', () => {
+    expect(BACKDROPS['Toy Block Towers']).toBeDefined();
+  });
+
+  it('a brick spans two tiles: its left half', () => {
+    expect(toys?.blockAt?.(0, 0)).toBeLessThan(4);
+  });
+
+  it('a brick spans two tiles: its right half', () => {
+    expect(toys?.blockAt?.(1, 0)).toBe(toys!.blockAt!(0, 0) + 4);
+  });
+
+  it('the next row is staggered by a tile', () => {
+    expect(toys?.blockAt?.(1, 1)).toBe(toys!.blockAt!(2, 1) - 4);
+  });
+});
+
+describe('the Cool Gull (#1126)', () => {
+  const cool = MOB_TYPES.find((m) => m.n === 'Cool Gull');
+
+  it('flies over Tide Pools', () => {
+    expect(cool?.fly).toBe(true);
+  });
+
+  it('is one of the Tide Pools gulls', () => {
+    expect(areaMobs('Tide Pools').map((m) => m.n)).toContain('Cool Gull');
+  });
+
+  it('is drawn as its own creature', () => {
+    expect(hasMobArt('Cool Gull')).toBe(true);
   });
 });

@@ -1,23 +1,28 @@
 import { expMult } from './cheer';
 import { bump } from './achievements';
 import { confirmed, pressed } from './input';
-import { gainExp } from './state';
+import { game, gainExp } from './state';
 import { mobExp } from './progress';
 import { areaMobs } from './floor';
 import { mobLevel, pathsFrom, pathsInto, START_TOWN, townArea, townDepth } from './world';
+import { MOB_TYPES } from './config';
 import { wallet } from './economy';
 import { sfx } from './audio';
 
 /* ============================================================
    QUESTS
-   A notice board stands in every town. It posts kill quests for the
-   enemies of the areas above it (at the end of a branch, the area the
-   town tops): defeat N of one kind, then come back to any board for
-   EXP and coins. Up to QUEST_MAX are active at once; progress counts
+   A notice board stands in every town. It posts quests for the enemies
+   of the areas above it (at the end of a branch, the area the town tops):
+   defeat N of one kind, or bring N of its trophies, then come back to any
+   board for EXP and coins. Each visit to a town posts a fresh random mix
+   of the two kinds. Up to QUEST_MAX are active at once; progress counts
    on any floor and is saved.
    ============================================================ */
 
-export interface Quest { mob: string; need: number; have: number; exp: number; coins: number }
+/** A kill quest counts kills; a collect quest counts the mob's trophies picked up. */
+export type QuestKind = 'kill' | 'collect';
+
+export interface Quest { kind: QuestKind; mob: string; need: number; have: number; exp: number; coins: number }
 
 export const QUEST_MAX = 3;
 
@@ -29,31 +34,63 @@ export const board = { open: false, sel: 0, town: START_TOWN };
 
 /** What a town's board posts: one quest per enemy kind of the paths it
  *  leads up into (at the end of a branch, of the paths that end there), at
- *  most four. */
-export function boardOffers(town: string): Quest[] {
+ *  most four, each a kill or a collect quest at random. A collect quest asks
+ *  for half the count (trophies drop about one kill in three) and pays the
+ *  same as a kill quest. */
+export function boardOffers(town: string, rng = Math.random): Quest[] {
   const ups = pathsFrom(town);
   const areas = ups.length ? ups.map((p) => p.name) : [townArea(town)];
   const names = [...new Set(areas.flatMap((a) => areaMobs(a).map((m) => m.n)))].slice(0, 4);
   // the enemies are at about the level of the floors just around the town
   const level = ups.length ? mobLevel({ town }) : pathsInto(town)[0]?.lvl[1] ?? 1;
   const need = 8 + 2 * townDepth(town);
-  return names.map((mob) => ({
-    mob, need, have: 0,
-    exp: Math.round(mobExp(level) * need * 0.6),
-    coins: need * (level + 2),
-  }));
+  const exp = Math.round(mobExp(level) * need * 0.6), coins = need * (level + 2);
+  return names.map((mob) => {
+    const kind: QuestKind = rng() < 0.5 ? 'kill' : 'collect';
+    return { kind, mob, need: kind === 'kill' ? need : Math.ceil(need / 2), have: 0, exp, coins };
+  });
 }
 
-/** A defeated enemy counts toward every active quest for its kind. */
+/** The board's postings for this visit: rolled once when you arrive in the
+ *  town (a new floor), so they hold while you stay and change on the next trip. */
+let posted: { floor: unknown; town: string; offers: Quest[] } | null = null;
+function postings(town: string): Quest[] {
+  if (!posted || posted.floor !== game.floor || posted.town !== town) posted = { floor: game.floor, town, offers: boardOffers(town) };
+  return posted.offers;
+}
+
+/** Are these the same quest (one enemy, one kind)? */
+const sameQuest = (a: Quest, b: Quest): boolean => a.mob === b.mob && a.kind === b.kind;
+
+/** Add `n` to every unfinished active quest of this kind for this enemy. */
+function advance(kind: QuestKind, mob: string, n: number): void {
+  for (const q of quests) if (q.kind === kind && q.mob === mob) q.have = Math.min(q.need, q.have + n);
+}
+
+/** A defeated enemy counts toward every active kill quest for its kind. */
 export function questKill(name: string): void {
-  for (const q of quests) if (q.mob === name && q.have < q.need) q.have++;
+  advance('kill', name, 1);
+}
+
+/** Trophies picked up from an enemy's drops count toward every active collect
+ *  quest for it, piece by piece (a boss's several trophies each count). */
+export function questTrophy(mob: string, n: number): void {
+  advance('collect', mob, n);
+}
+
+/** What a quest names: the enemy to defeat, or the trophy to bring (an enemy
+ *  with several, or none of its own, is named by its own name). */
+export function questTarget(q: Quest): string {
+  if (q.kind === 'kill') return q.mob;
+  const drops = MOB_TYPES.find((m) => m.n === q.mob)?.drops;
+  return drops?.length === 1 ? drops[0] : `${q.mob} Trophy`;
 }
 
 export const isDone = (q: Quest): boolean => q.have >= q.need;
 
-/** Take a posted quest (not if you're full or already on one for that enemy). */
+/** Take a posted quest (not if you're full or already on the same one). */
 export function accept(q: Quest): boolean {
-  if (quests.length >= QUEST_MAX || quests.some((a) => a.mob === q.mob)) return false;
+  if (quests.length >= QUEST_MAX || quests.some((a) => sameQuest(a, q))) return false;
   quests.push({ ...q, have: 0 });
   return true;
 }
@@ -78,7 +115,7 @@ export function abandon(i: number): boolean {
 
 /** The board's rows: your active quests first, then the postings you could take. */
 export function boardRows(): { q: Quest; active: number | null }[] {
-  const offers = boardOffers(board.town).filter((o) => !quests.some((a) => a.mob === o.mob));
+  const offers = postings(board.town).filter((o) => !quests.some((a) => sameQuest(a, o)));
   return [...quests.map((q, i) => ({ q, active: i })), ...offers.map((q) => ({ q, active: null }))];
 }
 
@@ -111,7 +148,7 @@ export function loadQuests(v: unknown): void {
     if (!q || typeof q.mob !== 'string') continue;
     const num = (x: unknown, hi: number): number => Math.max(0, Math.min(hi, Math.floor(Number(x)) || 0));
     const need = Math.max(1, num(q.need, 999));
-    quests.push({ mob: q.mob, need, have: Math.min(need, num(q.have, 999)), exp: num(q.exp, 1e9), coins: num(q.coins, 1e9) });
+    quests.push({ kind: q.kind === 'collect' ? 'collect' : 'kill', mob: q.mob, need, have: Math.min(need, num(q.have, 999)), exp: num(q.exp, 1e9), coins: num(q.coins, 1e9) });
   }
 }
 

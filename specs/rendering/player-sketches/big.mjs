@@ -71,9 +71,10 @@ const LEFT = frame(-1), RIGHT = frame(1);
 
 /** The scarf tail curls back on a breath of wind. */
 export const sway = (g) => poke(g, [[18, 0, 'ZR.'], [19, 0, 'Z..']]);
-/** Eyes shut: a dark line across the middle of each eye. */
+/** Eyes shut: a dark line across the middle of each eye (the roll; the game
+ *  blinks on the face's own clock, #712, so no idle frame bakes one in). */
 export const blink = (g) => poke(g, [[9, 8, 'ss'], [9, 12, 'ss'], [10, 8, 'oo'], [10, 12, 'oo'], [11, 8, 'ss'], [11, 12, 'ss']]);
 
-export const FRAMES = [LEFT, BASE, sway(RIGHT), sway(BASE), LEFT, BASE, RIGHT, blink(BASE)];
+export const FRAMES = [LEFT, BASE, sway(RIGHT), sway(BASE), LEFT, BASE, RIGHT, BASE];
 export const MS = FRAMES.map(() => 600);
 export const NAME = 'Big head — idle';

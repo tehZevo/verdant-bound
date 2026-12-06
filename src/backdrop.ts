@@ -182,6 +182,22 @@ export const BACKDROPS: Record<string, Backdrop> = {
     }),
     particles: { kind: 'leaves', cols: ['#3f8a34', '#6ab84a', '#2a6a26'], n: 12 },
   },
+  'Heartwood Hollow': { // inside the great tree (#715): growth rings in the dark, sap veins glowing down the walls
+    far: (p) => scatter(4, 93, (x, y, r) => { // the rings of a cut through the trunk, dim arcs
+      const R = 40 + Math.round(r * 30);
+      for (let k = R; k > 6; k -= 7) for (let t = 0; t < Math.PI * 2; t += 0.8 / k) { // a pixel a step, so each ring is whole
+        p(x + Math.cos(t) * k, y + Math.sin(t) * k * 0.8, k % 14 < 7 ? '#0e3a3880' : '#0a2a2a80');
+      }
+    }),
+    mid: (p) => scatter(7, 94, (x, y, r) => { // a sap vein running down the wall, a branch off it, beads along it
+      const len = 80 + Math.round(r * 140), sway = (i: number): number => x + Math.round(4 * Math.sin(i * 0.05 + r * 6));
+      for (let i = 0; i < len; i++) { p(sway(i) - 1, y + i, '#1e6a66a0', 3, 1); p(sway(i), y + i, '#4ae0d0c0', 1, 1); }
+      const at = Math.round(len * 0.4), side = r < 0.5 ? -1 : 1;
+      for (let j = 0; j < 20; j++) p(sway(at) + side * j, y + at + j * 0.7, '#2ab0a8a0');
+      for (let i = 16; i < len; i += 30) { p(sway(i) - 1, y + i, '#7af0e0d0', 3, 3); p(sway(i), y + i, '#d8fff8'); }
+    }),
+    particles: { kind: 'fireflies', cols: ['#7af0e0', '#4ae0d0', '#d8fff8'], n: 14 },
+  },
   'Whispering Woods': {
     far: (p) => scatter(7, 6, (x, _y, r, i) => trunk(p, x, 3 + Math.round(r * 3), '#0e2a1c80', i + 10)),
     mid: (p) => scatter(4, 7, (x, y, r, i) => { trunk(p, x, 6 + Math.round(r * 4), '#0a2216a0', i + 20); blob(p, x + 4, y, 14, '#123a24a0'); }),
@@ -289,6 +305,24 @@ export const BACKDROPS: Record<string, Backdrop> = {
       for (let k = 0; k < 3; k++) p(x - 8 + k * 7, y - 4 - k % 2 * 2, k % 2 ? '#5ad8c890' : '#ff9ab890', 2, 4 + k % 2 * 2);
     }),
     particles: { kind: 'bubbles', cols: ['#ffffff', '#b8fff0'], n: 10 },
+  },
+  'Toy Block Towers': { // #693: a city built by a giant child
+    // far: a skyline of stacked-brick towers, one wearing a big clock face
+    far: (p) => scatter(6, 142, (x, y, r, i) => {
+      const w = 14 + Math.round(r * 14), top = y - 60 - Math.round(r * 60), cols = ['#e0605080', '#f0c84080', '#5a8ae080', '#58b85880'];
+      for (let yy = top, k = 0; yy < y + 40; yy += 8, k++) p(x + (k % 2) * 3 - 3, yy, cols[(i + k) % 4], w, 7);
+      for (let sx = 2; sx < w - 2; sx += 6) p(x + sx - 3, top - 2, cols[i % 4], 3, 2); // studs on top
+      if (i === 0) { blob(p, x + w / 2 - 3, top + 16, 9, '#fff8e8a0'); p(x + w / 2 - 3, top + 9, '#3a3048a0', 1, 7); p(x + w / 2 - 3, top + 16, '#3a3048a0', 5, 1); } // the clock
+    }),
+    // mid: toy blocks tumbling through the air, and soft clouds
+    mid: (p) => {
+      CLOUDS('#ffffff60', 4, 8, 143)(p);
+      scatter(8, 144, (x, y, r, i) => {
+        const s = 10 + Math.round(r * 6), cols = [['#ff8a7ac0', '#e0402ec0'], ['#fff08ac0', '#f0c020c0'], ['#8ac0ffc0', '#2a6ae0c0'], ['#9aec8ac0', '#38a838c0']][i % 4];
+        p(x, y, cols[1], s, s); p(x, y, cols[0], s, 2); p(x + 3, y + 4, '#ffffffc0', s - 6, 2); p(x + Math.floor(s / 2) - 1, y + 4, '#ffffffc0', 2, s - 7); // a T on its face
+      });
+    },
+    particles: { kind: 'glints', cols: ['#ffffff', '#fff08a', '#ff8a7a', '#8ac0ff'], n: 12 },
   },
   'Frozen Summit': {
     // far: snow-capped peaks; near: drifting mist and ice spires

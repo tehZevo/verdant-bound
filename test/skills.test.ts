@@ -3,13 +3,14 @@ import { climb, dummy, ground, launched, learn, linksOpen, release, SNAIL, step,
 import { P, SKILLS, WORLD } from '../src/config';
 import { setKey } from '../src/input';
 import { linkable, linkHeld } from '../src/links';
-import type { Mob } from '../src/types';
+import type { Mob, SkillKey } from '../src/types';
 import { atkSpeed, cdSlot, delayTime, tossTime, useTime } from '../src/castrules';
 import { activeSkill, skillStats, shotCount } from '../src/progress';
 import { cast } from '../src/skills';
 import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { surfaceYAt } from '../src/surface';
 import { hasStatus } from '../src/status';
+import { echoPose } from '../src/drawentities';
 
 // The kit: the four keys' skills, their upgrades, and how they chain.
 
@@ -45,6 +46,36 @@ describe('Double Shot (Z)', () => {
     step(Math.ceil(0.1 / P.STEP)); // the bolt covers the 52px to the snail
     expect(game.shots.length).toBe(0);
     expect(m.hp).toBeLessThan(1e6);
+  });
+
+  it('flies as heavy bolts, and Quick Shot as a single arrow', () => {
+    const firstShot = (): string | undefined => {
+      dummy(160);
+      game.shots.length = 0;
+      tap('z');
+      step(Math.ceil(P.Z_WINDUP / P.STEP)); // the release frame
+      return game.shots[0]?.sprite;
+    };
+    learn(1);
+    expect(firstShot()).toBe('strike');
+    learn(1);
+    player.ranks['double-shot'] = false;
+    expect(firstShot()).toBe('arrow');
+  });
+
+  it('looses its 2 strikes one after another, not side by side', () => {
+    learn(1);
+    dummy(160);
+    game.shots.length = 0;
+    tap('z');
+    step(Math.ceil(P.Z_WINDUP / P.STEP)); // the release frame
+    expect(game.shots.length).toBe(1); // only the first strike so far
+    const bolts = new Set(game.shots);
+    for (let i = 0; i < Math.ceil(0.5 / P.STEP); i++) {
+      step(1);
+      for (const shot of game.shots) bolts.add(shot);
+    }
+    expect(bolts.size).toBe(2);
   });
 
   it('the base shot costs no MP and its upgrade costs 5', () => {
@@ -413,6 +444,21 @@ describe('Bolt Flurry (the Z upgrade)', () => {
     expect(nearA).toBe(4);
     expect(seen.length - nearA).toBe(4);
   });
+
+  it('looses 4 separate bolts one after another, Twin Echoes or not', () => {
+    learn(70, 'bolt-flurry', 'twin-echoes');
+    dummy(150);
+    game.shots.length = 0;
+    tap('z');
+    step(1);
+    expect(game.shots.length).toBe(1); // only the first strike so far
+    const bolts = new Set(game.shots);
+    for (let i = 0; i < Math.ceil(0.5 / P.STEP); i++) {
+      step(1);
+      for (const shot of game.shots) bolts.add(shot);
+    }
+    expect(bolts.size).toBe(4);
+  });
 });
 
 describe('Rising Arrows and Skyward Assault (W)', () => {
@@ -633,6 +679,65 @@ function airborne(at = 160): Mob {
     expect(player.diving).toBeFalsy();
   });
 
+  it('the landing roll keeps its full glide, and the toss lands when it ends', () => {
+    learn(20, 'talon-dive');
+    const m = dummy(160);
+    tap('c'); // jump
+    step(6);
+    tap('q');
+    let landed = false;
+    for (let i = 0; i < 60 && !landed; i++) { step(1); landed = player.onGround && !player.diving; }
+    expect(landed).toBe(true);
+    // The roll glides the dive's use time instead of the cast's leftovers;
+    // one step has ticked it by now, and the cast was stretched to cover the
+    // roll plus its toss.
+    expect(player.rush.t).toBeCloseTo(useTime('talon-dive') - P.STEP, 6);
+    expect(player.casting.useT).toBeGreaterThanOrEqual(tossTime());
+    // The roll glides to its end, and the strike lands on that frame — no
+    // earlier (the rake's beats land mid-roll, while rush.t is still ahead).
+    let struck = false;
+    for (let i = 0; i < 30 && !struck; i++) {
+      const hp = m.hp;
+      step(1);
+      struck = player.rush.t <= 0 && m.hp < hp;
+    }
+    expect(struck).toBe(true);
+  });
+
+  it('the landing roll keeps the way it dived, even with a follow-up held the other way', () => {
+    learn(20, 'talon-dive');
+    dummy(160);
+    tap('c'); // jump
+    step(6);
+    tap('q'); // dive right
+    step(3); // past the windup, mid-plunge
+    setKey('left', true); // hold the opposite way
+    tap('z'); // a shot chained off the dive
+    let landed = false;
+    for (let i = 0; i < 30 && !landed; i++) { step(1); landed = player.onGround && !player.diving; }
+    expect(landed).toBe(true);
+    const x = player.x;
+    step(3);
+    expect(player.x).toBeGreaterThan(x); // the landing roll still rolls the way it dived
+    release();
+  });
+
+  it('a ground rush chained off the landing roll is still free to turn around', () => {
+    learn(20, 'talon-dive');
+    dummy(160);
+    tap('c'); // jump
+    step(6);
+    tap('q'); // dive right
+    for (let i = 0; i < 30 && !(player.onGround && !player.diving); i++) step(1); // landed, rolling out
+    setKey('left', true); // hold the opposite way
+    tap('q'); // Rush Toss, chained off the dive
+    let i = 0;
+    while (player.casting.key !== 'rush-toss' && i++ < 30) step(1);
+    expect(player.casting.key).toBe('rush-toss');
+    expect(player.vx).toBeLessThan(0); // the chain turns around: it slides the way the stick points
+    release();
+  });
+
   it('hangs frozen through its coil, then plunges down and forward at 45 degrees', () => {
     learn(20, 'talon-dive');
     tap('c');
@@ -822,7 +927,7 @@ describe('Crystal Tide (E) and Ember Rain (E in the air)', () => {
 
   it('strikes 6 enemies stacked in the column, sparing the 7th', () => {
     learn(30, 'ember-rain');
-    player.y = ground().y - player.h - 120;
+    player.y = ground().y - player.h - 160; // in open air, over the first block
     player.onGround = false;
     player.x = 140;
     // one column of seven, all well inside the reach, so the target cap is the
@@ -883,7 +988,7 @@ describe('Trefoil Tempest (R)', () => {
   });
 
   it('crits with the Fervor it had before spending it', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0.7); // a 70% roll
+    vi.spyOn(Math, 'random').mockReturnValue(0.26); // a 26% roll
     const stormDamage = (stacks: number): number => {
       learn(25, 'trefoil-tempest');
       const m = dummy(130);
@@ -892,10 +997,10 @@ describe('Trefoil Tempest (R)', () => {
       step(STORM_FRAMES);
       return 1e6 - m.hp;
     };
-    const at10 = stormDamage(10); // 65% crit chance: the 70% roll misses
-    const at12 = stormDamage(12); // 75% crits, though only 2 stacks (25%) are left after spending
+    const at10 = stormDamage(10); // 25% crit chance: the 26% roll misses
+    const at12 = stormDamage(12); // 27% crits, though only 2 stacks (2%) are left after spending
     vi.restoreAllMocks();
-    expect(at12 / at10).toBeCloseTo(2, 2);
+    expect(at12 / at10).toBeCloseTo(2, 1); // ~2x: each hit's number rounds, so the ratio wobbles a little
   });
 
   it('locks you in place, invulnerable for the whole cast, which ends with the storm', () => {
@@ -957,6 +1062,17 @@ describe('Overdraw (passive)', () => {
     player.blitz.t = 0;
     step(Math.ceil(P.BLITZ_CHARGE_T / P.STEP) + 1); // the plain recharge time
     expect(player.blitz.charges).toBe(0);
+  });
+
+  it('a Blitz cast leaves no slot cooldown, so banked charges chain (#1169)', () => {
+    learn(60, 'electric-blitz', 'overdraw');
+    dummy(130);
+    cast('electric-blitz');
+    expect(player.cd['electric-blitz']).toBe(0); // charges are its only cooldown
+    expect(player.blitz.charges).toBe(P.BLITZ_MAX - 1);
+    step(Math.ceil((useTime('electric-blitz') + delayTime('electric-blitz')) / P.STEP) + 1); // the cast finishes
+    cast('electric-blitz'); // the second chains off the bank, not off a cooldown
+    expect(player.blitz.charges).toBe(P.BLITZ_MAX - 2);
   });
 });
 
@@ -1114,6 +1230,32 @@ describe('Glide and Acrobatics (bought with SP, not given)', () => {
   });
 });
 
+describe('the Twin Echoes shadow', () => {
+  afterEach(() => release());
+
+  it('stays hidden out of combat', () => {
+    learn(20, 'twin-echoes');
+    player.combatT = 0;
+    expect(echoPose()).toBeNull();
+  });
+
+  it('mirrors a rush instead of striking the shoot pose', () => {
+    learn(1, 'twin-echoes', 'rush-toss');
+    tap('q');
+    step(2);
+    expect(player.cast).toBe('rush');
+    expect(echoPose()).toBe('rush');
+  });
+
+  it('steps out of Cyclone Sweep\'s whirl', () => {
+    learn(20, 'twin-echoes');
+    player.combatT = P.COMBAT_TIME;
+    player.skillPose = 'spin';
+    player.castT = 0.3;
+    expect(echoPose()).toBeNull();
+  });
+});
+
 describe('Twin Echoes\' shadow arrows', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -1162,6 +1304,81 @@ describe('Twin Echoes\' shadow arrows', () => {
     tap('q');
     step(7); // the rake's two hits, one per beat, and the rush's scoop: the toss hasn't landed yet
     expect(game.dmgNums.length).toBe(3); // 1 hit x 2 for the Echo, plus the rush's
+  });
+});
+
+describe('Wind Arrows (passive)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** Learn Wind Arrows (and any other skills), with every roll high: no crits or misses. */
+  function windReady(...skills: SkillKey[]): void {
+    learn(SNAIL.lvl, 'wind-arrows', ...skills);
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+  }
+
+  /** Every damage number shown over the next second. */
+  function numbersOverASecond(): Set<{ x: number }> {
+    const seen = new Set<{ x: number }>();
+    for (let i = 0; i < 60; i++) {
+      step(1);
+      for (const d of game.dmgNums) seen.add(d);
+    }
+    return seen;
+  }
+
+  it('a Double Shot that lands summons one wind arrow', () => {
+    windReady();
+    dummy(140);
+    game.dmgNums.length = 0;
+    tap('z');
+    const seen = numbersOverASecond();
+    expect(seen.size).toBe(skillStats('double-shot').hits + 1);
+  });
+
+  it('the wind arrow flies as its own sprite', () => {
+    windReady();
+    dummy(140);
+    tap('z');
+    let wind = false;
+    for (let i = 0; i < 60; i++) {
+      step(1);
+      if (game.shots.some((s) => s.sprite === 'wind')) wind = true;
+    }
+    expect(wind).toBe(true);
+  });
+
+  it('a shot at nothing summons nothing', () => {
+    windReady();
+    tap('z');
+    step(60);
+    expect(game.dmgNums.length).toBe(0);
+  });
+
+  it('can strike an enemy past the Double Shot\'s reach', () => {
+    windReady();
+    dummy(140);
+    const far = dummy(100 + P.SHOT_REACH + 30);
+    tap('z');
+    step(60);
+    expect(far.hp).toBeLessThan(1e6);
+  });
+
+  it('a Bolt Flurry that lands summons one too', () => {
+    windReady('bolt-flurry');
+    dummy(140);
+    game.dmgNums.length = 0;
+    tap('z');
+    const seen = numbersOverASecond();
+    expect(seen.size).toBe(skillStats('bolt-flurry').hits + 1);
+  });
+
+  it('with Twin Echoes, the shadow\'s arrow summons its own', () => {
+    windReady('twin-echoes');
+    dummy(140);
+    game.dmgNums.length = 0;
+    tap('z');
+    const seen = numbersOverASecond();
+    expect(seen.size).toBe(shotCount(skillStats('double-shot')) + 2);
   });
 });
 
@@ -1235,5 +1452,124 @@ describe('Jump is movement, not a skill', () => {
     tap('c');
     expect(player.onGround).toBe(false);
     expect(player.vy).toBeLessThan(0);
+  });
+});
+
+describe('holding both directions is no direction', () => {
+  it('you stop walking instead of moving either way', () => {
+    learn(20);
+    setKey('right', true);
+    step(10); // up to speed to the right
+    expect(player.vx).toBeGreaterThan(0);
+    setKey('left', true); // both now: no direction
+    step(10);
+    expect(player.vx).toBeCloseTo(0, 2);
+    release();
+  });
+
+  it('a jump adds no boost either way', () => {
+    learn(20);
+    setKey('left', true);
+    setKey('right', true);
+    setKey('c', true);
+    step(1);
+    expect(player.onGround).toBe(false);
+    expect(player.vx).toBeCloseTo(0, 2);
+    release();
+  });
+
+  it('pressing the second direction doesn\'t turn you around', () => {
+    learn(20);
+    setKey('left', true);
+    step(3); // facing (and walking) left
+    expect(player.face).toBe(-1);
+    setKey('right', true); // the second direction: no turn
+    step(3);
+    expect(player.face).toBe(-1);
+    release();
+  });
+
+  it('a jump with both directions doesn\'t turn you either', () => {
+    learn(20);
+    setKey('left', true);
+    step(2);
+    expect(player.face).toBe(-1);
+    setKey('right', true);
+    setKey('c', true);
+    step(1);
+    expect(player.onGround).toBe(false);
+    expect(player.face).toBe(-1);
+    release();
+  });
+});
+
+describe('slow jumps get a boost', () => {
+  it('holding no direction adds no boost', () => {
+    learn(20);
+    player.vx = 0; player.face = 1;
+    tap('c');
+    expect(player.onGround).toBe(false);
+    expect(player.vx).toBeCloseTo(0, 2);
+  });
+
+  it('the boost goes the way a held direction, not the facing', () => {
+    learn(20);
+    player.vx = 0; player.face = 1;
+    setKey('left', true);
+    setKey('c', true);
+    step(1);
+    expect(player.vx).toBeCloseTo(-P.JUMP_H * 0.995, 2);
+    release();
+  });
+
+  it('a jump at the cap speed keeps all of its momentum', () => {
+    learn(20);
+    player.vx = P.JUMP_H; // at the cap already: the boost has nothing left to give
+    setKey('right', true);
+    tap('c');
+    expect(player.onGround).toBe(false);
+    expect(player.vx).toBeCloseTo(P.JUMP_H * 0.995, 2);
+    release();
+  });
+});
+
+describe('landing keeps momentum, locks Jump', () => {
+  it('a jump\'s touchdown keeps all of its horizontal speed', () => {
+    learn(20);
+    setKey('right', true); // a run-jump to the right: momentum carries through the air
+    tap('c');
+    expect(player.onGround).toBe(false);
+    let landed = false, before = 0;
+    for (let i = 0; i < 120 && !landed; i++) {
+      before = player.vx;
+      step(1);
+      landed = player.onGround;
+    }
+    expect(landed).toBe(true);
+    // the landing frame still steers in the air (the 0.995 a frame), and the
+    // touchdown takes no cut at all
+    expect(player.vx).toBeCloseTo(before * 0.995, 2);
+    release();
+  });
+
+  it('Jump is refused until P.JUMP_DELAY has passed on the ground', () => {
+    learn(20);
+    tap('c'); // jump from a standing start
+    let landed = false;
+    for (let i = 0; i < 120 && !landed; i++) {
+      step(1);
+      landed = player.onGround;
+    }
+    expect(landed).toBe(true);
+    // holding Jump through the lockout does not re-jump...
+    setKey('jump', true);
+    const lockout = Math.ceil(P.JUMP_DELAY / P.STEP); // the lockout in 30Hz steps
+    step(lockout - 1); // ...for the first two...
+    expect(player.onGround).toBe(true);
+    // ...and the held press fires exactly when the lockout expires
+    step(1);
+    expect(player.onGround).toBe(false);
+    expect(player.vy).toBeLessThan(0);
+    release();
   });
 });

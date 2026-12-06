@@ -1,10 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, climb, release, SNAIL, tap } from './helpers';
 import { killMob } from '../src/combat';
 import { MOB_TYPES } from '../src/config';
 import { NPC_R, wallet } from '../src/economy';
 import { areaMobs } from '../src/floor';
-import { board, boardOffers, boardRows, loadQuests, questKill, quests } from '../src/quests';
+import { board, boardOffers, boardRows, loadQuests, questKill, quests, questTarget, questTrophy, type Quest } from '../src/quests';
+import { gearDrops, takeGear } from '../src/gear';
+import { inventory } from '../src/inventory';
 import { apply, snapshot } from '../src/save';
 import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { areaOf, pathsFrom, START, TOWNS } from '../src/world';
@@ -19,6 +21,19 @@ function openBoard(): void {
   player.onGround = true;
   player.climb = null;
   tap('up');
+}
+
+/** One unit of progress on a quest: a kill, or one of the mob's trophies. */
+function progress(q: Quest): void {
+  if (q.kind === 'kill') questKill(q.mob);
+  else questTrophy(q.mob, 1);
+}
+
+/** Pick up one trophy dropped by `mob`, the way the player takes it off the floor. */
+function pickUpTrophy(mob: string, trophy: string): void {
+  const d = { item: { what: 'trophy' as const, trophy, count: 1 }, x: 0, y: 0, vy: 0, landed: true, t: 9, from: mob };
+  gearDrops.push(d);
+  takeGear(d);
 }
 
 beforeEach(() => {
@@ -47,7 +62,7 @@ describe('quest boards', () => {
     }
   });
 
-  it('every board posts kill quests for the areas above its town', () => {
+  it('every board posts quests for the areas above its town', () => {
     for (const t of TOWNS) {
       const above = pathsFrom(t.id).map((p) => p.name);
       const areas = above.length ? above : [areaOf({ town: t.id })]; // a branch's end posts for its own area
@@ -74,15 +89,15 @@ describe('quest boards', () => {
     expect(quests.length).toBe(1);
     expect(quests[0].have).toBe(0);
     const offers = boardRows().filter((r) => r.active === null);
-    for (const r of offers) expect(r.q.mob).not.toBe(quests[0].mob);
+    for (const r of offers) expect(r.q.mob === quests[0].mob && r.q.kind === quests[0].kind).toBe(false);
   });
 
-  it('kills count toward the quest, up to its goal', () => {
+  it('progress counts toward the quest, up to its goal', () => {
     openBoard();
     tap('z');
     const q = quests[0];
-    for (let i = 0; i < q.need + 3; i++) questKill(q.mob);
-    questKill('Nobody');
+    for (let i = 0; i < q.need + 3; i++) progress(q);
+    progress({ ...q, mob: 'Nobody' });
     expect(q.have).toBe(q.need);
   });
 
@@ -90,7 +105,7 @@ describe('quest boards', () => {
     openBoard();
     tap('z');
     const q = quests[0];
-    for (let i = 0; i < q.need; i++) questKill(q.mob);
+    for (let i = 0; i < q.need; i++) progress(q);
     const exp = player.exp, level = player.level, coins = wallet.coins;
     board.sel = 0;
     tap('z');
@@ -112,6 +127,80 @@ describe('quest boards', () => {
     tap('escape');
     expect(board.open).toBe(false);
     expect(game.pause).toBeFalsy();
+  });
+});
+
+describe('collect quests', () => {
+  const kill = boardOffers(START.town, () => 0)[0];
+  const collect = boardOffers(START.town, () => 0.9)[0];
+
+  it('ask for about half the count of a kill quest', () => {
+    expect(collect.kind).toBe('collect');
+    expect(collect.need).toBe(Math.ceil(kill.need / 2));
+  });
+
+  it('pay the same EXP as a kill quest', () => {
+    expect(collect.exp).toBe(kill.exp);
+  });
+
+  it('pay the same gold as a kill quest', () => {
+    expect(collect.coins).toBe(kill.coins);
+  });
+
+  it('name the mob\'s trophy', () => {
+    expect(questTarget({ ...collect, mob: 'Garden Snail' })).toBe('Blue Shell');
+  });
+
+  it('a board keeps its postings for the visit and rerolls them on the next', () => {
+    /** The kinds the board posts, with Math.random rolling `r`. */
+    const kindsRolling = (r: number): string[] => {
+      const random = vi.spyOn(Math, 'random').mockReturnValue(r);
+      const kinds = boardRows().map((row) => row.q.kind);
+      random.mockRestore();
+      return kinds;
+    };
+    board.town = START.town;
+    gotoPlace(START);
+    const first = kindsRolling(0);
+    const again = kindsRolling(0.9);
+    gotoPlace(START); // the next trip into town
+    const next = kindsRolling(0.9);
+    expect(again).toEqual(first);
+    expect(next).not.toEqual(first);
+  });
+
+  describe('progress', () => {
+    beforeEach(() => {
+      inventory.length = 0;
+      loadQuests([{ kind: 'collect', mob: 'Garden Snail', need: 3, have: 0, exp: 5, coins: 5 }]);
+    });
+
+    it('a trophy picked up from the mob counts', () => {
+      pickUpTrophy('Garden Snail', 'Blue Shell');
+      expect(quests[0].have).toBe(1);
+    });
+
+    it('the same trophy from another mob does not count', () => {
+      pickUpTrophy('Blue Crab', 'Blue Shell');
+      expect(quests[0].have).toBe(0);
+    });
+
+    it('a kill does not count', () => {
+      questKill('Garden Snail');
+      expect(quests[0].have).toBe(0);
+    });
+
+    it('a pickup of several pieces counts each one', () => {
+      questTrophy('Garden Snail', 2);
+      expect(quests[0].have).toBe(2);
+    });
+
+    it('the kind survives a save and load', () => {
+      const saved = snapshot();
+      loadQuests([]);
+      apply(saved);
+      expect(quests[0].kind).toBe('collect');
+    });
   });
 });
 

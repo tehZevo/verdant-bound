@@ -153,6 +153,24 @@ describe('the dodge roll (a Jump while streaming)', () => {
     expect(m.hp).toBe(m.hpMax);
     expect(game.fx.some((f) => f.type === 'diveLand')).toBe(false);
   });
+
+  it('lands at full speed: touchdowns keep every bit of momentum', () => {
+    startStream();
+    setKey('right', true);
+    jump(); // the roll starts: ROLL_VX to the right
+    let landed = false, before = 0;
+    for (let i = 0; i < 60 && !landed; i++) {
+      before = player.vx;
+      step(1);
+      landed = player.onGround;
+    }
+    expect(landed).toBe(true);
+    expect(player.rolling).toBe(false);
+    // the roll's touchdown keeps its speed (the air frame's 0.995 aside), to
+    // skid out on — no cut on any landing any more
+    expect(player.vx).toBeCloseTo(before * 0.995, 2);
+    release();
+  });
 });
 
 describe('which way the dodge roll goes', () => {

@@ -62,8 +62,9 @@ export const LADDER = JOBS.slice(0, 3);
 /** The top rung of the full list, 4th job included: what the \ key maxes to. */
 export const TOP_JOB = JOBS[JOBS.length - 1];
 
-/** The job a skill unlocks on. The 4th job's skills come with the 3rd, since
- *  that is where the ladder stops: they are one tier to a player, two to dev. */
+/** The job a skill unlocks on. The 4th job's skills count as the 3rd for the
+ *  row-level gate — but the skill screen only shows tabs up to your job (#964),
+ *  so in play the 4th job's skills never appear at all; only dev sees them. */
 export const unlocksAt = (job: number): number => Math.min(job, LADDER.length);
 
 /* The Sage (in every town) advances you: reaching a job's level only makes
@@ -180,7 +181,10 @@ export function skillStats(key: SkillKey): SkillRank {
 /** How many arrows an attack fires: its own shots, doubled by the Twin Echoes
  *  passive's shadow archer. The shadow always procs (a minimum of one lot),
  *  and its arrows are counted here rather than folded into `hits`. */
-export const shotCount = (r: SkillRank): number => r.hits * Math.max(1, Math.round(passiveBonus('twin-echoes')));
+export const shotCount = (r: SkillRank): number => r.hits * echoCount();
+
+/** How many archers shoot: you, plus the Twin Echoes shadow once it's learned. */
+export const echoCount = (): number => Math.max(1, Math.round(passiveBonus('twin-echoes')));
 
 /** A passive's current bonus: 0 until learned, then its authored value. */
 export function passiveBonus(key: SkillKey): number {
@@ -192,8 +196,11 @@ export const isLearned = (key: SkillKey): boolean => player.ranks[activeSkill(ke
 /** Is this skill one Overdraw is driving (it's on the list and you've learned it)? */
 export const overdrawn = (key: SkillKey): boolean => OVERDRAW_SKILLS.includes(key) && passiveBonus('overdraw') > 0;
 
-/** A skill's cooldown as you cast it: its own, plus Overdraw's penalty. */
-export const skillCd = (key: SkillKey): number => SKILLS[key].cd + (overdrawn(key) ? P.OVERDRAW_CD : 0);
+/** A skill's cooldown as you cast it: its own, plus Overdraw's penalty.
+ *  Electric Blitz is the exception: charges are its only cooldown, and its
+ *  +2s lands on the charge recharge instead (see blitzChargeT, #1169). */
+export const skillCd = (key: SkillKey): number =>
+  SKILLS[key].cd + (overdrawn(key) && key !== 'electric-blitz' ? P.OVERDRAW_CD : 0);
 
 /** Seconds to recharge one Electric Blitz charge (Overdraw slows it too). */
 export const blitzChargeT = (): number => P.BLITZ_CHARGE_T + (overdrawn('electric-blitz') ? P.OVERDRAW_CD : 0);
@@ -310,10 +317,13 @@ function rivals(k: SkillKey): string {
 export const canSpendSp = (): boolean => player.sp > 0 || dev.on;
 
 export function spendSkill(key: SkillKey): boolean {
-  // In dev mode a skill toggles freely (no requirements): learning it still
-  // spends a point, but you can keep going below zero, and unlearning it
-  // gives the point back.
+  // In dev mode a skill toggles freely: learning it still spends a point,
+  // but you can keep going below zero, and unlearning it gives the point
+  // back. A prerequisite still has to be learned first, dev included
+  // (#1124) — the row shows what's needed until it is.
   if (dev.on) {
+    const req = SKILLS[key].requires;
+    if (!player.ranks[key] && req && !player.ranks[req]) return false;
     player.ranks[key] = !player.ranks[key];
     player.sp += player.ranks[key] ? -1 : 1;
     return true;

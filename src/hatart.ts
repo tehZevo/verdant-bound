@@ -9,11 +9,14 @@ import { fillRect, newGrid, type Grid } from './grid';
    row in head pixels; never above head row -5, so it stays on the
    stacking canvas in every pose. Baked to PNG with the rest of the
    scenery (artsheets.ts: hat/<n>).
-   Hats are hidden while climbing (seen from behind; #691 gives them
-   back views).
+   Seen from behind (the climb), a hat shows its `back` view, centred
+   over the back of the head: hat/<n>/back. A hat that looks the same
+   from behind leaves it out and shows its front.
    ============================================================ */
 
-export interface HatDef { name: string; price: number; pal: Record<string, string>; rows: string[]; left: number; top: number }
+/** A hat's look from one side: its rows, and where its top-left sits in head pixels. */
+export interface HatView { rows: string[]; left: number; top: number }
+export interface HatDef extends HatView { name: string; price: number; pal: Record<string, string>; back?: HatView }
 
 const OUT = '#1b2235';
 
@@ -27,7 +30,16 @@ export const HATS: HatDef[] = [
     '.ooyyyyyyyyyyyyyyyyyyo',
     'oYYyyyyyyyyyyyyyyyyyyo',
     '.ooooooooooooooooooooo',
-  ] },
+  ], back: { left: -2, top: -1, rows: [ // the brim even on both sides
+    '.......oooooooo.......',
+    '......oyyyyyyyyo......',
+    '.....oYyyyyyyyyyo.....',
+    '.....orrrrrrrrrro.....',
+    '..ooYyyyyyyyyyyyyyoo..',
+    '.oyyyyyyyyyyyyyyyyyyo.',
+    'oYyyyyyyyyyyyyyyyyyyyo',
+    '.oooooooooooooooooooo.',
+  ] } },
   { name: 'CAP', price: 1500, pal: { b: '#3a6ad0', B: '#284a98', w: '#ffffff' }, left: 2, top: -1, rows: [
     '....oooooooo......',
     '..oobbbwbbbboo....',
@@ -36,7 +48,14 @@ export const HATS: HatDef[] = [
     'oBbbbbbbbbbbbbbo..',
     'oooooooooooooBBBBo',
     '.............oooo.',
-  ] },
+  ], back: { left: 1, top: -1, rows: [ // the bill hidden in front, the strap over the gap at the back
+    '....oooooooo....',
+    '..oobbbwwbbboo..',
+    '.oBbbbbbbbbbbbo.',
+    'oBbbbbbbbbbbbbbo',
+    'oBbbbo....obbbbo',
+    'ooooooBBBBoooooo',
+  ] } },
   { name: 'TOP HAT', price: 4000, pal: { k: '#2a2d3a', K: '#45495a', r: '#a8303a' }, left: 2, top: -5, rows: [
     '...oooooooo...',
     '...oKkkkkko...',
@@ -73,10 +92,13 @@ export const HATS: HatDef[] = [
   ] },
 ];
 
-/** Hat `n` (1 = the first in HATS) as pixels. */
-export function hatGrid(n: number): Grid {
-  const h = HATS[n - 1], { rows } = h, all: Record<string, string> = { o: OUT, ...h.pal };
+/** Hat `n` (1 = the first in HATS) as pixels, from behind with `back`. */
+export function hatGrid(n: number, back = false): Grid {
+  const h = HATS[n - 1], { rows } = hatView(h, back), all: Record<string, string> = { o: OUT, ...h.pal };
   const g = newGrid(rows[0].length, rows.length);
   rows.forEach((r, y) => [...r].forEach((ch, x) => { if (all[ch]) fillRect(g, x, y, 1, 1, all[ch]); }));
   return g;
 }
+
+/** A hat's view from the front, or from behind (its front if it has no back view). */
+export const hatView = (h: HatDef, back: boolean): HatView => (back && h.back ? h.back : h);

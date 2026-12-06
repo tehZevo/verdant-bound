@@ -1,9 +1,10 @@
-// His shot (draw, release, follow-through) and spin, holding two crossbows
-// (not drawn yet: the hands are empty, their points kept for the crossbows).
-// The draw raises both arms toward the target, the release kicks them up
-// and back a pixel in the recoil, and the follow-through lowers them, the
-// scarf tail settling. The spin tucks the knees up, the arms held out.
-import { body, HEAD, PAL, sway } from './big.mjs';
+// His shot and spin, a crossbow in each fist (the bows are drawn in the
+// game, not here). The shot is a one-two (#1182): the front crossbow comes
+// up and fires, the back one joins it and fires, then the front one drops,
+// then the back one, each lowered arm hanging as on the idle with its
+// crossbow at 45°. The scarf tail kicks up on the two shots. The spin tucks
+// the knees up, both arms held out.
+import { BACK_ARM, body, FRONT_ARM, HEAD, PAL, sway } from './big.mjs';
 export { PAL };
 
 function stack(layers) {
@@ -30,30 +31,39 @@ export function reach(len, elbow = false) {
   ];
 }
 
+/** An arm lowered (DOWN): hanging as on the idle turned toward the target,
+ *  its crossbow at 45°. `x` is where the idle's arm hangs at that turn. */
+export const DOWN = null;
+/** One arm's layer, fist and crossbow angle: raised ([x, y, len], held out
+ *  level), or lowered, hung at `hang` = [x, y, rows] with its fist at `hand`. */
+export const arm = (a, front, hang, hand) => (a === DOWN
+  ? { cel: hang, hand, xbow: 'd45' }
+  : { cel: [a[0], a[1], reach(a[2], front)], hand: fist(a), xbow: 'level' });
+
 /** A frame's layers: the body (turned toward the target) from the scarf
  *  down, and each arm as [x, y, rows]: the back one behind the body, the
- *  front one across the chest. `hands` are the fists, for the crossbows. */
+ *  front one across the chest. `hands` are the fists and `xbow` each one's
+ *  crossbow angle (back, front). */
 export function layers({ back, front, turn = 1, flare = false, legs }) {
   let b = body(turn);
   if (flare) b = sway(b);
   if (legs) b = [...b.slice(0, 23), ...legs];
-  return {
-    body: [0, 15, b.slice(15)],
-    back: [back[0], back[1], reach(back[2])],
-    front: [front[0], front[1], reach(front[2], true)],
-    hands: [fist(back), fist(front)],
-  };
+  const bk = arm(back, false, [BACK_ARM[0] - turn, BACK_ARM[1], BACK_ARM[2]], [14 - turn, 21]);
+  const fr = arm(front, true, [FRONT_ARM[0] + turn, FRONT_ARM[1], FRONT_ARM[2]], [5 + turn, 21]);
+  return { body: [0, 15, b.slice(15)], back: bk.cel, front: fr.cel, hands: [bk.hand, fr.hand], xbow: [bk.xbow, fr.xbow] };
 }
 /** Where an arm [x, y, len]'s fist is, in frame pixels. */
 export const fist = ([x, y, len]) => [x + len - 2, y + 2];
 
 const draw = (o) => { const l = layers(o); return stack([l.back, l.body, [0, 0, HEAD], l.front]); };
 
-// [x, y, len] of each arm
+// [x, y, len] of each raised arm, held out toward the target; DOWN lowered
+const BACK_UP = [13, 16, 7], FRONT_UP = [4, 18, 10];
 export const SHOT = [
-  { back: [13, 18, 6], front: [4, 20, 9] }, // draw: raising them
-  { back: [12, 15, 7], front: [3, 17, 10], flare: true }, // release: kicked up and back
-  { back: [13, 16, 7], front: [4, 18, 10], flare: true }, // follow-through
+  { back: DOWN, front: FRONT_UP }, // the first raised
+  { back: BACK_UP, front: FRONT_UP, flare: true }, // both raised
+  { back: BACK_UP, front: DOWN, flare: true }, // the first lowered
+  { back: DOWN, front: DOWN }, // both lowered
 ];
 
 // The spin (Cyclone Sweep, either side of its whirl): the knees pulled up
@@ -65,8 +75,8 @@ const TUCK = [
   '...........FffffF...',
   '...........FFFFF....',
 ];
-export const SPIN = [{ ...SHOT[2], legs: TUCK }];
+export const SPIN = [{ back: BACK_UP, front: FRONT_UP, flare: true, legs: TUCK }];
 
 export const FRAMES = [...SHOT, ...SPIN].map(draw);
-export const MS = [100, 120, 300, 600];
+export const MS = [75, 75, 75, 300, 600];
 export const NAME = 'Shoot, spin (male)';

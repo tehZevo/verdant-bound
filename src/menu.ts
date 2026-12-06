@@ -1,5 +1,5 @@
 import { placeKey, START, type Place } from './world';
-import { CODE_LEN, lobbyCounts, MAX_PER_CHANNEL, net, newCode, parseCode } from './net';
+import { CODE_LEN, lobbyCounts, MAX_PER_CHANNEL, net, newCode, parseCode, setSolo } from './net';
 import { clearSave, hasSave, saving } from './save';
 import { cleanName, myName, NAME_MAX, setMyName } from './presence';
 import { openStylist, stylist, stylistKey } from './stylist';
@@ -10,14 +10,14 @@ import { achKey, achUi, openAchievements } from './achievements';
    MAIN MENU
    Drawn on the canvas over the frozen world (see menudraw.ts);
    this file is the state and the input handling, free of DOM
-   and canvas so tests can drive it. Rows: Play, a public channel
-   picker (with how many players each channel has), a private
-   instance code, a new code, your name, your look (opens the
-   stylist window, see stylist.ts), settings (see settings.ts)
-   and Reset progress.
+   and canvas so tests can drive it. Rows: Play, the online/offline
+   mode row (see net.solo, #1242), a public channel picker (with how
+   many players each channel has), a private instance code, a new
+   code, your name, your look (opens the stylist window, see
+   stylist.ts), settings (see settings.ts) and Reset progress.
    ============================================================ */
 
-export type ItemId = 'play' | 'channel' | 'code' | 'create' | 'name' | 'look' | 'settings' | 'awards' | 'reset';
+export type ItemId = 'play' | 'mode' | 'channel' | 'code' | 'create' | 'name' | 'look' | 'settings' | 'awards' | 'reset';
 
 export const menu = {
   open: true,
@@ -40,15 +40,21 @@ export const menu = {
 export const MENU_TOP = 50, MENU_ROW = 11, MENU_X = 32, MENU_W = 176;
 
 export function items(): ItemId[] {
-  const it: ItemId[] = ['play', 'channel', 'code', 'create', 'name', 'look', 'settings', 'awards'];
+  const it: ItemId[] = ['play', 'mode', 'channel', 'code', 'create', 'name', 'look', 'settings', 'awards'];
   if (hasSave()) it.push('reset');
   return it;
 }
-/** Rows that can't be picked right now: no private codes without multiplayer. */
+/** Rows that can't be picked right now: no private codes without
+ *  multiplayer - the browser can't connect (net.offline) or you chose
+ *  to play solo (net.solo, #1242) - and no mode row when the browser
+ *  already forces local only. */
 /** Your look is set when you create your character; after that only a town stylist changes it. */
 export const lookLocked = (): boolean => hasSave();
 
-export const disabled = (it: ItemId): boolean => (!!net.offline && (it === 'code' || it === 'create')) || (it === 'look' && lookLocked());
+export const disabled = (it: ItemId): boolean =>
+  ((!!net.offline || net.solo) && (it === 'code' || it === 'create')) ||
+  (it === 'mode' && !!net.offline) ||
+  (it === 'look' && lookLocked());
 const cur = (): ItemId => items()[menu.sel];
 
 /** Channels on offer: auto, then 1..N, always one beyond the highest busy one (up to 9). */
@@ -98,6 +104,13 @@ function stepChannel(d: number): void {
   menu.channel = ch[(i + d + ch.length) % ch.length];
 }
 
+/** The mode row: switch the session between online and solo (#1242). */
+function toggleMode(): void {
+  if (net.offline) return;
+  setSolo(!net.solo);
+  menu.note = net.solo ? 'SOLO: NO LOBBY, NO OTHERS, NO CHAT' : '';
+}
+
 function finishEdit(): void {
   if (menu.edit === 'name') menu.name = setMyName(menu.name);
   menu.edit = null;
@@ -111,6 +124,7 @@ export function activate(): void {
   menu.note = '';
   switch (it) {
     case 'play': go(''); break;
+    case 'mode': toggleMode(); break;
     case 'channel': go(''); break; // play on the channel shown
     case 'code':
       if (menu.edit === 'code' || parseCode(menu.code)) { finishEdit(); joinCode(); } else menu.edit = 'code';
@@ -154,6 +168,8 @@ export function menuKey(k: string): void {
     menu.confirmReset = false; menu.note = '';
   } else if ((k === 'left' || k === 'right') && !menu.edit && cur() === 'channel') {
     stepChannel(k === 'left' ? -1 : 1);
+  } else if ((k === 'left' || k === 'right') && !menu.edit && cur() === 'mode') {
+    toggleMode(); // Left/Right flips the mode row too (#1242)
   } else if (k === 'enter') {
     activate();
   } else if (k === 'escape') {

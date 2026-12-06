@@ -2,19 +2,28 @@ import { fillRect, newGrid, type Grid } from './grid';
 
 /* ============================================================
    PET ART
-   The four pets the pet keeper sells, each its own little creature
-   (facing right, two frames of flapping / floating), and the keeper
-   herself. Character grids: a palette key per pixel, '.' clear.
+   The pets the pet keeper sells, each its own little creature facing
+   right: the flyers have two frames of flapping / floating, the ground
+   pet two idle frames plus a trot. And the keeper herself. Character grids: a palette key per pixel, '.' clear.
    Baked to PNG with the rest of the scenery (artsheets.ts:
-   pet/<kind>/<frame>, npc/pets/<frame>).
+   pet/<kind>/<frame>, pet/<kind>/walk/<frame>, npc/pets/<frame>).
    ============================================================ */
 
-export type PetKind = 'goldfinch' | 'owl' | 'sprite' | 'puff';
+export type PetKind = 'goldfinch' | 'owl' | 'sprite' | 'puff' | 'fox';
+/** Frames of a pet's flap / float (or, on the ground, its idle). */
 export const PET_FRAMES = 2;
+/** Frames of a ground pet's trot. */
+export const PET_WALK_FRAMES = 4;
 
 const OUT = '#0d1424';
 
-interface PetArt { pal: Record<string, string>; frames: string[][] }
+interface PetArt {
+  pal: Record<string, string>;
+  /** the flap / float, or a ground pet's idle */
+  frames: string[][];
+  /** a ground pet's trot (only ground pets have one: it walks instead of flying) */
+  walk?: string[][];
+}
 
 /* Goldfinch: a round gold bird with a white wing beating over its back. */
 const GOLDFINCH: PetArt = {
@@ -131,19 +140,117 @@ const PUFF: PetArt = {
   ]],
 };
 
-const PET_ART: Record<PetKind, PetArt> = { goldfinch: GOLDFINCH, owl: OWL, sprite: SPRITE, puff: PUFF };
+/* Fox Kit: a little orange fox with a cream chest and a white-tipped brush
+   held up behind it. It stands on the ground: the idle sways the tail;
+   the trot moves its legs in diagonal pairs, riding high as they pass. */
+const FOX: PetArt = {
+  pal: { o: '#4a2412', O: '#f0802e', R: '#c25a1e', c: '#fff4e0', C: '#e0c4a0', k: OUT, d: '#3a2014' },
+  frames: [[
+    '.................',
+    '...........o..o..',
+    '..........oRooRo.',
+    '.oo.......oOOOOo.',
+    'occo.....oOOOkOOo',
+    'occco....oOOcccOk',
+    'oOcOo....ooccccco',
+    'oOOOOo.oooOcccco.',
+    '.oOOOOoOOOOOccco.',
+    '..oOOOOOOOOOOCo..',
+    '...ooRCCCCCCRo...',
+    '....oRoO..oRoO...',
+    '....oddd..oddd...',
+  ], [
+    '.................',
+    '...........o..o..',
+    '..........oRooRo.',
+    '..oo......oOOOOo.',
+    '.occo....oOOOkOOo',
+    '.occco...oOOcccOO',
+    '.oOcOo...ooccccco',
+    '.oOOOOooooOcccco.',
+    '.oOOOOoOOOOOccco.',
+    '..oOOOOOOOOOOCo..',
+    '...ooRCCCCCCRo...',
+    '....oRoO..oRoO...',
+    '....oddd..oddd...',
+  ]],
+  walk: [[
+    '.................',
+    '...........o..o..',
+    '..........oRooRo.',
+    '.oo.......oOOOOo.',
+    'occo.....oOOOkOOo',
+    'occco....oOOcccOk',
+    'oOcOo....ooccccco',
+    'oOOOOo.oooOcccco.',
+    '.oOOOOoOOOOOccco.',
+    '..oOOOOOOOOOOCo..',
+    '...ooRCCCCCCRo...',
+    '...oRooO..oRO....',
+    '...od..d..odd....',
+  ], [
+    '...........o..o..',
+    '..........oRooRo.',
+    '..oo......oOOOOo.',
+    '.occo....oOOOkOOo',
+    '.occco...oOOcccOk',
+    '.oOcOo...ooccccco',
+    '.oOOOOooooOcccco.',
+    '.oOOOOoOOOOOccco.',
+    '..oOOOOOOOOOOCo..',
+    '...ooRCCCCCCRo...',
+    '....oRO...oRO....',
+    '....oRO...oRO....',
+    '....odd...odd....',
+  ], [
+    '.................',
+    '...........o..o..',
+    '..........oRooRo.',
+    '.oo.......oOOOOo.',
+    'occo.....oOOOkOOo',
+    'occco....oOOcccOk',
+    'oOcOo....ooccccco',
+    'oOOOOo.oooOcccco.',
+    '.oOOOOoOOOOOccco.',
+    '..oOOOOOOOOOOCo..',
+    '...ooRCCCCCCRo...',
+    '....oRO..oRooO...',
+    '....odd..od..d...',
+  ], [
+    '...........o..o..',
+    '..........oRooRo.',
+    '..oo......oOOOOo.',
+    '.occo....oOOOkOOo',
+    '.occco...oOOcccOk',
+    '.oOcOo...ooccccco',
+    '.oOOOOooooOcccco.',
+    '.oOOOOoOOOOOccco.',
+    '..oOOOOOOOOOOCo..',
+    '...ooRCCCCCCRo...',
+    '....oRO...oRO....',
+    '....oRO...oRO....',
+    '....odd...odd....',
+  ]],
+};
+
+const PET_ART: Record<PetKind, PetArt> = { goldfinch: GOLDFINCH, owl: OWL, sprite: SPRITE, puff: PUFF, fox: FOX };
 /** Every pet, in the keeper's order (cheapest first). */
 export const PET_LIST = Object.keys(PET_ART) as PetKind[];
 
-/** A pet's frame as pixels. */
-export function petGrid(kind: PetKind, frame: number): Grid {
-  const { pal, frames } = PET_ART[kind], rows = frames[frame % PET_FRAMES];
-  // every frame the same size (the widest), so the pet doesn't jitter
-  const g = newGrid(Math.max(...frames.flat().map((r) => r.length)), rows.length);
+/** Does this pet walk on the ground (rather than fly)? */
+export const isGround = (kind: PetKind): boolean => !!PET_ART[kind].walk;
+
+/** A pet's frame as pixels: its flap / idle, or (`walk`) its trot. */
+export function petGrid(kind: PetKind, frame: number, walk = false): Grid {
+  const { pal, frames, walk: trot } = PET_ART[kind];
+  const all = [...frames, ...(trot ?? [])];
+  const rows = walk && trot ? trot[frame % PET_WALK_FRAMES] : frames[frame % PET_FRAMES];
+  // every frame the same size (the widest, the tallest), so the pet doesn't jitter
+  const g = newGrid(Math.max(...all.flat().map((r) => r.length)), Math.max(...all.map((f) => f.length)));
   rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) fillRect(g, x, y, 1, 1, pal[ch]); }));
   return g;
 }
 
 /** Every pet's rows (for checks: sizes, palettes). */
-export const petRows = (kind: PetKind): string[][] => PET_ART[kind].frames;
+export const petRows = (kind: PetKind): string[][] => [...PET_ART[kind].frames, ...(PET_ART[kind].walk ?? [])];
 export const petPal = (kind: PetKind): Record<string, string> => PET_ART[kind].pal;

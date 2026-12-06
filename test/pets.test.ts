@@ -116,6 +116,13 @@ describe('fetching coins', () => {
     expect(Math.abs(pet.x - shoulder())).toBeLessThan(4);
   });
 
+  it('the pile it fetched flies to the pet, not to you', () => {
+    pile(-PET.BACK, 7);
+    settle(() => flying.length > 0);
+    expect(flying.length).toBe(1);
+    expect(flying[0].byPet).toBe(true);
+  });
+
   it('it leaves piles out of its reach', () => {
     const far = pile(SCOOP_RADIUS + 20, 9);
     wait(2);
@@ -257,7 +264,7 @@ describe('pet customizations', () => {
   });
 });
 
-describe('pet upgrades (COINS 2000, ITEMS 3000, RANGE 4000, POTIONS 5000) cost once, then toggle free', () => {
+describe('pet upgrades (COINS 4000, ITEMS 6000, RANGE 8000, POTIONS 10000) cost once, then toggle free', () => {
   beforeEach(() => {
     pet.owned = ['goldfinch'];
   });
@@ -268,14 +275,14 @@ describe('pet upgrades (COINS 2000, ITEMS 3000, RANGE 4000, POTIONS 5000) cost o
   });
 
   it('you can\'t buy one you can\'t afford', () => {
-    wallet.coins = 2999;
+    wallet.coins = 5999;
     expect(toggleCustom('goldfinch', 'items')).toBe(false);
-    expect(wallet.coins).toBe(2999);
+    expect(wallet.coins).toBe(5999);
     expect(petCustoms().items).toBe(false);
   });
 
-  it('buying COINS takes 2000 and switches it on; after that it toggles for free', () => {
-    wallet.coins = 2999;
+  it('buying COINS takes 4000 and switches it on; after that it toggles for free', () => {
+    wallet.coins = 4999;
     expect(toggleCustom('goldfinch', 'coins')).toBe(true);
     expect(wallet.coins).toBe(999);
     expect(petCustoms().coins).toBe(true);
@@ -331,5 +338,50 @@ describe('pets in the save', () => {
     vi.stubGlobal('localStorage', memoryStorage());
     clearSave();
     expect(pet.owned).toEqual([]);
+  });
+});
+
+describe('the Fox Kit walks on the ground', () => {
+  beforeEach(() => {
+    ownUpgrades();
+    pet.owned = ['fox'];
+    choosePet('fox');
+    step(1);
+  });
+
+  it('stands on the ground behind you', () => {
+    wait(1);
+    expect(pet.y).toBe(ground().y);
+    expect(Math.abs(pet.x - shoulder())).toBeLessThan(1);
+  });
+
+  it('trots to a pile and back, never leaving the ground', () => {
+    toggleCustom('fox', 'range');
+    pile(48, 9);
+    let lowest = pet.y;
+    settle(() => {
+      lowest = Math.min(lowest, pet.y);
+      return wallet.coins > 0;
+    }, 90);
+    expect(wallet.coins).toBe(9);
+    expect(lowest).toBe(ground().y);
+    wait(1.5);
+    expect(Math.abs(pet.x - shoulder())).toBeLessThan(1);
+  });
+
+  it('stays on the ground while you jump', () => {
+    player.vy = -300;
+    player.onGround = false;
+    wait(0.3);
+    expect(pet.y).toBe(ground().y);
+  });
+
+  it('hops up to you on a higher platform', () => {
+    const deck = { x: player.x - 40, y: ground().y - 48, w: 80, h: 16 };
+    game.floor.platforms.push(deck);
+    player.y = deck.y - player.h;
+    wait(1);
+    expect(pet.y).toBe(deck.y);
+    expect(Math.abs(pet.x - shoulder())).toBeLessThan(1);
   });
 });

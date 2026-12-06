@@ -32,6 +32,11 @@ const aimBox = () => ({
   x: player.x + player.face * P.SHOT_REACH / 2, y: player.y + player.h / 2 + 9, w: P.SHOT_REACH, h: 54,
 });
 
+/** Bolt Flurry's box: from the player to FLURRY_W ahead of `face`, its bottom
+ *  sitting a little below her feet. Wind Arrows picks its targets from it too. */
+export const flurryBox = (face = player.face): Mob[] =>
+  hitbox(player.x + face * P.FLURRY_W / 2, player.y + player.h / 2 + 9, P.FLURRY_W, P.FLURRY_H);
+
 export const shotBox = (n = 1): Mob[] => {
   const b = aimBox();
   return nearest(b.x, b.y, b.w, b.h, n);

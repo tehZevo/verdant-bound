@@ -11,7 +11,7 @@ import { openPetShop } from './pets';
 import { openChairShop } from './chairs';
 import { visitSage } from './sage';
 import { equip, gearFor, weaponWatt, armorDef } from './gear';
-import { addPotion, clearInventory, inventory, potionCount, prune, setPotions, strongestPotion } from './inventory';
+import { addPotion, clearInventory, inventory, potionCount, setPotions, strongestPotion, useOne } from './inventory';
 import { FEED_GAIN, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
 import type { PotionKind, Sellable } from './inventory';
@@ -74,17 +74,18 @@ export function fallDrop(o: Dropped, dt: number, lift = 0): void {
   const s = o.vy > 0 ? surfaceBetween(o.x, 6, prev - 2, o.y + lift + 2) : null;
   if (s) { o.y = surfaceYAt(s, o.x) - lift; o.vy = 0; o.landed = true; }
 }
-/** Piles just picked up, flying into you (already in the wallet): t counts up to FLY_T. */
-export interface Flying { x: number; y: number; v: number; t: number }
+/** Piles just picked up, flying into the wallet's owner (already in the
+ *  wallet): t counts up to FLY_T. `byPet` sends a pet-fetched pile to the pet
+ *  instead of to the player (see economydraw). */
+export interface Flying { x: number; y: number; v: number; t: number; byPet?: boolean }
 export const flying: Flying[] = [];
 export const FLY_T = 0.25;       // s a picked-up pile takes to reach you
 
 export const COIN_LIFE = 300;    // s before an uncollected pile vanishes (5 minutes)
 export const PICK_R = 16;        // px from your centre a pile can be picked up
-/** What a potion of each tier restores, flat, whatever level you are (#726).
- *  Each tier is sized to about 40% of the bar in the middle of the job band
- *  it is made for (#993). */
-export const POTION_HEAL: Record<PotionTier, number> = { tiny: 50, small: 100, medium: 400, large: 1000, huge: 4000 };
+/** What a potion of each tier restores, flat, whatever level you are (#726),
+ *  one tier per job band (#993), each about three times the last (#1211). */
+export const POTION_HEAL: Record<PotionTier, number> = { tiny: 100, small: 300, medium: 1000, large: 3000, huge: 10000 };
 export const POTION_CD = 0.5;    // s between potions of the same kind
 /** What an HP potion of each tier costs. */
 export const PRICES: Record<PotionTier, number> = { tiny: 25, small: 50, medium: 200, large: 500, huge: 2000 };
@@ -166,6 +167,17 @@ export function updateEconomy(dt: number): void {
   if (pressed('bolt-flurry')) drink('mp');
 }
 
+/** The pickup chirp sounds at most once per frame: gold (pickUp) and gear
+ *  (updateGear) share the X press, and two coins on one frame stack up to
+ *  twice the loudness (#1175). The first pickup of the frame sounds; the
+ *  rest stay quiet. */
+let coinAt = -1;
+export function coinOnce(): void {
+  if (game.time === coinAt) return;
+  coinAt = game.time;
+  sfx.coin();
+}
+
 /** Piles near your feet go into the wallet. Returns how many coins. */
 export function pickUp(): number {
   const feet = player.y + player.h;
@@ -179,7 +191,7 @@ export function pickUp(): number {
   }
   wallet.coins += got;
   bump('coins', got);
-  if (got) { sfx.coin(); feedMsg(`+${got} Gold`, { col: FEED_GAIN }); }
+  if (got) { coinOnce(); feedMsg(`+${got} Gold`, { col: FEED_GAIN }); }
   return got;
 }
 
@@ -190,9 +202,10 @@ export function drink(kind: 'hp' | 'mp'): boolean {
   const stack = strongestPotion(kind);
   const cur = kind === 'hp' ? player.hp : player.mp, max = kind === 'hp' ? player.hpMax : player.mpMax;
   if (!stack || cur >= max || potT[kind] > 0 || player.hp <= 0) return false;
-  stack.count--;
+  const tier = stack.tier;
+  useOne(stack); // the last swig takes the slot with it
   potT[kind] = POTION_CD;
-  const v = Math.min(max, cur + POTION_HEAL[stack.tier]);
+  const v = Math.min(max, cur + POTION_HEAL[tier]);
   if (kind === 'hp') player.hp = v; else player.mp = v;
   sfx.potion();
   game.fx.push({ type: 'hit', x: player.x, y: player.y + 6, t: 0.2 });
@@ -400,8 +413,7 @@ export function sell(row: ShopRow): boolean {
   if (!slot) return false;
   if (slot.what === 'potion') {
     if (slot.count <= 0) return false;
-    slot.count--;
-    prune(slot); // the last one sold takes the slot with it
+    useOne(slot); // the last one sold takes the slot with it
   } else inventory.splice(row.slot!, 1);
   wallet.coins += row.price;
   sfx.coin();

@@ -4,7 +4,8 @@ import { hash, TOP_Y, type Paint, type Tileset } from '../tilekit';
    FRONTIER TILESETS: the branches off the main roads.
    Ember Wastes (scorched lava rock), Old Keep (castle masonry),
    Chapel Spire (pale limestone and stained glass), Sky Reef (coral
-   grown on cloud stone), Frozen Summit (packed snow over blue ice).
+   grown on cloud stone), Frozen Summit (packed snow over blue ice),
+   Toy Block Towers (interlocking plastic bricks).
    ============================================================ */
 
 /** A hanging icicle or drip: `len` px long, tapering to a point. */
@@ -261,6 +262,82 @@ const summit: Tileset = {
   },
 };
 
+/* ---------------- Toy Block Towers: a city built of plastic bricks (#693) ----------------
+   Each brick is two tiles wide and one tall, the rows staggered by half a
+   brick, its colour picked by its place. A block's fill variant says which
+   brick colour (0-3) and which half: 0-3 are left halves, 4-7 their mirrors
+   (the right halves). Studs stand on the bricks' tops only. */
+/** Each brick colour: lit top, plastic, shade. */
+const BRICKS = [
+  ['#ff8a7a', '#e0402e', '#a82a1e'], // red
+  ['#fff08a', '#f0c020', '#b88a10'], // yellow
+  ['#8ac0ff', '#2a6ae0', '#1a44a0'], // blue
+  ['#9aec8a', '#38a838', '#24742a'], // green
+] as const;
+const SEAM = '#2a2030';
+/** A stud's columns in a half brick (two per half, four per brick). */
+const studAt = (x: number): boolean => x % 8 >= 2 && x % 8 <= 5;
+/** A toy block (a 7px cube with a white letter on its face), sitting on (x, y). */
+function letterBlock(p: Paint, x: number, y: number, col: readonly string[], letter: readonly [number, number][]): void {
+  p(x, y - 7, SEAM, 7, 7); p(x + 1, y - 6, col[1], 5, 5); p(x + 1, y - 6, col[0], 5, 1);
+  for (const [dx, dy] of letter) p(x + 2 + dx, y - 5 + dy, '#ffffff');
+}
+const LETTER_A: [number, number][] = [[1, 0], [0, 1], [2, 1], [0, 2], [1, 2], [2, 2], [0, 3], [2, 3]];
+const LETTER_B: [number, number][] = [[0, 0], [1, 0], [0, 1], [2, 1], [0, 2], [1, 2], [0, 3], [1, 3], [2, 3]];
+const toy: Tileset = {
+  name: 'Toy Block Towers',
+  sky: ['#bfe0ff', '#e8d8ff', '#ffe0ec'],
+  blockAt(tx, ty) {
+    const half = (tx + (ty & 1)) & 1, brick = (tx + (ty & 1)) >> 1;
+    return Math.floor(hash(brick, ty, 140) * 4) + half * 4;
+  },
+  fill(x, y, v) {
+    // a left half brick (the right half is it mirrored): the seam down its end
+    // and along its bottom, lit along its top, shaded above the seam
+    if (x === 0 || y === 15) return SEAM;
+    const [lit, plastic, shade] = BRICKS[v];
+    return y === 0 ? lit : y === 14 ? shade : plastic;
+  },
+  surface(x, d, v) {
+    // studs standing two rows proud of the brick's lit top face, each lit on
+    // its top row and shaded down its right; dark gaps between them
+    const [lit, plastic, shade] = BRICKS[v];
+    if (d === 2) return lit;
+    if (d > 2) return null;
+    if (!studAt(x)) return SEAM;
+    return d === 0 ? lit : x % 8 === 5 ? shade : plastic;
+  },
+  edge: { outer: SEAM, inner: '#4a3a58', light: '#6a5a7a', style: 'bevel', r: 0 },
+  top(p, v, w, e) {
+    const y = TOP_Y;
+    void w; void e;
+    if (v === 1) { letterBlock(p, 4, y, BRICKS[0], LETTER_A); letterBlock(p, 11, y, BRICKS[2], LETTER_B); } // two letter blocks
+    else if (v === 2) { // a wind-up key, standing on its shaft
+      p(9, y - 4, '#a8a8b8', 2, 4); p(6, y - 9, '#d8b050', 3, 5); p(11, y - 9, '#d8b050', 3, 5); p(9, y - 7, '#d8b050', 2, 2);
+      p(6, y - 9, '#f8e090', 1, 5); p(11, y - 9, '#f8e090', 1, 5);
+    } else if (v === 3) { // a candy-striped pole with a ball on top
+      for (let i = 0; i < 7; i++) p(13, y - 1 - i, i % 3 === 0 ? '#e0402e' : '#ffffff', 2, 1);
+      p(12, y - 10, '#f0c020', 4, 3); p(12, y - 10, '#fff08a', 2, 1);
+    }
+  },
+  bottom(p, v) {
+    // a string of toy beads hanging under the bricks
+    if (v === 0) return;
+    const x = 3 + Math.floor(hash(v, 1, 141) * 10), n = Math.min(3, v);
+    p(x, 0, '#f0f0f0', 1, 1);
+    for (let i = 0; i < n; i++) { const [lit, plastic] = BRICKS[(i + v) % 4]; p(x - 1, 1 + i * 3, plastic, 3, 3); p(x - 1, 1 + i * 3, lit); }
+  },
+  rope(p) { // a string of beads in every brick colour
+    p(7, 0, '#f0f0f0', 1, 16);
+    for (let i = 0; i < 4; i++) { const [lit, plastic, shade] = BRICKS[i]; p(6, i * 4, plastic, 3, 3); p(6, i * 4, lit); p(8, i * 4 + 2, shade); }
+  },
+  ladder(p) { // a moulded plastic ladder piece
+    p(3, 0, '#f0c020', 2, 16); p(11, 0, '#f0c020', 2, 16); p(3, 0, '#fff08a', 1, 16); p(11, 0, '#fff08a', 1, 16);
+    for (const y of [3, 11]) { p(5, y, '#e0402e', 6, 2); p(5, y, '#ff8a7a', 6, 1); }
+  },
+};
+
 export const FRONTIER: Record<string, Tileset> = {
   'Ember Wastes': wastes, 'Old Keep': keep, 'Chapel Spire': chapel, 'Sky Reef': reef, 'Frozen Summit': summit,
+  'Toy Block Towers': toy,
 };

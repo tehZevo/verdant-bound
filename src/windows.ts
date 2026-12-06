@@ -39,12 +39,6 @@ export function windowInput(dt: number): boolean {
   // the settings window (from the title menu)
   if (settingsUi.open) { settingsInput(); return true; }
   if (achUi.open) { achInput(); return true; }
-  // K / H open the Esc menu on its skills / help page (and close it again from there)
-  for (const [key, page] of [['k', 'skills'], ['h', 'help']] as const) {
-    if (!pressed(key)) continue;
-    if (game.pause?.page === page) game.pause = null; else openPause(page);
-    return true;
-  }
   // dev menu (?dev only): ` opens it; it freezes the game like the pause menu
   if (dev.on && pressed('`')) dev.open = !dev.open;
   if (dev.open) { devInput(dt); return true; }

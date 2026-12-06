@@ -13,6 +13,7 @@ import { MOB_TYPES, P } from '../src/config';
 import { closeLinks, linkHeld } from '../src/links';
 import { clearPlayerDeath } from '../src/deaths';
 import { nextPlace, START, type Place } from '../src/world';
+import { clearRushStrike } from '../src/rush';
 import { resetSeed } from './seed';
 import type { Mob, Platform, SkillKey } from '../src/types';
 
@@ -87,6 +88,9 @@ export function arena(level = 1, x = 100): void {
   resetSeed(); // the floor's first wave shouldn't bias the test's own rolls
   game.mobs = [];
   game.floor.spawns = [];
+  // open ground: take away the safe platform (the only tiles that are neither
+  // the ground slab nor part of a numbered block)
+  game.floor.platforms = game.floor.platforms.filter((p) => p.ground || p.block !== undefined);
   game.pause = null;
 
   player.level = level;
@@ -110,14 +114,23 @@ export function arena(level = 1, x = 100): void {
   player.vx = 0;
   player.vy = 0;
   player.onGround = true;
+  player.landLock = 0;
   player.climb = null;
   player.dropBlock = null;
   player.casting.useT = 0;
   player.casting.recoverT = 0;
   player.casting.freeze = 0;
   player.casting.queued = null;
+  player.casting.queuedFace = 0;
+  player.casting.queuedLocked = false;
+  player.casting.key = null;
   player.cast = null;
   player.castT = 0;
+  // A test that ends mid-move (a plunge, a slide) leaves the rush machinery
+  // running; clear it so the next test starts from a standing start.
+  clearRushStrike();
+  player.rush.t = 0; player.rush.dist = 0; player.rush.carry = []; player.rush.look = null;
+  player.diving = false; player.rolling = false; player.diveDist = 0;
   player.hang.t = 0;
   player.fervor = 0;
   player.fervorPending = false;

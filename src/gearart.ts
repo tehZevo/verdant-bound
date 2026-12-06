@@ -6,8 +6,8 @@ import type { GearKind } from './gear';
    Each gear tier's icon (#791): a 10x10 glyph on the 12x12 tile every
    item icon shares (#910), or bare on the floor (#1065). The slot sets
    the silhouette and the tier its colours and one detail:
-   - weapons are a pair of repeating crossbows (#686), side on, the back
-     one a step behind the front;
+   - weapons are a single crossbow on the diagonal (#1143), though the
+     archer herself still carries a pair;
    - armour is a light courtly tabard, its trim and emblem richer with
      every tier.
    Baked to PNG with the rest of the scenery (artsheets.ts: gear/<name>).
@@ -20,29 +20,20 @@ export const GEAR_TILE = 12;
 
 const OUT = '#0d1424';
 
-/** One crossbow, seen from above, pointing up: the prod across the top,
- *  the string drawn back to the stock, the stock running down to the butt. */
+/** One crossbow, seen from above, on the diagonal (#1143): the stock running
+ *  from its butt at the top right down to the prod across the bottom left. */
 const CROSSBOW = [
-  'ooooo',
-  'ommmo',
-  'oMsMo',
-  'ooSoo',
-  '.oso.',
-  '.oSo.',
-  '.oSo.',
-  '..o..',
+  '.......oo.',
+  '......osSo',
+  '......osSo',
+  '.o...osSo.',
+  'omo.osSo..',
+  'oMmosSo...',
+  '.oMsSo....',
+  '.osMmo....',
+  '..ooMmo...',
+  '....oo....',
 ];
-
-/** The pair, side by side, the left one a step higher so they read as two. */
-const PAIR = ((): string[] => {
-  const g = Array.from({ length: 10 }, () => Array<string>(10).fill('.'));
-  const put = (dx: number, dy: number): void => CROSSBOW.forEach((r, y) => [...r].forEach((ch, x) => {
-    if (ch !== '.') g[y + dy][x + dx] = ch;
-  }));
-  put(0, 0);
-  put(5, 2);
-  return g.map((r) => r.join(''));
-})();
 
 /** The tabard: square shoulders, short sleeves, a collar and a hem in its trim. */
 const TABARD = [
@@ -62,7 +53,7 @@ export interface GearTier { rows: string[]; pal: Record<string, string>; marks?:
 
 /** A weapon tier: its stock, its prod, and any marks (its detail). */
 const bows = (s: string, S: string, m: string, M: string, marks: [number, number, string][] = []): GearTier =>
-  ({ rows: PAIR, pal: { o: OUT, s, S, m, M, a: '#f0c040' }, marks });
+  ({ rows: CROSSBOW, pal: { o: OUT, s, S, m, M, a: '#f0c040' }, marks });
 /** An armour tier: its cloth, its trim, its accent, and any marks. */
 const tabard = (t: string, T: string, y: string, a: string, marks: [number, number, string][] = []): GearTier =>
   ({ rows: TABARD, pal: { o: OUT, t, T, y, a }, marks });
@@ -71,13 +62,13 @@ const tabard = (t: string, T: string, y: string, a: string, marks: [number, numb
 export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
   weapon: {
     'Repeaters': bows('#c8944a', '#8a5f2a', '#9aa6b8', '#5a6474'),
-    'Spanners': bows('#a87a40', '#6a4a24', '#9aa6b8', '#5a6474', [[2, 5, 'a'], [7, 7, 'a']]), // the spanning crank
+    'Spanners': bows('#a87a40', '#6a4a24', '#9aa6b8', '#5a6474', [[8, 3, 'a']]), // the spanning crank
     'Twinstaves': bows('#e0c890', '#a8905a', '#7a5a3a', '#4a3424'), // all wood, staves for limbs
     'Windlaces': bows('#c8944a', '#8a5f2a', '#6ad8c0', '#2a9a88'),
     'Bolters': bows('#5a3a24', '#3a2414', '#7a8494', '#4a5262'),
-    'Storm Repeaters': bows('#4a5a7a', '#2e3a54', '#c8d4e8', '#7a8aa8', [[2, 4, 'a'], [7, 6, 'a']]), // a lightning streak
+    'Storm Repeaters': bows('#4a5a7a', '#2e3a54', '#c8d4e8', '#7a8aa8', [[4, 5, 'a'], [6, 3, 'a']]), // a lightning streak
     'Needleworks': bows('#3a3a4a', '#22222e', '#f0c040', '#a8782a'),
-    'Longshots': bows('#2e1c14', '#1a100a', '#f0c040', '#a8782a', [[2, 6, 'a'], [7, 8, 'a']]), // gilt inlay
+    'Longshots': bows('#2e1c14', '#1a100a', '#f0c040', '#a8782a', [[3, 6, 'a'], [7, 2, 'a']]), // gilt inlay
   },
   armor: {
     'Linen Tabard': tabard('#e8e0cc', '#b8ac90', '#b8ac90', '#b8ac90'),

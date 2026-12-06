@@ -1,4 +1,3 @@
-import { P } from './config';
 /* ============================================================
    THE ARCHER'S POSES AND TIMING
    The player is drawn by the layered sprite (layered.ts); this file
@@ -10,7 +9,7 @@ export type ArcherPose = 'idle' | 'walk' | 'jump' | 'climb' | 'shoot' | 'rush' |
 
 /** Frames per second of each pose's cycle. */
 export const POSE_FPS: Record<ArcherPose, number> = {
-  idle: 2.4, walk: 9, jump: 1, climb: 4, shoot: 1, rush: 8, prone: 1, spin: 1, dive: 10, fall: 7, roll: 12, sit: 1.2,
+  idle: 2.4, walk: 9, jump: 1, climb: 4, shoot: 1, rush: 8, prone: 1, spin: 1, dive: 10, fall: 7, roll: 12, sit: 1,
 };
 
 /** The player's box (collision, and what the effects centre on); the
@@ -28,13 +27,17 @@ export const poseCycle = (pose: ArcherPose, feet: number, t: number, breathe = t
 const CLIMB_STEP = 8;
 export const climbPhase = (feet: number): number => Math.floor(feet / CLIMB_STEP) / POSE_FPS.climb;
 
-/** Shoot frame for seconds since the shot began: draw during the windup,
- *  release for a moment, then follow through. */
-export const shootFrame = (since: number): number =>
-  since < P.Z_WINDUP ? 0 : since < P.Z_WINDUP + 0.12 ? 1 : 2;
+/** Seconds each frame of the shot's one-two holds (#1182; held twice as long,
+ *  50% speed, per #1247): the four fill 0.6s, so a 0.3s shot shows the first
+ *  two and a Gale Stream shot (1/GALE_RATE) only the first. */
+export const SHOT_FRAME_S = 0.15;
+
+/** Shoot frame for seconds since the shot began: the first crossbow raised,
+ *  both, the first lowered, then both lowered (held to the end). */
+export const shootFrame = (since: number): number => Math.floor(since / SHOT_FRAME_S);
 
 /** Which frame of a pose's `n` shows at cycle time t (seconds); a shot plays
- *  its draw/release/follow sequence by time since it began instead. */
+ *  its one-two by time since it began instead. */
 export function archerFrameIndex(pose: ArcherPose, n: number, t: number, since?: number): number {
   if (pose === 'shoot' && since !== undefined) return Math.min(n - 1, shootFrame(since));
   return Math.floor(t * POSE_FPS[pose]) % n;

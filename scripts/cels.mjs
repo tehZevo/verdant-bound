@@ -79,15 +79,15 @@ const BLOCKS = {
   },
   shoot() {
     const frame = (o) => {
-      const { body, back, front, hands } = shoot.layers(o);
-      return `  { body: ${cel(body)},\n    back: ${cel(back)}, front: ${cel(front)}, hands: ${JSON.stringify(hands)} as Hands },`;
+      const { body, back, front, hands, xbow } = shoot.layers(o);
+      return `  { body: ${cel(body)},\n    back: ${cel(back)}, front: ${cel(front)}, hands: ${JSON.stringify(hands)} as Hands, xbow: ${JSON.stringify(xbow)} as Xbows },`;
     };
     return ['const SHOOT_FRAMES = [', ...shoot.SHOT.map(frame), '];', 'const SPIN_FRAMES = [', ...shoot.SPIN.map(frame), '];'];
   },
   femshoot() {
     const frame = (o) => {
-      const { body, back, front, hands, lag } = femshoot.layers(o);
-      return `  { body: ${cel(body)},\n    back: ${cel(back)}, front: ${cel(front)}, hands: ${JSON.stringify(hands)} as Hands, lag: ${lag} as const },`;
+      const { body, back, front, hands, xbow, lag } = femshoot.layers(o);
+      return `  { body: ${cel(body)},\n    back: ${cel(back)}, front: ${cel(front)}, hands: ${JSON.stringify(hands)} as Hands, xbow: ${JSON.stringify(xbow)} as Xbows, lag: ${lag} as const },`;
     };
     return ['const FEMALE_SHOOT_FRAMES = [', ...femshoot.SHOT.map(frame), '];', 'const FEMALE_SPIN_FRAMES = [', ...femshoot.SPIN.map(frame), '];'];
   },

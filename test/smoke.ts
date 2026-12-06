@@ -115,6 +115,8 @@ game.mobs.length = 0;
 spawnMob({ x: player.x + 10, y: ground().y } as never, MOB_TYPES.find((m) => m.n === 'Garden Snail')!);
 const mob = game.mobs[0];
 mob.hp = 1;
+mob.spd = 0; // it stays in front of you, whichever way its patrol would have set off
+mob.level = 1; // your level, so no hit misses (see missChance)
 const before = game.kills;
 const expBefore = player.exp;
 setKey('double-shot', true);

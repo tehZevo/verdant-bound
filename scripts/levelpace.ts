@@ -51,7 +51,7 @@
 import { P, SKILLS } from '../src/config';
 import { CRIT_BASE, passiveDmg } from '../src/combat';
 import { areaMobs, generateFloor } from '../src/floor';
-import { armorDef, gearFor, req, weaponWatt } from '../src/gear';
+import { armorDef, GEAR_LADDER, gearFor, req, weaponWatt, type GearKind } from '../src/gear';
 import { AP_PER_LEVEL, JOBS, KILLS_FIRST, KILLS_LAST, MAX_LEVEL, STAT_GAIN, statsForLevel } from '../src/progress';
 import { levelCurve, LV_1_HP, LV_100_HP, mobDmg } from '../src/state';
 import type { MobType, SkillKey } from '../src/types';
@@ -103,6 +103,26 @@ const MEASURED_BUDGET = measureBudget();
  *  to its ceiling). --floor-cap overrides the measured mean. */
 const FLOOR_BUDGET = arg('--floor-cap', MEASURED_BUDGET);
 const SUPPLY = FLOOR_BUDGET / 2 / P.WAVE_EVERY;
+
+/** The gear above the ladder. The real pieces stop at the Lv.35 Longshots and
+ *  the Lv.30 Crown Regalia (GEAR_LADDER); past those, every level is paced with
+ *  one placeholder weapon and one placeholder armour piece that don't exist
+ *  yet. These are their numbers, the one place to tweak them: the watt and DEF
+ *  run between these two ends (Lv.1 and Lv.100) the same exponential way the
+ *  real gear does, and start out as the game's own curve. */
+const MOCK_GEAR = { WATT_1: P.WATT_BASE, WATT_100: P.WATT_MAX, DEF_1: P.DEF_BASE, DEF_100: P.DEF_END };
+const mockCurve = (lo: number, hi: number, level: number): number => lo * (hi / lo) ** ((level - 1) / (MAX_LEVEL - 1));
+/** Is this level above the ladder's top step for the slot (so the placeholder stands in)? */
+const aboveLadder = (kind: GearKind, level: number): boolean => level > GEAR_LADDER[kind][GEAR_LADDER[kind].length - 1].lvl;
+/** The weapon a level fights with: the real step, or above the ladder the
+ *  placeholder (its VIT requirement follows the game's rule at that level). */
+const weaponAt = (level: number): { watt: number; vit: number } => aboveLadder('weapon', level)
+  ? { watt: mockCurve(MOCK_GEAR.WATT_1, MOCK_GEAR.WATT_100, level), vit: req({ kind: 'weapon', name: '', lvl: level }) }
+  : { watt: weaponWatt(gearFor('weapon', level)), vit: req(gearFor('weapon', level)) };
+/** The armour a level wears: the real step's DEF, or the placeholder's above the ladder. */
+const armorAt = (level: number): number => aboveLadder('armor', level)
+  ? mockCurve(MOCK_GEAR.DEF_1, MOCK_GEAR.DEF_100, level)
+  : armorDef(gearFor('armor', level));
 
 /** The job a level holds with the full four-rung ladder. The game's
  *  player-facing ladder stops at the 3rd job for now, but this tool models the
@@ -177,14 +197,20 @@ function rowAt(level: number): Row {
   const twin = job >= SKILLS['twin-echoes'].job;
   // Twin Echoes fires the volley twice at 0.6x each, so 1.2x a cast: the ramp
   // runs that from 1x on the day it opens to 1.2x at the next job.
-  const shots = (z.hits ?? 1) * (twin ? 1 + 0.2 * rampIn('twin-echoes', level) : 1);
+  // Wind Arrows adds one more arrow a cast, at its own multiplier, into one of
+  // the cast's targets: its share of a shot to each (Twin Echoes doubles it
+  // at 0.6x each, the same as the volley, so the echo factor covers both)
+  const wind = job >= SKILLS['wind-arrows'].job
+    ? rampIn('wind-arrows', level) * (SKILLS['wind-arrows'].dmg / z.dmg) / (z.targets ?? 1)
+    : 0;
+  const shots = ((z.hits ?? 1) + wind) * (twin ? 1 + 0.2 * rampIn('twin-echoes', level) : 1);
   const haste = (SKILLS.haste.bonus ?? 0) * rampIn('haste', level);
   // the weapon gate: just enough VIT to lift this level's bow, the rest of the
   // AP in DEX (the build that maximises damage while still holding the bow)
-  const weapon = gearFor('weapon', level);
-  const vitPts = Math.max(0, req(weapon) - P.STAT_START);
+  const weapon = weaponAt(level);
+  const vitPts = Math.max(0, weapon.vit - P.STAT_START);
   const dex = P.STAT_START + Math.max(0, (level - 1) * AP_PER_LEVEL - vitPts);
-  const perHit = weaponWatt(weapon) * dex * passiveDmg() * (z.dmg / 100) * critFactor(fervor);
+  const perHit = weapon.watt * dex * passiveDmg() * (z.dmg / 100) * critFactor(fervor);
   const cycle = (z.use + z.delay) / (1 + haste);
   const mobs = speciesAt(level);
   // the curve's own HP at this level, before the species multiplier (avg hp/100)
@@ -194,7 +220,7 @@ function rowAt(level: number): Row {
   // Barrier's share comes off what's left. Both track the level, so the number
   // of hits she survives is the number that matters, not the raw HP.
   const hpMax = hpOf(vitPts, job, level);
-  const armor = armorDef(gearFor('armor', level));
+  const armor = armorAt(level);
   const barrier = barrierOf(job, fervor, level);
   const taken = (t: MobType): number =>
     Math.max(1, Math.round((mobDmg(t, level) * AVG_ROLL - armor) * (1 - barrier)));
@@ -247,5 +273,5 @@ const report = (label: string, r: Row, target: number): string => {
 const firstRow = rowAt(1), lastRow = rowAt(MAX_LEVEL);
 console.log(`\n${report('Lv.1', firstRow, CASTS_FIRST)}`);
 console.log(`${report('Lv.100', lastRow, CASTS_LAST)}`);
-console.log(`\nSurvivability: ${lastRow.toDie.toFixed(1)} hits to die at Lv.${MAX_LEVEL} against a ${Math.round(lastRow.taken)}-damage hit (a ${Math.round(lastRow.armor)}-DEF ${gearFor('armor', MAX_LEVEL).name} on a ${lastRow.hpMax} HP pool).`);
+console.log(`\nSurvivability: ${lastRow.toDie.toFixed(1)} hits to die at Lv.${MAX_LEVEL} against a ${Math.round(lastRow.taken)}-damage hit (a ${Math.round(lastRow.armor)}-DEF ${aboveLadder('armor', MAX_LEVEL) ? 'placeholder armour piece' : gearFor('armor', MAX_LEVEL).name} on a ${lastRow.hpMax} HP pool).`);
 console.log(`Lv.1 -> Lv.${TO}: ${(total / 3600).toFixed(1)} h of nonstop attacking.`);

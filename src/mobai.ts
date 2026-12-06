@@ -1,25 +1,19 @@
-import { P, TILE, WORLD } from './config';
+import { P, WORLD } from './config';
 import { dpsTick } from './dummydps';
 import { game, mobBounds, player } from './state';
 import { STICK, surfaceBetween, surfaceYAt } from './physics';
-import { killMob } from './combat';
+import { killMob, KNOCK_SPEED } from './combat';
 import { ANIM_RATE, idling } from './mobanim';
 import { bossMove, hurtPlayer } from './boss';
-import { INFLICT, maybeInflict, mobStatus, slowFactor, updateStatus } from './status';
+import { INFLICT, maybeInflict, mobDotHit, mobStatus, slowFactor, updateStatus } from './status';
 import { clamp } from './util';
+import { chaseDir } from './chase';
 import type { Mob, Platform } from './types';
 
-/** px either side of the player a chasing enemy stops turning toward them. */
-export const CHASE_SLACK = 3;
-/** Seconds a chasing enemy stops to turn round when you get past it. */
-export const CHASE_TURN = 0.3;
 /** How opaque a just-spawned enemy draws: 0 → 1 over SPAWN_FADE seconds,
  *  squared so the tail of the fade reads more than the start. 1 once it's in. */
 export const spawnAlpha = (m: Mob): number =>
   m.fadeIn ? (1 - m.fadeIn / P.SPAWN_FADE) ** 2 : 1;
-/** Tiles past the player a chasing enemy runs to before turning back, so a
- *  chase sweeps past you and comes at you from the other side. */
-export const CHASE_OVERSHOOT = 3 * TILE;
 
 /** Every enemy, one fixed step: timers, AI, contact damage, then falling and
  *  staying on its own platform. */
@@ -34,6 +28,16 @@ export function updateMobs(dt: number): void {
     if (m.hitFlash > 0) m.hitFlash -= dt;
     if (m.barT > 0) m.barT -= dt;
     if (m.hurt) m.hurt = Math.max(0, m.hurt - dt);
+    if (m.knock) {
+      // The knockback's slow slide: a cast landing an enemy into hitstun
+      // queued KNOCKBACK px away from the player (see damage); it trickles
+      // out over KNOCK_DUR instead of snapping, away from wherever the player
+      // is now — a killing blow still knocks back before the mob dies where
+      // it lands
+      const slide = Math.min(m.knock, KNOCK_SPEED * dt);
+      m.x += (Math.sign(m.x - player.x) || 1) * slide;
+      m.knock -= slide;
+    }
     if (m.training) { dpsTick(m); continue; } // the training dummy just stands there, metering your DPS
     if (m.dying !== undefined) {
       // dead, waiting on its attacker's last hits: frozen where it was struck
@@ -50,6 +54,7 @@ export function updateMobs(dt: number): void {
     if (m.stun > 0) { m.stun -= dt; m.vx *= 0.8; }
     else if (m.airTime > 0) m.vx *= 0.9; // airborne: it stays up until it lands
     else if ((m.hurt ?? 0) > 0 && !m.boss) m.vx *= 0.7; // hitstun: flinch in place (bosses only flash)
+    else if (m.knock) { /* the knockback is still sliding it back: held out of its AI until the slide ends */ }
     else {
       think(m, dt);
       if (!carried(m)) contact(m, dt); // one you're carrying can't hurt you
@@ -77,38 +82,43 @@ function think(m: Mob, dt: number): void {
   else patrol(m, dt, lo, hi);
 }
 
-/** Full speed at you, turning on the spot: no easing off as it closes in. It
- *  aims a few tiles past you, so it runs over you and turns round there,
- *  coming back from the other side instead of parking. */
+/** Run at you (runAt); a jumper hops as it goes (chaseHopGap). */
 function chase(m: Mob, dt: number, lo: number, hi: number): void {
-  const toGoal = player.x + m.dir * CHASE_OVERSHOOT - m.x;
-  // the sweep ends near the goal, once it is already past it (you moved),
-  // or pinned at its platform's end (the goal lies beyond it)
-  const pinned = (m.dir > 0 && m.x >= hi - 1) || (m.dir < 0 && m.x <= lo + 1);
-  if (Math.abs(toGoal) > CHASE_SLACK && Math.sign(toGoal) === m.dir && !pinned) {
-    m.turn = 0;
-    m.vx = m.dir * m.spd * slowFactor(m);
-    return;
-  }
-  // at the far end of the sweep: stop, then set off the other way
-  m.turn = (m.turn ?? 0) + dt;
-  m.vx = 0;
-  if (m.turn < CHASE_TURN) return;
-  // back toward you; pinned at an edge with you still beyond it, it sweeps
-  // back the other way instead of pressing on the edge
-  const toward = Math.sign(player.x - m.x) || m.dir;
-  m.dir = pinned && toward === m.dir ? -m.dir : toward;
-  m.turn = 0;
+  runAt(m, lo, hi);
+  if (m.type.jump) hop(m, dt, chaseHopGap(m));
 }
 
-/** Walk back and forth around home, turning at the end of the patrol or at
- *  the platform's edge (which can come first: the map edge cuts some short).
- *  A jumper hops its patrol instead (hopPatrol). */
-function patrol(m: Mob, dt: number, lo: number, hi: number): void {
-  if (m.type.jump) { hopPatrol(m, dt, lo, hi); return; }
-  m.vx += (m.dir * m.spd * slowFactor(m) - m.vx) * Math.min(1, 12 * dt);
-  turnAtPatrolEnd(m, lo, hi);
+/** Full speed at you, turning on the spot (see chaseDir): no easing off as
+ *  it closes in. */
+function runAt(m: Mob, lo: number, hi: number): void {
+  m.dir = chaseDir(m, lo, hi);
+  m.vx = m.dir * m.spd * slowFactor(m);
 }
+
+/** A random time in [min, max] s. */
+const within = ([min, max]: [number, number]): number => min + Math.random() * (max - min);
+
+/** Stop and go around home: walk a while, stand a while, then set off again
+ *  either way, turning at the end of the patrol or at the platform's edge
+ *  (which can come first: the map edge cuts some short). A jumper hops at
+ *  random on top of it, walking or standing (randomHop). */
+function patrol(m: Mob, dt: number, lo: number, hi: number): void {
+  m.paceT = (m.paceT ?? within(P.MOB_WALK_T)) - dt; // a fresh enemy sets off on a walk
+  if (m.paceT <= 0) {
+    m.paused = !m.paused;
+    m.paceT = within(m.paused ? P.MOB_PAUSE_T : P.MOB_WALK_T);
+    if (!m.paused) m.dir = Math.random() < 0.5 ? -1 : 1;
+  }
+  const goal = m.paused ? 0 : m.dir * m.spd * slowFactor(m);
+  m.vx += (goal - m.vx) * Math.min(1, 12 * dt);
+  turnAtPatrolEnd(m, lo, hi);
+  if (m.type.jump) hop(m, dt, P.MOB_HOP_GAP);
+}
+
+/** How often a chasing jumper hops: now and then with you on its level or
+ *  below it, near constantly with you above it, trying to hop up to you. */
+const chaseHopGap = (m: Mob): [number, number] =>
+  (player.y + player.h < m.y + m.h - P.MOB_ABOVE ? P.MOB_CLIMB_HOP_GAP : P.MOB_CHASE_HOP_GAP);
 
 /** Past the end of its patrol, or at its platform's edge, it heads back toward home. */
 function turnAtPatrolEnd(m: Mob, lo: number, hi: number): void {
@@ -117,18 +127,16 @@ function turnAtPatrolEnd(m: Mob, lo: number, hi: number): void {
   }
 }
 
-/** A jumper's patrol: it stands in its idle for a moment, then hops forward,
- *  carried along until it lands. Its hop is a plain jump, not a launch. */
-function hopPatrol(m: Mob, dt: number, lo: number, hi: number): void {
+/** A jumper's random hop, every `gap` or so while on the ground: up where
+ *  it stands, or carried along by its walk or chase. A plain jump, not a
+ *  launch. A wait longer than `gap` allows (a patrol's, cut short by a chase)
+ *  is clipped to it. */
+function hop(m: Mob, dt: number, gap: [number, number]): void {
   if (m.vy !== 0) return; // in the air: its hop carries it
-  m.vx = 0;
-  m.hopT = (m.hopT ?? 0) - dt;
+  m.hopT = Math.min(m.hopT ?? within(gap), gap[1]) - dt;
   if (m.hopT > 0) return;
-  turnAtPatrolEnd(m, lo, hi);
   m.vy = -P.MOB_HOP_V;
-  m.vx = m.dir * m.spd * P.MOB_HOP_SPD * slowFactor(m);
-  const [min, max] = P.MOB_HOP_GAP;
-  m.hopT = min + Math.random() * (max - min);
+  m.hopT = within(gap);
 }
 
 /** Contact damage: only when the bodies actually overlap (x is centre, y is top),
@@ -138,7 +146,7 @@ function contact(m: Mob, dt: number): void {
     && player.y < m.y + m.h && m.y < player.y + player.h;
   if (touching && !m.fadeIn && m.atkCd <= 0) {
     m.atkCd = 1.1;
-    if (hurtPlayer(m.dmg, m.x, m.level)) maybeInflict(player, INFLICT.mob, mobStatus(m.type));
+    if (hurtPlayer(m.dmg, m.x, m.level)) maybeInflict(player, INFLICT.mob, mobStatus(m.type), { hit: mobDotHit(m) });
   }
   m.atkCd = Math.max(0, m.atkCd - dt);
 }

@@ -15,7 +15,7 @@ import { BOSS, bossDown } from './boss';
 import { addCorpse } from './deaths';
 import { questKill } from './quests';
 import { clearStatus, hasStatus } from './status';
-import type { DamageOpts, DmgNum, Mob } from './types';
+import type { DamageOpts, DmgNum, Mob, ShotSprite } from './types';
 import { closeLinks } from './links';
 import { carried } from './mobai';
 import { showHurtbox } from './hitboxes';
@@ -24,7 +24,7 @@ const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 
 /** The Aqua Barrier passive only holds while you carry more than AQUA_FERVOR stacks. */
 export const bubbleUp = (): boolean => isLearned('aqua-barrier') && game.player.fervor > P.AQUA_FERVOR;
-/** Base 15% crit, raised 2% a point by WIS and 5% a stack by Fervor. */
+/** Base 15% crit, raised 2% a point by WIS and 1% a stack by Fervor. */
 export const CRIT_PER_POINT = 0.02;
 const rawCrit = (stacks = game.player.fervor): number =>
   0.15 + game.player.stats.wis * CRIT_PER_POINT + stacks * P.FERVOR_CRIT;
@@ -65,9 +65,23 @@ export const missChance = (attackerLvl: number, targetLvl: number): number =>
 /** Seconds the enemy HP bar stays up after a hit. */
 export const BAR_SHOW = 4;
 
-/** Seconds an enemy flinches per hit of a cast (a 4-hit cast holds it four
- *  times as long); and the longest a death can wait on an attack's remaining hits. */
+/** The beat a cast's individual hits land on, and the base of the knockback
+ *  slide (KNOCK_DUR) — the hitstun itself is STUN_MIN, once per cast (see
+ *  damage). And the longest a death can wait on an attack's remaining hits. */
 export const HITSTUN = 0.35, DYING_MAX = 0.6;
+/** The hitstun a cast puts on an enemy it finds out of it (see damage): the
+ *  stun runs its course once applied — no hit and no later cast refreshes it. */
+export const STUN_MIN = 0.5;
+/** px a cast knocks an enemy back when it lands it into hitstun (half a
+ *  tile): the cast's first connecting hit queues the push, and no hit or
+ *  later cast inside the running stun moves it again (see damage). Bosses
+ *  and the training dummy shrug it off. */
+export const KNOCKBACK = 8;
+/** The knockback is no snap: the enemy slides back over KNOCK_DUR at
+ *  KNOCK_SPEED, and the hit kills its momentum, so nothing carries it back
+ *  toward the player while it flinches (see the mobai knock step). */
+export const KNOCK_DUR = HITSTUN / 2;
+export const KNOCK_SPEED = KNOCKBACK / KNOCK_DUR;
 /** px/s a midair enemy pops up when struck: it cancels the fall and keeps the
  *  enemy in the air for the aerial follow-up. */
 export const HIT_FLOAT_VY = -60;
@@ -96,7 +110,6 @@ function landFervor(target: Mob): void {
 function flinch(target: Mob, secs: number): void {
   if ((target.hurt ?? 0) >= secs) return;
   target.hurt = secs;
-  target.hurtMax = secs;
 }
 
 export function damage(target: Mob, mult: number, opts: DamageOpts = {}): void {
@@ -109,11 +122,30 @@ export function damage(target: Mob, mult: number, opts: DamageOpts = {}): void {
   // per NUM_GAP, the way its numbers always have. Spreading the hits over
   // frames is what lets an airborne enemy take a separate pop from each of
   // them (see applyHit), so a four-hit sweep lifts it in four visible steps.
+  // Hitstun and the knockback belong to a cast's first connecting hit, and
+  // only to a cast that finds the enemy out of hitstun: the stun runs its
+  // course once applied, and neither the hits after it nor any cast that
+  // lands inside it refreshes it or moves the enemy.
   const hits = opts.hits ?? 1;
+  let connected = false;
   for (let h = 0; h < hits; h++) {
     const last = h === hits - 1;
     later(h * NUM_GAP, () => {
-      applyHit(target, mult, opts, h);
+      if (!connected) {
+        connected = applyHit(target, mult, opts, h);
+        // A connecting cast that finds the enemy out of hitstun starts a new
+        // one and knocks it back: the push queues here and slides out over
+        // KNOCK_DUR (the mobai knock step). A cast that lands inside a running
+        // stun neither refreshes it nor moves the enemy — once applied, the
+        // stun runs its course, so continuous casting can't hold it open. The
+        // dummy and bosses shrug the knock off.
+        if (connected && (target.hurt ?? 0) <= 0) {
+          flinch(target, STUN_MIN);
+          if (!target.training && !target.boss) { target.vx = 0; target.knock = KNOCKBACK; }
+        }
+      } else {
+        applyHit(target, mult, opts, h);
+      }
       // The mob dies once the last of them lands. One the rush is carrying
       // stays on its feet, riding along, until the carry ends (see mobai).
       if (!last || target.hp > 0) return;
@@ -124,10 +156,10 @@ export function damage(target: Mob, mult: number, opts: DamageOpts = {}): void {
 }
 
 /** One of a cast's hits: rolls its own dodge, variance and crit, and throws up
- *  its number on line `k` of the cast's stack. It holds the enemy in hitstun
- *  for HITSTUN per hit the cast has left, so a cast's lockout scales with its
- *  hit count. */
-function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): void {
+ *  its number on line `k` of the cast's stack. Returns whether it connected —
+ *  the stun and the knockback ride a cast's first connecting hit, and only
+ *  when it finds the enemy out of hitstun (see damage). */
+function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): boolean {
   if (Math.random() < missChance(game.player.level, target.level)) {
     // the MISS rides the same floating-number treatment as a hit
     game.dmgNums.push(stackedNum(target, 0, false, 'MISS', k));
@@ -135,11 +167,10 @@ function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): void 
     // without the flashing sprite (the shot is spent, you're not re-hit)
     game.player.invuln = Math.max(game.player.invuln, MISS_IFRAMES);
     game.player.invulnQuiet = true;
-    return;
+    return false;
   }
-  const stunLeft = HITSTUN * ((opts.hits ?? 1) - k);
   // the weapon in hand multiplies everything the bow fires (see baseAttack)
-  let dmg = appliedDamage(mult) * rand(0.92, 1.08);
+  let dmg = appliedDamage(mult) * rand(0.7, 1);
   const crit = Math.random() < critChance(opts.fervor);
   if (crit) dmg *= critMult(opts.fervor);
   if (opts.airborne && airborne(target)) dmg *= 1.30;  // Rush Toss airborne bonus
@@ -155,14 +186,13 @@ function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): void 
   const bang = k === 0;
   if (target.training) {
     // it shows the hit and its number, then shrugs it off: no knock, no death
-    target.hp = target.hpMax; flinch(target, stunLeft);
+    target.hp = target.hpMax;
     dpsHit(target, dmg);
     if (bang && !opts.noFx) game.fx.push({ type: opts.fx ?? (crit ? 'crit' : 'hit'), x: target.x, y: target.y + target.h / 2, t: 0.24, face: -game.player.face });
     if (!dev.oneDamage) game.dmgNums.push(stackedNum(target, dmg, crit, undefined, k)); // (1 damage mode hides them: every one reads 1)
-    return;
+    return true;
   }
   target.aggro = true;
-  flinch(target, stunLeft);
   if (bang && !opts.noFx) {
     const hx = target.x + rand(-4, 4), hy = target.y + target.h / 2 + rand(-4, 4);
     game.fx.push({ type: opts.fx ?? (crit ? 'crit' : 'hit'), x: hx, y: hy, t: opts.fx === 'stunHit' ? 0.3 : crit && !opts.fx ? 0.28 : 0.24, face: -game.player.face }); // streaks point back at the shooter
@@ -180,6 +210,7 @@ function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): void 
   // earthward. Take the stronger of the two upward speeds, so a pop landing
   // while the launch's own rise is still going doesn't cut it short.
   else if (target.airTime > 0) { target.vx = 0; target.vy = Math.min(target.vy, HIT_FLOAT_VY); }
+  return true;
 }
 
 /** Multi-hit numbers stack: a cast's `hits` numbers stack one line higher each,
@@ -255,7 +286,7 @@ export function airborneInBox(cx: number, cy: number, w: number, h: number): Mob
  *  on a whiff, so the arrow never flies past what the cast could hit. */
 export function spawnArrow(
   x: number, y: number, tx: number, onHit?: () => void,
-  opts: { speed?: number; sprite?: 'arrow' | 'flurry'; dir?: number; delay?: number } = {},
+  opts: { speed?: number; sprite?: ShotSprite; dir?: number; delay?: number } = {},
 ): void {
   const dx = tx - x, V = opts.speed ?? P.ARROW_V, dir = opts.dir ?? Math.sign(dx || 1);
   game.shots.push({

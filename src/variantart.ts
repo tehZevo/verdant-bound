@@ -4,7 +4,7 @@
    palette swap of its parent): a Red Snail with a spiralled shell on a
    soft foot, a Blue Crab with one huge crusher claw, a Wild Boar with
    tusks and a bristling mane, a Storm Gull with a crest and a lightning
-   streak, and a tiny Green Snail under a tall cone of a shell. Character grids like sprites.ts's crab and gull: a palette key
+   streak, a Cool Gull in sunglasses, and a tiny Green Snail under a tall cone of a shell. Character grids like sprites.ts's crab and gull: a palette key
    per pixel, '.' clear. Facing right, feet on the bottom row; frames 0-3
    are the walk/flap cycle, then a hurt pose (eyes squeezed shut).
    ============================================================ */
@@ -247,6 +247,32 @@ const STORM_GULL: VariantArt = {
   },
 };
 
+/* ---------------- Cool Gull ----------------
+   The gull's own wingbeat and colours, in a pair of small dark shades (#1126):
+   the lens over the eye with a glint, the arm back to the ear, and the beak
+   left showing below them. */
+/** Where this frame's eye is: [col, row]. */
+const eyeAt = (rows: string[]): [number, number] => {
+  const y = rows.findIndex((r) => r.includes('k'));
+  return [rows[y].indexOf('k'), y];
+};
+/** The shades, worn over the eye at [x, y]. */
+const shades = (rows: string[], [x, y] = eyeAt(rows)): string[] => mark(rows, [
+  [x - 2, y, 'S'], [x - 1, y, 'S'], // the arm
+  [x, y, 'G'], [x + 1, y, 'S'], [x, y + 1, 'S'], // the lens, its glint top left
+]);
+const coolRows = (f: number): string[] => shades(f % 2 ? GULL_LEVEL : f ? GULL_DOWN : GULL_UP);
+const COOL_GULL: VariantArt = {
+  w: 18, h: 12, fps: 10,
+  pal: { o: '#2a3442', w: '#f4f7fc', g: '#9aa6b8', k: '#0d1424', Y: '#f0c040', S: '#141820', G: '#c8e0ff' },
+  rows: coolRows,
+  // wings flung up, the eye shut, the beak gaping, the shades knocked down its face
+  hurt: () => {
+    const [x, y] = eyeAt(GULL_UP);
+    return shades(mark(GULL_UP, [[x, y, 'o'], [x - 1, y, 'o'], [x + 2, y + 1, 'o']]), [x, y + 1]);
+  },
+};
+
 /** Every drawn variant, by name (its parent is MOB_TYPES' `of`). */
 export const VARIANT_ART: Record<string, VariantArt> = {
   'Red Snail': RED_SNAIL,
@@ -254,4 +280,5 @@ export const VARIANT_ART: Record<string, VariantArt> = {
   'Blue Crab': BLUE_CRAB,
   'Wild Boar': WILD_BOAR,
   'Storm Gull': STORM_GULL,
+  'Cool Gull': COOL_GULL,
 };

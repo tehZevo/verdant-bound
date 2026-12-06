@@ -16,7 +16,8 @@ import {
 import { KEYS_ROW, KEYS_SHOWN, KEYS_TOP, KEY_ROWS, keysBox, keysH, keysScroll, keysTap, keysUi } from '../src/keys';
 import { BASE_H } from '../src/viewsize';
 import { openSettings, settingsKey, settingsUi, SETTING_ROWS } from '../src/settings';
-import { advance } from '../src/loop';
+import { advance, blend } from '../src/loop';
+import { countFrame, meter } from '../src/fps';
 import { drawBlended, noteStep } from '../src/interp';
 import { P } from '../src/config';
 import { player } from '../src/state';
@@ -255,6 +256,29 @@ describe('the game loop', () => {
       drawBlended(0.5, () => { drawnX = player.x; });
       expect(drawnX).toBe(400);
     });
+  });
+
+  describe('with the frame rate unlimited', () => {
+    beforeEach(() => arena(20));
+
+    it('a frame runs one step of its own length, carrying nothing over', () => {
+      const clock = { acc: 0.02 };
+      expect(advance(clock, 1 / 144, false, true)).toBe(1);
+      expect(clock.acc).toBe(0);
+    });
+
+    it('a frame slower than 30 Hz is split into steps no longer than a 30 Hz step', () => {
+      expect(advance({ acc: 0 }, P.STEP * 2.5, false, true)).toBe(3);
+    });
+
+    it('every frame draws the world as it is, not blended', () => {
+      expect(blend({ acc: P.STEP / 2 }, false, true)).toBe(1);
+    });
+  });
+
+  it('the dev counter reads the frames drawn per second', () => {
+    for (let i = 0; i < 40; i++) countFrame(1 / 60); // past the half second it counts over
+    expect(meter.fps).toBe(60);
   });
 
   it('a frozen world runs no steps, and drops the time', () => {
