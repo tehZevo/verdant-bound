@@ -156,10 +156,15 @@ function contact(m: Mob, dt: number): void {
  *  fixed world floor) is what keeps a flyer on top of a ramp. The world's floor
  *  when there's nothing under it. */
 function hoverFloor(m: Mob): number {
-  const home = (p: Platform): boolean => p.block === m.spawn?.block;
-  const s = surfaceBetween(m.x, m.w, m.y + m.h - STICK, m.y + m.h + STICK, null, home);
+  const s = surfaceBetween(m.x, m.w, m.y + m.h - STICK, m.y + m.h + STICK, null, (p) => ownPlatform(m, p));
   return s ? surfaceYAt(s, m.x) : WORLD.h;
 }
+
+/** A mob's own platform: its block, or for the ground's mobs the ground slab
+ *  alone (the safe platform has no block either, and they mustn't hop onto
+ *  it, #1245). */
+const ownPlatform = (m: Mob, p: Platform): boolean =>
+  m.spawn?.block === undefined ? !!p.ground : p.block === m.spawn.block;
 
 /** The platforms a mob can stand on. A mob only ever lands on its own
  *  platform (it passes through any other), so a launch can't knock it onto a
@@ -170,7 +175,7 @@ export function standsOn(m: Mob): (p: Platform) => boolean {
   const drop = m.boss?.dropTo;
   return (p) => m.boss
     ? drop === undefined || surfaceYAt(p, m.x) >= drop - 4
-    : p.block === m.spawn?.block;
+    : ownPlatform(m, p);
 }
 
 /** Gravity and a swept landing that follows slopes up/down by STICK px, onto

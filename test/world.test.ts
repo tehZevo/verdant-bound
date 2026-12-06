@@ -3,7 +3,7 @@ import { arena, climb, dummy, ground, release, SNAIL, step, tap } from './helper
 import { TOWN_MIN_H } from '../src/floorframe';
 import { miniRect, MINI_SCALE } from '../src/minimap';
 import { CAM, MOB_TYPES, P, TILE, WORLD } from '../src/config';
-import { generateFloor, LAYOUTS, type Layout } from '../src/floor';
+import { generateFloor, groundBackX, LAYOUTS, type Layout } from '../src/floor';
 import { floorOverlaps } from '../src/overlap';
 import { net } from '../src/net';
 import { grip, ICE_GRIP, modLine, rollMods } from '../src/floormods';
@@ -1073,14 +1073,52 @@ describe('the safe platform', () => {
     expect(player.y + player.h).toBe(game.floor.arrive![0].y);
   });
 
-  it('the ground\'s enemies keep off it', () => {
+  /** The safe platform's left and right edges on this floor. */
+  const safeSpan = (): { lo: number; hi: number } => {
+    const tiles = safeTiles();
+    return { lo: Math.min(...tiles.map((t) => t.x)), hi: Math.max(...tiles.map((t) => t.x + t.w)) };
+  };
+
+  it('the ground\'s enemies never appear on it', () => {
     const bad: string[] = [];
     for (const n of pathFloors) {
       gotoPlace(climb(n));
-      const tiles = safeTiles(), lo = Math.min(...tiles.map((t) => t.x)), hi = Math.max(...tiles.map((t) => t.x + t.w));
+      const { lo, hi } = safeSpan();
       const groundZone = game.floor.spawns.find((s) => s.y === ground().y)!;
-      if (groundZone.minX < hi && groundZone.maxX > lo) bad.push(`floor ${n}`);
+      if (groundZone.spots!.some((s) => s.x >= lo && s.x <= hi)) bad.push(`floor ${n}`);
     }
     expect(bad).toEqual([]);
+  });
+
+  it('the ground\'s enemies patrol the whole ground, past its foot', () => {
+    gotoPlace(climb(2));
+    const groundZone = game.floor.spawns.find((s) => s.y === ground().y)!;
+    expect(groundZone.maxX! - groundZone.minX!).toBe(WORLD.w - 48);
+  });
+
+  it('a ground enemy walking past its foot stays on the ground, not up on it', () => {
+    gotoPlace(climb(2));
+    game.mobs = [];
+    const groundZone = game.floor.spawns.find((s) => s.y === ground().y)!;
+    spawnMob(groundZone, MOB_TYPES[0], false, true);
+    const mob = game.mobs[0];
+    const step1 = safeTiles().reduce((a, t) => (t.y > a.y ? t : a)); // the one-tile hop at its foot
+    mob.x = step1.x + step1.w / 2;
+    mob.vy = -P.MOB_HOP_V; // hopping up from the ground beside it
+    step(Math.ceil(1 / P.STEP));
+    expect(mob.y + mob.h).toBe(ground().y);
+  });
+
+  it('the way back down, pushed off it, stands on the ground a tile past its foot on the left', () => {
+    expect(groundBackX({ x: 0, w: 96 }, () => false)).toBe(96 + TILE + 20);
+  });
+
+  it('the way back down, pushed off it, stands on the ground a tile past its foot on the right', () => {
+    expect(groundBackX({ x: WORLD.w - 96, w: 96 }, () => false)).toBe(WORLD.w - 96 - TILE - 20);
+  });
+
+  it('the way back down steps toward the middle until it clears a climb', () => {
+    const start = 96 + TILE + 20;
+    expect(groundBackX({ x: 0, w: 96 }, (x) => x === start)).toBe(start + TILE);
   });
 });

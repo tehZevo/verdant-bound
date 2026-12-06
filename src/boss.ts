@@ -1,4 +1,4 @@
-import { P, WORLD } from './config';
+import { P, TILE, WORLD } from './config';
 import { clamp } from './util';
 import { chaseDir } from './chase';
 import { game, mobDmg, mobHp, player, spawnMob } from './state';
@@ -81,11 +81,15 @@ export const bossAlive = (): Mob | undefined => game.mobs.find((m) => m.boss);
 export const bossBeaten = (area: string): boolean => game.bossesBeaten.includes(area);
 
 /** The open ground a boss and its pack fight on, as the x range a mob may
- *  stand in: the ground enemies' stretch (clear of the safe platform), or the
- *  whole floor when there is none. */
+ *  stand in: the ground clear of the safe platform (a tile's gap from its
+ *  foot), or the whole floor when there is none. The ground's own enemies may
+ *  walk past the platform's foot (#1245), but a boss would stride up onto it. */
 function bossGround(): { lo: number; hi: number } {
-  const zone = game.floor.spawns.find((s) => s.block === undefined && s.minX !== undefined && s.maxX !== undefined);
-  return { lo: zone?.minX ?? 24, hi: zone?.maxX ?? WORLD.w - 24 };
+  // the safe platform's tiles: neither the ground slab nor part of a numbered block
+  const safe = game.floor.platforms.filter((t) => !t.ground && t.block === undefined);
+  if (!safe.length) return { lo: 24, hi: WORLD.w - 24 };
+  const x0 = Math.min(...safe.map((t) => t.x)), x1 = Math.max(...safe.map((t) => t.x + t.w));
+  return x0 === 0 ? { lo: x1 + TILE + 24, hi: WORLD.w - 24 } : { lo: 24, hi: x0 - TILE - 24 };
 }
 
 /** On an area's last floor, put its boss on the ground (unless you've

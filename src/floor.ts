@@ -250,9 +250,12 @@ export const groundSize = (): number =>
 /** The ground slab is one zone holding up to `cap` enemies of its one or two
  *  types, between `lo` and `hi` (the whole width, or the stretch the safe
  *  platform leaves free). */
-function groundSpawn(ground: Platform, types: readonly string[], lo = 0, hi = WORLD.w, cap = groundSize()): Spawn {
+function groundSpawn(ground: Platform, types: readonly string[], avoid?: { x: number; w: number }, cap = groundSize()): Spawn {
+  const lo = 0, hi = WORLD.w;
   const spots: { x: number; y: number }[] = [];
-  for (let x = lo + 48; x <= hi - 48; x += TILE) spots.push({ x, y: ground.y });
+  for (let x = lo + 48; x <= hi - 48; x += TILE) {
+    if (!avoid || x < avoid.x || x > avoid.x + avoid.w) spots.push({ x, y: ground.y });
+  }
   return { x: (lo + hi) / 2, y: ground.y, types: [...new Set(types)].slice(0, 2), spots, cap, minX: lo + 24, maxX: hi - 24 };
 }
 
@@ -269,6 +272,17 @@ function raiseSafePlatform(rng: () => number, ground: Platform): SafePlatform {
   for (const t of shape.tiles) t.x += x;
   const topY = Math.min(...shape.tiles.map((t) => t.y));
   return { tiles: shape.tiles, tops: shape.tiles.filter((t) => t.y === topY && !t.slope), x, w };
+}
+
+/** Where the way back down stands when no spot on the safe platform is
+ *  clear: on the ground a tile past the platform's foot, on its side of the
+ *  floor, stepping on toward the middle until it clears any climb landing
+ *  there (#1245). */
+export function groundBackX(safe: { x: number; w: number }, covered: (x: number) => boolean): number {
+  const left = safe.x === 0, out = left ? 1 : -1;
+  let x = left ? safe.w + TILE + PORTAL_W / 2 : safe.x - TILE - PORTAL_W / 2;
+  while (covered(x) && (left ? x < WORLD.w / 2 : x > WORLD.w / 2)) x += out * TILE;
+  return x;
 }
 
 /** The exit portal on the summit's walkable top (`tops`, the highest block's
@@ -289,10 +303,9 @@ function floorPortals(rng: () => number, place: Place, ground: Platform, tops: P
   portal.label = isTown(portal.to)
     ? `${placeWithFloor(portal.to)} · ${mobLevel(portal.to)}+`
     : placeWithFloor(portal.to);
-  // it takes you to the town below and asks before it sends you; it steps
-  // in from the far end until it clears any climb landing on the ground
-  let backX = WORLD.w - 4 * TILE, backY = ground.y;
-  while (backX > WORLD.w / 2 && coversClimb(backX, ground.y, climbs)) backX -= TILE;
+  // it takes you to the town below and asks before it sends you; failing a
+  // clear spot on the safe platform, it stands on the ground beside its foot
+  let backX = groundBackX(safePlatform, (x) => coversClimb(x, ground.y, climbs)), backY = ground.y;
   // on the safe platform: as near its wall as it stands clear of a climb landing there
   const wall = safePlatform.x === 0 ? 0 : WORLD.w;
   const spots = safePlatform.tops.map((t) => t.x + t.w / 2).filter((x) => x - PORTAL_W / 2 >= 0 && x + PORTAL_W / 2 <= WORLD.w);
@@ -363,9 +376,10 @@ export function generateFloor(place: Place): Floor {
     // ground-to-first one
     y = minY - STEP - TILE * intIn(rng, 0, 1); // stays on the 16px grid
   }
-  // the ground's enemies keep off the safe platform (a tile's gap from its foot)
-  const lo = safePlatform.x === 0 ? safePlatform.w + TILE : 0, hi = safePlatform.x > 0 ? safePlatform.x - TILE : WORLD.w;
-  spawns.push(groundSpawn(ground, pair, lo, hi));
+  // the ground's enemies patrol the whole ground, past the safe platform's
+  // foot, but never appear on its tiles (#1245); they can't climb onto it
+  // (standsOn in mobai.ts), so its height keeps you safe up there
+  spawns.push(groundSpawn(ground, pair, safePlatform));
   const portals = floorPortals(rng, place, ground, summitTops, summitTop, [...c.ropes, ...c.ladders], safePlatform);
 
   // its own stream, so rolling a modifier never changes the layout
