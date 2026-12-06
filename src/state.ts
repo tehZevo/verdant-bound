@@ -147,7 +147,7 @@ export function spawnMob(s: Spawn, type: MobType, elite = false, instant = false
   // Each mob is a creature of its own: its level comes from its row, so a
   // Garden Snail is the same Lv.1 snail on every floor it appears on.
   const level = type.lvl;
-  const e = elite ? ELITE : { SCALE: 1, HP: 1, DMG: 1, EXP: 1 };
+  const e = elite ? ELITE : { SCALE: 1, SPD: 1, HP: 1, DMG: 1, EXP: 1 };
   const hp = mobHp(type, level, e.HP);
   // its damage is a random 50%-100% of this max, so two mobs of a kind don't hit alike
   const dmgMax = mobDmg(type, level, e.DMG);
@@ -158,7 +158,7 @@ export function spawnMob(s: Spawn, type: MobType, elite = false, instant = false
   game.mobs.push({
     x: spot.x, y: spot.y - h, w, h,
     vx: 0, vy: 0, home: (lo + hi) / 2, range: Math.max(4, (hi - lo) / 2), dir: Math.random() < 0.5 ? -1 : 1,
-    type, name: type.n, hp, hpMax: hp, spd: Math.round(type.spd * P.MOB_SPEED),
+    type, name: type.n, hp, hpMax: hp, spd: Math.round(type.spd * P.MOB_SPEED * e.SPD),
     dmg: Math.round(dmgMax * (0.5 + Math.random() * 0.5)), // ...and hits you far harder per level
     fly: !!type.fly, col: type.col,
     level, exp: mobExp(level) * e.EXP,
