@@ -212,6 +212,8 @@
     "npc/board": {"file":"art/npc-board.png","w":12,"h":18,"frames":1,"x":0,"y":0},
     "hud/panel": {"file":"art/hud-panel.png","w":240,"h":15,"frames":1,"x":0,"y":0},
     "misc/bag": {"file":"art/misc-bag.png","w":12,"h":12,"frames":1,"x":0,"y":0},
+    "misc/petfood": {"file":"art/misc-petfood.png","w":12,"h":12,"frames":1,"x":0,"y":0},
+    "misc/petbowl": {"file":"art/misc-petbowl.png","w":12,"h":8,"frames":1,"x":0,"y":0},
     "trophy/Blue Shell": {"file":"art/trophy-blue-shell.png","w":12,"h":12,"frames":1,"x":0,"y":0},
     "trophy/Hermit Shell": {"file":"art/trophy-hermit-shell.png","w":12,"h":12,"frames":1,"x":0,"y":0},
     "trophy/Crab Claw": {"file":"art/trophy-crab-claw.png","w":12,"h":12,"frames":1,"x":0,"y":0},

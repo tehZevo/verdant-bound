@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, ground, memoryStorage, settle, step } from './helpers';
 import { P, TILE } from '../src/config';
-import { COIN_LIFE, drops, flying, wallet } from '../src/economy';
+import { COIN_LIFE, drops, flying, itemSellPrice, wallet } from '../src/economy';
 import { CARRY_T, carrying, equip, gearDrops, gearFor } from '../src/gear';
-import { SLOTS, inventory } from '../src/inventory';
-import { chooseHat, choosePet, clearPets, pet, PET, PET_KINDS, petCustoms, petSample, RANGE_RADIUS, SCOOP_RADIUS, toggleCustom } from '../src/pets';
+import { SLOTS, addFood, foodCount, inventory } from '../src/inventory';
+import { buyFood, chooseHat, choosePet, clearPets, FOOD_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, RANGE_RADIUS, SCOOP_RADIUS, toggleCustom } from '../src/pets';
+import { feed } from '../src/feed';
 import { PET_LIST, petHatSpot } from '../src/petart';
 import { PET_HAT_PRICE } from '../src/pethatart';
 import { apply, clearSave, snapshot } from '../src/save';
@@ -50,6 +51,7 @@ beforeEach(() => {
   gearDrops.length = 0;
   carrying.length = 0;
   clearPets();
+  pet.fed = Infinity; // a well-fed pet, so the tests below needn't buy food (see 'pet food')
   wallet.coins = 0;
 });
 afterEach(() => {
@@ -573,5 +575,97 @@ describe('the Fox Kit walks on the ground', () => {
     player.y = deck.y - player.h;
     step(1);
     expect(petSample()?.m).toBe(2);
+  });
+});
+
+describe('pet food (200G each): out of town, the pet eats one a minute', () => {
+  beforeEach(() => {
+    pet.fed = 0; // hungry: nothing eaten yet
+    pet.owned = ['goldfinch'];
+    choosePet('goldfinch');
+    feed.length = 0;
+  });
+
+  /** The text of the newest line in the message feed. */
+  const lastLine = (): string | undefined => feed.at(-1)?.text;
+
+  it('buying one takes 200G and puts it in your bag', () => {
+    wallet.coins = FOOD_PRICE + 5;
+    expect(buyFood()).toBe(true);
+    expect(wallet.coins).toBe(5);
+    expect(foodCount()).toBe(1);
+  });
+
+  it('you can\'t buy one you can\'t afford', () => {
+    wallet.coins = FOOD_PRICE - 1;
+    expect(buyFood()).toBe(false);
+    expect(foodCount()).toBe(0);
+  });
+
+  it('it eats one food straight away, and the next a minute later', () => {
+    addFood(3);
+    step(1);
+    expect(foodCount()).toBe(2);
+    wait(FOOD_SECS - 1);
+    expect(foodCount()).toBe(2);
+    wait(2);
+    expect(foodCount()).toBe(1);
+  });
+
+  it('the feed says when it eats', () => {
+    addFood(2);
+    step(1);
+    expect(lastLine()).toBe('GOLDFINCH ATE A PET FOOD (1 LEFT)');
+  });
+
+  it('with no food, it stops following you', () => {
+    step(1);
+    expect(petOut()).toBe(false);
+  });
+
+  it('with no food, the room is told nothing', () => {
+    step(1);
+    expect(petSample()).toBeUndefined();
+  });
+
+  it('the feed says once that it ran out', () => {
+    wait(1);
+    expect(lastLine()).toBe('GOLDFINCH IS OUT OF FOOD AND WENT HOME');
+    expect(feed.length).toBe(1);
+  });
+
+  it('food in your bag brings it back out', () => {
+    step(1);
+    addFood(1);
+    step(1);
+    expect(petOut()).toBe(true);
+  });
+
+  it('in town it eats nothing', () => {
+    gotoPlace({ town: 'mossgate' });
+    addFood(1);
+    wait(1);
+    expect(foodCount()).toBe(1);
+  });
+
+  it('in town it comes along even with no food', () => {
+    gotoPlace({ town: 'mossgate' });
+    wait(1);
+    expect(petOut()).toBe(true);
+  });
+
+  it('the shop buys it back for half: 100G', () => {
+    expect(itemSellPrice({ what: 'food', count: 1 })).toBe(100);
+  });
+
+  it('the food you carry, and how long the last one lasts, survive a save and load', () => {
+    addFood(3);
+    pet.fed = 30;
+    const snap = snapshot();
+    inventory.length = 0;
+    clearPets();
+    apply(snap);
+    expect(foodCount()).toBe(3);
+    expect(pet.fed).toBe(30);
   });
 });

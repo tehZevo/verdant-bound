@@ -8,6 +8,9 @@ import { isGround, PET_LIST, type PetKind, type PetMotion } from './petart';
 import { PET_HAT_PRICE, PET_HATS } from './pethatart';
 import { STICK, surfaceBetween, surfaceYAt } from './physics';
 import { FX_DUR, TILE } from './config';
+import { addFood, foodCount, takeFood } from './inventory';
+import { feedMsg } from './feed';
+import { isTown } from './world';
 import type { PetSample } from './ghost';
 import type { Floor } from './types';
 
@@ -24,8 +27,10 @@ import type { Floor } from './types';
    reaches the same; the three customizations you buy at
    the keeper (pickup, range and potions) are what it can do. You can own several; one at a time
    follows you. The keeper also sells hats (a cosmetic, shared like the
-   upgrades: whichever pet is out wears the one you pick). Saved with
-   your coins.
+   upgrades: whichever pet is out wears the one you pick), and pet food
+   (#1130): out of town the pet eats one every minute from the stack in
+   your bag, and with none left it stops following until you have more.
+   In towns it eats nothing. Saved with your coins.
    ============================================================ */
 
 export type { PetKind };
@@ -69,6 +74,11 @@ export const DEFAULT_CUSTOMS: PetCustoms = { pickup: false, range: false, potion
 /** What each upgrade costs, once (flat 2x per #1129): after that it toggles
  *  on/off for free. PICKUP is the old COINS and ITEMS combined (#1264). */
 export const CUSTOM_PRICE: Record<keyof PetCustoms, number> = { pickup: 10000, range: 8000, potions: 10000 };
+
+/** What one pet food costs at the keeper, and how long it keeps the pet out
+ *  of town (s): 200G a minute (#1130). */
+export const FOOD_PRICE = 200;
+export const FOOD_SECS = 60;
 
 export const PET = {
   /** where it appears when it arrives with you: just behind you */
@@ -116,6 +126,9 @@ export const pet = {
   /** the hats you've bought (1 = the first in PET_HATS), and the one worn (0: none) */
   hats: [] as number[],
   hat: 0,
+  /** s left of the food it last ate, and whether it ran out (and stopped following) */
+  fed: 0,
+  hungry: false,
 };
 
 let onFloor: Floor | null = null;
@@ -123,10 +136,13 @@ let onFloor: Floor | null = null;
 /** The pet following you (its stats), if any. */
 export const activePet = (): PetDef | null => (pet.kind ? PET_KINDS[pet.kind] : null);
 
+/** Is a pet out with you right now (one is called, and it isn't out of food)? */
+export const petOut = (): boolean => pet.kind !== null && !pet.hungry;
+
 /** What the room needs to draw our pet: its kind (as an index, so the packet
  *  stays small) and where it is. Undefined when you have none out. */
 export const petSample = (): PetSample | undefined =>
-  pet.kind ? { k: PET_LIST.indexOf(pet.kind), x: Math.round(pet.x), y: Math.round(pet.y), f: pet.face, ...motionSample(), ...(pet.hat ? { h: pet.hat } : {}) } : undefined;
+  pet.kind && petOut() ? { k: PET_LIST.indexOf(pet.kind), x: Math.round(pet.x), y: Math.round(pet.y), f: pet.face, ...motionSample(), ...(pet.hat ? { h: pet.hat } : {}) } : undefined;
 
 /** A ground pet's motion on the wire: absent while it stands idle. */
 function motionSample(): { m?: 1 | 2 } {
@@ -143,6 +159,7 @@ export const petCustoms = (_kind?: PetKind): PetCustoms => pet.customs;
 export function updatePet(dt: number): void {
   const def = activePet();
   if (!def) return;
+  if (!eat(def, dt)) { onFloor = null; return; } // out of food: it arrives anew once fed
   const c = petCustoms(pet.kind as PetKind);
   pet.anim += dt;
   // a new floor: it arrives with you
@@ -159,6 +176,24 @@ export function updatePet(dt: number): void {
   // it flies low, so the fetch is a short glide to the pile
   const t = pet.target, at = t.kind === 'coin' ? t.c : t.d;
   if (fly(at.x, at.y - 6, PET.SPEED * dt)) { grab(t); pet.target = null; }
+}
+
+/** Keep the pet fed: out of town it eats a food each FOOD_SECS from your bag,
+ *  saying so in the feed, and says once when there's none left. False while
+ *  it has nothing to eat (it stays home); in a town it always comes along. */
+function eat(def: PetDef, dt: number): boolean {
+  if (isTown(game.floor.place)) { pet.hungry = false; return true; }
+  pet.fed -= dt;
+  if (pet.fed > 0) return true;
+  if (takeFood()) {
+    pet.fed = FOOD_SECS; pet.hungry = false;
+    feedMsg(`${def.name} ATE A PET FOOD (${foodCount()} LEFT)`);
+    return true;
+  }
+  pet.fed = 0;
+  if (!pet.hungry) feedMsg(`${def.name} IS OUT OF FOOD AND WENT HOME`);
+  pet.hungry = true;
+  return false;
 }
 
 const stillThere = (t: Target): boolean =>
@@ -346,12 +381,13 @@ export function buyPet(kind: PetKind): boolean {
 /** Forget every pet (a fresh start). */
 export function clearPets(): void {
   pet.owned = []; pet.kind = null; pet.target = null; pet.hop = null; pet.motion = 'idle'; pet.customs = { ...DEFAULT_CUSTOMS }; pet.bought = [];
-  pet.hats = []; pet.hat = 0;
+  pet.hats = []; pet.hat = 0; pet.fed = 0; pet.hungry = false;
 }
 
 /** Restore saved pets, dropping anything that isn't one. */
-export function loadPets(owned: unknown, kind: unknown, customs: unknown, bought?: unknown, hats?: unknown, hat?: unknown): void {
+export function loadPets(owned: unknown, kind: unknown, customs: unknown, bought?: unknown, hats?: unknown, hat?: unknown, fed?: unknown): void {
   clearPets();
+  if (typeof fed === 'number' && fed > 0) pet.fed = Math.min(FOOD_SECS, fed);
   if (Array.isArray(hats)) for (const n of hats) {
     if (isPetHat(n) && !pet.hats.includes(n)) pet.hats.push(n);
   }
@@ -382,12 +418,14 @@ export const petShop = { open: false, sel: 0 };
 /** One row of the keeper's list: a pet you can buy/call, a customization, or a hat. */
 export type ShopRow =
   | { type: 'pet'; kind: PetKind }
+  | { type: 'food' }
   | { type: 'custom'; key: keyof PetCustoms; label: string; desc: string }
   | { type: 'hat'; n: number };
 
-/** The list: every pet (in PET_LIST's cheapest-first order), then the customs, then the hats. */
+/** The list: every pet (in PET_LIST's cheapest-first order), the food, then the customs, then the hats. */
 export const SHOP_ROWS: ShopRow[] = [
   ...PET_LIST.map((kind): ShopRow => ({ type: 'pet', kind })),
+  { type: 'food' },
   ...PET_CUSTOMS.map((c): ShopRow => ({ type: 'custom', key: c.key, label: c.label, desc: c.desc })),
   ...PET_HATS.map((_, i): ShopRow => ({ type: 'hat', n: i + 1 })),
 ];
@@ -429,6 +467,15 @@ export function toggleCustom(kind: PetKind, key: keyof PetCustoms): boolean {
   return true;
 }
 
+/** Z on the food row: buy one pet food into your bag. False if you can't
+ *  afford it or the bag has no room. */
+export function buyFood(): boolean {
+  if (wallet.coins < FOOD_PRICE || !addFood()) return false;
+  wallet.coins -= FOOD_PRICE;
+  sfx.coin();
+  return true;
+}
+
 /** Z on a hat row: buy it (one-time, and it goes straight on), put on one
  *  you own, or take off the one worn. False if you can't afford it. */
 export function chooseHat(n: number): boolean {
@@ -445,10 +492,11 @@ export function chooseHat(n: number): boolean {
   return true;
 }
 
-/** Z on a row: buy/call/send home a pet, flip a customization, or buy/wear a hat. */
+/** Z on a row: buy/call/send home a pet, buy food, flip a customization, or buy/wear a hat. */
 export function chooseRow(row: ShopRow): boolean {
   if (row.type === 'pet') return choosePet(row.kind);
   if (row.type === 'hat') return chooseHat(row.n);
+  if (row.type === 'food') return buyFood();
   return toggleCustom(pet.kind ?? PET_LIST[0], row.key);
 }
 

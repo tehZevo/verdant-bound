@@ -7,7 +7,7 @@ import { sfx } from './audio';
 import { openStylist } from './stylist';
 import { openBoard } from './quests';
 import { lastTown, placeName } from './world';
-import { openPetShop } from './pets';
+import { FOOD_PRICE, openPetShop } from './pets';
 import { openChairShop } from './chairs';
 import { openConfirm } from './confirm';
 import { visitSage } from './sage';
@@ -287,9 +287,10 @@ export const stockCount = (row: ShopRow): number =>
    item's own value. A potion stack is a single row that peels one at a time. */
 
 /** What an item is worth new: gear by the level it was made for and its kind,
- *  a potion by its shelf price, mob loot by the coin pile its mob drops. */
+ *  a potion or pet food by its shelf price, mob loot by the coin pile its mob drops. */
 export const itemValue = (item: Sellable): number =>
-  item.what === 'gear' ? gearPrice(item.gear.lvl, item.gear.kind)
+  item.what === 'food' ? FOOD_PRICE
+  : item.what === 'gear' ? gearPrice(item.gear.lvl, item.gear.kind)
     : item.what === 'potion' ? potionPrice(item.potion, item.tier) : miscValue(item.trophy);
 
 /** What the shopkeeper pays for one of them: half its value, mob loot whole. */
@@ -300,6 +301,7 @@ export const itemSellPrice = (item: Sellable): number =>
 export const itemDesc = (item: Sellable): string =>
   item.what === 'potion' ? `RESTORES ${POTION_HEAL[item.tier]} ${item.potion.toUpperCase()}`
     : item.what === 'trophy' ? 'A MISC'
+    : item.what === 'food' ? 'FEEDS YOUR PET'
       : item.gear.kind === 'weapon' ? `${Math.round(weaponWatt(item.gear))} WATT`
         : `DEF ${Math.round(armorDef(item.gear))}`;
 
@@ -311,7 +313,8 @@ export function sellList(): ShopRow[] {
     rows.push({
       kind: item.what === 'gear' ? item.gear.kind : item.what === 'potion' ? item.potion : 'misc',
       name: item.what === 'gear' ? item.gear.name
-        : item.what === 'potion' ? `${item.tier.toUpperCase()} ${item.potion.toUpperCase()} POTION` : item.trophy,
+        : item.what === 'potion' ? `${item.tier.toUpperCase()} ${item.potion.toUpperCase()} POTION`
+        : item.what === 'food' ? 'PET FOOD' : item.trophy,
       key: '',
       desc: itemDesc(item),
       price: itemSellPrice(item),
@@ -429,7 +432,7 @@ function sellRow(row: ShopRow): void {
 export function sell(row: ShopRow): boolean {
   const slot = inventory[row.slot ?? -1];
   if (!slot) return false;
-  if (slot.what === 'potion') {
+  if (slot.what === 'potion' || slot.what === 'food') {
     if (slot.count <= 0) return false;
     useOne(slot); // the last one sold takes the slot with it
   } else inventory.splice(row.slot!, 1);

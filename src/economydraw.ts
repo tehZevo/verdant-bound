@@ -108,9 +108,18 @@ function drawNpc(n: Npc, near: boolean): void {
   const sprite = n.kind === 'board' ? art('npc/board')
     : art(`npc/${look}/${npcFrame(performance.now() / 1000, near, (n.x * 0.37) % 4)}`);
   ctx.drawImage(sprite, Math.round(n.x - sprite.width / 2), Math.round(n.y - sprite.height + 1));
+  if (n.kind === 'pets') drawBowl(n);
   labelShadow(ctx);
   text(ctx, near ? `UP: ${n.name}` : n.name, Math.round(n.x), Math.round(n.y - sprite.height - 8), 1, near ? GOLD : '#e6d6ff', 'center');
   labelShadow(ctx, false);
+}
+
+/** The pet keeper's food bowl (#1130), on the ground by their left foot (the
+ *  market stall's barrel stands on their right), so the stall shows the food
+ *  it sells. */
+function drawBowl(n: Npc): void {
+  const bowl = art('misc/petbowl');
+  ctx.drawImage(bowl, Math.round(n.x - 5 - bowl.width), Math.round(n.y - bowl.height + 1));
 }
 
 /** The sage's window (screen space): the job on offer, and the reset below it. */

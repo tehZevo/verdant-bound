@@ -5,7 +5,8 @@ import { art } from './artsheets';
 import { wallet } from './economy';
 import { isGround, PET_WALK_FRAMES, petHatSpot, type PetMotion } from './petart';
 import { PET_HAT_PRICE, PET_HATS } from './pethatart';
-import { CUSTOM_PRICE, PET_SHOP_ROWS, pet, PET_KINDS, petCustoms, petShop, petShopScroll, SHOP_ROWS, type PetKind, type ShopRow } from './pets';
+import { foodCount } from './inventory';
+import { CUSTOM_PRICE, FOOD_PRICE, PET_SHOP_ROWS, pet, PET_KINDS, petOut, petCustoms, petShop, petShopScroll, SHOP_ROWS, type PetKind, type ShopRow } from './pets';
 
 /* The pet following you, and the pet keeper's window (drawing only; see pets.ts). */
 
@@ -36,7 +37,7 @@ export function petSprite(kind: PetKind, t: number, flip = false, motion: PetMot
 
 /** The pet following you, centred on where it flies, facing its way. */
 export function drawPet(): void {
-  if (!pet.kind) return;
+  if (!pet.kind || !petOut()) return;
   drawPetKind(pet.kind, pet.x, pet.y, pet.anim, pet.face, pet.motion, pet.hat);
 }
 
@@ -74,6 +75,7 @@ function status(kind: PetKind): [string, string] {
 function caption(row: ShopRow): string {
   if (row.type === 'pet') return PET_KINDS[row.kind].desc;
   if (row.type === 'hat') return 'A HAT FOR WHICHEVER PET IS OUT';
+  if (row.type === 'food') return 'A MINUTE OUT OF TOWN FOR YOUR PET';
   return row.desc;
 }
 
@@ -109,6 +111,11 @@ export function drawPetShop(): void {
       text(ctx, PET_KINDS[r.kind].name, bx + 30, y + 4, 1, HI, 'left');
       const [label, col] = status(r.kind);
       text(ctx, label, bx + bw - 9, y + 4, 1, col, 'right');
+    } else if (r.type === 'food') {
+      const s = art('misc/petfood');
+      ctx.drawImage(s, Math.round(bx + 16 - s.width / 2), Math.round(y + (ROW - 2 - s.height) / 2));
+      text(ctx, `PET FOOD x${foodCount()}`, bx + 30, y + 4, 1, HI, 'left');
+      text(ctx, `${FOOD_PRICE}G`, bx + bw - 9, y + 4, 1, wallet.coins >= FOOD_PRICE ? GOLD : POOR, 'right');
     } else if (r.type === 'hat') {
       const s = art(`pethat/${r.n}`);
       ctx.drawImage(s, Math.round(bx + 16 - s.width / 2), Math.round(y + (ROW - 2 - s.height) / 2));
