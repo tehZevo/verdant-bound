@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, memoryStorage, release, step, tap } from './helpers';
 import { activate, autoChannel, disabled, channelChoices, initMenu, items, menu, menuKey, MENU_ROW, MENU_TOP, MENU_W, MENU_X, menuTap, menuText } from '../src/menu';
 import { net } from '../src/net';
-import { clearSave, hasSave, save } from '../src/save';
+import { clearSave, hasSave, save, saving } from '../src/save';
 import { fmtNum } from '../src/util';
 import { P, SKILLS } from '../src/config';
 import { clearPressed, REPEAT_DELAY, REPEAT_RATE, setKey } from '../src/input';
@@ -160,12 +160,14 @@ describe('main menu', () => {
     vi.stubGlobal('localStorage', memoryStorage());
     clearSave();
     started = 0;
+    net.solo = false;
     openMenu();
   });
   afterEach(() => {
     menu.open = false;
     net.code = '';
     net.channel = 1;
+    net.solo = false;
     vi.unstubAllGlobals();
   });
 
@@ -188,7 +190,7 @@ describe('main menu', () => {
     });
 
     it('Left/Right on the channel row picks a channel, and Enter joins it', () => {
-      menuKey('down');
+      select('channel');
       menuKey('right');
       menuKey('right');
       expect(menu.channel).toBe(2);
@@ -636,10 +638,12 @@ describe('main menu when playing alone (offline)', () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', memoryStorage());
     net.offline = 'NEEDS HTTPS';
+    net.solo = false;
     initMenu(() => {}, START);
   });
   afterEach(() => {
     net.offline = '';
+    net.solo = false;
     menu.open = false;
     vi.unstubAllGlobals();
   });
@@ -666,6 +670,85 @@ describe('main menu when playing alone (offline)', () => {
     net.offline = '';
     expect(disabled('code')).toBe(false);
     expect(disabled('create')).toBe(false);
+  });
+});
+
+// The online/offline choice (#1242): the mode row under Play switches the
+// session between online and solo. Solo leaves the lobby and never joins a
+// room; it's a per-session choice, never saved, and the browser still
+// forcing local only (net.offline) hides the choice entirely.
+describe('main menu online/offline choice (#1242)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    net.offline = '';
+    net.solo = false;
+    initMenu(() => {}, START);
+  });
+  afterEach(() => {
+    net.offline = '';
+    net.solo = false;
+    menu.open = false;
+    vi.unstubAllGlobals();
+  });
+
+  it('the mode row sits under Play, and the session starts online', () => {
+    expect(items()[1]).toBe('mode');
+    expect(net.solo).toBe(false);
+    expect(disabled('mode')).toBe(false);
+  });
+
+  it('Z on the mode row plays the session offline', () => {
+    menu.sel = items().indexOf('mode');
+    activate();
+    expect(net.solo).toBe(true);
+    // a solo session has no private codes, but can switch back online
+    expect(disabled('code')).toBe(true);
+    expect(disabled('create')).toBe(true);
+    expect(disabled('mode')).toBe(false);
+  });
+
+  it('Left/Right on the mode row toggles too', () => {
+    menu.sel = items().indexOf('mode');
+    menuKey('left');
+    expect(net.solo).toBe(true);
+    menuKey('right');
+    expect(net.solo).toBe(false);
+  });
+
+  it('tapping the mode row twice toggles it', () => {
+    const y = MENU_TOP + items().indexOf('mode') * MENU_ROW + 2;
+    menuTap(MENU_X + 5, y);
+    expect(items()[menu.sel]).toBe('mode');
+    menuTap(MENU_X + 5, y);
+    expect(net.solo).toBe(true);
+  });
+
+  it('down steps from Play onto the mode row', () => {
+    menuKey('down');
+    expect(items()[menu.sel]).toBe('mode');
+  });
+
+  it('when the browser forces local only, the mode row is skipped', () => {
+    net.offline = 'NEEDS HTTPS';
+    expect(disabled('mode')).toBe(true);
+    const seen = new Set<string>();
+    for (let i = 0; i < 10; i++) {
+      menuKey('down');
+      seen.add(items()[menu.sel]);
+    }
+    expect(seen.has('mode')).toBe(false);
+    expect(seen.has('name')).toBe(true);
+  });
+
+  it('the choice never reaches the save', () => {
+    saving.enabled = true;
+    save();
+    const before = localStorage.getItem('archer-game:save');
+    menu.sel = items().indexOf('mode');
+    activate();
+    expect(net.solo).toBe(true);
+    save();
+    expect(localStorage.getItem('archer-game:save')).toBe(before);
   });
 });
 
