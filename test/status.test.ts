@@ -4,7 +4,7 @@ import { damage } from '../src/combat';
 import { MOB_TYPES, P } from '../src/config';
 import { setKey } from '../src/input';
 import { game, gotoPlace, player } from '../src/state';
-import { applyStatus, CHILL_SLOW, DOT, hasStatus, mobStatus, slowFactor, STATUS, updateStatus } from '../src/status';
+import { applyStatus, CHILL_SLOW, hasStatus, mobDotHit, mobStatus, slowFactor, STATUS, updateStatus } from '../src/status';
 
 const type = (n: string) => MOB_TYPES.find((m) => m.n === n)!;
 
@@ -28,10 +28,22 @@ describe('status effects', () => {
       expect(player.effects[0].t).toBe(STATUS.poison.dur); // the full 10s again
     });
 
-    it('ticks each second', () => {
-      applyStatus(player, 'poison');
+    it('ticks each second for the hit its dose carries', () => {
+      applyStatus(player, 'poison', { hit: 7 });
       updateStatus(player, 1.01);
-      expect(1000 - player.hp).toBe(Math.round(1000 * DOT.poison.player));
+      expect(1000 - player.hp).toBe(7);
+    });
+
+    it('a mob\'s dose ticks for 10% of its attack', () => {
+      const m = dummy(100);
+      m.dmg = 250;
+      expect(mobDotHit(m)).toBe(25);
+    });
+
+    it('a weak mob\'s dose still ticks for at least 1', () => {
+      const m = dummy(100);
+      m.dmg = 3;
+      expect(mobDotHit(m)).toBe(1);
     });
 
     it('a dose with its own rate ticks at that rate on an enemy', () => {
@@ -44,7 +56,7 @@ describe('status effects', () => {
     });
 
     it('never takes you below 1 HP', () => {
-      applyStatus(player, 'poison');
+      applyStatus(player, 'poison', { hit: 50 });
       player.hp = 2;
       updateStatus(player, 1.01);
       expect(player.hp).toBe(1);

@@ -15,8 +15,9 @@ import { streaming } from './rapid';
 /** Countdown to Acrobatics's next rising-streak effect. */
 let climbFxT = 0;
 
-/** -1 / 1 while Left / Right is held (Left wins), else 0. */
-export const heldDir = (): -1 | 0 | 1 => held('left') ? -1 : held('right') ? 1 : 0;
+/** -1 / 1 while exactly one of Left / Right is held, else 0 (both, or neither). */
+export const heldDir = (): -1 | 0 | 1 =>
+  held('left') && held('right') ? 0 : held('left') ? -1 : held('right') ? 1 : 0;
 
 /**
  * The player's movement for one fixed step: on a rope or ladder, hovering in
@@ -25,10 +26,14 @@ export const heldDir = (): -1 | 0 | 1 => held('left') ? -1 : held('right') ? 1 :
  */
 export function movePlayer(dt: number, locked: boolean): void {
   const wasGround = player.onGround;
-  // The rush's own motion, captured before the landing logic clears the flags:
-  // a slide's touchdown (a dive's roll, a Gale Stream dodge roll) keeps its
-  // speed, so the landing's cut below spares it.
-  const scripted = player.rush.t > 0 || player.rolling || player.diving;
+  // The landing lockout counts down here, wherever the player is (a rope, a
+  // hover), so it always expires on game time.
+  if (player.landLock > 0) {
+    player.landLock -= dt;
+    // Snap the float residue so the delay lasts exactly P.JUMP_DELAY of game
+    // time, not one step longer.
+    if (player.landLock < 1e-9) player.landLock = 0;
+  }
   if (player.onGround || player.climb) player.glides = 0; // Feather Steps come back (P.GLIDE_MAX per jump)
   // Where the current fall is measured from: the footing you left, or, while
   // you're still rising, the top of the arc (see fallDamage).
@@ -49,12 +54,12 @@ export function movePlayer(dt: number, locked: boolean): void {
     if (player.hang.t > 0) hover(dt);
     else walk(dt, locked);
   }
-  player.x = clamp(player.x, player.w / 2, WORLD.w - player.w / 2); // x is the centre
+  clampToWorld();
   player.anim += dt * (player.animState === 'walk' ? 9 : 4);
   if (!wasGround && player.onGround) {
-    // Landing from a jump or a fall costs P.LAND_LOSS of your horizontal
-    // momentum, so repeated hops bleed a little speed off every touchdown.
-    if (!scripted) player.vx *= 1 - P.LAND_LOSS;
+    // Touchdowns keep all of your horizontal momentum, but Jump is locked out
+    // for P.JUMP_DELAY: you can't jump again until you've stood for that long.
+    player.landLock = P.JUMP_DELAY;
     fallDamage();
   }
 }
@@ -128,16 +133,30 @@ function hover(dt: number): void {
   player.animState = 'jump';
 }
 
+/** Keep her inside the world's sides (x is her centre). Hitting one stops
+ *  the speed into it, like the ceiling does, so she can walk away at once
+ *  rather than first braking off the momentum that carried her there. */
+function clampToWorld(): void {
+  const lo = player.w / 2, hi = WORLD.w - player.w / 2;
+  if (player.x <= lo && player.vx < 0) player.vx = 0;
+  if (player.x >= hi && player.vx > 0) player.vx = 0;
+  player.x = clamp(player.x, lo, hi);
+}
+
 /** Walking, jumping and falling: steer, apply the skills' pushes, integrate
  *  and collide, then catch a climbable or pick the animation. */
 function walk(dt: number, locked: boolean): void {
   // Jump is movement, like walking: it reads the key directly, fires on the
   // ground whenever a skill's use time isn't locking movement, and is never
-  // buffered. Holding it re-jumps on every landing.
-  if (!locked && player.onGround && held('jump')) jump();
-  // holding Down on the ground lies you flat, but Left/Right wins: you
-  // stand straight up and walk, and lie back down when you let go
-  const walking = !locked && held('left') !== held('right');
+  // buffered. Holding it re-jumps once a touchdown's landing lockout
+  // (P.JUMP_DELAY) has run out.
+  if (!locked && player.onGround && player.landLock <= 0 && held('jump')) jump();
+  // Walking is the held key, not the speed: Left/Right plays the walk from
+  // the first frame, and a slide with neither held (friction, ice, a
+  // knockback) shows the idle. Holding Down on the ground lies you flat, but
+  // Left/Right wins: you stand straight up and walk, and lie back down when
+  // you let go.
+  const walking = !locked && (held('left') || held('right'));
   const prone = player.onGround && !locked && held('down') && !walking;
   steer(dt, locked);
   skillForces(dt);
@@ -153,7 +172,7 @@ function walk(dt: number, locked: boolean): void {
     // clamp to the world before colliding, so the ground test uses the final x;
     // vertically too: chained aerial hops (Ember Rain's stacked momentum)
     // can't carry you off the top of the map
-    player.x = clamp(player.x, player.w / 2, WORLD.w - player.w / 2);
+    clampToWorld();
     // Hitting the ceiling ends the rise, so the speed goes with the position
     // and you stop cleanly rather than sliding along the top of the map with
     // your jump's momentum still in you.
@@ -168,7 +187,7 @@ function walk(dt: number, locked: boolean): void {
   // standing on is caught before the drop-through consumes the Down press
   if (grabClimbable()) return;
   player.animState = !player.onGround ? (player.vy > 60 ? 'fall' : 'jump')
-    : prone ? 'prone' : Math.abs(player.vx) > 12 ? 'walk' : 'idle';
+    : prone ? 'prone' : walking ? 'walk' : 'idle';
 }
 
 /** Horizontal control: accelerate toward the walk speed on the ground (ice
@@ -178,14 +197,15 @@ function steer(dt: number, locked: boolean): void {
   // Facing follows the held direction while you're free; during a cast's lock
   // it stays put, and the buffered skill carries the direction you press it
   // with (see skills.ts's buffer). A Gale Stream holds its facing: walking
-  // backward keeps it firing ahead.
+  // backward keeps it firing ahead. Holding both directions is no direction
+  // and leaves your facing where it was.
   const turn = !streaming() && !locked;
-  if (turn && held('left')) player.face = -1;
-  if (turn && held('right')) player.face = 1;
+  const faceDir = turn ? heldDir() : 0;
+  if (faceDir !== 0) player.face = faceDir;
   let target = 0;
   const speed = P.WALK * nimbleSpeed();
-  if (!locked && held('left'))  target = -speed * slow;
-  if (!locked && held('right')) target = speed * slow;
+  // holding both directions is no direction: you don't move left or right
+  if (!locked && held('left') !== held('right')) target = (held('right') ? speed : -speed) * slow;
   if (!player.onGround) {
     // holding against your motion brakes toward a standstill but never turns you around
     if (target !== 0 && Math.sign(target) === -Math.sign(player.vx)) {
@@ -222,8 +242,16 @@ function jump(): void {
     return;
   }
   player.vy = -P.JUMP_V * nimbleJump();
-  if (held('left'))  { player.vx = -P.JUMP_H; if (!streaming()) player.face = -1; }
-  if (held('right')) { player.vx =  P.JUMP_H; if (!streaming()) player.face =  1; }
+  // No horizontal snap — the jump keeps your momentum — but holding a
+  // direction at takeoff adds a boost: up to P.JUMP_H that way, less the
+  // faster you're already moving it, and you face the way you jump. Holding
+  // nothing, or both directions, adds no boost and turns you nowhere.
+  const dir = heldDir();
+  if (dir !== 0) {
+    const cap = P.JUMP_H;
+    player.vx += dir * clamp(cap - player.vx * dir, 0, cap);
+    player.face = dir;
+  }
 }
 
 /** The dodge roll a Jump makes mid-Gale Stream: a short hop and a roll the

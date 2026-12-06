@@ -26,8 +26,14 @@ export const STATUS: Record<StatusKind, { dur: number; col: string; label: strin
 };
 /** Chance a mob's touch inflicts its element on you. */
 export const INFLICT = { mob: 0.35 };
-/** Damage per second: of your attack (on enemies), of your max HP (on you). */
-export const DOT = { poison: { mob: 0.25, player: 0.02 }, burn: { mob: 0.5, player: 0.04 } };
+/** Damage per second on an enemy, as a fraction of your attack. */
+export const DOT = { poison: { mob: 0.25 }, burn: { mob: 0.5 } };
+/** Damage per second on you, as a fraction of the inflicting mob's attack:
+ *  weak mobs tick weakly, elites bite harder. */
+export const MOB_DOT = 0.1;
+
+/** What one tick of a mob's poison or burn deals you (at least 1). */
+export const mobDotHit = (m: Mob): number => Math.max(1, Math.round(m.dmg * MOB_DOT));
 /** Movement left under a chill (multiplied). */
 export const CHILL_SLOW = 0.8;
 
@@ -37,12 +43,13 @@ export const mobStatus = (t: MobType): StatusKind | undefined => t.status;
 
 type Bearer = { effects?: Status[] };
 
-/** A dose that isn't the kind's usual one (Ember Rain's burn): how long it
- *  lasts and its damage rate (see Status.dot). */
-export interface Dose { dur?: number; dot?: number }
+/** A dose that isn't the kind's usual one: how long it lasts, its damage
+ *  rate on an enemy (Ember Rain's burn, see Status.dot), and what each tick
+ *  deals you (a mob's, see mobDotHit). */
+export interface Dose { dur?: number; dot?: number; hit?: number }
 
 /** Start an effect, or refresh the one already running. A longer dose keeps
- *  its time, and a custom rate sticks. */
+ *  its time, and a custom rate or hit sticks. */
 export function applyStatus(b: Bearer, kind: StatusKind, dose: Dose = {}): void {
   const list = (b.effects ??= []);
   const dur = dose.dur ?? STATUS[kind].dur;
@@ -50,13 +57,14 @@ export function applyStatus(b: Bearer, kind: StatusKind, dose: Dose = {}): void 
   if (s) {
     s.t = Math.max(s.t, dur);
     if (dose.dot !== undefined) s.dot = dose.dot;
-  } else list.push({ kind, t: dur, tick: 1, dot: dose.dot });
+    if (dose.hit !== undefined) s.hit = dose.hit;
+  } else list.push({ kind, t: dur, tick: 1, dot: dose.dot, hit: dose.hit });
 }
 
 /** Roll the mob's element onto whoever it just hit. A mob with no element
  *  inflicts nothing. */
-export function maybeInflict(b: Bearer, chance: number, kind: StatusKind | undefined): void {
-  if (kind && Math.random() < chance) applyStatus(b, kind);
+export function maybeInflict(b: Bearer, chance: number, kind: StatusKind | undefined, dose: Dose = {}): void {
+  if (kind && Math.random() < chance) applyStatus(b, kind, dose);
 }
 
 /** Is this effect running on them right now? */
@@ -84,7 +92,7 @@ export function updateStatus(b: Bearer, dt: number, mob?: Mob): void {
         if (!dev.oneDamage) game.dmgNums.push({ x: mob.x, y: mob.y - 8, v: d, t: 0.8, crit: false, vy: -12, col: DOT_COL[s.kind]! });
         if (mob.hp <= 0) { killMob(mob); return; }
       } else {
-        const d = Math.min(Math.max(0, player.hp - 1), Math.max(1, Math.round(player.hpMax * rate.player)));
+        const d = Math.min(Math.max(0, player.hp - 1), s.hit ?? 1);
         if (d > 0) {
           player.hp -= d;
           game.dmgNums.push({ x: player.x, y: player.y - 14, v: d, t: 0.8, crit: false, vy: -12, col: DOT_COL[s.kind]! });

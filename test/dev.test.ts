@@ -110,6 +110,19 @@ describe('dev mode (?dev)', () => {
     expect(player.ranks['fervor']).toBe(false);
     expect(player.sp).toBe(0);
   });
+
+  it('a prerequisite still has to be learned first, dev mode included', () => {
+    dev.on = true;
+    player.sp = 5;
+    player.ranks['fervor'] = false;
+    player.ranks['kindling'] = false;
+    expect(spendSkill('kindling')).toBe(false); // Kindling needs Fervor (#1124)
+    expect(player.ranks['kindling']).toBe(false);
+    expect(player.sp).toBe(5);
+    spendSkill('fervor');
+    expect(spendSkill('kindling')).toBe(true);
+    expect(player.ranks['kindling']).toBe(true);
+  });
 });
 
 describe('the dev max-out key (\\)', () => {
@@ -144,17 +157,24 @@ describe('the dev max-out key (\\)', () => {
     maxOut();
     expect(wallet.coins).toBe(1_000_000);
   });
+
+  it('learns every skill except Haste and Overdraw', () => {
+    maxOut();
+    expect(player.ranks.haste).toBe(false);    // the speed pass skews playtesting
+    expect(player.ranks.overdraw).toBe(false); // ...and so do its added cooldowns (#1171)
+    expect(player.ranks['electric-blitz']).toBe(true);
+  });
 });
 
 describe('the dev stat build (\\)', () => {
   beforeEach(() => arena());
 
-  it('puts VIT exactly at the Lv.100 bow requirement, the rest in DEX', () => {
+  it('puts VIT exactly at the best bow\'s requirement, the rest in DEX', () => {
     maxOut();
     buildStats();
-    expect(statTotal('vit')).toBe(50);      // 10 start + 40 points: the bow's req
-    expect(player.stats.vit).toBe(40);
-    expect(player.stats.dex).toBe(59);      // the Lv.100 budget (99) less VIT's 40
+    expect(statTotal('vit')).toBe(18);      // 10 start + 8 points: the Lv.35 Longshots' req
+    expect(player.stats.vit).toBe(8);
+    expect(player.stats.dex).toBe(91);      // the Lv.100 budget (99) less VIT's 8
     expect(player.stats.wis).toBe(0);
     expect(player.ap).toBe(0);              // nothing left to spend
     expect(liftable(gearFor('weapon', MAX_LEVEL))).toBe(true);

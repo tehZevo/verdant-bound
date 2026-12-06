@@ -3,7 +3,7 @@ import { arena, CRAB, dummy, ground, release, SNAIL, step } from './helpers';
 import { MOB_TYPES, P } from '../src/config';
 import { capAdd, HIT_IFRAMES, hurtPlayer } from '../src/boss';
 import { clearGear, equip, gearFor, wear } from '../src/gear';
-import { critChance, critMult, critOverflow, damage, HIT_FLOAT_VY, MISS_IFRAMES, missChance } from '../src/combat';
+import { critChance, critMult, critOverflow, damage, HIT_FLOAT_VY, KNOCKBACK, KNOCK_DUR, MISS_IFRAMES, missChance } from '../src/combat';
 import { recalcStats } from '../src/progress';
 import { gotoPlace, LEVEL_SPAN, LV_1_DMG, LV_100_DMG, spawnMob } from '../src/state';
 import { START } from '../src/world';
@@ -273,6 +273,63 @@ describe('damage numbers', () => {
   });
 });
 
+describe('knockback', () => {
+  // A cast that lands an enemy into hitstun knocks it back half a tile — slid
+  // away slowly over KNOCK_DUR instead of snapping, with no drift back toward
+  // the player. A cast that lands inside the running stun neither refreshes
+  // it nor moves the enemy, and the hits within one cast don't move it twice.
+  // Bosses shrug it off.
+  it('the cast that connects slides the enemy half a tile back, slowly', () => {
+    arena(10);
+    const m = dummy(150);
+    const x0 = m.x;
+    damage(m, 1);
+    step(1); // the hit lands on its own beat: the knockback is armed
+    expect(m.knock).toBe(KNOCKBACK); // the whole push is queued...
+    expect(m.x).toBe(x0); // ...and hasn't moved it yet — no snap
+    step(3); // part of the slide
+    expect(m.x).toBeGreaterThan(x0); // it is moving back...
+    expect(Math.abs(m.x - x0)).toBeLessThan(KNOCKBACK); // ...but not all at once
+    step(Math.ceil(KNOCK_DUR / P.STEP)); // the slide runs its course
+    expect(m.x).toBeCloseTo(x0 + KNOCKBACK, 6); // half a tile back, to the pixel
+    expect(m.knock ?? 0).toBe(0);
+  });
+
+  it('a cast that lands inside the stun neither knocks nor refreshes', () => {
+    arena(10);
+    const m = dummy(150);
+    damage(m, 1);
+    step(1); // the hit lands: the push is armed, its slide starts next beat
+    expect(m.knock).toBe(KNOCKBACK);
+    damage(m, 1); // a second cast while the stun still runs
+    step(1); // its hit lands inside the stun: no new push, the slide just runs on
+    expect(m.knock ?? 0).toBeLessThan(KNOCKBACK);
+    const hurtBefore = m.hurt!;
+    step(2);
+    expect(m.hurt!).toBeLessThan(hurtBefore); // ...and the stun was never refreshed
+  });
+
+  it('a multi-hit cast knocks it back once, not once per hit', () => {
+    arena(10);
+    const m = dummy(150);
+    damage(m, 1, { hits: 4 });
+    step(1); // the cast's first hit lands: the push is armed
+    expect(m.knock).toBe(KNOCKBACK);
+    step(3); // its slide runs, and the cast's second hit lands mid-slide
+    expect(m.knock!).toBeLessThan(KNOCKBACK); // ...without re-arming the push
+  });
+
+  it('bosses shrug it off', () => {
+    arena(10);
+    const m = dummy(150);
+    m.boss = { act: 'windCharge', t: 5, cd: 5, air: false } as never; // winding up: stands still
+    const x0 = m.x;
+    damage(m, 1);
+    step(1);
+    expect(m.x).toBe(x0);
+  });
+});
+
 describe('a midair cast', () => {
   // A cast's hits land one per NUM_GAP, so an airborne enemy takes a pop from
   // each of them rather than one for the whole cast (see damage and applyHit).
@@ -363,11 +420,10 @@ describe('damage growth (attack is the weapon watt × DEX)', () => {
   it('a Lv.1 archer starts at 50 attack: a 5-watt bow × 10 DEX', () => {
     arena(1);
     expect(player.war).toBeCloseTo(50, 9);
-    // the bow's watt is the level term: a Lv.21 bow is worth ~9.16
-    equip(gearFor('weapon', 21));
-    player.stats.vit = 1; // a Lv.21 bow wants 11 VIT, 1 more than the start
-    wear(0); // and it goes on from the grid
-    expect(player.war).toBeCloseTo(9.16 * 10, 0);
+    // the bow's watt is the level term: the Lv.20 Bolters are worth ~8.89
+    equip(gearFor('weapon', 20));
+    wear(0); // they want 10 VIT, the start, and go on from the grid
+    expect(player.war).toBeCloseTo(8.89 * 10, 0);
   });
 
   it('a Lv.1 enemy hits for 50-100% of its base damage', () => {

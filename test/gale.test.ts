@@ -154,7 +154,7 @@ describe('the dodge roll (a Jump while streaming)', () => {
     expect(game.fx.some((f) => f.type === 'diveLand')).toBe(false);
   });
 
-  it('lands at full speed: the landing\'s momentum cut spares scripted slides', () => {
+  it('lands at full speed: touchdowns keep every bit of momentum', () => {
     startStream();
     setKey('right', true);
     jump(); // the roll starts: ROLL_VX to the right
@@ -167,7 +167,7 @@ describe('the dodge roll (a Jump while streaming)', () => {
     expect(landed).toBe(true);
     expect(player.rolling).toBe(false);
     // the roll's touchdown keeps its speed (the air frame's 0.995 aside), to
-    // skid out on — no P.LAND_LOSS cut
+    // skid out on — no cut on any landing any more
     expect(player.vx).toBeCloseTo(before * 0.995, 2);
     release();
   });

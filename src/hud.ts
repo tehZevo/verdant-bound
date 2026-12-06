@@ -1,3 +1,4 @@
+import { meter } from './fps';
 import { CHEER, cheerLeftMs, minutes } from './cheer';
 import { shop, trainer } from './economy';
 import { petShop } from './pets';
@@ -22,7 +23,7 @@ import { drawMenu } from './menudraw';
 import { drawMinimap } from './minimapdraw';
 import { boost, waveRate } from './boost';
 import { ICON, shadeIcon, skillIcon, statusIcon } from './icons';
-import { activeSkill, blitzChargeT, expBar, fervorMax, isLearned } from './progress';
+import { activeSkill, blitzChargeT, expBar, isLearned } from './progress';
 import { dev, DEV_ROWS, devStops } from './dev';
 import { bossAlive } from './boss';
 import { bubbleUp } from './combat';
@@ -166,11 +167,12 @@ function wrench(x: number, y: number): void {
   at(3, 4, 1, 1); at(2, 5, 1, 1); at(1, 6, 2, 1);                                  // handle down-left
 }
 
-/** The boss's name and HP across the bottom of the screen, over the HP/MP bars. */
-function drawBossBar(w: number, h: number): void {
+/** The boss's name and HP across the top of the screen, above the entry
+ *  banner and clear of the top-left stack and the potions/minimap (#1167). */
+function drawBossBar(w: number): void {
   const b = bossAlive();
   if (!b) return;
-  const bw = 150, bx = Math.round((w - bw) / 2), by = h - 30;
+  const bw = 150, bx = Math.round((w - bw) / 2), by = 40;
   const fill = Math.max(b.hp > 0 ? 1 : 0, Math.round((bw - 2) * clamp(b.hp / b.hpMax, 0, 1)));
   text(ctx, b.name.toUpperCase(), w / 2, by - 9, 1, '#ff9f9f', 'center');
   ctx.fillStyle = '#000'; ctx.fillRect(bx, by, bw, 5);
@@ -195,6 +197,8 @@ function drawTopLeft(pad: number): number {
     text(ctx, `${where} · ${n} player${n === 1 ? '' : 's'}`, pad, ly, 1, net.code ? '#4fd8c4' : '#8ea3c2', 'left');
     ly += 9;
   }
+  // dev mode: the frames drawn per second, a line of its own in the stack
+  if (dev.on) { text(ctx, `${meter.fps} FPS`, pad, ly, 1, '#ff9f6b', 'left'); ly += 9; }
   // this floor's modifier, if it rolled one
   const mod = modLine();
   if (mod) { text(ctx, mod, pad, ly, 1, '#8fd8ff', 'left'); ly += 9; }
@@ -259,14 +263,14 @@ function drawBottomBars(): number {
   return y;
 }
 
-/** Fervor's buff icon: the stack count over the cap (12/20) overlapping its corner, and a dark
+/** Fervor's buff icon: the current stack count overlapping its corner, and a dark
  *  overlay that creeps down over it as the stacks fade (the reverse of a
  *  cooldown filling up). Returns the x the next buff starts at. */
 function fervorBuff(x: number, y: number): number {
   ctx.drawImage(skillIcon('fervor'), x, y);
   const faded = 1 - player.fervorT / P.FERVOR_T;
   shadeIcon(ctx, x, y, faded);
-  const count = `${player.fervor}/${fervorMax()}`;
+  const count = `${player.fervor}`;
   tinyText(ctx, count, x + ICON - 2, y + ICON - TINY_H + 1, '#ffd166');
   return x + ICON - 2 + tinyWidth(count) + BUFF_GAP;
 }
@@ -318,7 +322,7 @@ function drawHUDItems(): void {
   const pad = 6;
 
   drawBuffs(pad, drawTopLeft(pad) + 2);
-  drawBossBar(w, h);
+  drawBossBar(w);
   drawSkillBar(pad);
   drawMinimap(); // under the skill bar
   drawPotions(); // ...and the two potion slots to its left

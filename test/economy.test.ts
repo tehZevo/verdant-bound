@@ -13,7 +13,7 @@ import { FADE_CYCLE, FADE_T, fadeAlpha, potionSlot, potionSlotCount, walletLine 
 import { miniRect } from '../src/minimap';
 import { ICON } from '../src/icons';
 import { GEAR_ART } from '../src/gearart';
-import { apply, clearSave, load, save } from '../src/save';
+import { apply, clearSave, load, save, snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
 import { mobLevel, START } from '../src/world';
 
@@ -143,6 +143,23 @@ describe('potions', () => {
     tap('a');
     expect(gulp).toHaveBeenCalledTimes(1);
   });
+
+  it('drinking the last potion clears its slot from the bag', () => {
+    clearInventory();
+    addPotion('hp', 1);
+    player.hp = 10;
+    tap('a');
+    expect(inventory.length).toBe(0);
+  });
+
+  it('a save with an empty stack loads without it', () => {
+    clearInventory();
+    addPotion('hp', 1);
+    const data = snapshot();
+    data.inv = data.inv!.map((i) => ({ ...i, count: 0 }));
+    apply(data);
+    expect(inventory.length).toBe(0);
+  });
 });
 
 /* The two slots in the top-right corner, so you can see what you carry
@@ -197,15 +214,15 @@ describe('the potion slots', () => {
 
 /* The five tiers, each sized to the job band it is made for (#993, #992). */
 describe('the potion tiers', () => {
-  it('heal about 40% of the bar in the middle of their band', () => {
-    expect(POTION_HEAL).toEqual({ tiny: 50, small: 100, medium: 400, large: 1000, huge: 4000 });
+  it('restore 100 / 300 / 1000 / 3000 / 10000', () => {
+    expect(POTION_HEAL).toEqual({ tiny: 100, small: 300, medium: 1000, large: 3000, huge: 10000 });
   });
 
-  it('cost half their heal, an MP potion double the same size of HP', () => {
+  it('an MP potion costs double the same size of HP', () => {
     expect(potionPrice('hp', 'tiny')).toBe(25);
     expect(potionPrice('mp', 'tiny')).toBe(50);
-    expect(potionPrice('hp', 'huge')).toBe(POTION_HEAL.huge / 2);
-    expect(potionPrice('mp', 'huge')).toBe(POTION_HEAL.huge);
+    expect(potionPrice('hp', 'huge')).toBe(2000);
+    expect(potionPrice('mp', 'huge')).toBe(4000);
   });
 
   it('the shop stocks one tier per band, the five bands covering the ladder', () => {
@@ -544,6 +561,18 @@ describe('the inventory', () => {
     tap('pick-up');
     expect(gearDrops.length).toBe(1); // it stays lying there
     expect(chirp).toHaveBeenCalledTimes(1); // and the bag staying full is silent
+  });
+
+  it('gold and gear on the same press chirp once, not once per system (#1175)', () => {
+    const chirp = vi.spyOn(sfx, 'coin').mockImplementation(() => {});
+    step(1); // a new floor clears the drops on its first frame
+    gearDrops.push(atFoot(1));
+    drops.push({ x: player.x, y: player.y + player.h, vy: 0, v: 7, t: COIN_LIFE, landed: true });
+    const gold = wallet.coins;
+    tap('pick-up');
+    expect(wallet.coins).toBe(gold + 7); // the gold went into the wallet
+    expect(inventory.length).toBe(1); // and the gear into the bag
+    expect(chirp).toHaveBeenCalledTimes(1); // one chirp for the press, not two
   });
 
   it('the 31st piece is the one that does not fit', () => {

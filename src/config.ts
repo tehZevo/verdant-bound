@@ -33,7 +33,7 @@ export const P = {
   WALK: 66,            // halved from 131
   JUMP_V: 189,         // 10% under 210
   JUMP_H: 81.25,       // halved from 162.5
-  LAND_LOSS: 0.1,      // share of horizontal speed a landing from a jump or fall takes off: touchdowns bleed a little momentum
+  JUMP_DELAY: 0.05,    // s a touchdown locks Jump out for: you can't jump again until 0.05s has passed on the ground
   ROLL_HOP_V: 120,     // a Gale Stream jump's small hop (less than a full jump)
   ROLL_VX: 150,        // ...and the dive roll's forward speed, px/s
   ROLL_INVULN: 0.3,    // s of invulnerability the dive roll grants
@@ -49,7 +49,8 @@ export const P = {
   REGEN_EVERY: 5,      // s between HP/MP regen ticks
   REGEN_FRAC: 0.05,    // fraction of max HP/MP restored per tick
   COMBAT_TIME: 5,      // s after attacking or being hit with no HP regen (and no sitting down)
-  SIT_REGEN: 0.05,     // share of max HP and of max MP restored per second while seated on a chair
+  SIT_EVERY: 1,        // s between HP/MP regen ticks while seated on a chair (see SIT_REGEN)
+  SIT_REGEN: 0.05,     // share of max HP and of max MP restored per tick while seated on a chair
   BARRAGE_UP: 43,      // px Skyward Assault warps straight up: a fixed rise (~2/3 of the old 64, so the strike lands sooner; a launched enemy peaks ~90px up, so it stays in the strike box)
   ARROW_V: 600,        // arrow speed (px/s)
   BOLT_V: 420,         // Bolt Flurry bolt speed (px/s)
@@ -62,9 +63,9 @@ export const P = {
   GALE_SLOW: 0.6,      // walk speed while streaming
   USE_TIME: 0.5,       // s an attack skill locks other skills + movement (links bypass)
   DELAY_TIME: 0.2,     // s of recovery after the animation (see delayTime; links skip it)
-  BANNER_T: 2.4,       // s a big on-screen banner (Sage, level-up, achievement) stays up
+  BANNER_T: 5,         // s a big on-screen banner (Sage, level-up, achievement) stays up
   BANNER_FADE: 0.4,    // s of that it spends fading out (the rest is full brightness)
-  ACCEL: 1600,         // groundedAccelForce
+  ACCEL: 800,          // groundedAccelForce
   MOB_SPEED: 0.5,     // ...and the most move too fast: every enemy's spd is halved
   SPAWN_FADE: 0.5,    // s a fresh enemy takes to fade in (it can't hit you until it's in)
   MOB_HOP_V: 150,     // a jumper's hop off the ground, px/s up (about a tile high)
@@ -103,7 +104,7 @@ export const P = {
   PLUNGE_HOP: 121.5,   // px/s bump added to your upward velocity (10% under 135)
   PLUNGE_MAX: 160,     // ...capped so vy never exceeds -160 (upward); faster speeds are left untouched
   EMBER_RING: 32,      // Ember Rain: how far above your feet its ring hangs (its bolts fire from there), px
-  EMBER_BURN_DUR: 4,   // Ember Rain: seconds the burn it lights lasts (each cast restarts it)
+  EMBER_BURN_DUR: 10,  // Ember Rain: seconds the burn it lights lasts, matching a plain burn (each cast restarts it)
   EMBER_BURN_DOT: 0.4, // ...damage per second, as a fraction of your attack
   // Crystal Tide: E's ground form. Amethyst crystals erupt in a wave ahead of you.
   TIDE_CD: 8,          // s (a long cooldown, shortened by linked skills)
@@ -116,9 +117,9 @@ export const P = {
   TEMPEST_R: 96,       // Trefoil Tempest: radius of the sweep around you, px
   RISE_VY: 430,        // Rising Arrow: your jump matches a launched enemy's (see damage's launch), so you rise together
   RISE_VX: 40,         // ...with a little forward drift, to stay over them
-  FRICTION: 700,       // ground friction when no input (a short slide)
+  FRICTION: 500,       // ground friction when no input (a long slide)
   SLOPE_LAND: 1,       // share of a fall's speed along a ramp kept as a slide down it on landing
-  AIR_BRAKE: 256,      // px/s^2: in the air, holding against your motion only slows you (never reverses)
+  AIR_BRAKE: 128,      // px/s^2: in the air, holding against your motion only slows you (never reverses)
   HIT_HOP: 130,        // px/s up when an enemy hits you: a little ~8px bump off the ground...
   HIT_PUSH: 90,        // ...and this fast back, away from the enemy
 } as const;
@@ -158,10 +159,10 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   // it isn't listed on the Archer tab. It links into nothing until you buy the
   // upgrade on Z (Double Shot), which carries the aerial kit's four links.
   'quick-shot': { id: 'quick-shot', key: 'z', linksInto: [], keyed: true, hidden: true, name: 'Quick Shot', job: 1,
-       cd: 0, use: 0.2, delay: 0.4, mp: 0, dmg: 100, hits: 1, targets: 1,
+       cd: 0, use: 0.2, delay: 0.3, mp: 0, dmg: 100, hits: 1, targets: 1,
        desc: 'Hits the closest enemy in range' },
   'double-shot': { id: 'double-shot', key: 'z', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'trefoil-tempest'], upgrades: 'quick-shot', name: 'Double Shot', job: 1, learn: true,
-       cd: 0, use: 0.2, delay: 0.4, mp: 5, dmg: 60, hits: 2, targets: 3,
+       cd: 0, use: 0.2, delay: 0.3, mp: 5, dmg: 60, hits: 2, targets: 3,
        desc: 'Hits the 3 closest enemies in range twice' },
   'feather-step': { id: 'feather-step', key: 'd', linksInto: ['feather-step', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry'], keyed: true, noShave: true, name: 'Feather Step', job: 1, learn: true,
        cd: 0, use: 0.3, delay: 0, mp: 10, dmg: 0,
@@ -187,12 +188,12 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   'talon-dive': { id: 'talon-dive', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'crystal-tide', 'double-shot', 'bolt-flurry'], name: 'Talon Dive', job: 3,
        cd: 2, use: 0.3, delay: 0.5, mp: 40, dmg: 140, hits: 1, targets: 6, requires: 'rush-toss',
        desc: 'Mid-air Q: rake down on golden talons, then roll into the ground rush' },
-  'ember-rain': { id: 'ember-rain', key: 'e', linksInto: ['cyclone-sweep', 'talon-dive', 'feather-step', 'trefoil-tempest', 'ember-rain'], name: 'Ember Rain', job: 3,
-       cd: 0, use: 0.4, delay: 0.2, mp: 30, dmg: 160, hits: 2, targets: 6,
-       desc: 'Mid-air E: rain burning bolts down onto enemies beneath you, setting them alight' },
   'skyward-assault': { id: 'skyward-assault', key: 'w', linksInto: ['cyclone-sweep', 'talon-dive', 'trefoil-tempest', 'double-shot', 'bolt-flurry', 'rush-toss', 'ember-rain', 'feather-step'], upgrades: 'rising-arrows', name: 'Skyward Assault', job: 3,
        cd: 0, use: 0.6, delay: 0.2, mp: 40, dmg: 80, hits: 4, targets: 6, requires: 'rising-arrows',
        desc: 'After Rush Toss: leap up to launched enemies' },
+  'ember-rain': { id: 'ember-rain', key: 'e', linksInto: ['cyclone-sweep', 'talon-dive', 'feather-step', 'trefoil-tempest', 'ember-rain'], name: 'Ember Rain', job: 3,
+       cd: 0, use: 0.4, delay: 0.2, mp: 30, dmg: 160, hits: 2, targets: 6,
+       desc: 'Mid-air E: rain burning bolts down onto enemies beneath you, setting them alight' },
   // Passives: no key; their effect is `bonus` (0 until learned).
   'twin-echoes': { id: 'twin-echoes', name: 'Twin Echoes', job: 3, passive: true,
         cd: 0, mp: 0, dmg: 0, bonus: 2,
@@ -219,7 +220,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
         cd: 0, mp: 0, dmg: 0, bonus: 0.2,
         desc: 'Rush Toss, Electric Blitz, Talon Dive, Crystal Tide and Cyclone Sweep hit 20% harder, but cool down 2s slower' },
   'bolt-flurry': { id: 'bolt-flurry', key: 'z', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'trefoil-tempest'], upgrades: 'double-shot', name: 'Bolt Flurry', job: 4,
-       cd: 0, use: 0.2, delay: 0.4, mp: 120, dmg: 220, hits: 4, targets: 6,
+       cd: 0, use: 0.2, delay: 0.3, mp: 120, dmg: 220, hits: 4, targets: 6,
        desc: 'Multi-arrow burst that stuns' },
   'electric-blitz': { id: 'electric-blitz', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'double-shot', 'bolt-flurry', 'crystal-tide', 'trefoil-tempest'], upgrades: 'rush-toss', name: 'Electric Blitz', job: 4,
        cd: 0, use: 0.5, delay: 0.5, mp: 320, dmg: 380, hits: 2, targets: 10, rushHits: 2,
@@ -318,8 +319,9 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Rabbit', lvl: 11, hp: 150, ...mobSize('Rabbit'), spd: 95, dmg: 4.5, col: '#f4eee4', areas: ['Sunny Meadows'], drops: ['Rabbit\'s Foot'], jump: true },
   { n: 'Bee', lvl: 13, hp: 80, ...mobSize('Bee'), spd: 100, dmg: 2.4, col: '#f0c030', fly: true, areas: ['Sunny Meadows'], drops: ['Bee Stinger'] },
   { n: 'Brown Hare', lvl: 15, hp: 115, ...mobSize('Brown Hare'), spd: 115, dmg: 3.4, col: '#a8784a', areas: ['Sunny Meadows'], drops: ['Hare\'s Foot'], jump: true },
-  // Echoing Caves (the crawlers, Lv.16-20)
+  // Echoing Caves (the crawlers and the bat, Lv.16-20)
   { n: 'Rock Crawler', lvl: 16, hp: 115, ...mobSize('Rock Crawler'), spd: 45, dmg: 3.4, col: '#6a6878', areas: ['Echoing Caves'], drops: ['Rock Shard'] },
+  { n: 'Bat', lvl: 18, hp: 80, ...mobSize('Bat'), spd: 105, dmg: 2.4, col: '#5a3a6a', fly: true, areas: ['Echoing Caves'], drops: ['Bat Wing'] },
   { n: 'Ember Crawler', lvl: 20, hp: 150, ...mobSize('Ember Crawler'), spd: 55, dmg: 4.5, col: '#8a2a1a', areas: ['Echoing Caves'], drops: ['Ember Shard'] },
   // Canopy Climb (the bouncing slimes, Lv.11-20; #714) — shelved: the 11-20
   // areas are the Meadows and the Caves; the slimes stay tagged to their theme
@@ -350,7 +352,6 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Ruin Sentinel', lvl: 40, hp: 150, ...mobSize('Ruin Sentinel'), spd: 40, dmg: 4.5, col: '#8a7a4a', areas: ['Sunken Ruins'], drops: ['Sentinel Sigil'] },
   // Craggy Mountains
   { n: 'Hawk', lvl: 36, hp: 90, ...mobSize('Hawk'), spd: 110, dmg: 2.8, col: '#8a5a34', fly: true, areas: ['Craggy Mountains'], drops: ['Hawk Feather'] },
-  { n: 'Bat', lvl: 40, hp: 80, ...mobSize('Bat'), spd: 105, dmg: 2.4, col: '#5a3a6a', fly: true, areas: ['Craggy Mountains'], drops: ['Bat Wing'] },
   // Dreamwood (the moth and fox, Lv.41-45)
   { n: 'Dream Moth', lvl: 41, hp: 80, ...mobSize('Dream Moth'), spd: 90, dmg: 2.4, col: '#c8b0e8', fly: true, areas: ['Dreamwood'], drops: ['Dream Dust'] },
   { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), spd: 125, dmg: 3.4, col: '#d8e4f0', areas: ['Dreamwood'], drops: ['Spectral Pelt'], jump: true },

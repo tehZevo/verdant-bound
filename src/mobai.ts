@@ -1,23 +1,19 @@
-import { P, TILE, WORLD } from './config';
+import { P, WORLD } from './config';
 import { dpsTick } from './dummydps';
 import { game, mobBounds, player } from './state';
 import { STICK, surfaceBetween, surfaceYAt } from './physics';
-import { killMob } from './combat';
+import { killMob, KNOCK_SPEED } from './combat';
 import { ANIM_RATE, idling } from './mobanim';
 import { bossMove, hurtPlayer } from './boss';
-import { INFLICT, maybeInflict, mobStatus, slowFactor, updateStatus } from './status';
+import { INFLICT, maybeInflict, mobDotHit, mobStatus, slowFactor, updateStatus } from './status';
 import { clamp } from './util';
+import { chaseDir } from './chase';
 import type { Mob, Platform } from './types';
 
-/** px either side of the player a chasing enemy stops turning toward them. */
-export const CHASE_SLACK = 3;
 /** How opaque a just-spawned enemy draws: 0 → 1 over SPAWN_FADE seconds,
  *  squared so the tail of the fade reads more than the start. 1 once it's in. */
 export const spawnAlpha = (m: Mob): number =>
   m.fadeIn ? (1 - m.fadeIn / P.SPAWN_FADE) ** 2 : 1;
-/** Tiles past the player a chasing enemy runs to before turning back, so a
- *  chase sweeps past you and comes at you from the other side. */
-export const CHASE_OVERSHOOT = 3 * TILE;
 
 /** Every enemy, one fixed step: timers, AI, contact damage, then falling and
  *  staying on its own platform. */
@@ -32,6 +28,16 @@ export function updateMobs(dt: number): void {
     if (m.hitFlash > 0) m.hitFlash -= dt;
     if (m.barT > 0) m.barT -= dt;
     if (m.hurt) m.hurt = Math.max(0, m.hurt - dt);
+    if (m.knock) {
+      // The knockback's slow slide: a cast landing an enemy into hitstun
+      // queued KNOCKBACK px away from the player (see damage); it trickles
+      // out over KNOCK_DUR instead of snapping, away from wherever the player
+      // is now — a killing blow still knocks back before the mob dies where
+      // it lands
+      const slide = Math.min(m.knock, KNOCK_SPEED * dt);
+      m.x += (Math.sign(m.x - player.x) || 1) * slide;
+      m.knock -= slide;
+    }
     if (m.training) { dpsTick(m); continue; } // the training dummy just stands there, metering your DPS
     if (m.dying !== undefined) {
       // dead, waiting on its attacker's last hits: frozen where it was struck
@@ -48,6 +54,7 @@ export function updateMobs(dt: number): void {
     if (m.stun > 0) { m.stun -= dt; m.vx *= 0.8; }
     else if (m.airTime > 0) m.vx *= 0.9; // airborne: it stays up until it lands
     else if ((m.hurt ?? 0) > 0 && !m.boss) m.vx *= 0.7; // hitstun: flinch in place (bosses only flash)
+    else if (m.knock) { /* the knockback is still sliding it back: held out of its AI until the slide ends */ }
     else {
       think(m, dt);
       if (!carried(m)) contact(m, dt); // one you're carrying can't hurt you
@@ -81,23 +88,10 @@ function chase(m: Mob, dt: number, lo: number, hi: number): void {
   if (m.type.jump) hop(m, dt, chaseHopGap(m));
 }
 
-/** Full speed at you, turning on the spot: no easing off as it closes in. It
- *  aims a few tiles past you, so it runs over you and turns round there,
- *  coming back from the other side instead of parking. */
+/** Full speed at you, turning on the spot (see chaseDir): no easing off as
+ *  it closes in. */
 function runAt(m: Mob, lo: number, hi: number): void {
-  const toGoal = player.x + m.dir * CHASE_OVERSHOOT - m.x;
-  // the sweep ends near the goal, once it is already past it (you moved),
-  // or pinned at its platform's end (the goal lies beyond it)
-  const pinned = (m.dir > 0 && m.x >= hi - 1) || (m.dir < 0 && m.x <= lo + 1);
-  if (Math.abs(toGoal) > CHASE_SLACK && Math.sign(toGoal) === m.dir && !pinned) {
-    m.vx = m.dir * m.spd * slowFactor(m);
-    return;
-  }
-  // at the far end of the sweep: round on the spot and set off the other way
-  // (pinned at an edge with you still beyond it, it sweeps back the other
-  // way instead of pressing on the edge)
-  const toward = Math.sign(player.x - m.x) || m.dir;
-  m.dir = pinned && toward === m.dir ? -m.dir : toward;
+  m.dir = chaseDir(m, lo, hi);
   m.vx = m.dir * m.spd * slowFactor(m);
 }
 
@@ -152,7 +146,7 @@ function contact(m: Mob, dt: number): void {
     && player.y < m.y + m.h && m.y < player.y + player.h;
   if (touching && !m.fadeIn && m.atkCd <= 0) {
     m.atkCd = 1.1;
-    if (hurtPlayer(m.dmg, m.x, m.level)) maybeInflict(player, INFLICT.mob, mobStatus(m.type));
+    if (hurtPlayer(m.dmg, m.x, m.level)) maybeInflict(player, INFLICT.mob, mobStatus(m.type), { hit: mobDotHit(m) });
   }
   m.atkCd = Math.max(0, m.atkCd - dt);
 }

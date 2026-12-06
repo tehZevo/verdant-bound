@@ -1,10 +1,11 @@
 import { bump } from './achievements';
 import { game, player } from './state';
 import { pressed } from './input';
-import { drink, drops, flying, wallet, type Coin } from './economy';
+import { drink, drops, fallDrop, flying, wallet, type Coin } from './economy';
 import { gearDrops, takeGear, takeable, type GearDrop } from './gear';
 import { sfx } from './audio';
-import { PET_LIST, type PetKind } from './petart';
+import { isGround, PET_LIST, type PetKind } from './petart';
+import { STICK, surfaceBetween, surfaceYAt } from './physics';
 import type { PetSample } from './ghost';
 import type { Floor } from './types';
 
@@ -13,8 +14,10 @@ import type { Floor } from './types';
    Little companions sold by the pet keeper in every town. A pet
    floats behind your shoulder and, whenever a coin pile is lying
    near you, flies over, grabs it and sends the coins your way (as
-   if you'd picked it up yourself), so you can keep fighting. Every
-   kind flies and reaches the same; the four customizations you buy at
+   if you'd picked it up yourself), so you can keep fighting. The Fox
+   Kit walks instead: it trots along the ground behind you, walks to the
+   pile and back, and hops when you're on another platform. Every kind
+   reaches the same; the four customizations you buy at
    the keeper (coins, gear, range and potions) are what it can do. You can own several; one at a time
    follows you. Your own pet only (others don't see it). Saved with
    your coins.
@@ -39,11 +42,15 @@ export interface PetDef {
   desc: string;
 }
 
+/** The pets the keeper sells. Every kind costs the same flat 5000G (#1129):
+ *  the kind is a cosmetic choice, and what a pet fetches comes from the
+ *  upgrades below, not its price. */
 export const PET_KINDS: Record<PetKind, PetDef> = {
-  goldfinch: { name: 'GOLDFINCH', price: 400, desc: 'A SMALL BIRD, HAPPY TO HELP' },
-  owl: { name: 'SWIFT OWL', price: 1500, desc: 'FLIES FAST, AND FROM FARTHER' },
-  sprite: { name: 'LEAF SPRITE', price: 3000, desc: 'A LEAFY COMPANION' },
+  goldfinch: { name: 'GOLDFINCH', price: 5000, desc: 'A SMALL BIRD, HAPPY TO HELP' },
+  owl: { name: 'SWIFT OWL', price: 5000, desc: 'FLIES FAST, AND FROM FARTHER' },
+  sprite: { name: 'LEAF SPRITE', price: 5000, desc: 'A LEAFY COMPANION' },
   puff: { name: 'STAR PUFF', price: 5000, desc: 'A DRIFTING MOTE OF A STAR' },
+  fox: { name: 'FOX KIT', price: 5000, desc: 'TROTS ALONG AT YOUR HEELS' },
 };
 
 /** The four customizations, in the order the keeper lists them. */
@@ -57,8 +64,9 @@ export const PET_CUSTOMS: { key: keyof PetCustoms; label: string; desc: string }
 /** The customizations every pet starts with: none (each is an upgrade you buy). */
 export const DEFAULT_CUSTOMS: PetCustoms = { coins: false, items: false, range: false, potions: false };
 
-/** What each upgrade costs, once: after that it toggles on/off for free. */
-export const CUSTOM_PRICE: Record<keyof PetCustoms, number> = { coins: 2000, items: 3000, range: 4000, potions: 5000 };
+/** What each upgrade costs, once (flat 2x per #1129): after that it toggles
+ *  on/off for free. */
+export const CUSTOM_PRICE: Record<keyof PetCustoms, number> = { coins: 4000, items: 6000, range: 8000, potions: 10000 };
 
 export const PET = {
   /** where it hovers: behind you and up by your head */
@@ -67,6 +75,12 @@ export const PET = {
   SPEED: 150,
   /** a potion pet drinks for you under this share of your max HP / MP */
   LOW: 0.5,
+  /** a ground pet: px/s it trots at (a little faster than you walk, so it keeps up) */
+  TROT: 90,
+  /** ... how long a hop to another platform takes (s), and how high it arcs (px) */
+  HOP_T: 0.4, HOP_H: 14,
+  /** ... how far it lets you get before it hops straight to you (px) */
+  LEASH: 160,
 };
 
 /** What a pet with no RANGE upgrade scoops: what lies within a tile of you. */
@@ -76,12 +90,19 @@ export const RANGE_RADIUS = 64;
 
 type Target = { kind: 'coin'; c: Coin } | { kind: 'gear'; d: GearDrop };
 
+/** A ground pet's leap from where it stood to a spot on another platform. */
+interface Hop { x0: number; y0: number; x1: number; y1: number; t: number }
+
 /** The pets you own, the one following you, and where it is. */
 export const pet = {
   owned: [] as PetKind[],
   kind: null as PetKind | null,
+  /** where it is: a flyer's middle, a ground pet's feet */
   x: 0, y: 0, face: 1 as 1 | -1, anim: 0,
   target: null as Target | null,
+  /** a ground pet: its fall (when nothing is underfoot), its hop, and whether
+   *  it moved this step (it trots, or stands idle) */
+  vy: 0, landed: true, hop: null as Hop | null, moving: false,
   /** the customizations you've bought, shared by every pet (global, not per-pet) */
   customs: { ...DEFAULT_CUSTOMS } as PetCustoms,
   /** the upgrades you've paid for (only these can be switched on) */
@@ -96,7 +117,7 @@ export const activePet = (): PetDef | null => (pet.kind ? PET_KINDS[pet.kind] : 
 /** What the room needs to draw our pet: its kind (as an index, so the packet
  *  stays small) and where it is. Undefined when you have none out. */
 export const petSample = (): PetSample | undefined =>
-  pet.kind ? { k: PET_LIST.indexOf(pet.kind), x: Math.round(pet.x), y: Math.round(pet.y), f: pet.face } : undefined;
+  pet.kind ? { k: PET_LIST.indexOf(pet.kind), x: Math.round(pet.x), y: Math.round(pet.y), f: pet.face, ...(pet.moving ? { m: 1 as const } : {}) } : undefined;
 
 /** The active customizations (global: one set shared by every pet). The `kind`
  *  argument is kept for call sites that name the pet; it no longer selects a set. */
@@ -109,13 +130,14 @@ export function updatePet(dt: number): void {
   const c = petCustoms(pet.kind as PetKind);
   pet.anim += dt;
   // a new floor: it arrives with you
-  if (onFloor !== game.floor) { onFloor = game.floor; pet.target = null; home(true); return; }
+  if (onFloor !== game.floor) { onFloor = game.floor; pet.target = null; arrive(); return; }
   if (c.potions && player.hp > 0) {
     if (player.hp < player.hpMax * PET.LOW) drink('hp');
     else if (player.mp < player.mpMax * PET.LOW) drink('mp');
   }
   if (pet.target && !stillThere(pet.target)) pet.target = null;
   pet.target ??= findTarget(c);
+  if (isGround(pet.kind as PetKind)) { walk(dt); return; }
   if (!pet.target) { home(false, dt); return; }
   // the fetch is a dip to the pile: the pet's x comes from following you, so it
   // drops straight down rather than running sideways across the platform
@@ -145,7 +167,7 @@ function findTarget(c: PetCustoms): Target | null {
   return found;
 }
 
-/** Grabbed: coins fly to you, just like picking them up; gear goes on or into
+/** Grabbed: coins fly to the pet that fetched them; gear goes on or into
  *  the bag, the tile coming back through the air with the pet. */
 function grab(t: Target): void {
   if (t.kind === 'gear') { if (takeGear(t.d, true)) sfx.coin(); return; }
@@ -153,7 +175,7 @@ function grab(t: Target): void {
   drops.splice(drops.indexOf(c), 1);
   wallet.coins += c.v;
   bump('coins', c.v);
-  flying.push({ x: c.x, y: c.y, v: c.v, t: 0 });
+  flying.push({ x: c.x, y: c.y, v: c.v, t: 0, byPet: true });
   sfx.coin();
 }
 
@@ -164,6 +186,94 @@ function home(snap: boolean, dt = 0): void {
   const k = Math.min(1, 6 * dt);
   pet.x += (tx - pet.x) * k; pet.y += (ty - pet.y) * k;
   if (Math.abs(tx - pet.x) < 2) pet.face = player.face;
+}
+
+/** It appears with you: a flyer at your shoulder, a ground pet behind your
+ *  feet (dropping to whatever is under it). */
+function arrive(): void {
+  if (!isGround(pet.kind as PetKind)) { home(true); return; }
+  pet.x = player.x - player.face * PET.BACK; pet.y = player.y + player.h; pet.face = player.face;
+  pet.hop = null; pet.vy = 0; pet.moving = false;
+  pet.landed = footing(pet.x, pet.y) !== null;
+}
+
+/* ---------------- a ground pet ----------------
+   It stands on the platforms like you do. It trots along the one it's on to
+   the spot behind your feet (or to the pile it fetches); where that spot is
+   on another platform (or the way there runs off an edge), it hops there.
+   While you're in the air it keeps to its own platform. */
+
+type Spot = { x: number; y: number };
+
+/** The height of the surface within a step of (x, y), or null if none. */
+function footing(x: number, y: number): number | null {
+  const s = surfaceBetween(x, 2, y - STICK, y + STICK);
+  return s ? surfaceYAt(s, x) : null;
+}
+
+/** Where a ground pet heads: the pile's spot, or behind your feet. Null while
+ *  you're in the air: it waits where it is. */
+function groundGoal(): Spot | null {
+  const t = pet.target;
+  if (t) {
+    const at = t.kind === 'coin' ? t.c : t.d;
+    // gear lies a little above the surface: look under it for the ground
+    const s = surfaceBetween(at.x, 2, at.y - 2, at.y + 8);
+    return { x: at.x, y: s ? surfaceYAt(s, at.x) : at.y };
+  }
+  const x = player.x - player.face * PET.BACK;
+  return player.onGround ? { x, y: player.y + player.h } : { x, y: pet.y };
+}
+
+/** One step of a ground pet: fall, hop, or trot toward its goal (grabbing
+ *  the pile once it's there). */
+function walk(dt: number): void {
+  pet.moving = false;
+  if (pet.hop) { hopStep(dt); return; }
+  if (pet.landed && footing(pet.x, pet.y) === null) pet.landed = false;
+  if (!pet.landed) {
+    fallDrop(pet, dt);
+    // fell somewhere far below you (out of the level): it comes back to you
+    if (pet.y - player.y > PET.LEASH * 2) arrive();
+    return;
+  }
+  const goal = groundGoal();
+  if (!goal) return;
+  if (Math.hypot(goal.x - pet.x, goal.y - pet.y) > PET.LEASH) { hopTo(goal); return; }
+  if (!trot(goal, dt)) return;
+  if (Math.abs(goal.y - pet.y) > STICK) { hopTo(goal); return; }
+  if (pet.target) { grab(pet.target); pet.target = null; } else pet.face = player.face;
+}
+
+/** Trot toward the goal along the surface underfoot; true once at its x.
+ *  At an edge it hops across to the goal (or, with nowhere to land, waits). */
+function trot(goal: Spot, dt: number): boolean {
+  const dx = goal.x - pet.x;
+  if (Math.abs(dx) < 1) return true;
+  pet.face = dx > 0 ? 1 : -1;
+  const x = pet.x + Math.sign(dx) * Math.min(Math.abs(dx), PET.TROT * dt), y = footing(x, pet.y);
+  if (y === null) { hopTo(goal); return false; }
+  pet.x = x; pet.y = y; pet.moving = true;
+  return false;
+}
+
+/** Leap to the goal, if it has ground to land on. */
+function hopTo(goal: Spot): void {
+  const y = footing(goal.x, goal.y);
+  if (y === null) return;
+  pet.hop = { x0: pet.x, y0: pet.y, x1: goal.x, y1: y, t: 0 };
+  if (goal.x !== pet.x) pet.face = goal.x > pet.x ? 1 : -1;
+}
+
+/** Along the hop's arc, landing at its end. A hop up arcs over the ledge. */
+function hopStep(dt: number): void {
+  const h = pet.hop as Hop;
+  h.t = Math.min(1, h.t + dt / PET.HOP_T);
+  const arc = PET.HOP_H + Math.max(0, h.y0 - h.y1);
+  pet.x = h.x0 + (h.x1 - h.x0) * h.t;
+  pet.y = h.y0 + (h.y1 - h.y0) * h.t - arc * 4 * h.t * (1 - h.t);
+  pet.moving = true;
+  if (h.t >= 1) { pet.hop = null; pet.landed = true; pet.vy = 0; }
 }
 
 /** Move toward (x, y) by up to `step` px; true once there. */
@@ -177,7 +287,7 @@ function fly(x: number, y: number, step: number): boolean {
 
 /** Call a pet you own to follow you (it appears at your shoulder). */
 function summon(kind: PetKind): void {
-  pet.kind = kind; pet.target = null; onFloor = null;
+  pet.kind = kind; pet.target = null; pet.hop = null; pet.moving = false; onFloor = null;
 }
 
 /** Buy a pet (it follows you at once); false if owned already or you can't afford it. */
@@ -192,7 +302,7 @@ export function buyPet(kind: PetKind): boolean {
 
 /** Forget every pet (a fresh start). */
 export function clearPets(): void {
-  pet.owned = []; pet.kind = null; pet.target = null; pet.customs = { ...DEFAULT_CUSTOMS }; pet.bought = [];
+  pet.owned = []; pet.kind = null; pet.target = null; pet.hop = null; pet.moving = false; pet.customs = { ...DEFAULT_CUSTOMS }; pet.bought = [];
 }
 
 /** Restore saved pets, dropping anything that isn't one. */

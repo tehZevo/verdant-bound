@@ -49,6 +49,7 @@ export const player: Player = {
   hang: { t: 0 },
   regenT: 0,
   combatT: 0,
+  landLock: 0,
   hp: start.hpMax, hpMax: start.hpMax,
   mp: start.mpMax, mpMax: start.mpMax,
   cd,
@@ -251,16 +252,18 @@ export function gotoPlace(place: Place): void {
   spawnStart();
   spawnBoss();
   spawnDummy();
-  // Drop the player onto the ground slab. The portal sits on the summit
-  // platform, so use the ground's own centre — the portal's x can fall in a
-  // gap between the ground's tiles on narrower worlds.
-  // Spread arrivals around the middle so players arriving together don't
-  // stand on the same pixel (a ghost hidden exactly behind you is invisible).
-  const ground = game.floor.platforms[0];
-  player.x = ground.x + ground.w / 2 - player.w / 2 + Math.round((Math.random() * 2 - 1) * SPAWN_SPREAD);
-  player.y = ground.y - player.h;
+  // Drop the player onto the safe platform (a random tile of its top), or
+  // with none onto the ground slab around its centre. Either way arrivals
+  // are spread so players arriving together don't stand on the same pixel
+  // (a ghost hidden exactly behind you is invisible).
+  const ground = game.floor.platforms[0], arrive = game.floor.arrive;
+  const plat = arrive ? arrive[Math.floor(Math.random() * arrive.length)] : ground;
+  player.x = arrive
+    ? plat.x + plat.w / 2 - player.w / 2
+    : ground.x + ground.w / 2 - player.w / 2 + Math.round((Math.random() * 2 - 1) * SPAWN_SPREAD);
+  player.y = plat.y - player.h;
   player.vx = 0; player.vy = 0;
-  player.onGround = true; player.plat = ground;
+  player.onGround = true; player.plat = plat;
   player.climb = null;
   player.leftClimbX = null;
   player.dropBlock = null;

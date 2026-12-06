@@ -11,7 +11,7 @@ import { miniRect } from './minimap';
 import { floorTile } from './itemicons';
 import { strongestPotion, type FloorItem, type PotionKind } from './inventory';
 import { drops, FLY_T, flying, npcNear, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopRows, stockCount, trainer, wallet } from './economy';
-import { board, boardRows, isDone, QUEST_MAX, quests } from './quests';
+import { board, boardRows, isDone, QUEST_MAX, questTarget, quests } from './quests';
 import type { Npc } from './types';
 import { art } from './artsheets';
 import { benchHere, chair } from './chairs';
@@ -47,9 +47,10 @@ export function drawCoins(): void {
     pile(c.x, c.y + (c.landed ? bob(c.x, now) : 0), c.v);
   }
   ctx.globalAlpha = 1;
-  // flying: ease from where it lay to your chest, shrinking to one coin
-  const tx = player.x, ty = player.y + player.h / 2;
+  // flying: ease from where it lay to whoever picked it up — you for your own,
+  // the pet for one it fetched — shrinking to one coin
   for (const f of flying) {
+    const tx = f.byPet ? pet.x : player.x, ty = f.byPet ? pet.y : player.y + player.h / 2;
     const k = Math.min(1, f.t / FLY_T), e = k * k * (3 - 2 * k);
     pile(f.x + (tx - f.x) * e, f.y + (ty - f.y) * e - Math.sin(k * Math.PI) * 8, k > 0.5 ? 1 : f.v);
   }
@@ -147,14 +148,14 @@ export function drawBoard(): void {
     if (board.sel === i) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 3.5, bw - 9, 13); }
     const tag = active === null ? 'NEW' : isDone(q) ? 'DONE' : `${q.have}/${q.need}`;
     const col = active === null ? DIM : isDone(q) ? '#9be89b' : HI;
-    text(ctx, `${tag}  ${active === null ? `${q.need} ` : ''}${q.mob}`, bx + 9, y, 1, col, 'left');
+    text(ctx, `${tag}  ${active === null ? `${q.need} ` : ''}${questTarget(q)}`, bx + 9, y, 1, col, 'left');
     text(ctx, `${q.exp}XP ${q.coins}G`, bx + bw - 9, y, 1, GOLD, 'right');
   });
 }
 
 /** HUD lines for your active quests: [text, finished]. */
 export const questLines = (): [string, boolean][] =>
-  quests.map((q) => [isDone(q) ? `${q.mob} DONE` : `${q.mob} ${q.have}/${q.need}`, isDone(q)]);
+  quests.map((q) => [isDone(q) ? `${questTarget(q)} DONE` : `${questTarget(q)} ${q.have}/${q.need}`, isDone(q)]);
 
 /** The wallet line for the HUD: the gold. The potions have their own slots. */
 export const walletLine = (): string => `${wallet.coins}G`;

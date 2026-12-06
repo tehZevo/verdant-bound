@@ -59,10 +59,16 @@ const PROFILES: Record<string, Profile> = {
 };
 export const SHAPES = Object.keys(PROFILES);
 
-/** Town-only profiles, kept out of SHAPES so climb floors never pick them:
- *  `perch` is the training dummy's narrow ledge against the wall, `step` the
- *  one-tile hop up to its ladder, `plinth` the warp pedestal's low block. */
-const TOWN_PROFILES: Record<string, Profile> = { perch: '333', step: '1', plinth: '1' };
+/** Hand-placed profiles, kept out of SHAPES so climb floors never pick them
+ *  for their blocks: `perch` is a town's training-dummy ledge against the
+ *  wall, `step` the one-tile hop up to its ladder, `plinth` the warp
+ *  pedestal's low block. `safe2`/`safe3` are a climb floor's safe platform
+ *  against the right wall (see floor.ts), 2 or 3 tiles high, reached by a
+ *  one-tile hop and a ramp per tile above it. */
+const FIXED_PROFILES: Record<string, Profile> = {
+  perch: '333', step: '1', plinth: '1',
+  safe2: '1U2222', safe3: '1U2U333',
+};
 
 /** Each slope token: which way it rises (1 up to the right, -1 down) and its run. */
 const SLOPE_TOKENS: Record<string, { dir: 1 | -1; run: SlopeRun }> = {
@@ -147,7 +153,7 @@ function autotile(tiles: Platform[]): void {
  *  of its bottom row, `width` tiles wide (6-10; see widen), optionally
  *  mirrored. `rng` picks which flat columns widen it. */
 export function makeShape(kind: string, x: number, baseY: number, width: number, mirror: boolean, rng: Rng): Shape {
-  const prof = PROFILES[kind] ?? TOWN_PROFILES[kind] ?? PROFILES.flat;
+  const prof = PROFILES[kind] ?? FIXED_PROFILES[kind] ?? PROFILES.flat;
   const cols = parseProfile(mirror ? mirrorProfile(prof) : prof);
   widen(cols, width, rng);
   const tiles = columnTiles(cols, x, baseY);

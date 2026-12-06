@@ -8,6 +8,7 @@ import { bossAlive } from './boss';
 import { bootReady, isBooted } from './loading';
 import { skillStats, spendSp } from './progress';
 import { advance, blend, MAX_DT } from './loop';
+import { countFrame } from './fps';
 import { drawBlended } from './interp';
 import { render, resize } from './render';
 import { bindMenuClicks } from './pausemenu';
@@ -42,16 +43,17 @@ window.archer = { gainExp, spendSp, skillStats, gotoPlace, net, boost, netStatus
 /** One display frame: advance the world on the fixed step (see loop.ts for
  *  the stepping and input contract), then draw. */
 function frame(now: number): void {
-  const dt = Math.min(MAX_DT, (now - game.last) / 1000);
+  const real = (now - game.last) / 1000, dt = Math.min(MAX_DT, real);
   game.last = now;
+  countFrame(real); // the dev FPS counter
   // the world stays frozen behind the main menu
-  advance(game, dt, menu.open);
+  advance(game, dt, menu.open, settings.uncapped);
   if (!menu.open) tickSave(dt); // autosave every few seconds while playing
   sync(); // publish our position to the current channel (once started)
   playMusic(trackFor({ place: game.floor.place, title: menu.open, boss: !!bossAlive() })); // see musicmap.ts
   // every frame draws, the world blended between its last two steps (once
   // the loading screen has handed the canvas over)
-  if (isBooted()) drawBlended(blend(game, menu.open), render);
+  if (isBooted()) drawBlended(blend(game, menu.open, settings.uncapped), render);
   requestAnimationFrame(frame);
 }
 

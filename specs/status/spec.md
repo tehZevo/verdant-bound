@@ -4,7 +4,7 @@ Three elemental statuses exist: **poison** (damage over time, a long while), **b
 
 ## Stacking
 
-A new dose of a status already running **adds a stack and restarts its timer**, up to 3 stacks; damage and slow grow with the stacks. A dose that is already running and longer than the new one keeps its remaining time. A dose can carry its own strength and duration rather than the kind's defaults (Ember Rain's burn is stronger and shorter than a plain burn).
+A new dose of a status already running **adds a stack and restarts its timer**, up to 3 stacks; damage and slow grow with the stacks. A dose that is already running and longer than the new one keeps its remaining time. A dose can carry its own strength and duration rather than the kind's defaults (Ember Rain's burn carries its own rate, and lasts as long as a plain burn).
 
 Damage-over-time ticks once a second. Poison and burn never take a target below 1 HP.
 

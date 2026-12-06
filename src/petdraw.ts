@@ -3,26 +3,34 @@ import { game } from './state';
 import { text } from './font';
 import { art } from './artsheets';
 import { wallet } from './economy';
+import { isGround, PET_WALK_FRAMES } from './petart';
 import { CUSTOM_PRICE, PET_SHOP_ROWS, pet, PET_KINDS, petCustoms, petShop, petShopScroll, SHOP_ROWS, type PetKind, type ShopRow } from './pets';
 
 /* The pet following you, and the pet keeper's window (drawing only; see pets.ts). */
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', POOR = '#e07a8a', MINE = '#9be89b';
 
-/** The pet's sprite for this moment: its two frames flap (or bob) in turn. */
-export const petSprite = (kind: string, t: number, flip = false): HTMLCanvasElement => art(`pet/${kind}/${Math.floor(t * 8) % 2}`, flip);
+/** The pet's sprite for this moment: a flyer's two frames flap (or bob) in
+ *  turn; a ground pet trots while it moves and sways its tail, slower, at rest. */
+export function petSprite(kind: PetKind, t: number, flip = false, moving = false): HTMLCanvasElement {
+  if (!isGround(kind)) return art(`pet/${kind}/${Math.floor(t * 8) % 2}`, flip);
+  if (moving) return art(`pet/${kind}/walk/${Math.floor(t * 10) % PET_WALK_FRAMES}`, flip);
+  return art(`pet/${kind}/${Math.floor(t * 2) % 2}`, flip);
+}
 
 /** The pet following you, centred on where it flies, facing its way. */
 export function drawPet(): void {
   if (!pet.kind) return;
-  drawPetKind(pet.kind, pet.x, pet.y, pet.anim, pet.face);
+  drawPetKind(pet.kind, pet.x, pet.y, pet.anim, pet.face, pet.moving);
 }
 
 /** Draw a pet of `kind` at a spot: ours, or another player's as the network
- *  tells us it moved (its flap runs off the local clock, so it needn't be sent). */
-export function drawPetKind(kind: PetKind, x: number, y: number, t = game.last / 1000, face = 1): void {
-  const s = petSprite(kind, t, face < 0);
-  ctx.drawImage(s, Math.round(x - s.width / 2), Math.round(y - s.height / 2));
+ *  tells us it moved (its flap runs off the local clock, so it needn't be sent).
+ *  A flyer is centred on the spot; a ground pet stands on it. */
+export function drawPetKind(kind: PetKind, x: number, y: number, t = game.last / 1000, face = 1, moving = false): void {
+  const s = petSprite(kind, t, face < 0, moving);
+  const top = isGround(kind) ? y - s.height : y - s.height / 2;
+  ctx.drawImage(s, Math.round(x - s.width / 2), Math.round(top));
 }
 
 /** A pet row's status: what you'd pay, or that you own it (and whether it's with you). */

@@ -49,9 +49,10 @@ function airForm(key: SkillKey, airborne: boolean): SkillKey | undefined {
 
 /**
  * Press a skill key. `chained`: fired off the end of a Q rush (see gate), so
- * the rush's use time doesn't hold it.
+ * the rush's use time doesn't hold it. `buffered`: fired off the input
+ * buffer, which has already settled its facing (see update's fireBuffered).
  */
-export function cast(key: SkillKey, chained = false): void {
+export function cast(key: SkillKey, chained = false, buffered = false): void {
   const airborne = !player.onGround && !player.climb;
   const airKey = airForm(key, airborne);
   const kind = airKey ?? activeSkill(key).id;
@@ -67,6 +68,9 @@ export function cast(key: SkillKey, chained = false): void {
   const r = skillStats(kind);
   const fire = gate(key, kind, airborne, chained, r);
   if (!fire) return;
+  // The facing stays put through a cast's recovery, so a press that fires
+  // during it aims the way you're holding, like a buffered one (see aimDir).
+  if (!buffered && player.casting.useT <= 0 && player.casting.recoverT > 0) player.face = aimDir(kind);
   pay(key, kind, airborne, r, fire.linked);
   chainToss(kind); // a held rush carry: another rush keeps it, anything else tosses it
   CASTS[kind]?.(r);

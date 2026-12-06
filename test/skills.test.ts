@@ -10,6 +10,7 @@ import { cast } from '../src/skills';
 import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { surfaceYAt } from '../src/surface';
 import { hasStatus } from '../src/status';
+import { echoPose } from '../src/drawentities';
 
 // The kit: the four keys' skills, their upgrades, and how they chain.
 
@@ -45,6 +46,36 @@ describe('Double Shot (Z)', () => {
     step(Math.ceil(0.1 / P.STEP)); // the bolt covers the 52px to the snail
     expect(game.shots.length).toBe(0);
     expect(m.hp).toBeLessThan(1e6);
+  });
+
+  it('flies as heavy bolts, and Quick Shot as a single arrow', () => {
+    const firstShot = (): string | undefined => {
+      dummy(160);
+      game.shots.length = 0;
+      tap('z');
+      step(Math.ceil(P.Z_WINDUP / P.STEP)); // the release frame
+      return game.shots[0]?.sprite;
+    };
+    learn(1);
+    expect(firstShot()).toBe('strike');
+    learn(1);
+    player.ranks['double-shot'] = false;
+    expect(firstShot()).toBe('arrow');
+  });
+
+  it('looses its 2 strikes one after another, not side by side', () => {
+    learn(1);
+    dummy(160);
+    game.shots.length = 0;
+    tap('z');
+    step(Math.ceil(P.Z_WINDUP / P.STEP)); // the release frame
+    expect(game.shots.length).toBe(1); // only the first strike so far
+    const bolts = new Set(game.shots);
+    for (let i = 0; i < Math.ceil(0.5 / P.STEP); i++) {
+      step(1);
+      for (const shot of game.shots) bolts.add(shot);
+    }
+    expect(bolts.size).toBe(2);
   });
 
   it('the base shot costs no MP and its upgrade costs 5', () => {
@@ -412,6 +443,21 @@ describe('Bolt Flurry (the Z upgrade)', () => {
     const nearA = seen.filter((d) => Math.abs(d.x - a.x) < Math.abs(d.x - b.x)).length;
     expect(nearA).toBe(4);
     expect(seen.length - nearA).toBe(4);
+  });
+
+  it('looses 4 separate bolts one after another, Twin Echoes or not', () => {
+    learn(70, 'bolt-flurry', 'twin-echoes');
+    dummy(150);
+    game.shots.length = 0;
+    tap('z');
+    step(1);
+    expect(game.shots.length).toBe(1); // only the first strike so far
+    const bolts = new Set(game.shots);
+    for (let i = 0; i < Math.ceil(0.5 / P.STEP); i++) {
+      step(1);
+      for (const shot of game.shots) bolts.add(shot);
+    }
+    expect(bolts.size).toBe(4);
   });
 });
 
@@ -881,7 +927,7 @@ describe('Crystal Tide (E) and Ember Rain (E in the air)', () => {
 
   it('strikes 6 enemies stacked in the column, sparing the 7th', () => {
     learn(30, 'ember-rain');
-    player.y = ground().y - player.h - 120;
+    player.y = ground().y - player.h - 160; // in open air, over the first block
     player.onGround = false;
     player.x = 140;
     // one column of seven, all well inside the reach, so the target cap is the
@@ -1016,6 +1062,17 @@ describe('Overdraw (passive)', () => {
     player.blitz.t = 0;
     step(Math.ceil(P.BLITZ_CHARGE_T / P.STEP) + 1); // the plain recharge time
     expect(player.blitz.charges).toBe(0);
+  });
+
+  it('a Blitz cast leaves no slot cooldown, so banked charges chain (#1169)', () => {
+    learn(60, 'electric-blitz', 'overdraw');
+    dummy(130);
+    cast('electric-blitz');
+    expect(player.cd['electric-blitz']).toBe(0); // charges are its only cooldown
+    expect(player.blitz.charges).toBe(P.BLITZ_MAX - 1);
+    step(Math.ceil((useTime('electric-blitz') + delayTime('electric-blitz')) / P.STEP) + 1); // the cast finishes
+    cast('electric-blitz'); // the second chains off the bank, not off a cooldown
+    expect(player.blitz.charges).toBe(P.BLITZ_MAX - 2);
   });
 });
 
@@ -1170,6 +1227,32 @@ describe('Glide and Acrobatics (bought with SP, not given)', () => {
       return y - player.y;
     };
     expect(climbOneFrame(true)).toBeCloseTo(climbOneFrame(false), 2);
+  });
+});
+
+describe('the Twin Echoes shadow', () => {
+  afterEach(() => release());
+
+  it('stays hidden out of combat', () => {
+    learn(20, 'twin-echoes');
+    player.combatT = 0;
+    expect(echoPose()).toBeNull();
+  });
+
+  it('mirrors a rush instead of striking the shoot pose', () => {
+    learn(1, 'twin-echoes', 'rush-toss');
+    tap('q');
+    step(2);
+    expect(player.cast).toBe('rush');
+    expect(echoPose()).toBe('rush');
+  });
+
+  it('steps out of Cyclone Sweep\'s whirl', () => {
+    learn(20, 'twin-echoes');
+    player.combatT = P.COMBAT_TIME;
+    player.skillPose = 'spin';
+    player.castT = 0.3;
+    expect(echoPose()).toBeNull();
   });
 });
 
@@ -1372,8 +1455,86 @@ describe('Jump is movement, not a skill', () => {
   });
 });
 
-describe('landing costs momentum', () => {
-  it('a jump\'s touchdown bleeds P.LAND_LOSS of horizontal speed', () => {
+describe('holding both directions is no direction', () => {
+  it('you stop walking instead of moving either way', () => {
+    learn(20);
+    setKey('right', true);
+    step(10); // up to speed to the right
+    expect(player.vx).toBeGreaterThan(0);
+    setKey('left', true); // both now: no direction
+    step(10);
+    expect(player.vx).toBeCloseTo(0, 2);
+    release();
+  });
+
+  it('a jump adds no boost either way', () => {
+    learn(20);
+    setKey('left', true);
+    setKey('right', true);
+    setKey('c', true);
+    step(1);
+    expect(player.onGround).toBe(false);
+    expect(player.vx).toBeCloseTo(0, 2);
+    release();
+  });
+
+  it('pressing the second direction doesn\'t turn you around', () => {
+    learn(20);
+    setKey('left', true);
+    step(3); // facing (and walking) left
+    expect(player.face).toBe(-1);
+    setKey('right', true); // the second direction: no turn
+    step(3);
+    expect(player.face).toBe(-1);
+    release();
+  });
+
+  it('a jump with both directions doesn\'t turn you either', () => {
+    learn(20);
+    setKey('left', true);
+    step(2);
+    expect(player.face).toBe(-1);
+    setKey('right', true);
+    setKey('c', true);
+    step(1);
+    expect(player.onGround).toBe(false);
+    expect(player.face).toBe(-1);
+    release();
+  });
+});
+
+describe('slow jumps get a boost', () => {
+  it('holding no direction adds no boost', () => {
+    learn(20);
+    player.vx = 0; player.face = 1;
+    tap('c');
+    expect(player.onGround).toBe(false);
+    expect(player.vx).toBeCloseTo(0, 2);
+  });
+
+  it('the boost goes the way a held direction, not the facing', () => {
+    learn(20);
+    player.vx = 0; player.face = 1;
+    setKey('left', true);
+    setKey('c', true);
+    step(1);
+    expect(player.vx).toBeCloseTo(-P.JUMP_H * 0.995, 2);
+    release();
+  });
+
+  it('a jump at the cap speed keeps all of its momentum', () => {
+    learn(20);
+    player.vx = P.JUMP_H; // at the cap already: the boost has nothing left to give
+    setKey('right', true);
+    tap('c');
+    expect(player.onGround).toBe(false);
+    expect(player.vx).toBeCloseTo(P.JUMP_H * 0.995, 2);
+    release();
+  });
+});
+
+describe('landing keeps momentum, locks Jump', () => {
+  it('a jump\'s touchdown keeps all of its horizontal speed', () => {
     learn(20);
     setKey('right', true); // a run-jump to the right: momentum carries through the air
     tap('c');
@@ -1385,9 +1546,30 @@ describe('landing costs momentum', () => {
       landed = player.onGround;
     }
     expect(landed).toBe(true);
-    // the landing frame still steers in the air (the 0.995 a frame), then the
-    // touchdown takes its cut
-    expect(player.vx).toBeCloseTo(before * 0.995 * (1 - P.LAND_LOSS), 2);
+    // the landing frame still steers in the air (the 0.995 a frame), and the
+    // touchdown takes no cut at all
+    expect(player.vx).toBeCloseTo(before * 0.995, 2);
+    release();
+  });
+
+  it('Jump is refused until P.JUMP_DELAY has passed on the ground', () => {
+    learn(20);
+    tap('c'); // jump from a standing start
+    let landed = false;
+    for (let i = 0; i < 120 && !landed; i++) {
+      step(1);
+      landed = player.onGround;
+    }
+    expect(landed).toBe(true);
+    // holding Jump through the lockout does not re-jump...
+    setKey('jump', true);
+    const lockout = Math.ceil(P.JUMP_DELAY / P.STEP); // the lockout in 30Hz steps
+    step(lockout - 1); // ...for the first two...
+    expect(player.onGround).toBe(true);
+    // ...and the held press fires exactly when the lockout expires
+    step(1);
+    expect(player.onGround).toBe(false);
+    expect(player.vy).toBeLessThan(0);
     release();
   });
 });

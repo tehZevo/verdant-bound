@@ -5,7 +5,7 @@ import { ctx } from './canvas';
 import { game, player } from './state';
 import { dev, resetStats } from './dev';
 import { spendStat, STAT_INFO, STAT_KEYS, statTotal, recalcStats } from './progress';
-import { armorDef, gear, wear, weaponWatt } from './gear';
+import { armorDef, gear, liftable, req, wear, weaponWatt } from './gear';
 import type { GearItem, GearKind } from './gear';
 import { SLOTS, inventory, itemLabel } from './inventory';
 import type { Item } from './inventory';
@@ -16,7 +16,7 @@ import { drawSettings } from './settingsdraw';
 import { achUi, ACHIEVEMENTS } from './achievements';
 import { drawAchievements } from './achdraw';
 import { closeKeys, keysUi } from './keys';
-import { drawSkillScreen, resetSkillScreen, skillScreen, tabSkills, visibleTabs } from './skillscreen';
+import { drawSkillScreen, resetSkillScreen, skillRowAt, skillScreen, skillScreenKey, skillTabAt, tabSkills, visibleTabs } from './skillscreen';
 import { drawHelp, helpUi, isList, linkable, resetHelp, TOPICS } from './linkhelp';
 import { text, textWidth } from './font';
 import { fmtNum } from './util';
@@ -278,7 +278,8 @@ function wrap(s: string, n: number): string[] {
 const WORN: GearKind[] = ['weapon', 'armor'];
 
 /** The list's column and the pane to its right. */
-const BAG_LIST = { x: 4, w: 140 }, INFO = { x: 148, w: 88 };
+const BAG_LIST = { x: 4, w: 140 };
+export const INFO = { x: 148, w: 88 };
 /** Rows on screen at once. The list scrolls one row at a time past this. */
 export const VISIBLE = 8;
 const ROW_H = 16, LIST_TOP = STRIP_H + 14;
@@ -325,17 +326,26 @@ const rowCount = (item: Item): string => item.what === 'gear' ? '' : `x${item.co
 const statOf = (g: GearItem): number => g.kind === 'weapon' ? weaponWatt(g) : armorDef(g);
 const statName = (g: GearItem): string => g.kind === 'weapon' ? 'WATT' : 'DEF';
 
-/** The pane's line for the selected item: its own number and the level it was
- *  made for (the name no longer carries it), no rarity. */
+/** The pane's line under the selected item's name: a piece of gear's level
+ *  and kind, what a potion restores, or that loot is loot. */
 export function itemNumber(item: Item): string {
   if (item.what === 'potion') return `RESTORES ${POTION_HEAL[item.tier]} ${item.potion.toUpperCase()}`;
   if (item.what === 'trophy') return 'MISC LOOT';
-  return `${Math.round(statOf(item.gear))} ${statName(item.gear)} - LV.${item.gear.lvl}`;
+  return `LV ${item.gear.lvl} ${item.gear.kind.toUpperCase()}`;
 }
 
 /** The change against the piece you wear in that slot (bare skin counts 0). */
 export const itemDelta = (item: Item): number =>
   item.what === 'gear' ? Math.round(statOf(item.gear) - (gear[item.gear.kind] ? statOf(gear[item.gear.kind]!) : 0)) : 0;
+
+/** A piece of gear's own number and what it's called: `12 WATT`. */
+export const gearStat = (g: GearItem): string => `${Math.round(statOf(g))} ${statName(g)}`;
+
+/** The change, always signed: `(+3)`, `(+0)`, `(-2)`. */
+export const deltaText = (d: number): string => `(${d >= 0 ? '+' : ''}${d})`;
+
+/** The VIT a weapon needs, or null for armour (which has none). */
+export const reqText = (g: GearItem): string | null => g.kind === 'weapon' ? `REQ: ${req(g)} VIT` : null;
 
 /** One row of the list: the item's icon, its name, and its stack count. */
 function drawRow(m: PauseMenu, i: number, r: number): void {
@@ -370,9 +380,13 @@ function drawInfo(m: PauseMenu): void {
   text(ctx, rowName(sel), p.x + 4, y + 2, 1, HI, 'left');
   text(ctx, itemNumber(sel), p.x + 4, y + 12, 1, HI, 'left');
   if (sel.what === 'gear') {
-    const d = itemDelta(sel);
-    text(ctx, `${d >= 0 ? '+' : ''}${d} ${statName(sel.gear)}`, p.x + 4, y + 22, 1, d >= 0 ? BETTER : WORSE, 'left');
-    text(ctx, 'Z: EQUIP', p.x + 4, y + 32, 1, GOLD, 'left');
+    // its number, then the change against what you wear in its colour
+    const stat = gearStat(sel.gear) + ' ', d = itemDelta(sel);
+    text(ctx, stat, p.x + 4, y + 22, 1, HI, 'left');
+    text(ctx, deltaText(d), p.x + 4 + textWidth(stat), y + 22, 1, d >= 0 ? BETTER : WORSE, 'left');
+    // a weapon's VIT requirement, in the warning colour while you fall short
+    const need = reqText(sel.gear);
+    if (need) text(ctx, need, p.x + 4, y + 32, 1, liftable(sel.gear) ? HI : WORSE, 'left');
   }
 }
 
@@ -514,8 +528,27 @@ export function drawPause(): void {
   drawStrip(m); // last, over the pages' own dimming
 }
 
+/** The skills page: a click on a tier tab opens it, one on a skill picks it,
+ *  and a second click on the picked skill learns it (as Z would). The cursor
+ *  moves to the layer clicked, so the keys carry on from there. */
+export function skillsTap(x: number, y: number, m: PauseMenu): void {
+  const [list, tiers] = stack(m).layers;
+  const tab = skillTabAt(x, y);
+  if (tab >= 0) {
+    if (tab !== skillScreen.tab) tiers.set(visibleTabs().indexOf(tab));
+    m.layer = 1;
+    return;
+  }
+  const row = skillRowAt(x, y);
+  if (row < 0) return;
+  m.layer = 0;
+  if (skillScreen.sel === row) skillScreenKey('enter');
+  else list.set(row);
+}
+
 /** Tap/click: the strip turns pages; on the stats page a tap selects a row and
- *  tapping the selected row spends; the settings page takes taps as it does
+ *  tapping the selected row spends; the skills page picks tiers and skills
+ *  (see skillsTap); the settings page takes taps as it does
  *  on its own. The town windows share the canvas, so their clicks arrive here too. */
 export function bindMenuClicks(canvas: HTMLCanvasElement): void {
   canvas.addEventListener('pointerdown', (e) => {
@@ -528,6 +561,7 @@ export function bindMenuClicks(canvas: HTMLCanvasElement): void {
     if (hit === -1 || hit === 1) { turnPage(hit); return; }
     if (hit) { enterPage(hit); return; }
     if (m.page === 'settings') { settingsTap(x, y, game.view.w, game.view.h, pageSettingsKey); return; }
+    if (m.page === 'skills') { skillsTap(x, y, m); return; }
     // the bag: a click picks a row, a second click on it opens its menu
     if (m.page === 'inventory') {
       const row = bagRowAt(x, y, m);

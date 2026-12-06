@@ -12,6 +12,7 @@ export function settingValue(row: SettingRow): string {
   if (row === 'sound' || row === 'music') return settings[row] ? `${settings[row]}/${VOLUME_MAX}` : 'OFF';
   if (row === 'dmgNums') return settings.dmgNums ? 'ON' : 'OFF';
   if (row === 'smoothing') return SMOOTHING_NAMES[settings.smoothing];
+  if (row === 'frameRate') return settings.uncapped ? 'UNLIMITED' : '30';
   return '';
 }
 
@@ -28,10 +29,11 @@ export function drawSettings(w: number, h: number, paged = false): void {
     if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(b.x + 4.5, y - 3.5, SET_W - 9, 13); }
     if (row === 'keys') { text(ctx, 'KEYS', b.x + 9, y, 1, DIM, 'left'); text(ctx, 'EDIT', b.x + SET_W - 9, y, 1, sel ? GOLD : HI, 'right'); return; }
     text(ctx, SETTING_NAMES[row], b.x + 9, y, 1, DIM, 'left');
+    // the arrows bracket a slot wide enough for the longest value (UNLIMITED)
     const R = b.x + SET_W - 9;
-    text(ctx, '<', R - 44, y, 1, sel ? GOLD : DIM, 'left');
+    text(ctx, '<', R - 66, y, 1, sel ? GOLD : DIM, 'left');
     text(ctx, '>', R, y, 1, sel ? GOLD : DIM, 'right');
-    text(ctx, settingValue(row), R - 20, y, 1, HI, 'center');
+    text(ctx, settingValue(row), R - 33, y, 1, HI, 'center');
   });
   text(ctx, 'ESC DONE', b.x + SET_W / 2, b.y + H - 11, 1, DIM, 'center');
   if (keysUi.open) drawKeys(w, h);

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, memoryStorage, release, step, tap } from './helpers';
 import { activate, autoChannel, disabled, channelChoices, initMenu, items, menu, menuKey, MENU_ROW, MENU_TOP, MENU_W, MENU_X, menuTap, menuText } from '../src/menu';
 import { net } from '../src/net';
-import { clearSave, hasSave, save } from '../src/save';
+import { clearSave, hasSave, save, saving } from '../src/save';
 import { fmtNum } from '../src/util';
 import { P, SKILLS } from '../src/config';
 import { clearPressed, REPEAT_DELAY, REPEAT_RATE, setKey } from '../src/input';
@@ -16,11 +16,11 @@ import {
   settingsTap, settingsUi, SETTING_ROWS, VOLUME_MAX,
 } from '../src/settings';
 import { keysUi } from '../src/keys';
-import { skillScreen, skillStatus, statLines, tabLabel, tabSkills } from '../src/skillscreen';
-import { bagRows, itemDelta, itemNumber, lastRow, listTop, move, openPause, rowItem, stack, VISIBLE } from '../src/pausemenu';
+import { rowBox, skillScreen, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
+import { bagRows, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, listTop, move, openPause, reqText, rowItem, skillsTap, stack, VISIBLE } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
 import { addPotion, addTrophy, clearInventory } from '../src/inventory';
-import { helpUi, isList, linkable, TOPICS } from '../src/linkhelp';
+import { helpUi, isList, linkable, topicLines, TOPICS } from '../src/linkhelp';
 import { bannerMsg, game, player } from '../src/state';
 import type { SkillKey } from '../src/types';
 import { START } from '../src/world';
@@ -160,12 +160,14 @@ describe('main menu', () => {
     vi.stubGlobal('localStorage', memoryStorage());
     clearSave();
     started = 0;
+    net.solo = false;
     openMenu();
   });
   afterEach(() => {
     menu.open = false;
     net.code = '';
     net.channel = 1;
+    net.solo = false;
     vi.unstubAllGlobals();
   });
 
@@ -188,7 +190,7 @@ describe('main menu', () => {
     });
 
     it('Left/Right on the channel row picks a channel, and Enter joins it', () => {
-      menuKey('down');
+      select('channel');
       menuKey('right');
       menuKey('right');
       expect(menu.channel).toBe(2);
@@ -352,14 +354,9 @@ describe('the Esc menu\'s HELP page', () => {  afterEach(() => {
     release();
   });
 
-  it('H opens the Esc menu on HELP', () => {
-    tap('h');
-    expect(game.pause?.page).toBe('help');
-  });
-
-  it('H again closes it', () => {
-    tap('h');
-    tap('h');
+  it('K and H no longer shortcut to the menu\'s pages', () => {
+    tap('k');
+    tap('h'); // and neither does H
     expect(game.pause).toBeFalsy();
   });
 
@@ -370,29 +367,40 @@ describe('the Esc menu\'s HELP page', () => {  afterEach(() => {
   });
 
   it('opens on the linking rules, not the list', () => {
-    tap('h');
+    openPause('help');
     expect(helpUi.tab).toBe(0);
     expect(isList()).toBe(false);
   });
 
   it('Z moves to the SKILL LINKS list', () => {
-    tap('h');
+    openPause('help');
     tap('z');
     expect(TOPICS[helpUi.tab]).toBe('LINKS');
     expect(isList()).toBe(true);
   });
 
-  it('Z again moves on to POTIONS, and once more round to the start', () => {
-    tap('h');
+  it('Z again moves on to POTIONS, then POINTS, and once more round to the start', () => {
+    openPause('help');
     tap('z');
     tap('z');
     expect(TOPICS[helpUi.tab]).toBe('POTIONS');
     tap('z');
+    expect(TOPICS[helpUi.tab]).toBe('POINTS');
+    tap('z');
     expect(TOPICS[helpUi.tab]).toBe('LINKING');
   });
 
+  it('the POINTS topic says saved skill points carry over to the next job', () => {
+    openPause('help');
+    tap('z');
+    tap('z');
+    tap('z');
+    expect(TOPICS[helpUi.tab]).toBe('POINTS');
+    expect(topicLines().join(' ')).toContain("next job's skills");
+  });
+
   it('Up climbs from the list to the topic column, then up it, then to the strip', () => {
-    tap('h');
+    openPause('help');
     tap('z'); // the topic with a list, so there is a row to climb from
     tap('down'); tap('down'); // off the page strip, down through the column
     tap('up');
@@ -408,7 +416,7 @@ describe('the Esc menu\'s HELP page', () => {  afterEach(() => {
   });
 
   it('Down scrolls the list', () => {
-    tap('h');
+    openPause('help');
     tap('z');
     game.pause!.layer = 0; // start in the list, below the topic column
     tap('down');
@@ -416,7 +424,7 @@ describe('the Esc menu\'s HELP page', () => {  afterEach(() => {
   });
 
   it('Down on the rules leaves the list where it is', () => {
-    tap('h');
+    openPause('help');
     tap('down');
     expect(helpUi.sel).toBe(0);
   });
@@ -426,7 +434,7 @@ describe('the Esc menu\'s HELP page', () => {  afterEach(() => {
   });
 
   it('Z is the page\'s one key', () => {
-    tap('h');
+    openPause('help');
     tap('z');
     expect(isList()).toBe(true);
   });
@@ -555,6 +563,36 @@ describe('the Esc menu\'s page strip', () => {
     skillScreen.tab = 0; // leave the first tier for the tests after
   });
 
+  /** Click the middle of a box on the skills page. */
+  const clickOn = (r: Rect): void => skillsTap(r.x + r.w / 2, r.y + r.h / 2, game.pause!);
+
+  it('clicking a tier tab opens that tier, with the cursor on the tabs', () => {
+    arena(10);
+    player.job = JOBS[1];
+    openPause('skills');
+    clickOn(tabBox(1));
+    expect(skillScreen.tab).toBe(1);
+    expect(game.pause!.layer).toBe(1);
+    skillScreen.tab = 0; // leave the first tier for the tests after
+  });
+
+  it('clicking a skill picks it, and clicking it again learns it', () => {
+    arena(10);
+    player.job = JOBS[1];
+    player.sp = 1;
+    player.ranks['rush-toss'] = false;
+    openPause('skills');
+    skillScreen.tab = 1;
+    const row = tabSkills(1).indexOf('rush-toss');
+    clickOn(rowBox(row));
+    expect(skillScreen.sel).toBe(row);
+    expect(game.pause!.layer).toBe(0);
+    expect(player.ranks['rush-toss']).toBe(false); // the first click only picks it
+    clickOn(rowBox(row));
+    expect(player.ranks['rush-toss']).toBe(true);
+    skillScreen.tab = 0; // leave the first tier for the tests after
+  });
+
   it('the stats page opens with no stat picked, even after you picked one (#1036)', () => {
     arena(30);
     openPause();
@@ -600,10 +638,12 @@ describe('main menu when playing alone (offline)', () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', memoryStorage());
     net.offline = 'NEEDS HTTPS';
+    net.solo = false;
     initMenu(() => {}, START);
   });
   afterEach(() => {
     net.offline = '';
+    net.solo = false;
     menu.open = false;
     vi.unstubAllGlobals();
   });
@@ -633,6 +673,85 @@ describe('main menu when playing alone (offline)', () => {
   });
 });
 
+// The online/offline choice (#1242): the mode row under Play switches the
+// session between online and solo. Solo leaves the lobby and never joins a
+// room; it's a per-session choice, never saved, and the browser still
+// forcing local only (net.offline) hides the choice entirely.
+describe('main menu online/offline choice (#1242)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    net.offline = '';
+    net.solo = false;
+    initMenu(() => {}, START);
+  });
+  afterEach(() => {
+    net.offline = '';
+    net.solo = false;
+    menu.open = false;
+    vi.unstubAllGlobals();
+  });
+
+  it('the mode row sits under Play, and the session starts online', () => {
+    expect(items()[1]).toBe('mode');
+    expect(net.solo).toBe(false);
+    expect(disabled('mode')).toBe(false);
+  });
+
+  it('Z on the mode row plays the session offline', () => {
+    menu.sel = items().indexOf('mode');
+    activate();
+    expect(net.solo).toBe(true);
+    // a solo session has no private codes, but can switch back online
+    expect(disabled('code')).toBe(true);
+    expect(disabled('create')).toBe(true);
+    expect(disabled('mode')).toBe(false);
+  });
+
+  it('Left/Right on the mode row toggles too', () => {
+    menu.sel = items().indexOf('mode');
+    menuKey('left');
+    expect(net.solo).toBe(true);
+    menuKey('right');
+    expect(net.solo).toBe(false);
+  });
+
+  it('tapping the mode row twice toggles it', () => {
+    const y = MENU_TOP + items().indexOf('mode') * MENU_ROW + 2;
+    menuTap(MENU_X + 5, y);
+    expect(items()[menu.sel]).toBe('mode');
+    menuTap(MENU_X + 5, y);
+    expect(net.solo).toBe(true);
+  });
+
+  it('down steps from Play onto the mode row', () => {
+    menuKey('down');
+    expect(items()[menu.sel]).toBe('mode');
+  });
+
+  it('when the browser forces local only, the mode row is skipped', () => {
+    net.offline = 'NEEDS HTTPS';
+    expect(disabled('mode')).toBe(true);
+    const seen = new Set<string>();
+    for (let i = 0; i < 10; i++) {
+      menuKey('down');
+      seen.add(items()[menu.sel]);
+    }
+    expect(seen.has('mode')).toBe(false);
+    expect(seen.has('name')).toBe(true);
+  });
+
+  it('the choice never reaches the save', () => {
+    saving.enabled = true;
+    save();
+    const before = localStorage.getItem('archer-game:save');
+    menu.sel = items().indexOf('mode');
+    activate();
+    expect(net.solo).toBe(true);
+    save();
+    expect(localStorage.getItem('archer-game:save')).toBe(before);
+  });
+});
+
 
 describe('skills screen', () => {
   afterEach(() => {
@@ -647,15 +766,15 @@ describe('skills screen', () => {
     step(1);
   }
 
-  it('K opens it on the first tier, and keeps it there', () => {
+  it('the skills page opens on the first tier, and keeps it there', () => {
     arena(10);
     player.job = JOBS[1];
-    press('k');
+    openPause('skills');
     expect(game.pause?.page).toBe('skills');
     expect(skillScreen.tab).toBe(0);
     skillScreen.tab = 1;
     press('escape');
-    press('k');
+    openPause('skills');
     expect(skillScreen.tab).toBe(1); // the tier you left it on
   });
 
@@ -764,7 +883,7 @@ describe('skills screen', () => {
 
   it('the Windrunner tab lists its actives first, then its passives', () => {
     // the 4th job's seven skills are on their own tab, not here
-    expect(tabSkills(2)).toEqual(['talon-dive', 'ember-rain', 'skyward-assault', 'twin-echoes', 'wind-arrows', 'aqua-barrier', 'kindling', 'overdraw']);
+    expect(tabSkills(2)).toEqual(['talon-dive', 'skyward-assault', 'ember-rain', 'twin-echoes', 'wind-arrows', 'aqua-barrier', 'kindling', 'overdraw']);
   });
 
   it('Z on a learnable skill spends the SP and learns it; Esc closes the screen', () => {
@@ -772,7 +891,7 @@ describe('skills screen', () => {
     player.job = JOBS[1];
     player.sp = 1;
     player.ranks['rush-toss'] = false;
-    press('k');
+    openPause('skills');
     skillScreen.tab = 1;
     skillScreen.sel = tabSkills(1).indexOf('rush-toss');
     press('z');
@@ -790,7 +909,7 @@ describe('skills screen', () => {
     player.sp = 1;
     player.ranks['rush-toss'] = false;
     const jingle = vi.spyOn(sfx, 'skillLearn');
-    press('k');
+    openPause('skills');
     skillScreen.tab = 1;
     skillScreen.sel = tabSkills(1).indexOf('rush-toss');
     press('z');
@@ -807,7 +926,7 @@ describe('skills screen', () => {
     player.ranks['rush-toss'] = false;
     skillScreen.learned = null;
     const jingle = vi.spyOn(sfx, 'skillLearn');
-    press('k');
+    openPause('skills');
     skillScreen.sel = tabSkills(1).indexOf('rush-toss');
     press('z');
     expect(jingle).not.toHaveBeenCalled();
@@ -834,8 +953,8 @@ describe('skills screen', () => {
 });
 
 describe('settings', () => {
-  it('the list is five rows, and opens on the top one', () => {
-    expect(SETTING_ROWS).toEqual(['sound', 'music', 'dmgNums', 'smoothing', 'keys']);
+  it('the list is six rows, and opens on the top one', () => {
+    expect(SETTING_ROWS).toEqual(['sound', 'music', 'dmgNums', 'smoothing', 'frameRate', 'keys']);
     settingsUi.sel = 3;
     openSettings();
     expect(settingsUi.sel).toBe(0);
@@ -874,6 +993,15 @@ describe('settings', () => {
     settingsUi.sel = SETTING_ROWS.indexOf('music');
     settingsKey('right');
     expect(settings.music).toBe(4);
+  });
+
+  it('FRAME RATE starts at 30, and Right switches it to unlimited (and saves it)', () => {
+    expect(settings.uncapped).toBe(false);
+    openSettings();
+    settingsUi.sel = SETTING_ROWS.indexOf('frameRate');
+    settingsKey('right');
+    expect(settings.uncapped).toBe(true);
+    expect(JSON.parse(stored.getItem('archer-game:settings')!).uncapped).toBe(true);
   });
 
   it('Left turns the sound down, and saves it', () => {
@@ -1026,7 +1154,7 @@ describe('the bag list', () => {
   afterEach(() => { release(); game.pause = null; });
 
   it('lists what you carry, in the order you picked it up', () => {
-    equip(gearFor('weapon', 5)); // Repeaters
+    equip(gearFor('weapon', 4)); // Repeaters
     addPotion('hp', 3, 'large');
     addTrophy('Blue Shell', 2);
     openPause('inventory');
@@ -1056,8 +1184,31 @@ describe('the bag list', () => {
     equip(spare);
     openPause('inventory');
     expect(rowItem(0)!.gear.lvl).toBe(20);
-    expect(itemNumber(rowItem(0)!)).toBe(`${Math.round(weaponWatt(spare))} WATT - LV.20`);
+    expect(itemNumber(rowItem(0)!)).toBe('LV 20 WEAPON');
+    expect(gearStat(spare)).toBe(`${Math.round(weaponWatt(spare))} WATT`);
     expect(itemDelta(rowItem(0)!)).toBe(Math.round(weaponWatt(spare) - weaponWatt(worn)));
+  });
+
+  it('the pane spells armor the US way and shows no requirement for it', () => {
+    const coat = gearFor('armor', 10);
+    expect(itemNumber({ what: 'gear', gear: coat })).toBe('LV 10 ARMOR');
+    expect(reqText(coat)).toBeNull();
+  });
+
+  it('a weapon lists the VIT it needs', () => {
+    expect(reqText(gearFor('weapon', 20))).toBe('REQ: 10 VIT');
+  });
+
+  it('the change is always signed, (+0) when it matches', () => {
+    expect(deltaText(0)).toBe('(+0)');
+    expect(deltaText(3)).toBe('(+3)');
+    expect(deltaText(-2)).toBe('(-2)');
+  });
+
+  it('the longest stat line fits in the pane', () => {
+    const top = gearFor('weapon', MAX_LEVEL);
+    const line = `${gearStat(top)} ${deltaText(-Math.round(weaponWatt(top)))}`; // the top weapon against bare hands' worth
+    expect(textWidth(line)).toBeLessThanOrEqual(INFO.w - 8);
   });
 });
 

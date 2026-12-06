@@ -4,7 +4,7 @@ import { DEFAULT_SMOOTHING, SETTINGS_KEY, SMOOTHING_LEVELS, toSmoothing, type Sm
 
 /* ============================================================
    SETTINGS
-   Sound and music volume and damage numbers, saved in
+   Sound and music volume, damage numbers, smoothing and the frame rate, saved in
    localStorage (apart from the progress save, so a reset keeps
    them). The window opens from the main menu's SETTINGS row and
    from the Esc menu; its KEYS row opens the rebinding window
@@ -23,10 +23,13 @@ export interface Settings {
   /** OFF is crisp pixels; LOW upscales the frame 2x before bilinear-filtering
    *  it, HIGH bilinear-filters the 240×180 frame as it is (see viewsize.ts). */
   smoothing: Smoothing;
+  /** FRAME RATE: false steps the world at a fixed 30 Hz (drawn blended
+   *  every frame), true steps it once per frame, uncapped (see loop.ts). */
+  uncapped: boolean;
 }
 
 export const VOLUME_MAX = 10;
-export const DEFAULT_SETTINGS: Settings = { sound: 8, music: 6, dmgNums: true, smoothing: DEFAULT_SMOOTHING };
+export const DEFAULT_SETTINGS: Settings = { sound: 8, music: 6, dmgNums: true, smoothing: DEFAULT_SMOOTHING, uncapped: false };
 const STORE = SETTINGS_KEY;
 
 /** Validate stored settings: anything missing or malformed falls back to the default. */
@@ -41,6 +44,7 @@ export function cleanSettings(v: unknown): Settings {
     music: vol(o.music, DEFAULT_SETTINGS.music),
     dmgNums: typeof o.dmgNums === 'boolean' ? o.dmgNums : DEFAULT_SETTINGS.dmgNums,
     smoothing: toSmoothing(o.smoothing),
+    uncapped: typeof o.uncapped === 'boolean' ? o.uncapped : DEFAULT_SETTINGS.uncapped,
   };
 }
 
@@ -54,10 +58,10 @@ export function saveSettings(): void {
 }
 
 /* ---------------- the window ---------------- */
-export type SettingRow = 'sound' | 'music' | 'dmgNums' | 'smoothing' | 'keys';
-export const SETTING_ROWS: SettingRow[] = ['sound', 'music', 'dmgNums', 'smoothing', 'keys'];
+export type SettingRow = 'sound' | 'music' | 'dmgNums' | 'smoothing' | 'frameRate' | 'keys';
+export const SETTING_ROWS: SettingRow[] = ['sound', 'music', 'dmgNums', 'smoothing', 'frameRate', 'keys'];
 export const SETTING_NAMES: Record<SettingRow, string> = {
-  sound: 'SOUND', music: 'MUSIC', keys: 'KEYS', dmgNums: 'DAMAGE NUMBERS', smoothing: 'SMOOTHING',
+  sound: 'SOUND', music: 'MUSIC', keys: 'KEYS', dmgNums: 'DAMAGE NUMBERS', smoothing: 'SMOOTHING', frameRate: 'FRAME RATE',
 };
 
 export const settingsUi = { open: false, sel: 0 };
@@ -67,6 +71,7 @@ export function openSettings(): void { settingsUi.open = true; settingsUi.sel = 
 export function stepSetting(row: SettingRow, d: number): void {
   if (row === 'sound' || row === 'music') settings[row] = Math.max(0, Math.min(VOLUME_MAX, settings[row] + d));
   else if (row === 'dmgNums') settings.dmgNums = !settings.dmgNums;
+  else if (row === 'frameRate') settings.uncapped = !settings.uncapped;
   else if (row === 'smoothing') {
     const n = SMOOTHING_LEVELS.length; // OFF -> LOW -> HIGH -> OFF
     settings.smoothing = SMOOTHING_LEVELS[(SMOOTHING_LEVELS.indexOf(settings.smoothing) + d + n) % n];

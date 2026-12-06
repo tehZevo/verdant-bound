@@ -10,7 +10,7 @@ import { arc, rng, type Light, type RampName } from './fxlight';
 
 /** Frames in Cyclone Sweep's whirl (cycloneAnim). */
 export const CYCLONE_FRAMES = 8;
-/** Frames in Bolt Flurry's looping volley (flurryAnim). */
+/** Frames in a Bolt Flurry strike's looping crackle (stunBoltAnim). */
 export const FLURRY_FRAMES = 4;
 /** Frames in Electric Blitz's looping spark as she rides the bolt (blitzRushAnim). */
 export const RUSH_AURA_FRAMES = 4;

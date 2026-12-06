@@ -8,7 +8,7 @@ import { boardGrid, NPC_FRAMES, npcGrid, SAGE_LOOKS, type NpcLook } from './npca
 import { CHAIR_LIST, chairGrid } from './chairart';
 import { POTION_TIERS, potionGrid } from './potionart';
 import { HATS, hatGrid } from './hatart';
-import { PET_FRAMES, PET_LIST, petGrid } from './petart';
+import { isGround, PET_FRAMES, PET_LIST, PET_WALK_FRAMES, petGrid } from './petart';
 import { BAKED_ART } from './baked';
 import { panelGrid } from './hudart';
 import { miscGrid } from './miscart';
@@ -26,6 +26,7 @@ import type { DecorKind } from './types';
      portal-up/<frame>        the ways up the tower (portalart.ts)
      npc/<kind>/<frame>       town NPCs (npcart.ts), and npc/board
      pet/<kind>/<frame>       the pets (petart.ts)
+     pet/<kind>/walk/<frame>  a ground pet's trot
      hat/<n>                  the hats (hatart.ts)
      hat/<n>/back             the hats seen from behind, for those that have a back view
      chair/<kind>             the chairs you sit on (chairart.ts)
@@ -65,6 +66,8 @@ export const ART_GEN: Record<string, () => Grid> = {
   ...Object.fromEntries(HATS.flatMap((h, i) => (h.back ? [[`hat/${i + 1}/back`, () => hatGrid(i + 1, true)]] : []))),
   ...Object.fromEntries(PET_LIST.flatMap((k) =>
     Array.from({ length: PET_FRAMES }, (_, f) => [`pet/${k}/${f}`, () => petGrid(k, f)]))),
+  ...Object.fromEntries(PET_LIST.filter(isGround).flatMap((k) =>
+    Array.from({ length: PET_WALK_FRAMES }, (_, f) => [`pet/${k}/walk/${f}`, () => petGrid(k, f, true)]))),
   ...Object.fromEntries(Object.entries(PROPS).flatMap(([area, ps]) =>
     ps.map((p, i) => [`prop/${area}/${i}`, () => paint(propSize(area, i).w, propSize(area, i).h, p)]))),
   ...Object.fromEntries(DECOR_KINDS.flatMap((kind) => TOWN_PALS.flatMap((pal, i) => Array.from({ length: DECOR_FRAMES[kind] }, (_, f) =>

@@ -14,6 +14,8 @@ export interface Status {
   /** Damage per second on an enemy, as a fraction of your attack, when it
    *  isn't the kind's usual rate (Ember Rain's burn). */
   dot?: number;
+  /** Damage each tick deals you, fixed by the mob that inflicted it. */
+  hit?: number;
   /** Seconds to the next damage tick. */
   tick: number;
 }
@@ -230,10 +232,11 @@ export interface Mob {
   /** Seconds of the spawn fade-in left (see SPAWN_FADE): the enemy acts
    *  normally while its sprite comes up, only the drawing is faded. */
   fadeIn?: number;
-  /** Seconds of hitstun left: it flinches and stops in place (see HITSTUN). */
+  /** Seconds of hitstun left: it flinches and stops in place (see STUN_MIN). */
   hurt?: number;
-  /** How long the current hitstun lasts in all, for easing its knockback. */
-  hurtMax?: number;
+  /** px of the knockback's slow slide left to travel away from the player
+   *  (see KNOCKBACK): the enemy is held out of its AI while it slides. */
+  knock?: number;
   /** Set when a multi-hit attack drops its HP to 0 with hits still to land:
    *  it stays (inert) to take them, and dies on the last one (or when this
    *  failsafe timer runs out). */
@@ -372,6 +375,8 @@ export interface Player extends Body {
   regenT: number;
   /** Seconds left "in combat" (since last attacking or being hit): no HP regen. */
   combatT: number;
+  /** Seconds a touchdown has left locked out of jumping (see movePlayer). */
+  landLock: number;
   hp: number;
   hpMax: number;
   mp: number;
@@ -445,9 +450,10 @@ export interface Player extends Body {
 export type CastName =
   | 'shoot' | 'jump' | 'rush' | 'barrage' | 'tornado' | 'dive' | 'moon';
 
-/** The baked sheets a flying shot can draw: the arrow streak, Bolt Flurry's
- *  volley, or a Wind Arrows gust (see fxsprites.ts). */
-export type ShotSprite = 'arrow' | 'flurry' | 'wind';
+/** The baked sheets a flying shot can draw: Quick Shot's arrow streak, Double
+ *  Shot's pair of bolts, Bolt Flurry's volley, or a Wind Arrows gust (see
+ *  fxsprites.ts). */
+export type ShotSprite = 'arrow' | 'strike' | 'stunBolt' | 'wind';
 
 export interface Shot {
   x: number;
@@ -576,6 +582,9 @@ export interface Floor {
   layout?: string;
   /** Modifiers this floor rolled (see floormods.ts); none on most. */
   mods?: FloorMod[];
+  /** Climb floors: the safe platform's flat top tiles, where you arrive (see
+   *  floor.ts). Towns have none: you arrive on the ground. */
+  arrive?: Platform[];
   /** World height for this floor: its content plus a little sky (WORLD.h while on it). */
   h: number;
 }
