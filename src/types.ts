@@ -542,11 +542,9 @@ export interface Portal {
   h: number;
   /** The place it leads to. */
   to: Place;
-  /** A town's way back down (always open, even with a boss up). */
+  /** A way down: to the town below in the layout, whichever way you climbed
+   *  here. Always open, even with a boss up, and always drawn in red. */
   down?: boolean;
-  /** The way down drawn in red (the rests keep it; the full towns' is the
-   *  standard look). Unset means standard. */
-  red?: boolean;
   /** A town's warp pedestal: the one portal that offers the towns you've reached. */
   warp?: boolean;
   /** Shown above it (towns: where each portal goes). */

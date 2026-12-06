@@ -3,6 +3,7 @@ import { climb, ground, release, step, tap } from './helpers';
 import { DUMMY_DPS, WORLD } from '../src/config';
 import { dpsHit, dpsNow, dpsTick } from '../src/dummydps';
 import { damage } from '../src/combat';
+import { portalTint } from '../src/drawworld';
 import { LAYOUTS } from '../src/floor';
 import { net } from '../src/net';
 import { game, gotoPlace, player } from '../src/state';
@@ -326,12 +327,27 @@ describe('the map of towns and paths', () => {
     }
   });
 
-  it('the full towns\' way down is the standard look; the rests stay red', () => {
+  it('every way down wears the red look, and no other town door does (#1313)', () => {
     for (const t of TOWNS) {
       gotoPlace({ town: t.id });
-      const down = game.floor.portals.find((p) => p.down);
-      if (!down) continue; // the start town is the bottom of the world: no way down
-      expect(!!down.red, t.name).toBe(!!t.rest);
+      for (const p of game.floor.portals) {
+        if (p.warp) continue; // the pedestal warps: neither a way up nor a way down
+        // town floors hold no boss, so nothing here stands sealed
+        expect(portalTint(p), `${t.name}: ${p.label}`).toBe(p.down ? 'hue-rotate(150deg)' : 'none');
+      }
+    }
+  });
+
+  it('a rest has no warp pedestal: its one way down stands free on the ground', () => {
+    for (const t of TOWNS.filter((q) => q.rest)) {
+      gotoPlace({ town: t.id });
+      const f = game.floor;
+      expect(f.portals.some((p) => p.warp), t.name).toBe(false);
+      const downs = f.portals.filter((p) => p.down);
+      expect(downs.length, t.name).toBe(1); // one door only
+      expect(downs[0].y, t.name).toBe(ground().y);
+      // and it goes to the town below in the layout, like every way down
+      expect(placeKey(downs[0].to), t.name).toBe(placeKey({ town: pathsInto(t.id)[0].from[0] }));
     }
   });
 });

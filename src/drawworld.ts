@@ -50,14 +50,21 @@ function portalSprite(key: string, filter: string): HTMLCanvasElement {
   return c;
 }
 
-/** The portal's animated frame in its look: the ways up shine down from their fracture, the town warp
- *  spins blue, a red way down (the rests and the area floors) spins red, a
- *  town's standard-look way down spins blue, and a sealed way up (boss still
- *  up) is dark. */
+/** A portal's canvas filter — its look: dark while sealed (the boss still up),
+ *  red for every way down (the way-back tint, #1313), and the ways up and the
+ *  town warp in their own art. */
+export function portalTint(p: Portal): string {
+  if (!portalOpen(p)) return 'grayscale(1) brightness(0.55)';
+  return p.down ? 'hue-rotate(150deg)' : 'none';
+}
+
+/** The portal's animated frame in its look: the ways up shine down from their
+ *  fracture, the town warp spins blue, a way down spins red, and a sealed
+ *  portal is dark. */
 function portalFrame(p: Portal): { s: HTMLCanvasElement; tinted: HTMLCanvasElement } {
   const f = Math.floor((performance.now() / 1000) * PORTAL_FPS) % PORTAL_FRAMES;
   const key = p.down || p.warp ? `portal/${f}` : `portal-up/${f}`;
-  const filter = !portalOpen(p) ? 'grayscale(1) brightness(0.55)' : p.down && p.red ? 'hue-rotate(150deg)' : 'none';
+  const filter = portalTint(p);
   return { s: art(key), tinted: portalSprite(key, filter) };
 }
 
