@@ -5,7 +5,7 @@ import { ctx } from './canvas';
 import { game, player } from './state';
 import { dev, resetStats } from './dev';
 import { spendStat, STAT_INFO, STAT_KEYS, statTotal, recalcStats } from './progress';
-import { armorDef, gear, liftable, req, wear, weaponWatt } from './gear';
+import { armorDef, gear, req, REQ_STATS, shortOf, wear, weaponWatt } from './gear';
 import type { GearItem, GearKind } from './gear';
 import { SLOTS, inventory, itemLabel } from './inventory';
 import type { Item } from './inventory';
@@ -358,8 +358,16 @@ export const gearStat = (g: GearItem): string => `${Math.round(statOf(g))} ${sta
 /** The change, always signed: `(+3)`, `(+0)`, `(-2)`. */
 export const deltaText = (d: number): string => `(${d >= 0 ? '+' : ''}${d})`;
 
-/** The VIT a weapon needs, or null for armour (which has none). */
-export const reqText = (g: GearItem): string | null => g.kind === 'weapon' ? `REQ: ${req(g)} VIT` : null;
+/** One requirement, as the pane lists it: `NEEDS 18 DEX`. */
+export const needText = (g: GearItem, k: 'dex' | 'vit'): string => `NEEDS ${req(g)[k]} ${k.toUpperCase()}`;
+
+/** What a weapon needs, `NEEDS 18 DEX / 9 VIT`, or null for armour (which has none). */
+export const reqText = (g: GearItem): string | null =>
+  g.kind === 'weapon' ? `NEEDS ${REQ_STATS.map((k) => `${req(g)[k]} ${k.toUpperCase()}`).join(' / ')}` : null;
+
+/** Why a piece won't go on: the requirements you fall short of (#1243). */
+export const whyNot = (g: GearItem): string =>
+  `NEEDS ${shortOf(g).map((k) => `${req(g)[k]} ${k.toUpperCase()}`).join(' / ')} TO EQUIP`;
 
 /** One row of the list: the item's icon, its name, and its stack count. */
 function drawRow(m: PauseMenu, i: number, r: number): void {
@@ -398,9 +406,13 @@ function drawInfo(m: PauseMenu): void {
     const stat = gearStat(sel.gear) + ' ', d = itemDelta(sel);
     text(ctx, stat, p.x + 4, y + 22, 1, HI, 'left');
     text(ctx, deltaText(d), p.x + 4 + textWidth(stat), y + 22, 1, d >= 0 ? BETTER : WORSE, 'left');
-    // a weapon's VIT requirement, in the warning colour while you fall short
-    const need = reqText(sel.gear);
-    if (need) text(ctx, need, p.x + 4, y + 32, 1, liftable(sel.gear) ? HI : WORSE, 'left');
+    // a weapon's DEX and VIT requirements, a line each, in the warning
+    // colour while you fall short of that one
+    if (sel.gear.kind === 'weapon') {
+      const short = shortOf(sel.gear);
+      REQ_STATS.forEach((k, i) =>
+        text(ctx, needText(sel.gear, k), p.x + 4, y + 32 + i * 10, 1, short.includes(k) ? WORSE : HI, 'left'));
+    }
   }
 }
 
@@ -411,7 +423,8 @@ function drawBag(m: PauseMenu): void {
   const top = listTop(m.row);
   for (let r = 0; r < VISIBLE && top + r < bagRows(); r++) drawRow(m, top + r, r);
   drawInfo(m);
-  text(ctx, m.menu ? 'ESC CLOSES' : 'ESC RESUME', w / 2, h - 9, 1, FAINT, 'center');
+  if (m.warn) text(ctx, m.warn, w / 2, h - 9, 1, WORSE, 'center');
+  else text(ctx, m.menu ? 'ESC CLOSES' : 'ESC RESUME', w / 2, h - 9, 1, FAINT, 'center');
   if (m.menu) drawItemMenu(m);
 }
 
@@ -429,6 +442,7 @@ function drawItemMenu(m: PauseMenu): void {
 
 /** The cursor moving with the arrow keys, wrapping round the list. */
 export function moveSlot(m: PauseMenu, d: -1 | 1): void {
+  m.warn = undefined;
   const n = bagRows();
   if (n) m.row = (m.row + d + n) % n;
 }
@@ -452,6 +466,7 @@ export function menuOptions(i: number): string[] {
 /** Z on a row with an item in it: open the menu over that row. */
 export function openMenu(m: PauseMenu): void {
   if (!rowItem(m.row)) return;
+  m.warn = undefined;
   m.menu = { slot: m.row, sel: 0 };
 }
 
@@ -471,9 +486,11 @@ export const menuPick = (m: PauseMenu): string => menuOptions(m.menu!.slot)[m.me
 
 /** Run the picked option and close. Tossing a worn piece leaves you bare. */
 export function menuApply(m: PauseMenu): void {
-  const i = m.menu!.slot, equip = menuPick(m) === 'EQUIP';
-  if (equip) wear(i);
-  else { inventory.splice(i, 1); recalcStats(); }
+  const i = m.menu!.slot, slot = inventory[i];
+  if (menuPick(m) === 'EQUIP') {
+    // a piece too heavy for you stays in the bag, and the bag's foot says why
+    if (!wear(i) && slot.what === 'gear') m.warn = whyNot(slot.gear);
+  } else { inventory.splice(i, 1); recalcStats(); }
   m.menu = null;
   // the piece going on emptied this slot, so keep the cursor on a filled one
   m.row = Math.min(m.row, Math.max(0, bagRows() - 1));

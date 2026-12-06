@@ -232,15 +232,39 @@ describe('equipment', () => {
     });
   });
 
-  it('a weapon needs VIT to lift: half its level, rounded up; armour needs none', () => {
-    expect(req(gearFor('weapon', 35))).toBe(18);
-    expect(req(gearFor('armor', 30))).toBe(0);
+  it('a weapon needs DEX of half its level, rounded up', () => {
+    expect(req(gearFor('weapon', 35)).dex).toBe(18);
+  });
 
+  it('a weapon needs VIT of a quarter of its level, rounded up', () => {
+    expect(req(gearFor('weapon', 35)).vit).toBe(9);
+  });
+
+  it('armour needs no DEX', () => {
+    expect(req(gearFor('armor', 30)).dex).toBe(0);
+  });
+
+  it('armour needs no VIT', () => {
+    expect(req(gearFor('armor', 30)).vit).toBe(0);
+  });
+
+  it('a weapon won\'t go on while your DEX falls short', () => {
     equip(gearFor('weapon', 35));
-    expect(wear(0)).toBe(false); // 10 base VIT isn't enough
-    player.stats.vit = 8;
+    expect(wear(0)).toBe(false); // 10 base DEX isn't the 18 it needs
+  });
+
+  it('a weapon goes on once your DEX and VIT are both enough', () => {
+    equip(gearFor('weapon', 35));
+    player.stats.dex = 8; // 18 DEX; the base 10 VIT already covers its 9
     expect(wear(0)).toBe(true);
     expect(gear.weapon?.lvl).toBe(35);
+  });
+
+  it('a weapon won\'t go on while your VIT falls short', () => {
+    equip(gearFor('weapon', 35));
+    player.stats.dex = 8;
+    player.stats.vit = -2; // 8 VIT, under the 9 it needs
+    expect(wear(0)).toBe(false);
   });
 
   it('wearing a piece swaps what you had on into the grid; taking it off puts it back', () => {
@@ -618,10 +642,10 @@ describe('stats', () => {
     clearGear();
     const plain = player.war; // a bare 5-watt bow × 10 DEX
     equip(gearFor('weapon', 35));
-    player.stats.vit = 8; // enough VIT to lift the Lv.35 Longshots (see #820)
+    player.stats.dex = 8; // 18 DEX: enough to lift the Lv.35 Longshots (#1243)
     wear(0);
     expect(player.war).toBeGreaterThan(plain);
-    expect(player.war).toBeCloseTo(13.99 * 10, 0); // the Lv.35 Longshots' watt × 10 DEX
+    expect(player.war).toBeCloseTo(13.99 * 18, 0); // the Lv.35 Longshots' watt × 18 DEX
   });
 
   it('each DEX point adds one watt of attack, at any level', () => {

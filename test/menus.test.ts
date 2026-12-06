@@ -19,7 +19,7 @@ import { confirmUi } from '../src/confirm';
 import { keysUi } from '../src/keys';
 import { dev } from '../src/dev';
 import { rowBox, skillScreen, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
-import { bagRows, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, listTop, move, openPause, reqText, rowItem, skillsTap, stack, VISIBLE } from '../src/pausemenu';
+import { bagRows, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, listTop, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, reqText, rowItem, skillsTap, stack, VISIBLE } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
 import { addPotion, addTrophy, clearInventory } from '../src/inventory';
 import { helpUi, isList, linkable, topicLines, TOPICS } from '../src/linkhelp';
@@ -1259,8 +1259,35 @@ describe('the bag list', () => {
     expect(reqText(coat)).toBeNull();
   });
 
-  it('a weapon lists the VIT it needs', () => {
-    expect(reqText(gearFor('weapon', 20))).toBe('REQ: 10 VIT');
+  it('a weapon lists the DEX and VIT it needs', () => {
+    expect(reqText(gearFor('weapon', 20))).toBe('NEEDS 10 DEX / 5 VIT');
+  });
+
+  it('the pane lists its DEX need on a line of its own', () => {
+    expect(needText(gearFor('weapon', 35), 'dex')).toBe('NEEDS 18 DEX');
+  });
+
+  it('the pane lists its VIT need on a line of its own', () => {
+    expect(needText(gearFor('weapon', 35), 'vit')).toBe('NEEDS 9 VIT');
+  });
+
+  it('equipping a weapon you can\'t lift says which stat falls short', () => {
+    equip(gearFor('weapon', 35));
+    openPause('inventory');
+    game.pause!.row = 0; // the Longshots: the only piece in the bag
+    openItemMenu(game.pause!); // EQUIP is the first option
+    menuApply(game.pause!);
+    expect(game.pause!.warn).toBe('NEEDS 18 DEX TO EQUIP');
+  });
+
+  it('the note goes once the cursor moves', () => {
+    equip(gearFor('weapon', 35));
+    openPause('inventory');
+    game.pause!.row = 0;
+    openItemMenu(game.pause!);
+    menuApply(game.pause!);
+    moveSlot(game.pause!, 1);
+    expect(game.pause!.warn).toBeUndefined();
   });
 
   it('the change is always signed, (+0) when it matches', () => {
