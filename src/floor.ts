@@ -7,6 +7,7 @@ import { rollMods } from './floormods';
 import { makeShape, SHAPES, type Shape } from './floorshape';
 import { GEN_H, groundSlab, trim } from './floorframe';
 import { townFloor } from './townfloor';
+import { climbBox, overlaps, portalBox } from './overlap';
 import type { Climbable, Floor, MobType, Platform, Portal, Spawn } from './types';
 
 /* Floor generation: the enemies a floor fields, its layout, and the seeded
@@ -145,13 +146,14 @@ const hangs = (c: Climb, t: Platform, dx: number): boolean => reachable(t, dx) &
 
 /* ---- the steps of building a floor ---- */
 
-/** A floor portal's width. */
-const PORTAL_W = 40;
+/** A floor portal's width and height. */
+const PORTAL_W = 40, PORTAL_H = 56;
 
-/** Whether a portal standing at (x, y) would cover a rope or ladder that
- *  meets the surface there (hanging from it or landing on it). */
+/** Whether a portal standing at (x, y) would overlap a rope or ladder (see
+ *  overlap.ts): one hanging from the surface there, one whose foot ends a
+ *  pixel above it, or one running past the portal's height. */
 const coversClimb = (x: number, y: number, climbs: Climbable[]): boolean =>
-  climbs.some((c) => c.y1 <= y && y <= c.y2 && Math.abs(c.x - x) < PORTAL_W / 2 + TILE / 2);
+  climbs.some((c) => overlaps(climbBox(c), portalBox({ x, y, w: PORTAL_W, h: PORTAL_H })));
 
 /** Whether a portal on tile `a` would cover a climb hanging from tile `b`. */
 const portalCovers = (a: Platform, b: Platform): boolean => Math.abs(a.x - b.x) < PORTAL_W / 2 + TILE / 2;
@@ -280,7 +282,7 @@ function floorPortals(rng: () => number, place: Place, ground: Platform, tops: P
   const clear = tops.filter((t) => !coversClimb(centre(t), t.y, climbs));
   // the last block is placed with room for it (see placePlatform)
   const landing = clear.length ? clear[Math.floor(rng() * clear.length)] : top;
-  const portal: Portal = { x: centre(landing), y: landing.y, w: PORTAL_W, h: 56, to: nextPlace(place) };
+  const portal: Portal = { x: centre(landing), y: landing.y, w: PORTAL_W, h: PORTAL_H, to: nextPlace(place) };
   // every portal says where it goes; a town portal leads into an area, so it
   // also gives the level of the fields you're stepping into. Between floors of
   // one area the floor number already says how far up you are
@@ -296,7 +298,7 @@ function floorPortals(rng: () => number, place: Place, ground: Platform, tops: P
   const spots = safePlatform.tops.map((t) => t.x + t.w / 2).filter((x) => x - PORTAL_W / 2 >= 0 && x + PORTAL_W / 2 <= WORLD.w);
   const onSafe = spots.filter((x) => !coversClimb(x, safePlatform.tops[0].y, climbs)).sort((a, b) => Math.abs(a - wall) - Math.abs(b - wall))[0];
   if (onSafe !== undefined) { backX = onSafe; backY = safePlatform.tops[0].y; }
-  const back: Portal = { x: backX, y: backY, w: PORTAL_W, h: 56, to: { town: lastTown(place) }, down: true, red: true, label: placeName({ town: lastTown(place) }) };
+  const back: Portal = { x: backX, y: backY, w: PORTAL_W, h: PORTAL_H, to: { town: lastTown(place) }, down: true, red: true, label: placeName({ town: lastTown(place) }) };
   return [portal, back];
 }
 

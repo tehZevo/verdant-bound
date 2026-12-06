@@ -4,6 +4,8 @@ import { TOWN_MIN_H } from '../src/floorframe';
 import { miniRect, MINI_SCALE } from '../src/minimap';
 import { CAM, MOB_TYPES, P, TILE, WORLD } from '../src/config';
 import { generateFloor, LAYOUTS, type Layout } from '../src/floor';
+import { floorOverlaps } from '../src/overlap';
+import { net } from '../src/net';
 import { grip, ICE_GRIP, modLine, rollMods } from '../src/floormods';
 import { coinValue, drops } from '../src/economy';
 import { gear, gearFor } from '../src/gear';
@@ -532,19 +534,19 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('no portal stands over a rope or ladder', () => {
+  it('no portal overlaps a rope or ladder, on every path\'s floors in five channels', () => {
     const bad: string[] = [];
-    for (const n of pathFloors) {
-      gotoPlace(climb(n));
-      const climbs = [...game.floor.ropes, ...game.floor.ladders];
-      for (const p of game.floor.portals) {
-        for (const c of climbs) {
-          const meetsSurface = c.y1 <= p.y && p.y <= c.y2;
-          const underPortal = Math.abs(c.x - p.x) < p.w / 2;
-          if (meetsSurface && underPortal) bad.push(`floor ${n}, portal at x=${p.x}`);
+    const channel = net.channel;
+    for (let ch = 1; ch <= 5; ch++) {
+      net.channel = ch; // each channel lays its floors out afresh
+      for (const p of PATHS) {
+        for (let floor = 1; floor <= p.floors; floor++) {
+          const clashes = floorOverlaps(generateFloor({ path: p.id, floor }));
+          if (clashes.length) bad.push(`${p.id} ${floor} (channel ${ch}): ${clashes.join(' / ')}`);
         }
       }
     }
+    net.channel = channel;
     expect(bad).toEqual([]);
   });
 

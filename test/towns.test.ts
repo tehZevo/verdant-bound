@@ -10,6 +10,7 @@ import { TOWN_PLANS } from '../src/townfloor';
 import type { Floor, Mob, Platform, Portal } from '../src/types';
 import { isPathEnd, isTown, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, START, TOWNS, townDepth, townLevel } from '../src/world';
 import { sageFor, sageName } from '../src/npcart';
+import { floorOverlaps } from '../src/overlap';
 
 const DRIFTWOOD = { town: 'driftwood' };
 const here = (): string => placeKey(game.floor.place);
@@ -139,6 +140,11 @@ describe('every town', () => {
     }
     return reach;
   }
+
+  it.each(TOWNS.map((t) => t.id))('in %s, no rope, ladder, portal or person overlaps another', (id) => {
+    gotoPlace({ town: id });
+    expect(floorOverlaps(game.floor)).toEqual([]);
+  });
 
   it('towns come in every layout', () => {
     const plans = new Set<string>();
