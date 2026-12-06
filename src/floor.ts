@@ -1,6 +1,6 @@
 import { AREA_MOB_CAP, MOB_TYPES, P, WORLD, TILE } from './config';
 import { net, roomId } from './net';
-import { areaOf, isTown, lastTown, mobLevel, nextPlace, pathById, placeKey, placeName, placeWithFloor, type LayoutMix, type Place } from './world';
+import { areaOf, isTown, mobLevel, nextPlace, pathById, placeKey, placeName, placeWithFloor, START_TOWN, type LayoutMix, type Place } from './world';
 import { chance, hashStr, intIn, pick, range, seeded } from './rng';
 import { surfaceYAt } from './surface';
 import { rollMods } from './floormods';
@@ -254,7 +254,7 @@ export function groundBackX(safe: { x: number; w: number }, covered: (x: number)
  *  back down to the town below, on the safe platform near its wall (or, if a
  *  climb lands everywhere there, on the ground at the far end). Neither
  *  stands over a rope or ladder. */
-function floorPortals(rng: () => number, place: Place, ground: Platform, tops: Platform[], top: Platform, climbs: Climbable[], safePlatform: SafePlatform): Portal[] {
+function floorPortals(rng: () => number, place: { path: string; floor: number }, ground: Platform, tops: Platform[], top: Platform, climbs: Climbable[], safePlatform: SafePlatform): Portal[] {
   const centre = (t: Platform): number => t.x + t.w / 2;
   const clear = tops.filter((t) => !coversClimb(centre(t), t.y, climbs));
   // the last block is placed with room for it (see placePlatform)
@@ -266,15 +266,18 @@ function floorPortals(rng: () => number, place: Place, ground: Platform, tops: P
   portal.label = isTown(portal.to)
     ? `${placeWithFloor(portal.to)} · ${mobLevel(portal.to)}+`
     : placeWithFloor(portal.to);
-  // it takes you to the town below and asks before it sends you; failing a
-  // clear spot on the safe platform, it stands on the ground beside its foot
+  // The way down: the town below in the layout, the start town of the path
+  // this floor lies on — a fixed destination, whichever way you climbed here
+  // (#1312). It asks before it sends you; failing a clear spot on the safe
+  // platform, it stands on the ground beside its foot.
+  const below = pathById(place.path)?.from[0] ?? START_TOWN;
   let backX = groundBackX(safePlatform, (x) => coversClimb(x, ground.y, climbs)), backY = ground.y;
   // on the safe platform: as near its wall as it stands clear of a climb landing there
   const wall = safePlatform.x === 0 ? 0 : WORLD.w;
   const spots = safePlatform.tops.map((t) => t.x + t.w / 2).filter((x) => x - PORTAL_W / 2 >= 0 && x + PORTAL_W / 2 <= WORLD.w);
   const onSafe = spots.filter((x) => !coversClimb(x, safePlatform.tops[0].y, climbs)).sort((a, b) => Math.abs(a - wall) - Math.abs(b - wall))[0];
   if (onSafe !== undefined) { backX = onSafe; backY = safePlatform.tops[0].y; }
-  const back: Portal = { x: backX, y: backY, w: PORTAL_W, h: PORTAL_H, to: { town: lastTown(place) }, down: true, red: true, label: placeName({ town: lastTown(place) }) };
+  const back: Portal = { x: backX, y: backY, w: PORTAL_W, h: PORTAL_H, to: { town: below }, down: true, label: placeName({ town: below }) };
   return [portal, back];
 }
 

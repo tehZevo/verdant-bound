@@ -19,7 +19,18 @@ Where you are is a **Place**: a town on its own, or a path plus a floor number (
 
 - A floor is a single screen-wide level (see the platforms spec); you climb a path by taking the portal on top of each.
 - A path's last floor, right before its end town, is the **boss floor**.
-- Every town keeps a **direct way back down** to the start town of each path that ends there, so backtracking is one portal regardless of how deep you are.
+- Every town keeps a **way down** to the town below it in the layout, so backtracking is one portal regardless of how deep you are.
+
+## Doors
+
+Every portal in the world is a **door**, and there are exactly two kinds:
+
+- A **way up** leads from a town into an area, or from one floor of a path to the next. It wears the rising portal art. While the floor's boss is still alive it stands sealed and dark; a way down is always open, even with a boss up.
+- A **way down** leads to a fixed destination: the **town below** in the layout — a path's start town, whichever way you climbed into the floor. There are no memory doors: nothing means "the last town you came from". A way down always wears the **red look**, the way-back tint (#1313).
+
+A town's way down stands up on its highest level; a **rest** (the small town plan: shop and quest board only) has no warp pedestal — its one way down stands free on the ground where the pedestal would have been, and the rest charges nothing to use it. A full town keeps its **warp pedestal**: the plinth in the square whose portal offers the towns you have reached for a fee (see warp.ts).
+
+The vocabulary is fixed: *way up*, *way down*, *the red look*, *warp pedestal*, *rest*. "Back portal" is not a concept in the game.
 - **Towns are the save points.** A save resumes on the latest town at or below your saved floor.
 
 ## Stability
