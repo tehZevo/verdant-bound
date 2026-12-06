@@ -150,9 +150,9 @@ function slideStep(dt: number): void {
  *  `shotCount`, so each hit is its own application and its own number. */
 function grab(face: number, key: SkillKey, moved = 0): void {
   const r = skillStats(key);
-  // the grab reaches a little behind you too, so an enemy you just passed is
-  // still scooped up, and back over the ground this step covered, so a fast
-  // slide can't step past one
+  // the grab reaches behind you too, so an enemy at your back is scooped up
+  // and carried round to the front, and back over the ground this step
+  // covered, so a fast slide can't step past one
   const back = P.RUSH_GRAB_BACK + moved;
   const grabX = player.x + face * (P.RUSH_GRAB - back) / 2;
   for (const m of hitbox(grabX, player.y + player.h / 2, P.RUSH_GRAB + back, 40)) {

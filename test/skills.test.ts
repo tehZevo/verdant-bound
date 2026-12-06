@@ -282,6 +282,16 @@ describe('Rush Toss (Q)', () => {
     expect(player.hp).toBe(hp);
   });
 
+  it('an enemy a little behind you is pulled round to ride in front', () => {
+    learn(20, 'rush-toss');
+    player.face = 1;
+    const m = dummy(player.x - 32); // a gap behind your back, not touching
+    tap('q');
+    step(3);
+    expect(player.rush.carry.some((c) => c.m === m)).toBe(true);
+    expect(m.x).toBeGreaterThan(player.x);
+  });
+
   it('stops at the map edge instead of pushing into it', () => {
     learn(20, 'rush-toss');
     player.x = WORLD.w - 30;
