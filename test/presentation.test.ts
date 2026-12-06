@@ -316,10 +316,14 @@ describe('the stylist', () => {
       tap('up');
     }
 
-    it('every town has one, standing clear of portals, ladders and ropes', () => {
+    it('every full town has one (a rest has none), standing clear of portals, ladders and ropes', () => {
       for (const t of TOWNS) {
         gotoPlace({ town: t.id });
         const f = game.floor, npc = stylistNpc();
+        if (t.rest) {
+          expect(npc, t.name).toBeFalsy();
+          continue;
+        }
         expect(npc, t.name).toBeTruthy();
         const busy = [
           ...f.portals.map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]),
