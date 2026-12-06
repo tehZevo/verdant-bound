@@ -95,9 +95,9 @@ const topicLayer = (): Layer => ({
   vertical: true,
 });
 
-/** The row a page was last left on. A page always opens with nothing picked
- *  (so Z does nothing by accident); the first Down into its list lands back
- *  on this row. Clearing the highlight on the way out doesn't forget it. */
+/** The row a page's list was last left on during a visit to it. Pages open
+ *  fresh (#1170): entering any page clears every page's memory, so the first
+ *  Down into a list lands on its top row. */
 export const lastRow: Partial<Record<PausePage, number>> = {};
 
 /** Where Down lands in a page's list: the remembered row, kept inside a list
@@ -158,15 +158,19 @@ export function openPause(page: PausePage = 'stats'): void {
   enterPage(page);
 }
 
-/** Show `page` with nothing in its list picked. The cursor stays on the page
- *  strip's tab you picked (see nav.ts); the first Down into the list picks
- *  the row you last left it on (homeRow). */
+/** Show `page` with nothing in its list picked, and every page's memory of
+ *  its rows cleared: pages open fresh (#1170), so the first Down into a list
+ *  lands on its top row. The cursor stays on the page strip's tab you picked
+ *  (see nav.ts). */
 function enterPage(page: PausePage): void {
   const m = game.pause;
   if (!m) return;
   m.page = page;
   m.row = -1; // nothing picked until you come down into the list
   m.menu = null;
+  // the remembered row goes with the visit it was left on (#1170): opening
+  // the menu or paging over opens every page with no memory of its rows
+  for (const k of Object.keys(lastRow)) delete lastRow[k as PausePage];
   if (page === 'skills') resetSkillScreen();
   if (page === 'settings') { settingsUi.sel = 0; closeKeys(); }
   if (page === 'awards') achUi.sel = 0;
