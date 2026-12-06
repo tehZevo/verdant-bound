@@ -18,12 +18,13 @@ import type { Floor } from './types';
    PETS
    Little companions sold by the pet keeper in every town. A pet
    keeps within a couple of tiles of you, flying low by your side, and
-   only moves once you get farther away than that. Whenever a coin pile
-   is lying near you, it flies over, grabs it and sends the coins your way
-   (as if you'd picked it up yourself), so you can keep fighting. The Fox
-   Kit walks instead: it trots along the ground, walks to the pile and
-   back, and jumps (off a ledge, up to you, or along as you jump above
-   it). A pet left far behind warps back to you in a flash of blue. Every kind
+   only moves once you get farther away than that. With PICKUP, it grabs
+   any coin pile or gear it passes over and sends the coins your way (as
+   if you'd picked them up yourself), so you can keep fighting; with RANGE
+   too, it goes looking for loot within four tiles of you and flies over
+   to it (#1228). The Fox Kit walks instead: it trots along the ground,
+   walks to the pile and back, and jumps (off a ledge, up to you, or along
+   as you jump above it). A pet left far behind warps back to you in a flash of blue. Every kind
    reaches the same; the three customizations you buy at
    the keeper (pickup, range and potions) are what it can do. You can own several; one at a time
    follows you. The keeper also sells hats (a cosmetic, shared like the
@@ -36,9 +37,9 @@ import type { Floor } from './types';
 export type { PetKind };
 /** The customizations every pet can switch on or off, once you own it. */
 export interface PetCustoms {
-  /** fetch landed coin piles and dropped gear */
+  /** grab landed coin piles and dropped gear it passes over */
   pickup: boolean;
-  /** reach farther for what it fetches */
+  /** seek out loot near you, instead of only what it happens to pass */
   range: boolean;
   /** drink an HP / MP potion for you when you're low */
   potions: boolean;
@@ -63,8 +64,8 @@ export const PET_KINDS: Record<PetKind, PetDef> = {
 
 /** The customizations, in the order the keeper lists them. */
 export const PET_CUSTOMS: { key: keyof PetCustoms; label: string; desc: string }[] = [
-  { key: 'pickup', label: 'PICKUP', desc: 'FETCH LANDED COIN PILES AND DROPPED GEAR' },
-  { key: 'range', label: 'RANGE', desc: 'SEEK WHAT IT FETCHES AT ITS FULL REACH' },
+  { key: 'pickup', label: 'PICKUP', desc: 'GRAB COIN PILES AND GEAR IT PASSES OVER' },
+  { key: 'range', label: 'RANGE', desc: 'SEEK OUT LOOT WITHIN 4 TILES OF YOU' },
   { key: 'potions', label: 'POTIONS', desc: 'DRINK AN HP / MP POTION FOR YOU' },
 ];
 
@@ -99,9 +100,10 @@ export const PET = {
   HOP_T: 0.4, HOP_H: 14,
 };
 
-/** What a pet with no RANGE upgrade scoops: what lies within a tile of you. */
-export const SCOOP_RADIUS = 16;
-/** ... and what it scoops once you've bought RANGE: four tiles. */
+/** A pet passes over loot when it comes within this many px of it: a flyer
+ *  gliding low over a pile, a ground pet stepping onto it. */
+export const PASS_RADIUS = 14;
+/** With RANGE, it seeks out loot lying within four tiles of your feet. */
 export const RANGE_RADIUS = 64;
 
 type Target = { kind: 'coin'; c: Coin } | { kind: 'gear'; d: GearDrop };
@@ -170,12 +172,27 @@ export function updatePet(dt: number): void {
     else if (player.mp < player.mpMax * PET.LOW) drink('mp');
   }
   if (pet.target && !stillThere(pet.target)) pet.target = null;
-  pet.target ??= findTarget(c);
+  pet.target ??= c.pickup && c.range ? findTarget() : null;
+  move(dt);
+  if (c.pickup) passOver();
+}
+
+/** One step of moving: a ground pet walks; a flyer heads for what it seeks
+ *  (low, so the fetch is a short glide over the pile) or keeps by you. */
+function move(dt: number): void {
   if (isGround(pet.kind as PetKind)) { walk(dt); return; }
   if (!pet.target) { home(false, dt); return; }
-  // it flies low, so the fetch is a short glide to the pile
   const t = pet.target, at = t.kind === 'coin' ? t.c : t.d;
-  if (fly(at.x, at.y - 6, PET.SPEED * dt)) { grab(t); pet.target = null; }
+  if (fly(at.x, at.y - 6, PET.SPEED * dt)) pet.target = null; // over it: passOver grabs it
+}
+
+/** Is the pet over this, close enough to grab it? */
+const isOver = (t: { x: number; y: number }): boolean => Math.hypot(t.x - pet.x, t.y - pet.y) < PASS_RADIUS;
+
+/** Grab every landed pile and piece of gear the pet is over. */
+function passOver(): void {
+  for (const c of drops.filter((c) => c.landed && isOver(c))) grab({ kind: 'coin', c });
+  for (const d of gearDrops.filter((d) => takeable(d.item) && isOver(d))) grab({ kind: 'gear', d });
 }
 
 /** Keep the pet fed: out of town it eats a food each FOOD_SECS from your bag,
@@ -199,11 +216,10 @@ function eat(def: PetDef, dt: number): boolean {
 const stillThere = (t: Target): boolean =>
   t.kind === 'coin' ? drops.includes(t.c) : gearDrops.includes(t.d) && takeable(t.d.item);
 
-/** The nearest landed coin pile (and, with PICKUP, a piece of gear)
- *  within reach of you: a tile around where you stand, four tiles once you've
- *  bought RANGE. */
-function findTarget(c: PetCustoms): Target | null {
-  let best = c.range ? RANGE_RADIUS : SCOOP_RADIUS, found: Target | null = null;
+/** With RANGE, the nearest landed coin pile or piece of gear within four
+ *  tiles of you. */
+function findTarget(): Target | null {
+  let best = RANGE_RADIUS, found: Target | null = null;
   // a true radius around your feet, so a pile on the ground beside you is in
   // reach and one two tiles up a platform is not
   const feet = player.y + player.h;
@@ -213,10 +229,8 @@ function findTarget(c: PetCustoms): Target | null {
     best = d;
     return true;
   };
-  if (c.pickup) {
-    for (const coin of drops) if (coin.landed && near(coin)) found = { kind: 'coin', c: coin };
-    for (const d of gearDrops) if (takeable(d.item) && near(d)) found = { kind: 'gear', d };
-  }
+  for (const coin of drops) if (coin.landed && near(coin)) found = { kind: 'coin', c: coin };
+  for (const d of gearDrops) if (takeable(d.item) && near(d)) found = { kind: 'gear', d };
   return found;
 }
 
@@ -317,7 +331,7 @@ function walk(dt: number): void {
   const goal = groundGoal();
   if (!trot(goal, dt)) return;
   if (Math.abs(goal.y - pet.y) > STICK) { hopTo(goal); return; }
-  if (pet.target) { grab(pet.target); pet.target = null; return; }
+  if (pet.target) { pet.target = null; return; } // on it: passOver grabs it
   pet.face = player.face;
   if (youreAbove()) hopTo({ x: pet.x, y: pet.y });
 }
