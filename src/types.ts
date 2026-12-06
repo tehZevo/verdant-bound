@@ -471,7 +471,7 @@ export interface Shot {
 }
 
 /** Effects are all baked animations (see fxsprites.ts). */
-export type FxKind = 'tracer' | 'crystal-tide' | 'trefoil-tempest' | 'trefoil-tempest-air' | 'spin' | 'levelUp' | 'muzzle' | 'hit' | 'crit' | 'rush' | 'swoosh' | 'rain' | 'rainHit' | 'stunHit' | 'spirit'
+export type FxKind = 'tracer' | 'crystal-tide' | 'trefoil-tempest' | 'trefoil-tempest-air' | 'spin' | 'levelUp' | 'jobUp' | 'muzzle' | 'hit' | 'crit' | 'rush' | 'swoosh' | 'rain' | 'rainHit' | 'stunHit' | 'spirit'
   | 'skySwoosh' | 'diveHit' | 'crystalHit' | 'tempestHit' | 'skyHit' | 'spinHit'
   | 'emberHalo' | 'emberFan' | 'emberFlare' | 'burning' | 'climbRise' | 'diveWindup' | 'diveLand' | 'tossTrail' | 'blitzBolt' | 'tossFade' | 'blitzTrail'
   | 'galeMuzzle' | 'galeShot' | 'galeHit' | 'windHit' | 'assaultRise' | 'assaultBang' | 'assaultStrike' | 'assaultDrop' | 'assaultHit'

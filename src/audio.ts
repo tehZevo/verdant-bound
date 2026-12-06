@@ -48,6 +48,20 @@ function levelUp(): void {
   osc({ at: 0.4, type: 'sine', f: 1760, dur: 1.1, vol: 0.05, attack: 0.2, vib: [6, 12], detune: 14 });
 }
 
+/** Job upgrade: the level-up's hit and swell, with a bell chime over it: a
+ *  rising A-major arpeggio of struck bells (each with a ringing overtone)
+ *  that lands on a held high chord, so the ear marks it as bigger. */
+function jobUp(): void {
+  levelUp();
+  const bells = [880, 1108.73, 1318.51, 1760];
+  bells.forEach((f, i) => {
+    const at = 0.12 + i * 0.11;
+    osc({ at, type: 'sine', f, dur: 1.6, vol: 0.09 });
+    osc({ at, type: 'sine', f: f * 2.76, dur: 0.6, vol: 0.025 }); // the bell's clang
+  });
+  for (const f of [1760, 2217.46, 2637.02]) osc({ at: 0.6, type: 'triangle', f, dur: 1.8, vol: 0.035, attack: 0.15, vib: [5, 8] });
+}
+
 export const sfx = {
   shoot: (): void => tone(660, 0.12, 'square', 0.14, 880),
   jump: (): void => tone(420, 0.16, 'sine', 0.16, 720),
@@ -145,6 +159,7 @@ export const sfx = {
   /** Each enemy's own death; an elite or a boss lands with a boom. */
   mobDeath: (name: string, big = false): void => mobDeath(name, big),
   levelUp,
+  jobUp,
   /** A quest handed in: a short bright reward chime. */
   reward: (): void => { tone(523, 0.12, 'triangle', 0.2); tone(784, 0.18, 'triangle', 0.2, undefined, 0.11); },
   /** An AP spent on a stat: one short, bright ding. */

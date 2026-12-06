@@ -1,4 +1,4 @@
-import { CAM, ELITE, MOB_TYPES, P, SKILLS, SKILL_ORDER, startsLearned, TILE, WORLD } from './config';
+import { CAM, ELITE, FX_DUR, MOB_TYPES, P, SKILLS, SKILL_ORDER, startsLearned, TILE, WORLD } from './config';
 import { areaOf, isIcy, isTown, START, type Place } from './world';
 import { generateFloor } from './floor';
 import { expToNext, jobForLevel, mobExp, recalcStats, SKILL_PICK_EVERY, statsForLevel } from './progress';
@@ -359,7 +359,7 @@ function levelUp(): void {
   player.ap += 1;
   const pick = player.level % SKILL_PICK_EVERY === 0;
   if (pick) player.sp += 1;
-  game.fx.push({ type: 'levelUp', x: player.x, y: player.y + player.h, t: 0.9, follow: true });
+  game.fx.push({ type: 'levelUp', x: player.x, y: player.y + player.h, t: FX_DUR.levelUp, follow: true });
   sfx.levelUp();
   bannerMsg(`LEVEL ${player.level}`, `+1 AP${pick ? ' +1 SP' : ''} - ESC TO SPEND`);
   feedMsg(`Leveled up to ${player.level}!`, { col: FEED_ITEM });

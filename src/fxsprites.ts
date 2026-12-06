@@ -593,20 +593,55 @@ function cycloneAnim(): FxSheet {
   });
 }
 
-/** Level up: a gold pillar of light at the player's feet with rings and
- *  rising sparkles. Origin at the feet. */
-function levelUpAnim(): FxSheet {
-  const W = 44, H = 70, bx = W / 2, by = H - 4;
-  return anim(W, H, bx, by, 10, (L, f) => {
-    const R = rng(77 + f), rise = Math.min(1, (f + 1) / 3), fade = f < 6 ? 1 : 1 - (f - 5) / 5;
-    const top = by - rise * (H - 10);
-    L.line('gold', bx, by, bx, top, 7, 2, 0.75 * fade);
-    L.line('gold', bx, by, bx, top, 2.5, 0.8, 1.1 * fade);
-    for (let k = 0; k < 2; k++) {
-      const g = ((f + k * 4) % 8) / 8;
-      L.ring('gold', bx, by - g * 30, 6 + g * 10, 2 + g * 2.5, 1.2, (1 - g) * 0.9 * fade);
+/** A ground flash where a light column lands: a flat burst along the ground
+ *  and a ring spreading out from it, `age` frames after it starts (4 frames). */
+function groundFlash(L: Light, rp: RampName, bx: number, by: number, age: number, reach: number): void {
+  if (age < 0 || age >= 4) return;
+  const k = age / 4, len = reach * (0.5 + k * 0.5), I = 1.25 * (1 - k);
+  L.line(rp, bx, by, bx - len, by, 3.5 * (1 - k) + 1, 0.5, I);
+  L.line(rp, bx, by, bx + len, by, 3.5 * (1 - k) + 1, 0.5, I);
+  L.ring(rp, bx, by, reach * (0.4 + k * 0.6), 2 + k * 2, 1.3, 0.9 * (1 - k));
+}
+
+/** A column of golden light at the player's feet: a soft outer glow round a
+ *  beam with a white-hot core, shooting up over the first frames, a ground
+ *  flash where it lands, gold rings rising up it and gold/lime sparkles. The
+ *  job upgrade's column (`job`) is the same a tier up, and adds green rings
+ *  spreading outward, green sparks spiralling up round it and a second
+ *  ground flash halfway through. Origin at the feet. */
+function lightColumnAnim(W: number, H: number, n: number, job: boolean): FxSheet {
+  const bx = W / 2, by = H - 6, reach = H - 12, half = W * 0.2, hold = Math.round(n * 0.6);
+  return anim(W, H, bx, by, n, (L, f) => {
+    const R = rng((job ? 311 : 77) + f), rise = Math.min(1, (f + 1) / 3);
+    const fade = f < hold ? 1 : 1 - (f - hold + 1) / (n - hold + 1);
+    const top = by - rise * reach;
+    L.line('gold', bx, by, bx, top, half, half * 0.6, 0.62 * fade); // the soft outer glow
+    L.line('gold', bx, by, bx, top, half * 0.6, half * 0.3, 0.95 * fade); // the beam
+    L.line('gold', bx, by, bx, top, 3, 1.2, 1.35 * fade); // the white-hot core
+    groundFlash(L, 'gold', bx, by, f, W * 0.45);
+    // gold rings rising up the column
+    const rings = job ? 3 : 2, period = 9;
+    for (let k = 0; k < rings; k++) {
+      const g = ((f + k * period / rings) % period) / period;
+      L.ring('gold', bx, by - g * reach * 0.6, half + g * half * 1.4, 2 + g * 3, 1.3, (1 - g) * 0.95 * fade);
     }
-    for (let i = 0; i < 6; i++) L.spark(i % 2 ? 'gold' : 'lime', bx - 14 + R() * 28, by - 8 - R() * (H - 20) * rise, 0.9 * fade, i === 0);
+    for (let i = 0; i < 8; i++) L.spark(i % 2 ? 'gold' : 'lime', bx - half * 1.8 + R() * half * 3.6, by - 8 - R() * reach * rise, 0.9 * fade, i === 0);
+    if (!job) return;
+    groundFlash(L, 'green', bx, by, f - Math.round(n / 2), W * 0.48);
+    // green rings spreading outward from the column, one after another up it
+    for (let k = 0; k < 3; k++) {
+      const age = f - 2 - k * 3;
+      if (age < 0 || age >= 7) continue;
+      const g = age / 7, r = half + g * W * 0.36;
+      L.ring('green', bx, by - reach * (0.2 + k * 0.25), r, r * 0.28, 1.3, (1 - g) * 1.1 * fade);
+    }
+    // green sparks spiralling up round the column, bright as they pass in front
+    for (let j = 0; j < 8; j++) {
+      const climb = ((f * 0.12 + j / 8) % 1), a = j * Math.PI / 4 + f * 0.9;
+      const x = bx + Math.cos(a) * (half * 1.1 + climb * 3), y = by - 6 - climb * reach * rise;
+      const front = Math.sin(a) > 0;
+      L.spark('green', x, y, (front ? 1.2 : 0.7) * fade, front);
+    }
   });
 }
 
@@ -1205,7 +1240,8 @@ export const FX_GEN: Record<string, () => FxSheet> = {
   'trefoil-tempest-air': () => tempestAnim(true),
   spin: () => spinAnim(),
   cyclone: () => cycloneAnim(),
-  levelUp: () => levelUpAnim(),
+  levelUp: () => lightColumnAnim(60, 100, 12, false),
+  jobUp: () => lightColumnAnim(76, 128, 18, true),
   bubble: () => bubbleAnim(),
   rush: () => tossStrikeAnim(),
   diveLand: () => rushAnim('yellow', 'gold'),
