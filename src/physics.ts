@@ -174,7 +174,9 @@ export function catchClimbable(): Climbable | null {
     if (up) {
       // ±8: a rope may end on a slope, whose surface shifts within grab range
       if (player.onGround && Math.abs(feet - c.y2) <= 8) return c;
-      if (!player.onGround && feet > c.y1 && feet < c.y2) return c;
+      // in the air your hands catch it, a little above your feet: a rope's
+      // foot hangs up to two tiles off the ground (P.ROPE_GAP)
+      if (!player.onGround && feet > c.y1 && feet - P.CLIMB_REACH < c.y2) return c;
     }
     if (down && player.onGround && feet >= c.y1 - 6 && feet <= c.y1 + 14) return c;
   }

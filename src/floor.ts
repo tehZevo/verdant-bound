@@ -1,4 +1,4 @@
-import { AREA_MOB_CAP, MOB_TYPES, WORLD, TILE } from './config';
+import { AREA_MOB_CAP, MOB_TYPES, P, WORLD, TILE } from './config';
 import { net, roomId } from './net';
 import { areaOf, isTown, lastTown, mobLevel, nextPlace, pathById, placeKey, placeName, placeWithFloor, type LayoutMix, type Place } from './world';
 import { chance, hashStr, intIn, pick, range, seeded } from './rng';
@@ -160,7 +160,8 @@ function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y
 }
 
 /** Hang a rope/ladder from a summit tile of this block, down to the surface
- *  below (one pixel short of it, so its foot reads as lying on the ground).
+ *  below (a ladder reaches it; a rope stops P.ROPE_GAP short, so you jump to
+ *  grab it).
  *  Keep to the tiles `roomy` accepts (when given and any do), and
  *  among those prefer columns that land on a flat tile so the bottom is easy
  *  to catch. Returns the chosen summit tile (the block's "top"). */
@@ -170,10 +171,12 @@ function hangClimb(rng: () => number, c: Climb, tops: Platform[], roomy?: (t: Pl
   const from = spacious.length ? spacious : tops;
   const flatLanding = from.filter((t) => !landing(t).p.slope);
   const top = pick(rng, flatLanding.length ? flatLanding : from);
-  // a rope's foot sits a pixel above the surface it hangs to, so it reads as
-  // lying on the ground rather than sunk into the tile
+  // a rope's foot hangs a seeded 1-2 tiles above the surface it reaches, but
+  // never shorter than a tile of rope
   const rope = chance(rng, 0.5);
-  const climb: Climbable = { x: top.x + TILE / 2, y1: top.y, y2: landing(top).y - (rope ? 1 : 0) };
+  const foot = landing(top).y;
+  const y2 = rope ? Math.max(top.y + TILE, foot - intIn(rng, P.ROPE_GAP[0], P.ROPE_GAP[1])) : foot;
+  const climb: Climbable = { x: top.x + TILE / 2, y1: top.y, y2 };
   if (rope) c.ropes.push(climb); else c.ladders.push(climb);
   return top;
 }

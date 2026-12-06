@@ -42,6 +42,8 @@ export const P = {
   CLIMB_RUSH: 528,     // Up + Jump on a rope/ladder: rush speed, px/s (the Acrobatics bonus, folded in)
   CLIMB_RUSH_POP: 1.1, // ...then hop off the top at this fraction of JUMP_V: clears AIR_MIN_H, so an aerial can follow
   CLIMB: 90,           // rope/ladder climb speed, px/s (was 140)
+  ROPE_GAP: [16, 32] as [number, number], // px a generated floor's rope foot hangs above its surface (seeded per rope): jump to grab it
+  CLIMB_REACH: 12,     // px above your feet a jump catches a rope or ladder by (your hands), so a rope's raised foot is in reach
   DROP_HOP_V: 110,     // Down+Jump hop before falling through (v²/2g ≈ 6px)
   GLIDE_VX: 190,       // Feather Step forward launch speed, px/s (was 160; ×1-1.3 with rank)
   GLIDE_VY_MAX: 162,   // max upward speed after Feather Step (10% under 180)
