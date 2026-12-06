@@ -8,6 +8,7 @@ import {
   buy, COIN_LIFE, coinBase, coinValue, drops, FLY_T, flying, gearPrice, NPC_R, POTION_HEAL, potionPrice, potionStock, PRICES,
   RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
 import { clearGear, equip, gear, gearDrops, gearFor } from '../src/gear';
+import { confirmUi } from '../src/confirm';
 import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, inventory } from '../src/inventory';
 import { FADE_CYCLE, FADE_T, fadeAlpha, potionSlot, potionSlotCount, walletLine } from '../src/economydraw';
 import { miniRect } from '../src/minimap';
@@ -380,6 +381,56 @@ describe('the shop', () => {
     wallet.coins = 0;
     tap('x');
     expect(wallet.coins).toBe(row.price);
+    expect(inventory).toHaveLength(0);
+  });
+
+  it('selling gear that would raise your WATT asks first, and yes sells it', () => {
+    clearGear();
+    const bow = gearFor('weapon', 20);
+    inventory.push({ what: 'gear', gear: bow });
+    gear.weapon = gearFor('weapon', 10); // what you wear is the worse piece
+    standAt(keeper());
+    tap('up');
+    tap('right'); // over to the SELL side: the bow is your whole bag
+    wallet.coins = 0;
+    tap('z');
+    expect(confirmUi.open).toBe(true);
+    expect(confirmUi.title).toBe('SELL THIS GEAR? IT WOULD RAISE YOUR WATT');
+    tap('z'); // yes
+    expect(confirmUi.open).toBe(false);
+    expect(wallet.coins).toBe(Math.round(gearPrice(20, 'weapon') / 2));
+    expect(inventory).toHaveLength(0);
+  });
+
+  it('saying no to the warning sells nothing, and armour warns in DEF', () => {
+    clearGear();
+    inventory.push({ what: 'gear', gear: gearFor('armor', 20) });
+    gear.armor = gearFor('armor', 10);
+    standAt(keeper());
+    tap('up');
+    tap('right');
+    wallet.coins = 0;
+    tap('z');
+    expect(confirmUi.open).toBe(true);
+    expect(confirmUi.title).toBe('SELL THIS GEAR? IT WOULD RAISE YOUR DEF');
+    tap('down'); // flip to NO
+    tap('z');
+    expect(confirmUi.open).toBe(false);
+    expect(wallet.coins).toBe(0);
+    expect(inventory).toHaveLength(1);
+  });
+
+  it('spare gear sells without a dialog', () => {
+    clearGear();
+    inventory.push({ what: 'gear', gear: gearFor('weapon', 20) });
+    gear.weapon = gearFor('weapon', 30); // what you wear beats it
+    standAt(keeper());
+    tap('up');
+    tap('right');
+    wallet.coins = 0;
+    tap('z');
+    expect(confirmUi.open).toBe(false);
+    expect(wallet.coins).toBe(Math.round(gearPrice(20, 'weapon') / 2));
     expect(inventory).toHaveLength(0);
   });
 

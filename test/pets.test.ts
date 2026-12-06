@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, ground, memoryStorage, settle, step } from './helpers';
-import { P } from '../src/config';
+import { P, TILE } from '../src/config';
 import { COIN_LIFE, drops, flying, wallet } from '../src/economy';
 import { CARRY_T, carrying, equip, gearDrops, gearFor } from '../src/gear';
 import { SLOTS, inventory } from '../src/inventory';
-import { choosePet, clearPets, pet, PET, PET_KINDS, petCustoms, petSample, RANGE_RADIUS, SCOOP_RADIUS, toggleCustom } from '../src/pets';
-import { PET_LIST } from '../src/petart';
+import { chooseHat, choosePet, clearPets, pet, PET, PET_KINDS, petCustoms, petSample, RANGE_RADIUS, SCOOP_RADIUS, toggleCustom } from '../src/pets';
+import { PET_LIST, petHatSpot } from '../src/petart';
+import { PET_HAT_PRICE } from '../src/pethatart';
 import { apply, clearSave, snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
 import { TOWNS } from '../src/world';
@@ -22,10 +23,10 @@ function lyingGear() {
   return { item: { what: 'gear', gear: gearFor('weapon', 1) }, x: player.x - PET.BACK, y: ground().y - 4, vy: 0, landed: true, t: COIN_LIFE };
 }
 
-/** Every pet upgrade bought, with only COINS switched on. */
+/** Every pet upgrade bought, with only PICKUP switched on. */
 function ownUpgrades(): void {
-  pet.bought = ['coins', 'items', 'range', 'potions'];
-  pet.customs.coins = true;
+  pet.bought = ['pickup', 'range', 'potions'];
+  pet.customs.pickup = true;
 }
 
 /** Run the game for `seconds`. */
@@ -33,8 +34,13 @@ function wait(seconds: number): void {
   step(Math.ceil(seconds / P.STEP));
 }
 
-/** Where a following pet sits: just behind your shoulder. */
-const shoulder = (): number => player.x - player.face * PET.BACK;
+/** How far the pet is from you, side to side. */
+const gap = (): number => Math.abs(pet.x - player.x);
+
+/** Move yourself `dx` px along the ground (a teleport, so the pet has to catch up). */
+function shift(dx: number): void {
+  player.x += dx;
+}
 
 beforeEach(() => {
   arena();
@@ -107,13 +113,13 @@ describe('fetching coins', () => {
     step(1);
   });
 
-  it('a pet fetches a nearby pile into your wallet, and comes back', () => {
+  it('a pet fetches a nearby pile into your wallet, and stays close', () => {
     pile(-PET.BACK, 7);
     wait(1);
     expect(wallet.coins).toBe(7);
     expect(drops.length).toBe(0);
     wait(1);
-    expect(Math.abs(pet.x - shoulder())).toBeLessThan(4);
+    expect(gap()).toBeLessThanOrEqual(PET.FOLLOW);
   });
 
   it('the pile it fetched flies to the pet, not to you', () => {
@@ -145,12 +151,11 @@ describe('fetching coins', () => {
     expect(wallet.coins).toBe(0);
   });
 
-  it('it dips to the pile instead of running sideways to it', () => {
-    pile(-12, 6);
-    const x = pet.x;
-    step(1); // the frame it commits to the fetch
-    expect(drops.length).toBe(1);
-    expect(Math.abs(pet.x - x)).toBeLessThan(1); // it drops, it doesn't run
+  it('it flies low, about a third of your height above your feet', () => {
+    wait(1);
+    const aboveFeet = player.y + player.h - pet.y;
+    expect(aboveFeet).toBeGreaterThan(PET.FLY_UP - 3);
+    expect(aboveFeet).toBeLessThan(PET.FLY_UP + 3);
   });
 
   it('every pet reaches the same, with or without RANGE', () => {
@@ -163,14 +168,86 @@ describe('fetching coins', () => {
   });
 });
 
+describe('following you', () => {
+  beforeEach(() => {
+    pet.owned = ['goldfinch', 'fox'];
+  });
+
+  it('a flyer stays put while you move about within 2 tiles of it', () => {
+    choosePet('goldfinch');
+    wait(1);
+    const x = pet.x;
+    shift(PET.FOLLOW / 2);
+    wait(1);
+    expect(pet.x).toBe(x);
+  });
+
+  it('a flyer catches up once you get farther than 2 tiles, stopping 2 tiles off', () => {
+    choosePet('goldfinch');
+    wait(1);
+    shift(4 * TILE);
+    wait(1);
+    expect(gap()).toBeLessThan(PET.FOLLOW + 1);
+    expect(gap()).toBeGreaterThan(PET.FOLLOW - 2);
+  });
+
+  it('the Fox Kit stays put while you move about within 2 tiles of it', () => {
+    choosePet('fox');
+    wait(1);
+    const x = pet.x;
+    shift(PET.FOLLOW / 2);
+    wait(1);
+    expect(pet.x).toBe(x);
+  });
+
+  it('the Fox Kit trots after you once you get farther than 2 tiles, stopping 2 tiles off', () => {
+    choosePet('fox');
+    wait(1);
+    shift(4 * TILE);
+    wait(1);
+    expect(gap()).toBeLessThanOrEqual(PET.FOLLOW);
+    expect(gap()).toBeGreaterThan(PET.FOLLOW - 2);
+  });
+
+  it('left more than 8 tiles behind, it warps to you at once', () => {
+    choosePet('goldfinch');
+    wait(1);
+    shift(PET.WARP + TILE);
+    step(1);
+    expect(gap()).toBeLessThanOrEqual(PET.BACK);
+  });
+
+  it('a warp opens a blue circle where it leaves and where it lands', () => {
+    choosePet('goldfinch');
+    wait(1);
+    game.fx = [];
+    shift(PET.WARP + TILE);
+    step(1);
+    const warps = game.fx.filter((f) => f.type === 'petWarp');
+    expect(warps.length).toBe(2);
+  });
+
+  it('the Fox Kit waits for you to land before it warps', () => {
+    choosePet('fox');
+    wait(1);
+    shift(PET.WARP + TILE);
+    player.y -= 4 * TILE;
+    player.vy = -300;
+    player.onGround = false;
+    step(1);
+    expect(gap()).toBeGreaterThan(PET.WARP);
+  });
+});
+
 describe('pet perks', () => {
   beforeEach(() => {
     ownUpgrades();
     pet.owned = ['goldfinch', 'sprite', 'puff'];
   });
 
-  it('a plain pet leaves gear alone', () => {
+  it('a pet without PICKUP leaves gear alone', () => {
     choosePet('goldfinch');
+    toggleCustom('goldfinch', 'pickup'); // off
     gearDrops.push(lyingGear());
     wait(1);
     expect(gearDrops.length).toBe(1);
@@ -178,7 +255,6 @@ describe('pet perks', () => {
 
   it('the Leaf Sprite fetches gear', () => {
     choosePet('sprite');
-    toggleCustom('sprite', 'items');
     const onFloor = lyingGear();
     gearDrops.push(onFloor);
     step(1);
@@ -193,7 +269,6 @@ describe('pet perks', () => {
 
   it('a full inventory: it moves on past a piece it can\'t stow', () => {
     choosePet('sprite');
-    toggleCustom('sprite', 'items');
     step(1);
     equip(gearFor('weapon', 5)); // the grid is full
     for (let i = 0; i < SLOTS; i++) inventory.push({ what: 'gear', gear: gearFor('weapon', 5) });
@@ -233,15 +308,18 @@ describe('pet customizations', () => {
     step(1);
   });
 
-  it('with only COINS on, a goldfinch leaves gear; ITEMS on makes it fetch gear', () => {
-    expect(petCustoms('goldfinch').coins).toBe(true);
-    expect(petCustoms('goldfinch').items).toBe(false);
+  it('PICKUP off, a goldfinch leaves piles and gear alone; on, it fetches them', () => {
+    expect(petCustoms('goldfinch').pickup).toBe(true);
+    toggleCustom('goldfinch', 'pickup'); // off
     gearDrops.push(lyingGear());
+    pile(-PET.BACK, 7);
     wait(1);
     expect(gearDrops.length).toBe(1);
-    toggleCustom('goldfinch', 'items');
-    wait(1);
+    expect(drops.length).toBe(1);
+    toggleCustom('goldfinch', 'pickup'); // on
+    wait(2);
     expect(gearDrops.length).toBe(0);
+    expect(wallet.coins).toBe(7);
   });
 
   it('RANGE on lets it reach a pile past its base reach', () => {
@@ -255,55 +333,132 @@ describe('pet customizations', () => {
   });
 
   it('they survive a save and load', () => {
-    toggleCustom('goldfinch', 'items');
+    toggleCustom('goldfinch', 'potions');
     const snap = snapshot();
     clearPets();
     apply(snap);
-    expect(petCustoms('goldfinch').items).toBe(true);
+    expect(petCustoms('goldfinch').potions).toBe(true);
     expect(petCustoms('goldfinch').range).toBe(false);
   });
 });
 
-describe('pet upgrades (COINS 4000, ITEMS 6000, RANGE 8000, POTIONS 10000) cost once, then toggle free', () => {
+describe('pet upgrades (PICKUP 10000, RANGE 8000, POTIONS 10000) cost once, then toggle free', () => {
   beforeEach(() => {
     pet.owned = ['goldfinch'];
   });
 
   it('you start with none', () => {
-    expect(petCustoms().coins).toBe(false);
+    expect(petCustoms().pickup).toBe(false);
     expect(pet.bought).toEqual([]);
   });
 
   it('you can\'t buy one you can\'t afford', () => {
-    wallet.coins = 5999;
-    expect(toggleCustom('goldfinch', 'items')).toBe(false);
-    expect(wallet.coins).toBe(5999);
-    expect(petCustoms().items).toBe(false);
+    wallet.coins = 9999;
+    expect(toggleCustom('goldfinch', 'pickup')).toBe(false);
+    expect(wallet.coins).toBe(9999);
+    expect(petCustoms().pickup).toBe(false);
   });
 
-  it('buying COINS takes 4000 and switches it on; after that it toggles for free', () => {
-    wallet.coins = 4999;
-    expect(toggleCustom('goldfinch', 'coins')).toBe(true);
+  it('buying PICKUP takes 10000 and switches it on; after that it toggles for free', () => {
+    wallet.coins = 10999;
+    expect(toggleCustom('goldfinch', 'pickup')).toBe(true);
     expect(wallet.coins).toBe(999);
-    expect(petCustoms().coins).toBe(true);
-    toggleCustom('goldfinch', 'coins');
-    expect(petCustoms().coins).toBe(false);
-    toggleCustom('goldfinch', 'coins');
-    expect(petCustoms().coins).toBe(true);
+    expect(petCustoms().pickup).toBe(true);
+    toggleCustom('goldfinch', 'pickup');
+    expect(petCustoms().pickup).toBe(false);
+    toggleCustom('goldfinch', 'pickup');
+    expect(petCustoms().pickup).toBe(true);
     expect(wallet.coins).toBe(999);
   });
 
   it('bought upgrades survive a save and load, and an unbought one loads off', () => {
-    pet.bought = ['coins', 'items', 'range', 'potions'];
-    pet.customs.items = true;
+    pet.bought = ['pickup', 'range', 'potions'];
+    pet.customs.pickup = true;
     const snap = snapshot();
     clearPets();
     apply(snap);
-    expect(pet.bought.length).toBe(4);
-    expect(petCustoms().items).toBe(true);
+    expect(pet.bought.length).toBe(3);
+    expect(petCustoms().pickup).toBe(true);
     apply({ ...snap, petBought: undefined });
     expect(pet.bought).toEqual([]);
-    expect(petCustoms().coins).toBe(false);
+    expect(petCustoms().pickup).toBe(false);
+  });
+
+  it('an old save\'s COINS and ITEMS unlocks are wiped, and PICKUP is rebought', () => {
+    wallet.coins = 10000;
+    apply({
+      ...snapshot(),
+      petBought: ['coins', 'items', 'range'],
+      petCustoms: { coins: true, items: true, range: true, potions: false } as never,
+    });
+    expect(pet.bought).toEqual(['range']);
+    expect(petCustoms().pickup).toBe(false);
+    expect(petCustoms().range).toBe(true);
+    expect(toggleCustom('goldfinch', 'pickup')).toBe(true); // rebought for 10000
+    expect(wallet.coins).toBe(0);
+  });
+});
+
+describe('pet hats (2000G each, once): one hat, worn by whichever pet is out', () => {
+  beforeEach(() => {
+    pet.owned = ['goldfinch', 'owl'];
+    choosePet('goldfinch');
+  });
+
+  it('you can\'t buy one you can\'t afford', () => {
+    wallet.coins = PET_HAT_PRICE - 1;
+    expect(chooseHat(1)).toBe(false);
+    expect(pet.hats).toEqual([]);
+    expect(pet.hat).toBe(0);
+  });
+
+  it('buying one takes its price and puts it on', () => {
+    wallet.coins = PET_HAT_PRICE + 5;
+    expect(chooseHat(2)).toBe(true);
+    expect(wallet.coins).toBe(5);
+    expect(pet.hat).toBe(2);
+  });
+
+  it('after that, it comes off and goes back on for free', () => {
+    pet.hats = [2];
+    pet.hat = 2;
+    chooseHat(2);
+    expect(pet.hat).toBe(0);
+    chooseHat(2);
+    expect(pet.hat).toBe(2);
+    expect(wallet.coins).toBe(0);
+  });
+
+  it('a swapped-in pet keeps the hat on', () => {
+    pet.hats = [1];
+    pet.hat = 1;
+    choosePet('owl');
+    expect(pet.hat).toBe(1);
+  });
+
+  it('the room is told which hat it wears', () => {
+    pet.hats = [3];
+    pet.hat = 3;
+    expect(petSample()?.h).toBe(3);
+  });
+
+  it('a ground pet\'s hat rides its trot', () => {
+    const low = petHatSpot('fox', 0, 'trot');
+    const high = petHatSpot('fox', 1, 'trot');
+    expect(high[1]).toBe(low[1] - 1);
+  });
+
+  it('bought hats and the one worn survive a save and load; unknown ones are dropped', () => {
+    pet.hats = [1, 4];
+    pet.hat = 4;
+    const snap = snapshot();
+    clearPets();
+    apply(snap);
+    expect(pet.hats).toEqual([1, 4]);
+    expect(pet.hat).toBe(4);
+    apply({ ...snap, petHats: [1, 99], petHat: 99 });
+    expect(pet.hats).toEqual([1]);
+    expect(pet.hat).toBe(0);
   });
 });
 
@@ -349,10 +504,10 @@ describe('the Fox Kit walks on the ground', () => {
     step(1);
   });
 
-  it('stands on the ground behind you', () => {
+  it('stands on the ground near you', () => {
     wait(1);
     expect(pet.y).toBe(ground().y);
-    expect(Math.abs(pet.x - shoulder())).toBeLessThan(1);
+    expect(gap()).toBeLessThanOrEqual(PET.FOLLOW);
   });
 
   it('trots to a pile and back, never leaving the ground', () => {
@@ -366,14 +521,41 @@ describe('the Fox Kit walks on the ground', () => {
     expect(wallet.coins).toBe(9);
     expect(lowest).toBe(ground().y);
     wait(1.5);
-    expect(Math.abs(pet.x - shoulder())).toBeLessThan(1);
+    expect(gap()).toBeLessThanOrEqual(PET.FOLLOW);
   });
 
-  it('stays on the ground while you jump', () => {
+  it('jumps along when you are in the air above it', () => {
+    player.y -= 2 * TILE;
     player.vy = -300;
     player.onGround = false;
-    wait(0.3);
+    step(1);
+    expect(pet.motion).toBe('jump');
+  });
+
+  it('comes back down to its own ground after jumping along', () => {
+    player.y -= 2 * TILE;
+    player.vy = -300;
+    player.onGround = false;
+    wait(0.2);
+    player.y = ground().y - player.h;
+    player.vy = 0;
+    player.onGround = true;
+    wait(1);
     expect(pet.y).toBe(ground().y);
+  });
+
+  it('jumps off a ledge instead of just dropping', () => {
+    const deck = { x: player.x - 40, y: ground().y - 48, w: 80, h: 16 };
+    game.floor.platforms.push(deck);
+    pet.y = deck.y;
+    pet.x = player.x;
+    shift(4 * TILE); // off the deck's end, down on the ground
+    let highest = pet.y;
+    settle(() => {
+      highest = Math.min(highest, pet.y);
+      return pet.y === ground().y;
+    }, 90);
+    expect(highest).toBeLessThan(deck.y);
   });
 
   it('hops up to you on a higher platform', () => {
@@ -382,6 +564,14 @@ describe('the Fox Kit walks on the ground', () => {
     player.y = deck.y - player.h;
     wait(1);
     expect(pet.y).toBe(deck.y);
-    expect(Math.abs(pet.x - shoulder())).toBeLessThan(1);
+    expect(gap()).toBeLessThanOrEqual(PET.FOLLOW);
+  });
+
+  it('shows its leap frame while in the air', () => {
+    const deck = { x: player.x - 40, y: ground().y - 48, w: 80, h: 16 };
+    game.floor.platforms.push(deck);
+    player.y = deck.y - player.h;
+    step(1);
+    expect(petSample()?.m).toBe(2);
   });
 });

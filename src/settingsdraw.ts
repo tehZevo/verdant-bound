@@ -2,7 +2,7 @@ import { ctx } from './canvas';
 import { text } from './font';
 import { ACTIONS, keyName } from './input';
 import { KEYS_ROW, KEYS_SHOWN, KEYS_TOP, KEYS_W, KEY_ROWS, keysBox, keysH, keysScroll, keysUi } from './keys';
-import { SET_ROW, SET_TOP, SET_W, setH, SETTING_NAMES, SETTING_ROWS, settings, settingsBox, settingsUi, VOLUME_MAX, type SettingRow } from './settings';
+import { SET_ROW, SET_TOP, SET_W, setH, settingRows, SETTING_NAMES, settings, settingsBox, settingsUi, VOLUME_MAX, type SettingRow } from './settings';
 import { SMOOTHING_NAMES } from './viewsize';
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2';
@@ -24,10 +24,11 @@ export function drawSettings(w: number, h: number, paged = false): void {
   ctx.fillStyle = '#101a2e'; ctx.fillRect(b.x, b.y, SET_W, H);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, SET_W - 1, H - 1);
   text(ctx, 'SETTINGS', b.x + SET_W / 2, b.y + 6, 1, GOLD, 'center');
-  SETTING_ROWS.forEach((row, i) => {
+  settingRows().forEach((row, i) => {
     const y = b.y + SET_TOP + i * SET_ROW, sel = settingsUi.sel === i;
     if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(b.x + 4.5, y - 3.5, SET_W - 9, 13); }
     if (row === 'keys') { text(ctx, 'KEYS', b.x + 9, y, 1, DIM, 'left'); text(ctx, 'EDIT', b.x + SET_W - 9, y, 1, sel ? GOLD : HI, 'right'); return; }
+    if (row === 'title') { text(ctx, 'TITLE', b.x + 9, y, 1, DIM, 'left'); text(ctx, 'GO', b.x + SET_W - 9, y, 1, sel ? GOLD : HI, 'right'); return; }
     text(ctx, SETTING_NAMES[row], b.x + 9, y, 1, DIM, 'left');
     // the arrows bracket a slot wide enough for the longest value (UNLIMITED)
     const R = b.x + SET_W - 9;
