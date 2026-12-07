@@ -498,6 +498,8 @@ export interface Fx {
   len?: number;
   /** Stick to the player (level-up pillar). */
   follow?: boolean;
+  /** Stick to another player's ghost instead, by peer id (their level-up pillar). */
+  ghost?: string;
 }
 
 export interface DmgNum {

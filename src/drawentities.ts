@@ -16,7 +16,7 @@ import { localPose, roster } from './net';
 import { drawPetKind } from './petdraw';
 import { PET_LIST, PET_MOTIONS } from './petart';
 import { DEFAULT_LOOK, myLook, type Look } from './look';
-import { dueShots, ghostFx, tintFor } from './presence';
+import { dueShots, ghostFx, tagFor, tintFor } from './presence';
 import { isLearned } from './progress';
 import { view, type Pose } from './ghost';
 import { ARCHER_H, ARCHER_W, poseCycle } from './archer';
@@ -287,13 +287,16 @@ export function drawGhosts(): void {
     // isn't pinned to them)
     const pet = roster.pets.get(id);
     if (pet) drawPetKind(PET_LIST[pet.k] ?? 'goldfinch', pet.x, pet.y, now / 1000, pet.f, PET_MOTIONS[pet.m ?? 0], pet.h ?? 0);
+    // their level-up and job-up pillars ride along with them
+    for (const f of game.fx) if (f.ghost === id) { f.x = g.x; f.y = g.y + 24; }
     const name = roster.names.get(id);
     // under her feet, in the tiny font the mob labels use: it stays out of the
-    // way of the bubble above her head and reads on any tile
+    // way of the bubble above her head and reads on any tile; her level leads it
     if (name) {
-      const nx = Math.round(g.x) - tinyWidth(name) / 2, ny = Math.round(feet) + 2;
-      tinyText(ctx, name, nx + 1, ny + 1, '#000'); // 1px down and right, like the mob's
-      tinyText(ctx, name, nx, ny, col);
+      const tag = tagFor(name, roster.ranks.get(id));
+      const nx = Math.round(g.x) - tinyWidth(tag) / 2, ny = Math.round(feet) + 2;
+      tinyText(ctx, tag, nx + 1, ny + 1, '#000'); // 1px down and right, like the mob's
+      tinyText(ctx, tag, nx, ny, col);
     }
     drawBubble(id, g.x, g.y - 2, now);
   }
