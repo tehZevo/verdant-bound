@@ -44,7 +44,8 @@ describe('archer poses', () => {
     expect(POSES.indexOf('fall')).toBe(9);
     expect(POSES.indexOf('roll')).toBe(10);
     expect(POSES.indexOf('sit')).toBe(11);
-    expect(POSES.indexOf('dead')).toBe(POSES.length - 1);
+    expect(POSES.indexOf('dead')).toBe(12);
+    expect(POSES.indexOf('shootUp')).toBe(POSES.length - 1);
   });
 });
 

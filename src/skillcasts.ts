@@ -258,6 +258,7 @@ function midairSpin(r: SkillRank): void {
  *  makes this available. */
 function skyfallVolley(r: SkillRank): void {
   pose('shoot', 'rising-arrows');
+  player.skillPose = 'aimUp'; // drawn aiming at the sky, along the volley's flight
   sfx.risingArrows();
   const face = player.face;
   // a short band above her: the Rush Toss launches the enemy ~130px up, and

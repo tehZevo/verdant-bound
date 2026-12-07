@@ -375,8 +375,9 @@ export interface Player extends Body {
   /** Rush Toss / Electric Blitz slide (see the rush in skills.ts). */
   rush: RushState;
   /** How the current cast draws you, over its usual pose: whirling
-   *  round (Cyclone Sweep) or gone (Trefoil Tempest). Cleared by the next cast. */
-  skillPose?: 'spin' | 'vanish' | null;
+   *  round (Cyclone Sweep), gone (Trefoil Tempest) or aiming up at the sky
+   *  (Rising Arrows). Cleared by the next cast. */
+  skillPose?: 'spin' | 'vanish' | 'aimUp' | null;
   /** Skyward Assault's hover: time left, strikes left and their pacing / damage / reach. */
   hang: Hover;
   /** Seconds until the next regen tick. */

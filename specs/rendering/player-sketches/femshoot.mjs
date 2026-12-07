@@ -4,12 +4,12 @@
 // settles after.
 import { poke } from './png.mjs';
 import { BACK_ARM, body, FRONT_ARM, HAIR_BACK, HAIR_FRONT, HEAD_DY, HEAD_F, LASHES, lower, OX, PAL, stack, SWAY, W, H } from './fem.mjs';
-import { arm, DOWN, SHOT as HIS, SPIN as HIS_SPIN } from './shoot.mjs';
+import { arm, DOWN, SHOT as HIS, SHOT_UP as HIS_UP, SPIN as HIS_SPIN } from './shoot.mjs';
 export { PAL, OX, W, H };
 export { OY } from './fem.mjs';
 
 /** His arm [x, y, len] moved onto her shoulders. */
-const hers = (a, dx) => (a === DOWN ? DOWN : [a[0] + dx, a[1] + 2, a[2]]);
+const hers = (a, dx) => (a === DOWN ? DOWN : [a[0] + dx, a[1] + 2, ...a.slice(2)]);
 
 // Her spin legs below the skirt: the knees pulled up ahead, the boots tucked under them.
 const TUCK = [
@@ -24,6 +24,8 @@ const TUCK = [
 const onHer = ({ back, front, flare }, lag) => ({ back: hers(back, -1), front: hers(front, 1), flare, lag });
 export const SHOT = HIS.map((f, i) => onHer(f, i === 1 ? 1 : 0));
 export const SPIN = [{ ...onHer(HIS_SPIN[0], 0), legs: TUCK }];
+/** Rising Arrows' cast, aimed up (as his). */
+export const SHOT_UP = HIS_UP.map((f, i) => onHer(f, i === 1 ? 1 : 0));
 
 /** A frame's layers, as his: the body from the scarf down, the arms, the
  *  fists, and her hair (front and back) at its lag. */
@@ -40,6 +42,6 @@ const draw = (o) => {
   const l = layers(o);
   return stack([lower(HAIR_BACK[l.lag]), l.back, l.body, [0, HEAD_DY, poke(HEAD_F, LASHES)], lower(HAIR_FRONT[l.lag]), l.front]);
 };
-export const FRAMES = [...SHOT, ...SPIN].map(draw);
-export const MS = [75, 75, 75, 300, 600]; // as his
+export const FRAMES = [...SHOT, ...SPIN, ...SHOT_UP].map(draw);
+export const MS = [75, 75, 75, 300, 600, 75, 75, 75, 300]; // as his
 export const NAME = 'Shoot, spin (female)';
