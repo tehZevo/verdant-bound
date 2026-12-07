@@ -6,7 +6,7 @@ import { CARRY_T, carrying, equip, gearDrops, gearFor } from '../src/gear';
 import { SLOTS, addFood, foodCount, inventory } from '../src/inventory';
 import { buyFood, buyLicense, chooseHat, choosePet, clearPets, FOOD_PRICE, forgetPets, LICENSE_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, PET_CUSTOMS, RANGE_RADIUS, toggleCustom } from '../src/pets';
 import { feed } from '../src/feed';
-import { PET_LIST, petHatSpot } from '../src/petart';
+import { isGround, PET_LIST, petHatSpot, petWalkFps } from '../src/petart';
 import { PET_HAT_PRICE } from '../src/pethatart';
 import { apply, clearSave, snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
@@ -614,6 +614,32 @@ describe('the Fox Kit walks on the ground', () => {
     player.y = deck.y - player.h;
     step(1);
     expect(petSample()?.m).toBe(2);
+  });
+});
+
+describe('the White Snail glides on the ground', () => {
+  beforeEach(() => {
+    ownUpgrades();
+    pet.owned = ['snail'];
+    choosePet('snail');
+    step(1);
+  });
+
+  it('is a ground pet', () => {
+    expect(isGround('snail')).toBe(true);
+  });
+
+  it('stands on the ground near you', () => {
+    wait(1);
+    expect(pet.y).toBe(ground().y);
+  });
+
+  it('crawls: its glide animates slower than the fox\'s trot', () => {
+    expect(petWalkFps('snail')).toBeLessThan(petWalkFps('fox'));
+  });
+
+  it('is sold at the same price as the other pets', () => {
+    expect(PET_KINDS.snail.price).toBe(PET_KINDS.fox.price);
   });
 });
 

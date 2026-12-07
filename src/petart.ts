@@ -9,7 +9,7 @@ import { fillRect, newGrid, type Grid } from './grid';
    pet/<kind>/<frame>, pet/<kind>/walk/<frame>, pet/<kind>/jump, npc/pets/<frame>).
    ============================================================ */
 
-export type PetKind = 'goldfinch' | 'owl' | 'sprite' | 'puff' | 'fox';
+export type PetKind = 'goldfinch' | 'owl' | 'sprite' | 'puff' | 'fox' | 'snail';
 /** Frames of a pet's flap / float (or, on the ground, its idle). */
 export const PET_FRAMES = 2;
 /** Frames of a ground pet's trot. */
@@ -25,6 +25,8 @@ interface PetArt {
   walk?: string[][];
   /** ... and its one leaping frame, held through a hop or a fall */
   jump?: string[];
+  /** how fast its trot frames turn over (frames/s; 10 if unset) */
+  walkFps?: number;
   /** Where a hat sits on each frame (see petHatSpot): the head's top middle,
    *  per frame so the hat rides the bob and the trot. */
   hat: { idle: Spot[]; trot?: Spot[]; jump?: Spot };
@@ -267,12 +269,63 @@ const FOX: PetArt = {
   hat: { idle: [[13, 3], [13, 3]], trot: [[13, 3], [13, 2], [13, 3], [13, 2]], jump: [13, 2] },
 };
 
-const PET_ART: Record<PetKind, PetArt> = { goldfinch: GOLDFINCH, owl: OWL, sprite: SPRITE, puff: PUFF, fox: FOX };
+/* White Snail: a pale snail under a round white shell with a pink swirl,
+   one big eye on its head, a blush, and two feelers. It glides on the
+   ground: the foot ripples and the feelers sway, slowly (a crawl, not a
+   trot). For a hop it pulls into its shell, just the eye peeking out. */
+const SNAIL_BODY = [
+  '..oooooo.......',
+  '.oWWWWWWo......',
+  'oWWwwwwWWo.ooo.',
+  'oWwppppwWooBBBo',
+  'oWpwWWpwWoBBkBo',
+  'oWpwpWpwWoBBBco',
+  'oWwpWWpwWoBBBo.',
+  '.oWwppwWo.BBBo.',
+  'oBBBBBBBBBBBBo.',
+];
+/** A frame of its glide: the feelers' tips leaning `sway` px, the foot rippling on `ripple`. */
+const snailGlide = (sway: number, ripple: number): string[] => {
+  const feelers = (row: string, at: number, ch: string): string => [...row].map((c, x) => (x === 11 + at || x === 13 + at ? ch : c)).join('');
+  return [
+    feelers('.'.repeat(15), sway, 'k'),
+    ...SNAIL_BODY.map((r, y) => (y < 2 ? feelers(r, 0, 'b') : r)),
+    'o' + Array.from({ length: 12 }, (_, x) => (x % 2 === ripple ? 'b' : 'B')).join('') + 'o.',
+    '.oooooooooooo..',
+  ];
+};
+const SNAIL: PetArt = {
+  pal: { o: '#5a5a72', W: '#f8f8fc', w: '#d0d2e0', p: '#f0a8c0', B: '#f0e8e0', b: '#c8bab0', k: OUT, c: '#f4b8c4' },
+  frames: [snailGlide(0, 0), snailGlide(-1, 0)],
+  walk: [snailGlide(0, 0), snailGlide(1, 1), snailGlide(0, 0), snailGlide(-1, 1)],
+  jump: [
+    '...............',
+    '..oooooo.......',
+    '.oWWWWWWo......',
+    'oWWwwwwWWo.....',
+    'oWwppppwWo.....',
+    'oWpwWWpwWoo....',
+    'oWpwpWpwWoko...',
+    'oWwpWWpwWoo....',
+    '.oWwppwWo......',
+    '..oooooo.......',
+    '...............',
+    '...............',
+  ],
+  walkFps: 5,
+  // the hat rides on top of its shell
+  hat: { idle: [[4, 1], [4, 1]], trot: [[4, 1], [4, 1], [4, 1], [4, 1]], jump: [4, 1] },
+};
+
+const PET_ART: Record<PetKind, PetArt> = { goldfinch: GOLDFINCH, owl: OWL, sprite: SPRITE, puff: PUFF, fox: FOX, snail: SNAIL };
 /** Every pet, in the keeper's order (cheapest first). */
 export const PET_LIST = Object.keys(PET_ART) as PetKind[];
 
 /** Does this pet walk on the ground (rather than fly)? */
 export const isGround = (kind: PetKind): boolean => !!PET_ART[kind].walk;
+
+/** How fast a ground pet's trot frames turn over (frames/s). */
+export const petWalkFps = (kind: PetKind): number => PET_ART[kind].walkFps ?? 10;
 
 /** The rows of a pet's frame in a motion (a flyer only has its flap). */
 function petFrame(kind: PetKind, frame: number, motion: PetMotion): string[] {

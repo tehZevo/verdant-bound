@@ -3,7 +3,7 @@ import { game } from './state';
 import { text } from './font';
 import { art } from './artsheets';
 import { wallet } from './economy';
-import { isGround, PET_WALK_FRAMES, petHatSpot, type PetMotion } from './petart';
+import { isGround, PET_WALK_FRAMES, petHatSpot, petWalkFps, type PetMotion } from './petart';
 import { PET_HAT_PRICE, PET_HATS } from './pethatart';
 import { foodCount } from './inventory';
 import { CUSTOM_PRICE, FOOD_PRICE, LICENSE_PRICE, PET_SHOP_ROWS, pet, PET_KINDS, petOut, petCustoms, petShop, petShopScroll, SHOP_ROWS, type PetKind, type ShopRow } from './pets';
@@ -13,11 +13,11 @@ import { CUSTOM_PRICE, FOOD_PRICE, LICENSE_PRICE, PET_SHOP_ROWS, pet, PET_KINDS,
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', POOR = '#e07a8a', MINE = '#9be89b';
 
 /** The pet's frame for this moment: a flyer's two frames flap (or bob) in
- *  turn; a ground pet trots while it moves, holds its leap in the air, and
+ *  turn; a ground pet trots (at its own frame rate) while it moves, holds its leap in the air, and
  *  sways its tail, slower, at rest. */
 function petFrameAt(kind: PetKind, t: number, motion: PetMotion): { motion: PetMotion; frame: number } {
   if (!isGround(kind)) return { motion: 'idle', frame: Math.floor(t * 8) % 2 };
-  if (motion === 'trot') return { motion, frame: Math.floor(t * 10) % PET_WALK_FRAMES };
+  if (motion === 'trot') return { motion, frame: Math.floor(t * petWalkFps(kind)) % PET_WALK_FRAMES };
   if (motion === 'jump') return { motion, frame: 0 };
   return { motion: 'idle', frame: Math.floor(t * 2) % 2 };
 }
