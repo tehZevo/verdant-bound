@@ -183,7 +183,7 @@ describe('enemy types', () => {
     }
   });
 
-  it('the Black Snail, the snails' late cousin, is fielded in Clockwork Spire', () => {
+  it('the Black Snail, the snails\' late cousin, is fielded in Clockwork Spire', () => {
     expect(areaMobs('Clockwork Spire').map((m) => m.n)).toContain('Black Snail');
   });
 
