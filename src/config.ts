@@ -76,7 +76,7 @@ export const P = {
   MOB_CLIMB_HOP_GAP: [0.05, 0.25] as [number, number], // ...while it chases you from below, trying to hop up to you
   MOB_ABOVE: 8, // px your feet must be over a chaser's before it counts you as above it
   MOB_WALK_T: [1.2, 3.2] as [number, number], // s a patrolling enemy walks before it stops (random in this range)
-  MOB_PAUSE_T: [0.5, 1.4] as [number, number], // s it stands before walking on (random in this range)
+  MOB_PAUSE_T: [1, 5] as [number, number], // s it stands before walking on (random in this range)
   RUSH_DIST: 80,      // px the Rush Toss slide always travels: it stops here, not early
   RUSH_GRAB: 22,      // px ahead of the player the slide picks enemies up
   RUSH_GRAB_BACK: 32, // ...and px behind (two tiles), so an enemy at your back is pulled round to the front
