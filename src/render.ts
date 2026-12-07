@@ -39,15 +39,11 @@ export function render(): void {
   game.floor.portals.forEach(drawPortal);
   drawNpcs();
   corpses.forEach(drawCorpse);
-  // grounded enemies stand behind the floor's front edge; airborne ones fly
-  // in front of the floors (and rigging) they pass
-  game.mobs.filter((m) => m.airTime <= 0).forEach(drawMob);
-  // in front of the enemies, behind the tiles they rise out of
-  game.fx.filter((f) => UNDER_FX.has(f.type)).forEach(drawFx);
+  game.fx.filter((f) => UNDER_FX.has(f.type)).forEach(drawFx); // behind the tiles they rise out of
   ctx.drawImage(layers.tiles, 0, 0);
   ctx.drawImage(layers.rigging, 0, 0);
   game.floor.portals.forEach(drawPortalLabel); // over the foreground, so it reads
-  game.mobs.filter((m) => m.airTime > 0).forEach(drawMob);
+  game.mobs.forEach(drawMob); // in front of the platforms and rigging, like the archer: tile art never hides an enemy
   quakes.forEach(drawQuake);
   game.shots.forEach(drawShot);
   drawGhosts();
