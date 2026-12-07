@@ -4,7 +4,7 @@ import { P, TILE } from '../src/config';
 import { COIN_LIFE, drops, flying, itemSellPrice, wallet } from '../src/economy';
 import { CARRY_T, carrying, equip, gearDrops, gearFor } from '../src/gear';
 import { SLOTS, addFood, foodCount, inventory } from '../src/inventory';
-import { buyFood, chooseHat, choosePet, clearPets, FOOD_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, PET_CUSTOMS, RANGE_RADIUS, toggleCustom } from '../src/pets';
+import { buyFood, buyLicense, chooseHat, choosePet, clearPets, FOOD_PRICE, forgetPets, LICENSE_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, PET_CUSTOMS, RANGE_RADIUS, toggleCustom } from '../src/pets';
 import { feed } from '../src/feed';
 import { PET_LIST, petHatSpot } from '../src/petart';
 import { PET_HAT_PRICE } from '../src/pethatart';
@@ -50,7 +50,8 @@ beforeEach(() => {
   flying.length = 0;
   gearDrops.length = 0;
   carrying.length = 0;
-  clearPets();
+  forgetPets();
+  pet.licensed = true; // this run's license, so the tests below can call their pets (see 'the pet license')
   pet.fed = Infinity; // a well-fed pet, so the tests below needn't buy food (see 'pet food')
   wallet.coins = 0;
 });
@@ -105,6 +106,38 @@ describe('buying and calling pets', () => {
     expect(petSample()).toBeUndefined();
   });
 
+});
+
+describe('the pet license', () => {
+  beforeEach(() => {
+    pet.licensed = false;
+  });
+
+  it('costs 5000G, once a run', () => {
+    wallet.coins = LICENSE_PRICE;
+    expect(buyLicense()).toBe(true);
+    expect(pet.licensed).toBe(true);
+    expect(wallet.coins).toBe(0);
+    wallet.coins = LICENSE_PRICE;
+    expect(buyLicense()).toBe(false);
+  });
+
+  it('without it, a pet you buy is yours but stays home', () => {
+    wallet.coins = PET_KINDS.fox.price;
+    expect(choosePet('fox')).toBe(true);
+    expect(pet.owned).toEqual(['fox']);
+    expect(pet.kind).toBe(null);
+    expect(choosePet('fox')).toBe(false);
+    expect(pet.kind).toBe(null);
+  });
+
+  it('with it, a pet you already own comes out for free', () => {
+    pet.owned = ['fox'];
+    wallet.coins = LICENSE_PRICE;
+    buyLicense();
+    expect(choosePet('fox')).toBe(true);
+    expect(pet.kind).toBe('fox');
+  });
 });
 
 describe('fetching coins', () => {
@@ -469,30 +502,38 @@ describe('pets in the save', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('survive a save and load', () => {
+  it('the license and the pet out survive a save and load', () => {
     const snap = snapshot();
     clearPets();
     apply(snap);
-    expect(pet.owned).toEqual(['owl', 'puff']);
+    expect(pet.licensed).toBe(true);
     expect(pet.kind).toBe('puff');
   });
 
-  it('unknown pets in a save are dropped', () => {
-    apply({ ...snapshot(), pets: ['owl', 'dragon' as never], petKind: 'dragon' as never });
-    expect(pet.owned).toEqual(['owl']);
+  it('an unknown pet in a save is dropped', () => {
+    apply({ ...snapshot(), petKind: 'dragon' as never });
     expect(pet.kind).toBe(null);
   });
 
-  it('a save without pets has none', () => {
-    apply({ ...snapshot(), pets: undefined, petKind: undefined });
-    expect(pet.owned).toEqual([]);
+  it('a save without a license lets no pet out, and the pets stay yours', () => {
+    apply({ ...snapshot(), petLicense: undefined });
     expect(pet.kind).toBe(null);
+    expect(pet.owned).toEqual(['owl', 'puff']);
   });
 
-  it('a fresh start clears them', () => {
+  it('a fresh start takes the license, but the pets stay yours', () => {
     vi.stubGlobal('localStorage', memoryStorage());
     clearSave();
-    expect(pet.owned).toEqual([]);
+    expect(pet.licensed).toBe(false);
+    expect(pet.kind).toBe(null);
+    expect(pet.owned).toEqual(['owl', 'puff']);
+  });
+
+  it('a pet you buy is kept on the device, apart from the save', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    wallet.coins = PET_KINDS.fox.price;
+    choosePet('fox');
+    expect(JSON.parse(localStorage.getItem('archer-game:pets-owned') ?? 'null')).toEqual(['owl', 'puff', 'fox']);
   });
 });
 

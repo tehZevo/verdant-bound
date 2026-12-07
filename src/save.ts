@@ -46,8 +46,9 @@ export interface SaveData {
   potions?: { hp: number; mp: number };
   /** Active quests (absent in older saves: none). */
   quests?: Quest[];
-  /** The pets you own, and the one following you (absent: none). */
-  pets?: PetKind[];
+  /** This run's pet license, and the pet following you (absent: none). The
+   *  pets you own are kept apart, for every run (see pets.ts). */
+  petLicense?: boolean;
   petKind?: PetKind | null;
   /** Each owned pet's chosen customizations (absent: the kind's defaults). */
   petCustoms?: PetCustoms;
@@ -90,7 +91,7 @@ export function snapshot(): SaveData {
     town: lastTown(game.floor.place),
     coins: wallet.coins,
     quests: quests.map((q) => ({ ...q })),
-    pets: [...pet.owned], petKind: pet.kind, petCustoms: pet.customs, petBought: [...pet.bought], petHats: [...pet.hats], petHat: pet.hat, petFed: pet.fed,
+    petLicense: pet.licensed, petKind: pet.kind, petCustoms: pet.customs, petBought: [...pet.bought], petHats: [...pet.hats], petHat: pet.hat, petFed: pet.fed,
     chairs: [...chair.owned],
     chair: chair.kind,
     gear: { weapon: gear.weapon, armor: gear.armor },
@@ -188,7 +189,7 @@ export function apply(d: unknown): Place | null {
   player.hp = player.hpMax; player.mp = player.mpMax;
   wallet.coins = int(s.coins, 0, 1e9, 0);
   loadQuests(s.quests);
-  loadPets(s.pets, s.petKind, s.petCustoms, s.petBought, s.petHats, s.petHat, s.petFed);
+  loadPets(s.petLicense, s.petKind, s.petCustoms, s.petBought, s.petHats, s.petHat, s.petFed);
   loadChair(s.chairs ?? (s.chair ? [s.chair] : []), s.chair);
   loadCheer(s.cheer);
   gear.weapon = cleanGear(s.gear?.weapon, 'weapon');
@@ -231,7 +232,7 @@ export function hasSave(): boolean {
 export function clearSave(): void {
   try { store()?.removeItem(KEY); } catch { /* ignore */ }
   resetWallet(); // gold and potions start over with the character
-  clearPets(); // ...and so do the pets
+  clearPets(); // ...and so do the pet license and upgrades (the pets stay yours)
   clearChair(); // ...and the chair
   loadCheer(null); // ...and the cheers
 }
