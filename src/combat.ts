@@ -146,10 +146,11 @@ export function damage(target: Mob, mult: number, opts: DamageOpts = {}): void {
         // KNOCK_DUR (the mobai knock step). A cast that lands inside a running
         // stun neither refreshes it nor moves the enemy — once applied, the
         // stun runs its course, so continuous casting can't hold it open. The
-        // dummy and bosses shrug the knock off.
+        // dummy and bosses shrug the knock off, and an airborne enemy only
+        // takes the upward pop (applyHit), never a sideways shove (#1311).
         if (connected && (target.hurt ?? 0) <= 0) {
           flinch(target, castStun(hits - h));
-          if (!target.training && !target.boss) { target.vx = 0; target.knock = KNOCKBACK; }
+          if (!target.training && !target.boss && target.airTime <= 0) { target.vx = 0; target.knock = KNOCKBACK; }
         }
       } else {
         applyHit(target, mult, opts, h);

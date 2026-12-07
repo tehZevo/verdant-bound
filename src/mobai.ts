@@ -28,6 +28,7 @@ export function updateMobs(dt: number): void {
     if (m.hitFlash > 0) m.hitFlash -= dt;
     if (m.barT > 0) m.barT -= dt;
     if (m.hurt) m.hurt = Math.max(0, m.hurt - dt);
+    if (m.knock && m.airTime > 0) m.knock = 0; // launched mid-slide: in the air it only floats (#1311)
     if (m.knock) {
       // The knockback's slow slide: a cast landing an enemy into hitstun
       // queued KNOCKBACK px away from the player (see damage); it trickles
