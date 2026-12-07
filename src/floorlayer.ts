@@ -2,7 +2,7 @@ import { WORLD } from './config';
 import { game } from './state';
 import * as TB from './tilebake';
 import { BLOCK_VARIANTS, TOP_Y, variantAt, type Tileset } from './tileset';
-import { lastTown, townArea, townIndex } from './world';
+import { lastTown, townArea, townById, townIndex } from './world';
 import { PROPS, propAt, propsFor } from './props';
 import { art } from './artsheets';
 import { AREA_STYLE, BACK_DECOR, decorKey, DECOR_FRAMES, DECOR_FPS, DECOR_SIZE, SMOKE, TOWN_PALS, type TownStyle } from './towndecor';
@@ -132,7 +132,7 @@ function drawProps(g: Ctx, ts: Tileset): void {
 /** The town's decor palette (by its place on the map) and style (by its look). */
 function townLook(): { pal: number; style: TownStyle | undefined } {
   const town = lastTown(game.floor.place);
-  return { pal: townIndex(town) % TOWN_PALS.length, style: AREA_STYLE[townArea(town)] };
+  return { pal: townById(town).pal ?? townIndex(town) % TOWN_PALS.length, style: AREA_STYLE[townArea(town)] };
 }
 
 /** Town decor that holds still, in the town's palette and facing (see

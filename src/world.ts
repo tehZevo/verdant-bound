@@ -37,6 +37,8 @@ export interface Town {
   wards?: readonly { id: string; name: string }[];
   /** A sky of its own (a key of TOWN_SKIES in backdrop.ts), over the look's tiles. */
   sky?: string;
+  /** Its decor palette (an index into TOWN_PALS), over the one its place on the map picks. */
+  pal?: number;
 }
 
 /** Layout weights for a path's floors (missing layouts never roll). */
@@ -80,11 +82,10 @@ export const TOWNS: readonly Town[] = [
   { id: 'mossgate', name: 'Mossgate Village', sage: 3 },
   { id: 'sporehollow', name: 'Sporehollow Camp', rest: true },
   { id: 'glimmerdeep', name: 'Glimmerdeep Town', rest: true },
-  { id: 'gearholm', name: 'Gearholm City', sage: 4 },
-  // the castle town (name TBD): not on the map yet, reached from the dev menu.
-  // Three wards: the gate square (the town itself), the market and the keep.
-  { id: 'castletown', name: 'Castletown', look: 'Old Keep', sky: 'Castle Sky', wards: [
-    { id: 'market', name: 'Market Row' }, { id: 'keep', name: 'Castle Keep' },
+  // the hub at the top of the climb, walled safe from the monsters around it.
+  // Three wards: the gate square (the town itself), the market and the court.
+  { id: 'banneret', name: 'Banneret Keep', look: 'Old Keep', sky: 'Castle Sky', pal: 1, sage: 4, wards: [
+    { id: 'market', name: 'Market Row' }, { id: 'keep', name: 'Royal Court' },
   ] },
 ];
 
@@ -109,8 +110,8 @@ export const PATHS: readonly Path[] = [
   { id: 'ruins', name: 'Sunken Ruins', from: ['mossgate'], to: ['sporehollow'], floors: 4, lvl: [36, 40], layouts: { stack: 3, open: 4 }, next: 'grotto' },
   { id: 'dreamwood', name: 'Dreamwood', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [41, 45], layouts: { stack: 4, zigzag: 2, open: 2 } },
   { id: 'caverns', name: 'Crystal Caverns', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [46, 50], layouts: { stack: 3, open: 4 }, next: 'dreamwood' },
-  { id: 'tidepools', name: 'Tide Pools', from: ['glimmerdeep'], to: ['gearholm'], floors: 5, lvl: [51, 55], layouts: { stack: 2, open: 5 } },
-  { id: 'clockwork', name: 'Clockwork Spire', from: ['glimmerdeep'], to: ['gearholm'], floors: 5, lvl: [56, 60], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'tidepools' },
+  { id: 'tidepools', name: 'Tide Pools', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [51, 55], layouts: { stack: 2, open: 5 } },
+  { id: 'clockwork', name: 'Clockwork Spire', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [56, 60], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'tidepools' },
 ];
 
 const TOWN_BY_ID = new Map(TOWNS.map((t) => [t.id, t]));

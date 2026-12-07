@@ -161,14 +161,15 @@ function buildCastle(plan: CastlePlan, k: TownKit): { x: number; y: number } {
     // house standing straight on it, a long walkway high over it
     const east = shaped(23, '222222D1', up(3), 9), walk = slab(23, 9, up(9), 1);
     ladder(31, east.topAt(31), G); ladder(28, walk.top, east.topAt(28));
-    npc('stylist', at(8), up(2)); npc('board', at(24), east.topAt(24));
-    deco('banner', at(10), up(2)); deco('flowers', at(5), up(1));
-    deco('brazier', at(5) + 4, look.top); deco('brazier', at(9) - 4, look.top); deco('banner', at(11), deck.top);
+    npc('stylist', at(9) + 4, up(2)); npc('board', at(24), east.topAt(24)); npc('sage', at(26) + 4, east.topAt(26));
+    deco('banner', at(8), up(2)); deco('flowers', at(5), up(1));
+    deco('brazier', at(9) - 4, look.top); deco('banner', at(11), deck.top);
     deco('house', at(25) + 8, east.topAt(25));
     deco('brazier', at(26), walk.top); deco('banner', at(28), walk.top); deco('brazier', at(30), walk.top);
     deco('fountain', at(15), G); deco('hedge', at(13), up(1));
     deco('statue', at(22), G); deco('lamp', at(17), G); deco('bench', at(27), G);
-    return { x: 0, y: G };
+    // the way down stands up on the lookout, between its braziers
+    return { x: at(6) + 8, y: look.top };
   }
   if (plan === 'castle-market') {
     // Room to breathe: the shop's terrace on the west, the chair merchant's on
@@ -253,7 +254,8 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // labelled with where it leads and the level of the enemies on the first floor.
   // An area entered at a no-stop seam (`next`) is reached by climbing through the
   // area below it, not by a door of its own, so it gets no way up here.
-  const ups = pathsFrom(town).filter((p) => !p.next).map((p, i) => {
+  const main = !ward; // a castle town's other wards have no ways up or down
+  const ups = (main ? pathsFrom(town) : []).filter((p) => !p.next).map((p, i) => {
     const to: Place = { path: p.id, floor: 1 };
     return { ...P(doorX(i), G, to, placeName(to)), lvl: p.lvl[0] };
   });
@@ -315,7 +317,7 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // rest's stands on the ground instead, on the clear column the pedestal scan
   // below finds (#1310), so its spots are computed after that scan.
   const rest = plan === 'rest';
-  const downTowns = [...new Set(pathsInto(town).map((p) => p.from[0]))];
+  const downTowns = [...new Set((main ? pathsInto(town) : []).map((p) => p.from[0]))];
   const downXs = rest ? [] : downTowns.map((_, i) => downAt.x + i * 44);
   // The warp pedestal: a plinth four tiles wide and one high in the middle of
   // the square. You can jump up onto it and stand there, and it is the town's

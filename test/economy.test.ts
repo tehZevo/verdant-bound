@@ -341,7 +341,7 @@ describe('the shop', () => {
   });
 
   it('a town stocks the potion tier made for its level, plus the one below', () => {
-    gotoPlace({ town: 'gearholm' }); // the 51-60 band: Medium, with Small beneath it
+    gotoPlace({ town: 'banneret' }); // the 51-60 band: Medium, with Small beneath it
     const names = shopStock().map((r) => r.name);
     expect(names).toContain('MEDIUM HP POTION');
     expect(names).toContain('MEDIUM MP POTION');

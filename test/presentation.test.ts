@@ -249,8 +249,8 @@ describe('town extras (each town\'s stylist sells its own, which buying unlocks 
       expect(offeredAt('Saltwick Port')('style', 2, 1)).toBe(true);
     });
 
-    it('Gearholm City sells her Twin Drills', () => {
-      expect(offeredAt('Gearholm City')('style', 3, 0)).toBe(true);
+    it('Banneret Keep sells her Twin Drills', () => {
+      expect(offeredAt('Banneret Keep')('style', 3, 0)).toBe(true);
     });
 
     it('buying her Twin Tails unlocks them for her', () => {

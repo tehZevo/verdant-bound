@@ -873,7 +873,7 @@ describe('icy ground (a property of the cold areas)', () => {
       expect(isIcy({ path, floor: pathById(path)!.floors })).toBe(true);
     }
     expect(isIcy({ path: 'shore', floor: 1 })).toBe(false);
-    expect(isIcy({ town: 'gearholm' })).toBe(false);
+    expect(isIcy({ town: 'banneret' })).toBe(false);
   });
 
   it('the floor modifier hook is empty for now', () => {

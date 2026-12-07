@@ -10,7 +10,7 @@ import { FX_DUR } from './config';
    THE SAGE
    Three of them, one per advancement, each in his own town: the Fleetfoot
    trainer in Reedmouth, the Windrunner sage in Mossgate, the Stormcaller
-   expert in Gearholm (see TOWNS' `sage`). Reaching Lv.10, 30 and 60 makes
+   expert in Banneret Keep (see TOWNS' `sage`). Reaching Lv.10, 30 and 60 makes
    you eligible; talking to that job's sage (and saying yes) takes it,
    unlocking its skills and adding to your HP and MP (see JOBS). A sage only
    gives his own job: one you skipped is taken back in its own town.

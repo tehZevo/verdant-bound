@@ -28,7 +28,6 @@ export const TOWN_LOOKS: Record<string, Extra[]> = {
   'Fernwick Hamlet': [TWIN_TAILS, ...eyes(GREEN, BROWN)],
   'Sporehollow Camp': [hair(3), ...eyes(VIOLET, RED)],    // lavender
   'Glimmerdeep Town': [hair(12), ...eyes(BLUE, VIOLET)],  // violet
-  'Gearholm City': [TWIN_DRILLS, hair(15), ...eyes(HAZEL, AMBER)], // slate
   'Treetop Rest': [...eyes(GREEN, HAZEL)],                // every hair colour is spoken for: leaf-green eyes
   'Reedmouth Village': [hair(4), ...eyes(HAZEL, GREEN)],  // mint
   'Tidewatch Outpost': [hair(2), ...eyes(BLUE, BROWN)],   // navy
@@ -47,7 +46,7 @@ export const TOWN_LOOKS: Record<string, Extra[]> = {
   'Duskmeadow Hamlet': [hair(6), ...eyes(VIOLET, RED)],   // crimson
   'Nullhaven Refuge': [hair(19), ...eyes(VIOLET, AMBER)], // void
   'Ashen Gate Fort': [hair(20), ...eyes(BROWN, RED)],     // ash
-  'Castletown': [...eyes(BLUE, AMBER)], // name TBD: royal blue and gold eyes
+  'Banneret Keep': [TWIN_DRILLS, hair(15), ...eyes(BLUE, AMBER)], // royal blue and gold eyes
 };
 
 const STORE = 'archer-game:looks-unlocked';
