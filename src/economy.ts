@@ -61,20 +61,28 @@ startingKit();
 export function resetWallet(): void { wallet.coins = 0; startingKit(); }
 
 /** A pile of coins on the floor. */
-export interface Coin { x: number; y: number; vy: number; v: number; t: number; landed: boolean }
+export interface Coin { x: number; y: number; vy: number; vx?: number; v: number; t: number; landed: boolean }
 export const drops: Coin[] = [];
 
 /** Something dropped on the floor (a coin pile, a piece of gear): it pops up,
- *  falls, and lands on the first surface under it, `lift` px above it. */
-export interface Dropped { x: number; y: number; vy: number; landed: boolean }
+ *  falls, and lands on the first surface under it, `lift` px above it. `vx` is
+ *  the sideways scatter it drifts in while airborne, so loot spreads out
+ *  instead of stacking in one column (see dropCoins and dropGear). */
+export interface Dropped { x: number; y: number; vy: number; vx?: number; landed: boolean }
 export function fallDrop(o: Dropped, dt: number, lift = 0): void {
   if (o.landed) return;
   const prev = o.y + lift;
   o.vy = Math.min(o.vy + P.GRAVITY * dt, P.TERMINAL);
   o.y += o.vy * dt;
+  o.x += (o.vx ?? 0) * dt; // drift sideways while airborne: drops scatter, not stack
   const s = o.vy > 0 ? surfaceBetween(o.x, 6, prev - 2, o.y + lift + 2) : null;
   if (s) { o.y = surfaceYAt(s, o.x) - lift; o.vy = 0; o.landed = true; }
 }
+
+/** Horizontal scatter on spawn: a drop fans out around the mob instead of
+ *  stacking in one column. A random speed in both directions, px/s (#1334). */
+const DROP_SCATTER = 40;
+export const scatterVx = (): number => (Math.random() * 2 - 1) * DROP_SCATTER;
 /** Piles just picked up, flying into the wallet's owner (already in the
  *  wallet): t counts up to FLY_T. `byPet` sends a pet-fetched pile to the pet
  *  instead of to the player (see economydraw). */
@@ -139,7 +147,7 @@ export const coinValue = (level: number, r = Math.random()): number =>
 
 export function dropCoins(m: Mob): void {
   sameFloor();
-  drops.push({ x: m.x, y: m.y + m.h - 6, vy: -150, v: coinValue(m.level), t: COIN_LIFE, landed: false });
+  drops.push({ x: m.x, y: m.y + m.h - 6, vy: -150, vx: scatterVx(), v: coinValue(m.level), t: COIN_LIFE, landed: false });
 }
 
 /** One cooldown per kind, so an MP potion doesn't lock out the HP one. */

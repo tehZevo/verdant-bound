@@ -5,7 +5,7 @@ import { P } from '../src/config';
 import { JOBS, MAX_LEVEL } from '../src/progress';
 import { killMob } from '../src/combat';
 import {
-  buy, COIN_LIFE, coinBase, coinValue, drops, FLY_T, flying, gearPrice, NPC_R, POTION_HEAL, potionPrice, potionStock, PRICES,
+  buy, COIN_LIFE, coinBase, coinValue, drops, fallDrop, FLY_T, flying, gearPrice, NPC_R, POTION_HEAL, potionPrice, potionStock, PRICES,
   RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
@@ -81,6 +81,29 @@ describe('coins', () => {
     expect(flying.length).toBe(1);
     step(Math.ceil(FLY_T / P.STEP) + 1);
     expect(flying.length).toBe(0);
+  });
+});
+
+describe('drops scatter (#1334)', () => {
+  beforeEach(() => {
+    release();
+    arena(5);
+    emptyWallet();
+  });
+
+  it('a drop drifts sideways while it is airborne, so loot spreads instead of stacking', () => {
+    const o = { x: 100, y: 0, vy: -150, vx: 40, landed: false };
+    fallDrop(o, P.STEP); // rising: no landing check, just gravity and the drift
+    expect(o.x).toBeCloseTo(100 + 40 * P.STEP, 6);
+    expect(o.landed).toBe(false);
+  });
+
+  it('a dropped pile spawns with a sideways velocity within the scatter range', () => {
+    killMob(dummy(player.x + 40, 1));
+    step(1);
+    expect(drops.length).toBe(1);
+    expect(drops[0].vx!).toBeGreaterThanOrEqual(-40);
+    expect(drops[0].vx!).toBeLessThanOrEqual(40);
   });
 });
 

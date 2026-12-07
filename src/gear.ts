@@ -1,6 +1,6 @@
 import { GEAR_POOL, P, POTION_POOL } from './config';
 import { MAX_LEVEL, recalcStats, statTotal } from './progress';
-import { COIN_LIFE, coinOnce, fallDrop, potionStock } from './economy';
+import { COIN_LIFE, coinOnce, fallDrop, potionStock, scatterVx } from './economy';
 import { addGear, addPotion, addTrophy, CARRY_MAX, clearInventory, invFull, inventory, itemLabel, potionCount, type FloorItem } from './inventory';
 import { game, player } from './state';
 import { FEED_ITEM, feedMsg } from './feed';
@@ -145,7 +145,7 @@ export interface GearDrop {
   item: FloorItem;
   x: number; y: number;
   /** It pops up and falls like a coin pile until it lands. */
-  vy: number; landed: boolean;
+  vy: number; vx?: number; landed: boolean;
   /** s left before it fades (same lifetime as a coin pile). */
   t: number;
   /** The enemy that dropped it, for collect quests (see quests.ts). */
@@ -184,7 +184,7 @@ function pick<T extends { rarity?: number }>(pool: T[], rate: number): T | null 
 export function dropGear(m: Mob): void {
   const t = dropTable(m), y = m.y + m.h - GEAR_LIFT;
   const drop = (item: FloorItem): void => {
-    gearDrops.push({ item, x: m.x, y, vy: -150, landed: false, t: COIN_LIFE, from: m.name });
+    gearDrops.push({ item, x: m.x, y, vy: -150, vx: scatterVx(), landed: false, t: COIN_LIFE, from: m.name });
   };
   // Each trophy on the mob's list rolls on its own, at the game's trophy rate.
   for (const trophy of m.type.drops ?? ['Trophy'])
