@@ -27,11 +27,14 @@ import type { Floor } from './types';
    as you jump above it). A pet left far behind warps back to you in a flash of blue. Every kind
    reaches the same; the three customizations you buy at
    the keeper (pickup, range and potions) are what it can do. You can own several; one at a time
-   follows you. The keeper also sells hats (a cosmetic, shared like the
+   follows you. A pet you buy is yours for good, across every run (kept
+   apart from the progress save, like the map); to have one out you need
+   the run's PET LICENSE, bought again each run (#1336). The keeper also sells hats (a cosmetic, shared like the
    upgrades: whichever pet is out wears the one you pick), and pet food
    (#1130): out of town the pet eats one every minute from the stack in
    your bag, and with none left it stops following until you have more.
-   In towns it eats nothing. Saved with your coins.
+   In towns it eats nothing. The license, upgrades, hats and food are saved
+   with your coins, and start over with a new run.
    ============================================================ */
 
 export type { PetKind };
@@ -51,15 +54,15 @@ export interface PetDef {
   desc: string;
 }
 
-/** The pets the keeper sells. Every kind costs the same flat 5000G (#1129):
- *  the kind is a cosmetic choice, and what a pet fetches comes from the
- *  upgrades below, not its price. */
+/** The pets the keeper sells. Every kind costs the same flat 2000G, paid once
+ *  for good (#1336): the kind is a cosmetic choice, and what a pet fetches
+ *  comes from the upgrades below, not its price. */
 export const PET_KINDS: Record<PetKind, PetDef> = {
-  goldfinch: { name: 'GOLDFINCH', price: 5000, desc: 'A SMALL BIRD, HAPPY TO HELP' },
-  owl: { name: 'SWIFT OWL', price: 5000, desc: 'FLIES FAST, AND FROM FARTHER' },
-  sprite: { name: 'LEAF SPRITE', price: 5000, desc: 'A LEAFY COMPANION' },
-  puff: { name: 'STAR PUFF', price: 5000, desc: 'A DRIFTING MOTE OF A STAR' },
-  fox: { name: 'FOX KIT', price: 5000, desc: 'TROTS ALONG AT YOUR HEELS' },
+  goldfinch: { name: 'GOLDFINCH', price: 2000, desc: 'A SMALL BIRD, HAPPY TO HELP' },
+  owl: { name: 'SWIFT OWL', price: 2000, desc: 'FLIES FAST, AND FROM FARTHER' },
+  sprite: { name: 'LEAF SPRITE', price: 2000, desc: 'A LEAFY COMPANION' },
+  puff: { name: 'STAR PUFF', price: 2000, desc: 'A DRIFTING MOTE OF A STAR' },
+  fox: { name: 'FOX KIT', price: 2000, desc: 'TROTS ALONG AT YOUR HEELS' },
 };
 
 /** The customizations, in the order the keeper lists them. */
@@ -75,6 +78,9 @@ export const DEFAULT_CUSTOMS: PetCustoms = { pickup: false, range: false, potion
 /** What each upgrade costs, once (flat 2x per #1129): after that it toggles
  *  on/off for free. PICKUP is the old COINS and ITEMS combined (#1264). */
 export const CUSTOM_PRICE: Record<keyof PetCustoms, number> = { pickup: 10000, range: 8000, potions: 10000 };
+
+/** The run's pet license: without it, the pets you own stay home (#1336). */
+export const LICENSE_PRICE = 5000;
 
 /** What one pet food costs at the keeper, and how long it keeps the pet out
  *  of town (s): 200G a minute (#1130). */
@@ -111,9 +117,26 @@ type Target = { kind: 'coin'; c: Coin } | { kind: 'gear'; d: GearDrop };
 /** A ground pet's leap from where it stood to a spot on another platform. */
 interface Hop { x0: number; y0: number; x1: number; y1: number; t: number }
 
+const OWNED_STORE = 'archer-game:pets-owned';
+
+/** The pets bought on this device, valid kinds only. */
+function loadOwned(): PetKind[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(OWNED_STORE) ?? '[]');
+    return Array.isArray(v) ? PET_LIST.filter((k) => v.includes(k)) : [];
+  } catch { return []; }
+}
+
+function storeOwned(): void {
+  try { localStorage.setItem(OWNED_STORE, JSON.stringify(pet.owned)); } catch { /* no storage */ }
+}
+
 /** The pets you own, the one following you, and where it is. */
 export const pet = {
-  owned: [] as PetKind[],
+  /** the pets you own, for good (every run) */
+  owned: loadOwned(),
+  /** this run's license: without it no pet follows you */
+  licensed: false,
   kind: null as PetKind | null,
   /** where it is: a flyer's middle, a ground pet's feet */
   x: 0, y: 0, face: 1 as 1 | -1, anim: 0,
@@ -382,25 +405,45 @@ function summon(kind: PetKind): void {
   pet.kind = kind; pet.target = null; pet.hop = null; pet.motion = 'idle'; onFloor = null;
 }
 
-/** Buy a pet (it follows you at once); false if owned already or you can't afford it. */
+/** Buy a pet, yours for good (with the run's license it follows you at
+ *  once); false if owned already or you can't afford it. */
 export function buyPet(kind: PetKind): boolean {
   if (pet.owned.includes(kind) || wallet.coins < PET_KINDS[kind].price) return false;
   wallet.coins -= PET_KINDS[kind].price;
   pet.owned.push(kind);
-  summon(kind);
+  storeOwned();
+  if (pet.licensed) summon(kind);
   sfx.coin();
   return true;
 }
 
-/** Forget every pet (a fresh start). */
+/** Buy this run's pet license; false if you have it or can't afford it. */
+export function buyLicense(): boolean {
+  if (pet.licensed || wallet.coins < LICENSE_PRICE) return false;
+  wallet.coins -= LICENSE_PRICE;
+  pet.licensed = true;
+  sfx.coin();
+  return true;
+}
+
+/** A fresh run: the license, upgrades, hats and food start over, and every
+ *  pet goes home. The pets you own stay yours. */
 export function clearPets(): void {
-  pet.owned = []; pet.kind = null; pet.target = null; pet.hop = null; pet.motion = 'idle'; pet.customs = { ...DEFAULT_CUSTOMS }; pet.bought = [];
+  pet.licensed = false; pet.kind = null; pet.target = null; pet.hop = null; pet.motion = 'idle'; pet.customs = { ...DEFAULT_CUSTOMS }; pet.bought = [];
   pet.hats = []; pet.hat = 0; pet.fed = 0; pet.hungry = false;
 }
 
-/** Restore saved pets, dropping anything that isn't one. */
-export function loadPets(owned: unknown, kind: unknown, customs: unknown, bought?: unknown, hats?: unknown, hat?: unknown, fed?: unknown): void {
+/** Forget the pets you own as well (tests). */
+export function forgetPets(): void {
   clearPets();
+  pet.owned = [];
+  storeOwned();
+}
+
+/** Restore the run's pet state, dropping anything that isn't valid. */
+export function loadPets(licensed: unknown, kind: unknown, customs: unknown, bought?: unknown, hats?: unknown, hat?: unknown, fed?: unknown): void {
+  clearPets();
+  pet.licensed = licensed === true;
   if (typeof fed === 'number' && fed > 0) pet.fed = Math.min(FOOD_SECS, fed);
   if (Array.isArray(hats)) for (const n of hats) {
     if (isPetHat(n) && !pet.hats.includes(n)) pet.hats.push(n);
@@ -415,29 +458,27 @@ export function loadPets(owned: unknown, kind: unknown, customs: unknown, bought
   if (customs && typeof customs === 'object') {
     for (const k of pet.bought) pet.customs[k] = (customs as Partial<PetCustoms>)[k] === true;
   }
-  if (Array.isArray(owned)) for (const k of owned) {
-    if (!PET_LIST.includes(k) || pet.owned.includes(k)) continue;
-    pet.owned.push(k);
-  }
-  if (pet.owned.includes(kind as PetKind)) pet.kind = kind as PetKind;
+  if (pet.licensed && pet.owned.includes(kind as PetKind)) pet.kind = kind as PetKind;
 }
 
 /* ---------------- the pet keeper's window ----------------
-   One scrollable list, navigated with up/down: every pet (cheapest first) on
-   top, then the global customizations (shared by every pet) below. Z acts on
+   One scrollable list, navigated with up/down: the run's license, every pet
+   (cheapest first), then the global customizations (shared by every pet) below. Z acts on
    the highlighted row — buy/call/send home a pet, or flip a customization. */
 
 export const petShop = { open: false, sel: 0 };
 
 /** One row of the keeper's list: a pet you can buy/call, a customization, or a hat. */
 export type ShopRow =
+  | { type: 'license' }
   | { type: 'pet'; kind: PetKind }
   | { type: 'food' }
   | { type: 'custom'; key: keyof PetCustoms; label: string; desc: string }
   | { type: 'hat'; n: number };
 
-/** The list: every pet (in PET_LIST's cheapest-first order), the food, then the customs, then the hats. */
+/** The list: the license, every pet (in PET_LIST's cheapest-first order), the food, then the customs, then the hats. */
 export const SHOP_ROWS: ShopRow[] = [
+  { type: 'license' },
   ...PET_LIST.map((kind): ShopRow => ({ type: 'pet', kind })),
   { type: 'food' },
   ...PET_CUSTOMS.map((c): ShopRow => ({ type: 'custom', key: c.key, label: c.label, desc: c.desc })),
@@ -456,10 +497,13 @@ export const petShopScroll = (): number =>
 
 export function openPetShop(): void { petShop.open = true; petShop.sel = 0; }
 
-/** Z on a pet row: buy it, swap to it, or (on the one following you) send it home. */
+/** Z on a pet row: buy it, swap to it, or (on the one following you) send it
+ *  home. Without the run's license you can buy one but not call it. */
 export function choosePet(kind: PetKind): boolean {
   if (!pet.owned.includes(kind)) return buyPet(kind);
-  if (pet.kind === kind) pet.kind = null; else summon(kind);
+  if (pet.kind === kind) pet.kind = null;
+  else if (pet.licensed) summon(kind);
+  else return false;
   return true;
 }
 
@@ -506,8 +550,9 @@ export function chooseHat(n: number): boolean {
   return true;
 }
 
-/** Z on a row: buy/call/send home a pet, buy food, flip a customization, or buy/wear a hat. */
+/** Z on a row: buy the license, buy/call/send home a pet, buy food, flip a customization, or buy/wear a hat. */
 export function chooseRow(row: ShopRow): boolean {
+  if (row.type === 'license') return buyLicense();
   if (row.type === 'pet') return choosePet(row.kind);
   if (row.type === 'hat') return chooseHat(row.n);
   if (row.type === 'food') return buyFood();

@@ -6,7 +6,7 @@ import { wallet } from './economy';
 import { isGround, PET_WALK_FRAMES, petHatSpot, type PetMotion } from './petart';
 import { PET_HAT_PRICE, PET_HATS } from './pethatart';
 import { foodCount } from './inventory';
-import { CUSTOM_PRICE, FOOD_PRICE, PET_SHOP_ROWS, pet, PET_KINDS, petOut, petCustoms, petShop, petShopScroll, SHOP_ROWS, type PetKind, type ShopRow } from './pets';
+import { CUSTOM_PRICE, FOOD_PRICE, LICENSE_PRICE, PET_SHOP_ROWS, pet, PET_KINDS, petOut, petCustoms, petShop, petShopScroll, SHOP_ROWS, type PetKind, type ShopRow } from './pets';
 
 /* The pet following you, and the pet keeper's window (drawing only; see pets.ts). */
 
@@ -66,13 +66,14 @@ function drawPetHat(kind: PetKind, t: number, motion: PetMotion, face: number, h
 /** A pet row's status: what you'd pay, or that you own it (and whether it's with you). */
 function status(kind: PetKind): [string, string] {
   if (pet.kind === kind) return ['WITH YOU', MINE];
-  if (pet.owned.includes(kind)) return ['OWNED', DIM];
+  if (pet.owned.includes(kind)) return [pet.licensed ? 'OWNED' : 'NO LICENSE', DIM];
   const price = PET_KINDS[kind].price;
   return [`${price}G`, wallet.coins >= price ? GOLD : POOR];
 }
 
 /** The line under the list: what the highlighted row is / does. */
 function caption(row: ShopRow): string {
+  if (row.type === 'license') return 'LETS YOUR PETS OUT, FOR THIS RUN';
   if (row.type === 'pet') return PET_KINDS[row.kind].desc;
   if (row.type === 'hat') return 'A HAT FOR WHICHEVER PET IS OUT';
   if (row.type === 'food') return 'A MINUTE OUT OF TOWN FOR YOUR PET';
@@ -86,7 +87,7 @@ function hatStatus(n: number): [string, string] {
   return [`${PET_HAT_PRICE}G`, wallet.coins >= PET_HAT_PRICE ? GOLD : POOR];
 }
 
-/** The pet keeper's window (screen space): one scrollable list — every pet
+/** The pet keeper's window (screen space): one scrollable list — the license, every pet
  *  (sprite, price/owned) then the global customizations — navigated with
  *  up/down; Z acts on the highlighted row. */
 export function drawPetShop(): void {
@@ -104,7 +105,11 @@ export function drawPetShop(): void {
   SHOP_ROWS.slice(top, top + PET_SHOP_ROWS).forEach((r, vi) => {
     const i = top + vi, y = by + 22 + vi * ROW, sel = petShop.sel === i;
     if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 1.5, bw - 9, ROW - 1); }
-    if (r.type === 'pet') {
+    if (r.type === 'license') {
+      text(ctx, 'PET LICENSE', bx + 14, y + 4, 1, HI, 'left');
+      if (pet.licensed) text(ctx, 'LICENSED', bx + bw - 9, y + 4, 1, MINE, 'right');
+      else text(ctx, `${LICENSE_PRICE}G`, bx + bw - 9, y + 4, 1, wallet.coins >= LICENSE_PRICE ? GOLD : POOR, 'right');
+    } else if (r.type === 'pet') {
       // the selected pet flaps; the rest hold still
       const s = petSprite(r.kind, sel ? now : 0);
       ctx.drawImage(s, Math.round(bx + 16 - s.width / 2), Math.round(y + (ROW - 2 - s.height) / 2));
