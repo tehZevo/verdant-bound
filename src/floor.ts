@@ -1,5 +1,5 @@
 import { AREA_MOB_CAP, MOB_TYPES, P, WORLD, TILE } from './config';
-import { net, roomId } from './net';
+import { enterHour, net, roomId } from './net';
 import { areaOf, isTown, mobLevel, nextPlace, pathById, placeKey, placeName, placeWithFloor, START_TOWN, type LayoutMix, type Place } from './world';
 import { chance, hashStr, intIn, pick, range, seeded } from './rng';
 import { surfaceYAt } from './surface';
@@ -290,7 +290,9 @@ function floorPortals(rng: () => number, place: { path: string; floor: number },
  * The stage after every area's 10th floor is a town instead: a designed layout (see townFloor).
  */
 export function generateFloor(place: Place): Floor {
-  // the room's hour is part of the seed, so each hour's rooms are laid out afresh
+  // the room's hour is part of the seed, so each hour's rooms are laid out
+  // afresh; it is fixed here, on entering, so the room we join has the same one
+  enterHour(placeKey(place));
   const seedId = roomId(placeKey(place), net.channel, net.code);
   // One stream per floor, seeded from the room name (its hour included) so every
   // player in a channel gets the same layout. Everything below draws from it

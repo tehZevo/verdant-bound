@@ -312,17 +312,48 @@ describe('rooms by the hour', () => {
     expect(roomId('shore-2', 1, '', '')).toBe('eurekaland-shore-2-c1');
   });
 
-  it('a floor\'s layout is built afresh each hour, and is the same for everyone in it', () => {
-    const was = net.hour;
+  describe('a floor\'s hour, fixed on entering it', () => {
     const layout = (): string => JSON.stringify(game.floor.platforms.map((p) => [p.x, p.y]));
-    net.hour = '2026112414';
-    gotoPlace(climb(3));
-    const first = layout();
-    gotoPlace(climb(3));
-    expect(layout()).toBe(first); // the same hour, the same rooms
-    net.hour = '2026112415';
-    gotoPlace(climb(3));
-    net.hour = was;
-    expect(layout()).not.toBe(first);
+    const at = (h: number, m: number): void => { vi.setSystemTime(Date.UTC(2026, 10, 24, h, m)); };
+    beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); net.started = true; });
+    afterEach(() => { vi.useRealTimers(); net.started = false; net.hour = ''; });
+
+    it('a floor\'s layout is built afresh each hour, and is the same for everyone in it', () => {
+      at(14, 10);
+      gotoPlace(climb(2));
+      gotoPlace(climb(3));
+      const first = layout();
+      gotoPlace(climb(3));
+      expect(layout()).toBe(first); // the same hour, the same rooms
+      at(15, 10);
+      gotoPlace(climb(2));
+      gotoPlace(climb(3));
+      expect(layout()).not.toBe(first);
+    });
+
+    it('a player arriving from the last hour\'s floor builds the layout everyone else in the room has (#1333)', () => {
+      at(14, 59);
+      gotoPlace(climb(2));
+      at(15, 1);
+      gotoPlace(climb(3)); // through the portal, into the new hour
+      expect(net.hour).toBe('2026112415');
+      const traveller = layout();
+      // someone starting fresh on that floor in the same hour
+      net.hour = '';
+      gotoPlace(climb(3));
+      expect(layout()).toBe(traveller);
+    });
+
+    it('offline (before Play, or solo) a floor has no hour, and keeps one layout', () => {
+      net.started = false;
+      at(14, 10);
+      gotoPlace(climb(3));
+      expect(net.hour).toBe('');
+      const first = layout();
+      at(15, 10);
+      gotoPlace(climb(2));
+      gotoPlace(climb(3));
+      expect(layout()).toBe(first);
+    });
   });
 });
