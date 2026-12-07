@@ -193,7 +193,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
        desc: 'Mid-air Q: rake down on golden talons, then roll into the ground rush' },
   'skyward-assault': { id: 'skyward-assault', key: 'w', linksInto: ['cyclone-sweep', 'talon-dive', 'trefoil-tempest', 'double-shot', 'bolt-flurry', 'rush-toss', 'ember-rain', 'feather-step'], upgrades: 'rising-arrows', name: 'Skyward Assault', job: 3,
        cd: 0, use: 0.6, delay: 0.2, mp: 40, dmg: 80, hits: 4, targets: 6, requires: 'rising-arrows',
-       desc: 'After Rush Toss: leap up to launched enemies' },
+       desc: 'After Rush Toss launches enemies: warp up and strike those still airborne, linking into the aerial kit' },
   'ember-rain': { id: 'ember-rain', key: 'e', linksInto: ['cyclone-sweep', 'talon-dive', 'feather-step', 'trefoil-tempest', 'ember-rain'], name: 'Ember Rain', job: 3,
        cd: 0, use: 0.4, delay: 0.2, mp: 30, dmg: 160, hits: 2, targets: 6,
        desc: 'Mid-air E: rain burning bolts down onto enemies beneath you, setting them alight' },
