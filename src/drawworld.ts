@@ -69,6 +69,7 @@ function portalFrame(p: Portal): { s: HTMLCanvasElement; tinted: HTMLCanvasEleme
 }
 
 export function drawPortal(p: Portal): void {
+  if (p.gate) return; // a ward's gate: its archway is town decor
   const { s, tinted } = portalFrame(p);
   ctx.drawImage(tinted, Math.round(p.x - s.width / 2), Math.round(p.y - s.height)); // it spins in place: no bob
 }

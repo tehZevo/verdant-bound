@@ -32,6 +32,9 @@ export interface Town {
   /** The job this town's sage advances you to (his look and name follow it).
    *  Each sage stands only in his own town: the others have none. */
   sage?: number;
+  /** A town of several maps (wards), each its own floor joined by gates. The
+   *  town's own id (no ward) is the first, the main square, where you arrive. */
+  wards?: readonly { id: string; name: string }[];
 }
 
 /** Layout weights for a path's floors (missing layouts never roll). */
@@ -62,7 +65,7 @@ export interface Path {
   icy?: boolean;
 }
 
-export type Place = { town: string } | { path: string; floor: number };
+export type Place = { town: string; ward?: string } | { path: string; floor: number };
 
 // Towns in map order (left branches first): the order picks each town's
 // layout and palette (see townPlanFor, townPal).
@@ -76,6 +79,11 @@ export const TOWNS: readonly Town[] = [
   { id: 'sporehollow', name: 'Sporehollow Camp', rest: true },
   { id: 'glimmerdeep', name: 'Glimmerdeep Town', rest: true },
   { id: 'gearholm', name: 'Gearholm City', sage: 4 },
+  // the castle town (name TBD): not on the map yet, reached from the dev menu.
+  // Three wards: the gate square (the town itself), the market and the keep.
+  { id: 'castletown', name: 'Castletown', look: 'Old Keep', wards: [
+    { id: 'market', name: 'Market Row' }, { id: 'keep', name: 'Castle Keep' },
+  ] },
 ];
 
 // The straight 1-60: twelve areas of two to five floors each (the shortest at
@@ -164,10 +172,14 @@ export const townDepth = (id: string): number => DEPTH.get(id) ?? 0;
  *  own. (Shown in the dev menu's area list.) */
 export const placeTier = (p: Place): number => townDepth(lastTown(p)) + 1;
 
-export const isTown = (p: Place): p is { town: string } => 'town' in p;
+export const isTown = (p: Place): p is { town: string; ward?: string } => 'town' in p;
 
 /** A place's short id, for room names and seeds: "woods-3", or a town's own id. */
-export const placeKey = (p: Place): string => (isTown(p) ? p.town : `${p.path}-${p.floor}`);
+export const placeKey = (p: Place): string => (isTown(p) ? (p.ward ? `${p.town}~${p.ward}` : p.town) : `${p.path}-${p.floor}`);
+
+/** A town ward's name ("Market Row"), if the place is one. */
+export const wardName = (p: Place): string | undefined =>
+  isTown(p) && p.ward ? townById(p.town).wards?.find((w) => w.id === p.ward)?.name : undefined;
 
 export const samePlace = (a: Place, b: Place): boolean => placeKey(a) === placeKey(b);
 
@@ -177,7 +189,11 @@ export const samePlace = (a: Place, b: Place): boolean => placeKey(a) === placeK
 export function cleanPlace(v: unknown): Place | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
-  if (typeof o.town === 'string') return isTownId(o.town) ? { town: o.town } : null;
+  if (typeof o.town === 'string') {
+    if (!isTownId(o.town)) return null;
+    const ward = typeof o.ward === 'string' && townById(o.town).wards?.some((w) => w.id === o.ward) ? o.ward : undefined;
+    return ward ? { town: o.town, ward } : { town: o.town };
+  }
   const path = typeof o.path === 'string' ? pathById(o.path) : undefined;
   const floor = Number(o.floor);
   return path && Number.isInteger(floor) && floor >= 1 ? { path: path.id, floor: Math.min(floor, path.floors) } : null;
@@ -191,7 +207,7 @@ export const areaOf = (p: Place): string => (isTown(p) ? townArea(p.town) : path
 export const isIcy = (p: Place): boolean => !isTown(p) && !!pathById(p.path)?.icy;
 
 /** What players call a place: "Whispering Woods 3", or the town's name. */
-export const placeName = (p: Place): string => (isTown(p) ? townById(p.town).name : areaOf(p));
+export const placeName = (p: Place): string => (isTown(p) ? wardName(p) ?? townById(p.town).name : areaOf(p));
 /** A place with its floor of the area, for the HUD ("Sunlit Shore 3"); a town is just its name. */
 export const placeWithFloor = (p: Place): string => (isTown(p) ? placeName(p) : `${placeName(p)} ${p.floor}`);
 

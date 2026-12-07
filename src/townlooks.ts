@@ -47,6 +47,7 @@ export const TOWN_LOOKS: Record<string, Extra[]> = {
   'Duskmeadow Hamlet': [hair(6), ...eyes(VIOLET, RED)],   // crimson
   'Nullhaven Refuge': [hair(19), ...eyes(VIOLET, AMBER)], // void
   'Ashen Gate Fort': [hair(20), ...eyes(BROWN, RED)],     // ash
+  'Castletown': [...eyes(BLUE, AMBER)], // name TBD: royal blue and gold eyes
 };
 
 const STORE = 'archer-game:looks-unlocked';

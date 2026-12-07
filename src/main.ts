@@ -40,6 +40,12 @@ declare global {
 window.game = game;
 window.archer = { gainExp, spendSp, skillStats, gotoPlace, net, boost, netStatus: net.netStatus, feedMsg };
 
+// Dev hotkey (temporary, while the castle town is off the map): '=' warps to its main square.
+addEventListener('keydown', (e) => {
+  if (e.key !== '=' || e.repeat || menu.open || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  gotoPlace({ town: 'castletown' });
+});
+
 /** One display frame: advance the world on the fixed step (see loop.ts for
  *  the stepping and input contract), then draw. */
 function frame(now: number): void {

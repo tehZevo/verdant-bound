@@ -298,7 +298,7 @@ export function generateFloor(place: Place): Floor {
   // player in a channel gets the same layout. Everything below draws from it
   // in a fixed order: that order is part of the layout.
   const rng = seeded(hashStr(seedId));
-  if (isTown(place)) return trim(townFloor(place.town, rng));
+  if (isTown(place)) return trim(townFloor(place.town, rng, place.ward));
   const ground = groundSlab();
   const mrng = seeded(hashStr(seedId + '-mobs'));
   const pair = floorMobs(place, mrng);
