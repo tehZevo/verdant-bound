@@ -69,8 +69,9 @@ export const BAR_SHOW = 4;
  *  slide (KNOCK_DUR) — the hitstun itself is STUN_MIN, once per cast (see
  *  damage). And the longest a death can wait on an attack's remaining hits. */
 export const HITSTUN = 0.35, DYING_MAX = 0.6;
-/** The hitstun a cast puts on an enemy it finds out of it (see damage): the
- *  stun runs its course once applied — no hit and no later cast refreshes it. */
+/** The shortest hitstun a cast puts on an enemy it finds out of it (see
+ *  damage, castStun): the stun runs its course once applied — no hit and no
+ *  later cast refreshes it. */
 export const STUN_MIN = 0.5;
 /** px a cast knocks an enemy back when it lands it into hitstun (half a
  *  tile): the cast's first connecting hit queues the push, and no hit or
@@ -112,6 +113,11 @@ function flinch(target: Mob, secs: number): void {
   target.hurt = secs;
 }
 
+/** The hitstun a cast puts on with `left` of its hits still to land (the
+ *  connecting one included): STUN_MIN, or longer if those hits span more,
+ *  so the enemy is still flinching when the cast's last hit lands. */
+export const castStun = (left: number): number => Math.max(STUN_MIN, left * NUM_GAP);
+
 export function damage(target: Mob, mult: number, opts: DamageOpts = {}): void {
   landFervor(target);
   // the higher-level target dodges more (see missChance); the training dummy
@@ -125,7 +131,9 @@ export function damage(target: Mob, mult: number, opts: DamageOpts = {}): void {
   // Hitstun and the knockback belong to a cast's first connecting hit, and
   // only to a cast that finds the enemy out of hitstun: the stun runs its
   // course once applied, and neither the hits after it nor any cast that
-  // lands inside it refreshes it or moves the enemy.
+  // lands inside it refreshes it or moves the enemy. The stun lasts through
+  // the rest of that cast's hits (castStun), so a long cast can't let the
+  // enemy recover and act between its own hits (#1342).
   const hits = opts.hits ?? 1;
   let connected = false;
   for (let h = 0; h < hits; h++) {
@@ -140,7 +148,7 @@ export function damage(target: Mob, mult: number, opts: DamageOpts = {}): void {
         // stun runs its course, so continuous casting can't hold it open. The
         // dummy and bosses shrug the knock off.
         if (connected && (target.hurt ?? 0) <= 0) {
-          flinch(target, STUN_MIN);
+          flinch(target, castStun(hits - h));
           if (!target.training && !target.boss) { target.vx = 0; target.knock = KNOCKBACK; }
         }
       } else {
