@@ -110,6 +110,24 @@ export function ghostFx(tr: GhostTrack, g: GhostView): Fx[] {
   return out;
 }
 
+/* ---------------- ghost deaths ---------------- */
+
+/** When each ghost went down (local clock, ms), while they stay down. */
+const downs = new WeakMap<GhostTrack, number>();
+
+/**
+ * How long (s) a ghost has been down (#1339); 0 while they're up. The moment
+ * they went down is pinned the first time the pose shows, so the age keeps
+ * counting even after old samples drop out of the track's buffer. Call it
+ * every frame, so getting back up clears it.
+ */
+export function deathAge(tr: GhostTrack, g: GhostView, now: number): number {
+  if (g.pose !== 'dead') { downs.delete(tr); return 0; }
+  let since = downs.get(tr);
+  if (since === undefined) downs.set(tr, (since = now - g.since * 1000));
+  return (now - since) / 1000;
+}
+
 /* ---------------- ghost shots ---------------- */
 
 /** One released shot, as sent: sender's clock (ms), muzzle point, facing, tracer length (px). */

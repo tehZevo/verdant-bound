@@ -3,7 +3,7 @@ import { atkSpeed } from './castrules';
 import { blinking, emoteFor, type Emote } from './emotes';
 import { ELITE, FX_DUR, P } from './config';
 import { TOMB, TOMB_PAL } from './tombart';
-import { deathPose, DEATH_T, ghostRise, getPlayerDeath, tombDrop, type Corpse } from './deaths';
+import { deathPose, DEATH_T, ghostRise, getPlayerDeath, PLAYER_DEATH_T, tombDrop, type Corpse, type PlayerDeath } from './deaths';
 import { bakeDeathSheet, deathFrame, loadedDeathSheet } from './deathsheet';
 import { ctx } from './canvas';
 import { game, player } from './state';
@@ -16,10 +16,10 @@ import { localPose, roster } from './net';
 import { drawPetKind } from './petdraw';
 import { PET_LIST, PET_MOTIONS } from './petart';
 import { DEFAULT_LOOK, myLook, type Look } from './look';
-import { dueShots, ghostFx, tagFor, tintFor } from './presence';
+import { deathAge, dueShots, ghostFx, tagFor, tintFor } from './presence';
 import { isLearned } from './progress';
-import { view, type Pose } from './ghost';
-import { ARCHER_H, ARCHER_W, poseCycle } from './archer';
+import { view } from './ghost';
+import { ARCHER_H, ARCHER_W, poseCycle, type ArcherPose } from './archer';
 import { drawLayered } from './layered';
 import { clamp, fmtNum } from './util';
 import { BOSS, windingUp } from './boss';
@@ -204,7 +204,7 @@ export function drawMob(m: Mob): void {
  *  `breathe` (off for the other players) cycles the idle's second frame, the
  *  one that sinks the body a pixel: a ghost standing still should stand still.
  *  A playing `emote` shows on its face, and `blink` shuts its eyes. */
-export function drawArcher(look: Look, x: number, feet: number, face: number, pose: Pose, t: number, alpha = 1, since?: number, tint?: Tint, breathe = true, emote?: Emote | null, blink = false): void {
+export function drawArcher(look: Look, x: number, feet: number, face: number, pose: ArcherPose, t: number, alpha = 1, since?: number, tint?: Tint, breathe = true, emote?: Emote | null, blink = false): void {
   ctx.save();
   ctx.globalAlpha = alpha;
   if (pose === 'spin') {
@@ -224,7 +224,7 @@ export function drawArcher(look: Look, x: number, feet: number, face: number, po
 /** Sitting: the chair under an archer standing at (x, feet), and where her
  *  feet are drawn, lifted onto its seat. On a town bench she sits on the
  *  bench instead (no chair). Any other pose: just her feet. */
-function seated(pose: Pose, kind: ChairKind, x: number, feet: number, face: number): number {
+function seated(pose: ArcherPose, kind: ChairKind, x: number, feet: number, face: number): number {
   if (pose !== 'sit') return feet;
   if (benchAt(x, feet)) return feet - (BENCH_SEAT - 4);
   drawChair(kind, x, feet, face);
@@ -279,6 +279,15 @@ export function drawGhosts(): void {
     // ghosts use the same 16x24 box; one on an older version (no look sent)
     // is washed in their colour instead
     const look = roster.looks.get(id);
+    // knocked out (#1339): their tombstone drops and their ghost rises, as
+    // they saw it, timed from when they went down; after that they're out of
+    // sight until they revive (waiting on their death dialog)
+    const age = deathAge(tr, g, now);
+    if (g.pose === 'dead') {
+      if (age < PLAYER_DEATH_T) drawDeath({ x: g.x, y: g.y + 24, age, seed: 0 }, look ?? DEFAULT_LOOK, g.face);
+      drawBubble(id, g.x, g.y - 2, now);
+      continue;
+    }
     if (g.pose === 'dive') drawDiveTrail(look ?? DEFAULT_LOOK, g.x, g.y + 24, g.face, now / 1000, 0.85, look ? undefined : washed(col));
     const feet = seated(g.pose, roster.chairs.get(id) ?? 'stool', g.x, g.y + 24, g.face);
     drawArcher(look ?? DEFAULT_LOOK, g.x, feet, g.face, g.pose, now / 1000, 0.85, g.since,
@@ -325,7 +334,7 @@ const ECHO_GAP = 4, ECHO_ALPHA = 0.75;
 /** The pose the Twin Echoes shadow strikes, or null while it's hidden: it
  *  only steps out in combat (see player.combatT), stays out of Cyclone
  *  Sweep's whirl, and otherwise mirrors her pose, shooting only when she does. */
-export function echoPose(): Pose | null {
+export function echoPose(): ArcherPose | null {
   if (!isLearned('twin-echoes') || player.combatT <= 0) return null;
   if (player.skillPose === 'spin' && player.castT > 0) return null;
   return localPose();
@@ -375,7 +384,11 @@ export function drawPlayer(): void {
  *  Drawn over the world, under the HUD. */
 export function drawPlayerDeath(): void {
   const d = getPlayerDeath();
-  if (!d) return;
+  if (d) drawDeath(d, myLook(), game.player.face);
+}
+
+/** A knocked-out archer's tombstone and rising ghost (hers, or another player's). */
+function drawDeath(d: PlayerDeath, look: Look, face: number): void {
   const drop = tombDrop(d), rise = ghostRise(d);
 
   // the stone, dropped from above the screen: pixel art on whole pixels
@@ -391,6 +404,6 @@ export function drawPlayerDeath(): void {
   // the ghost: her own sprite, rising off the stone and fading out
   if (rise > 0) {
     const alpha = 1 - rise;
-    drawArcher(myLook(), d.x, d.y - 6 - rise * 34, game.player.face, 'idle', performance.now() / 1000, alpha * 0.85, undefined, washed('#cfe4ff'));
+    drawArcher(look, d.x, d.y - 6 - rise * 34, face, 'idle', performance.now() / 1000, alpha * 0.85, undefined, washed('#cfe4ff'));
   }
 }

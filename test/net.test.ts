@@ -3,13 +3,14 @@ import { arena, climb, dummy, ground, step } from './helpers';
 import { P } from '../src/config';
 import { killMob } from '../src/combat';
 import { boost, BOOST, remoteKills, resetBoost, takeBatch, waveRate } from '../src/boost';
-import { canConnect, net, parseCode, roomId, setSolo, sync } from '../src/net';
+import { canConnect, net, netPose, parseCode, roomId, setSolo, sync } from '../src/net';
 import { game, gotoPlace, player, SPAWN_SPREAD } from '../src/state';
 import { SELF } from '../src/chat';
 import { cleanEmote, clearEmotes, EMOTE_MS, emoteFor, setEmote } from '../src/emotes';
 import { setKey } from '../src/input';
-import { ingest, INTERP_MS, newTrack, Recorder, SEND_MS, view, type Packet } from '../src/ghost';
-import { cleanName, cleanRank, clearShots, dueShots, ghostFx, NAME_MAX, queueShot, randomName, rankUps, SHOT_GAP, tagFor, tintFor } from '../src/presence';
+import { clearPlayerDeath, setPlayerDeath } from '../src/deaths';
+import { ingest, INTERP_MS, newTrack, Recorder, SEND_MS, view, type GhostView, type Packet } from '../src/ghost';
+import { cleanName, cleanRank, clearShots, deathAge, dueShots, ghostFx, NAME_MAX, queueShot, randomName, rankUps, SHOT_GAP, tagFor, tintFor } from '../src/presence';
 
 describe('ghosts (other players)', () => {
   // A sender walks right at 60 px/s for 2s at 60 fps, jumping for the second
@@ -60,6 +61,30 @@ describe('ghosts (other players)', () => {
     expect(p.pet).toEqual({ k: 1, x: 340, y: 180, f: 1 });
     // no pet out: the packet simply has none
     expect(recorder.tick(1400, 300, 200, 0, 0, 'walk', 1, 'OWL')!.pet).toBeUndefined();
+  });
+
+  it('show the sender as down from their knockout until they revive (#1339)', () => {
+    arena();
+    expect(netPose()).not.toBe('dead');
+    setPlayerDeath(player.x, player.y + player.h);
+    expect(netPose()).toBe('dead');
+    // the death has played and the dialog is up: still down until revived
+    clearPlayerDeath();
+    player.hp = 0;
+    expect(netPose()).toBe('dead');
+    player.hp = player.hpMax;
+    expect(netPose()).not.toBe('dead');
+  });
+
+  it('play a downed ghost\'s death from when they went down, and start over once they\'re up (#1339)', () => {
+    const track = newTrack();
+    const down = (since: number): GhostView => ({ x: 0, y: 0, face: 1, pose: 'dead', since });
+    const up: GhostView = { x: 0, y: 0, face: 1, pose: 'idle', since: 0 };
+    expect(deathAge(track, down(0.2), 1000)).toBeCloseTo(0.2);
+    // the track's buffer forgets the oldest dead samples: the age keeps counting
+    expect(deathAge(track, down(0.1), 2000)).toBeCloseTo(1.2);
+    expect(deathAge(track, up, 3000)).toBe(0);
+    expect(deathAge(track, down(0), 4000)).toBe(0);
   });
 
 });
