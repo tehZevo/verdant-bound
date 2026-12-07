@@ -15,11 +15,11 @@ import type { Climbable, Floor } from './types';
    hundreds (back to front, see render):
    - the scenery (town buildings, props, street furniture and the growth on
      tile edges), drawn behind the enemies;
-   - the platform tiles, drawn in front of the grounded enemies (the ground's
-     front edge overlaps their feet) and of the effects rising out of the
+   - the platform tiles, drawn in front of the effects rising out of the
      ground (UNDER_FX), so those break through the floor;
    - the rigging (ropes and ladders), in front of the platforms they hang
-     from and land on, but behind the airborne enemies. */
+     from and land on.
+   The enemies, like the archer, are drawn in front of all three. */
 
 type Ctx = CanvasRenderingContext2D;
 
