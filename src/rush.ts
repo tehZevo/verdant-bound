@@ -161,7 +161,7 @@ function grab(face: number, key: SkillKey, moved = 0): void {
     player.rush.carry.push({ m, off: Math.max(10, (m.x - player.x) * face) });
     // a carried enemy can't die mid-carry: its death waits for the strike (see mobai)
     // the scoop lands the skill's own rush hits (Blitz twice), doubled by Twin Echoes
-    damage(m, r.dmg * P.RUSH_HIT, { hits: shotCount({ ...r, hits: SKILLS[key].rushHits ?? 1 }) });
+    damage(m, r.dmg * P.RUSH_HIT, { hits: shotCount({ ...r, hits: SKILLS[key].rushHits ?? 1 }), stunBonus: key === 'electric-blitz' });
   }
 }
 
@@ -279,7 +279,7 @@ function strike(face: number, fx: FxKind, key: SkillKey): void {
   // the rush carries and hits (a Blitz strikes twice), tossing the targets
   // skyward; it lands as the chain ends, just before the skill that ends it
   // (only into a W link or none: see tosses)
-  alive(tg).forEach((m) => damage(m, r.dmg, { launch: true, hits: shotCount(r) }));
+  alive(tg).forEach((m) => damage(m, r.dmg, { launch: true, hits: shotCount(r), stunBonus: key === 'electric-blitz' }));
 }
 
 /** The Talon Dive's plunge moved `d` px (on the fixed step, after the move).

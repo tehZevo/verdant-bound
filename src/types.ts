@@ -530,6 +530,9 @@ export interface DamageOpts {
   noFx?: boolean;
   airborne?: boolean;
   stun?: boolean;
+  /** +30% damage to a target that is already stunned (Crystal Tide and
+   *  Electric Blitz only; other sources ignore the stun). */
+  stunBonus?: boolean;
   launch?: boolean;
   /** How many hits this cast lands on the target (the skill's own count,
    *  doubled by Twin Echoes — see shotCount). They land one per NUM_GAP and
