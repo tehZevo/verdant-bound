@@ -152,7 +152,7 @@ export interface MobType {
   w: number;
   h: number;
   /** Its size tier (MOB_TIERS): its drawn sprite is exactly that tall. Every
-   *  new mob has one; the older ones gain theirs as their art is re-fit. */
+   *  mob in MOB_TYPES has one (the training dummy does not). */
   tier?: MobTier;
   /** Its body shape (MOB_BODIES), which sets how wide it is drawn for its
    *  tier's height. Every mob with a tier has one. */
