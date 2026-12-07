@@ -20,7 +20,7 @@ import { BLINK_EVERY, BLINK_MS, blinking, EMOTE_MS, EMOTES, emoteFor } from '../
 import { hurtPlayer } from '../src/boss';
 import { dev } from '../src/dev';
 import { NPC_R, wallet } from '../src/economy';
-import { BASIC, cleanLook, DEFAULT_LOOK, EYES, LOOK_COUNTS, myLook, setMyLook, STYLE_NAMES, stepLook } from '../src/look';
+import { BASIC, cleanLook, DEFAULT_LOOK, EYES, LOOK_COUNTS, lookCount, myLook, setMyLook, STYLE_NAMES, stepLook } from '../src/look';
 import { disabled, initMenu, items, lookLocked, menu, menuKey } from '../src/menu';
 import { npcFrame } from '../src/npcart';
 import { layerPalette } from '../src/layered';
@@ -186,7 +186,7 @@ describe('looks: hair style, hair colour, skin, eyes and outfit', () => {
   });
 
   it('stepping a look wraps around', () => {
-    expect(stepLook(DEFAULT_LOOK, 'style', -1).style).toBe(LOOK_COUNTS.style - 1);
+    expect(stepLook(DEFAULT_LOOK, 'style', -1).style).toBe(lookCount('style', DEFAULT_LOOK.body) - 1);
   });
 
   it('a fresh archer has black eyes', () => {
@@ -202,13 +202,14 @@ describe('looks: hair style, hair colour, skin, eyes and outfit', () => {
 
 describe('town extras (each town\'s stylist sells its own, which buying unlocks everywhere)', () => {
   const extras = Object.values(TOWN_LOOKS).flat();
-  const ids = extras.map((e) => `${e.k}:${e.i}`);
+  /** An extra's unlock id: a style is per body, colours are shared. */
+  const ids = extras.map((e) => (e.k === 'style' ? `style:${e.body}:${e.i}` : `${e.k}:${e.i}`));
 
   it('extras are real looks, and a hair extra is offered by one town only', () => {
     const hairIds = ids.filter((id) => !id.startsWith('eyes:'));
     expect(new Set(hairIds).size).toBe(hairIds.length);
     for (const e of extras) {
-      expect(e.i).toBeLessThan(LOOK_COUNTS[e.k]);
+      expect(e.i).toBeLessThan(lookCount(e.k, e.body ?? 0));
       expect(isBasic(e.k, e.i)).toBe(false);
     }
   });
@@ -221,9 +222,46 @@ describe('town extras (each town\'s stylist sells its own, which buying unlocks 
   });
 
   it('between them they cover every style and colour that isn\'t basic', () => {
-    for (const kind of ['style', 'hair', 'eyes'] as const) {
+    for (const kind of ['hair', 'eyes'] as const) {
       for (let i = 0; i < LOOK_COUNTS[kind]; i++) if (!isBasic(kind, i)) expect(ids).toContain(`${kind}:${i}`);
     }
+    for (const body of [0, 1]) {
+      for (let i = 0; i < lookCount('style', body); i++) if (!isBasic('style', i)) expect(ids).toContain(`style:${body}:${i}`);
+    }
+  });
+
+  it('every style extra names the body it is for', () => {
+    for (const e of extras.filter((x) => x.k === 'style')) expect(e.body).toBeDefined();
+  });
+
+  describe('a hair style is bought for one body only', () => {
+    beforeEach(() => clearUnlocks());
+
+    it('Fernwick Hamlet sells her Twin Tails', () => {
+      expect(offeredAt('Fernwick Hamlet')('style', 2, 0)).toBe(true);
+    });
+
+    it('Fernwick Hamlet does not sell his Spiky', () => {
+      expect(offeredAt('Fernwick Hamlet')('style', 2, 1)).toBe(false);
+    });
+
+    it('Saltwick Port sells his Spiky', () => {
+      expect(offeredAt('Saltwick Port')('style', 2, 1)).toBe(true);
+    });
+
+    it('Gearholm City sells her Twin Drills', () => {
+      expect(offeredAt('Gearholm City')('style', 3, 0)).toBe(true);
+    });
+
+    it('buying her Twin Tails unlocks them for her', () => {
+      unlockExtras([TOWN_LOOKS['Fernwick Hamlet'][0]], 0);
+      expect(isUnlocked('style', 2, 0)).toBe(true);
+    });
+
+    it('buying her Twin Tails does not unlock his Spiky', () => {
+      unlockExtras([TOWN_LOOKS['Fernwick Hamlet'][0]], 0);
+      expect(isUnlocked('style', 2, 1)).toBe(false);
+    });
   });
 });
 
@@ -425,7 +463,7 @@ describe('the stylist', () => {
         const extra = tryTheExtra();
         expect(shownLook()[extra.k]).toBe(extra.i);
         tap('x');
-        expect(isUnlocked(extra.k, extra.i)).toBe(false);
+        expect(isUnlocked(extra.k, extra.i, DEFAULT_LOOK.body)).toBe(false);
       });
 
       it('keeping it costs its price plus the fee', () => {
@@ -440,7 +478,7 @@ describe('the stylist', () => {
         tap('z');
         expect(myLook()[extra.k]).toBe(extra.i);
         expect(wallet.coins).toBe(5);
-        expect(offeredAt(null)(extra.k, extra.i)).toBe(true);
+        expect(offeredAt(null)(extra.k, extra.i, DEFAULT_LOOK.body)).toBe(true);
       });
 
       it('without the gold for it, nothing is bought', () => {
@@ -448,20 +486,20 @@ describe('the stylist', () => {
         wallet.coins = STYLE_FEE + extra.price - 1;
         stylist.sel = stylistRows().indexOf('DONE');
         tap('z');
-        expect(isUnlocked(extra.k, extra.i)).toBe(false);
+        expect(isUnlocked(extra.k, extra.i, DEFAULT_LOOK.body)).toBe(false);
         expect(wallet.coins).toBe(STYLE_FEE + extra.price - 1);
       });
 
       it('once bought, wearing it again costs just the fee', () => {
         const extra = tryTheExtra();
-        unlockExtras([extra]);
+        unlockExtras([extra], DEFAULT_LOOK.body);
         expect(styleCost()).toBe(STYLE_FEE);
       });
 
       it('without the unlock, only that town offers it', () => {
         const extra = TOWN_LOOKS[placeName(START)][0];
-        expect(offeredAt(null)(extra.k, extra.i)).toBe(false);
-        expect(offeredAt(placeName(START))(extra.k, extra.i)).toBe(true);
+        expect(offeredAt(null)(extra.k, extra.i, DEFAULT_LOOK.body)).toBe(false);
+        expect(offeredAt(placeName(START))(extra.k, extra.i, DEFAULT_LOOK.body)).toBe(true);
       });
     });
   });
@@ -703,7 +741,7 @@ describe('the archer\'s sprites', () => {
       FEMALE_IDLE, FEMALE_WALK, FEMALE_JUMP, FEMALE_FALL, FEMALE_SHOOT, FEMALE_SPIN, FEMALE_RUSH, FEMALE_DIVE,
       FEMALE_CLIMB, FEMALE_SIT, FEMALE_PRONE, FEMALE_ROLL: [FEMALE_ROLL],
     };
-    const STYLES = [0, 1, 2];
+    const HIS_STYLES = [0, 1, 2], HER_STYLES = [0, 1, 2, 3];
     /** How many hair pixels a grid of rows has. */
     const hairPixels = (rows: string[]): number => rows.join('').replace(/[^hHi]/g, '').length;
     /** A frame in a style on a canvas big enough for any hair. */
@@ -711,15 +749,25 @@ describe('the archer\'s sprites', () => {
     /** A cel's rows, as written (run-length) in layered.ts, and where it sits. */
     const asSketch = (c: { x: number; y: number; rows: string[] }, dy = 0): [number, number, string[]] => [c.x, c.y + dy, c.rows];
 
-    it('each body has three styles, each with its own name', () => {
-      expect(LOOK_COUNTS.style).toBe(3);
-      expect(STYLE_NAMES[0]).toEqual(['LONG', 'PONYTAIL', 'TWIN TAILS']);
+    it('she has four styles', () => {
+      expect(STYLE_NAMES[0]).toEqual(['LONG', 'PONYTAIL', 'TWIN TAILS', 'TWIN DRILLS']);
+    });
+
+    it('he has three styles', () => {
       expect(STYLE_NAMES[1]).toEqual(['SHORT', 'SHAGGY', 'SPIKY']);
+    });
+
+    it('his style count stops at three', () => {
+      expect(lookCount('style', 1)).toBe(3);
+    });
+
+    it('a saved Twin Drills on his body falls back to his first style', () => {
+      expect(cleanLook({ body: 1, style: 3 }).style).toBe(0);
     });
 
     it('his hair is the sketch\'s, front and back', async () => {
       const sketch = await import('../specs/rendering/player-sketches/hair.mjs');
-      for (const s of STYLES) {
+      for (const s of HIS_STYLES) {
         expect(asSketch(MALE_HAIRS[s].front), sketch.MALE[s].name).toEqual(sketch.MALE[s].front);
         expect(asSketch(MALE_HAIRS[s].rear), sketch.MALE[s].name).toEqual(sketch.MALE[s].rear);
       }
@@ -727,7 +775,7 @@ describe('the archer\'s sprites', () => {
 
     it('her hair is the sketch\'s in every state (a row lower in the sketch)', async () => {
       const sketch = await import('../specs/rendering/player-sketches/hair.mjs');
-      for (const s of STYLES) {
+      for (const s of HER_STYLES) {
         for (const k of sketch.HAIR_KEYS as (keyof typeof FEMALE_HAIRS[0])[]) {
           expect(asSketch(FEMALE_HAIRS[s][k].back!, 1), `${sketch.FEMALE[s].name} ${k}`).toEqual(sketch.FEMALE[s][k].back);
           expect(asSketch(FEMALE_HAIRS[s][k].front, 1), `${sketch.FEMALE[s].name} ${k}`).toEqual(sketch.FEMALE[s][k].front);
@@ -737,13 +785,16 @@ describe('the archer\'s sprites', () => {
     });
 
     it('his three styles look different, standing and climbing', () => {
-      expect(new Set(STYLES.map((s) => roomy(IDLE[0], s).join())).size).toBe(3);
-      expect(new Set(STYLES.map((s) => roomy(CLIMB[0], s).join())).size).toBe(3);
+      expect(new Set(HIS_STYLES.map((s) => roomy(IDLE[0], s).join())).size).toBe(3);
+      expect(new Set(HIS_STYLES.map((s) => roomy(CLIMB[0], s).join())).size).toBe(3);
     });
 
-    it('her three styles look different, standing and climbing', () => {
-      expect(new Set(STYLES.map((s) => roomy(FEMALE_IDLE[0], s).join())).size).toBe(3);
-      expect(new Set(STYLES.map((s) => roomy(FEMALE_CLIMB[0], s).join())).size).toBe(3);
+    it('her four styles look different standing', () => {
+      expect(new Set(HER_STYLES.map((s) => roomy(FEMALE_IDLE[0], s).join())).size).toBe(4);
+    });
+
+    it('her four styles look different climbing', () => {
+      expect(new Set(HER_STYLES.map((s) => roomy(FEMALE_CLIMB[0], s).join())).size).toBe(4);
     });
 
     it('her tails swing with her turn', () => {
@@ -751,10 +802,14 @@ describe('the archer\'s sprites', () => {
       expect(roomy(FEMALE_IDLE[0], 2)).not.toEqual(roomy(FEMALE_IDLE[1], 2));
     });
 
+    it('her drills swing with her turn', () => {
+      expect(roomy(FEMALE_IDLE[0], 3)).not.toEqual(roomy(FEMALE_IDLE[1], 3));
+    });
+
     it('every style fits on the stacking canvas in every pose', () => {
       for (const [pose, frames] of Object.entries({ ...HIS, ...HERS })) {
         if (pose.endsWith('ROLL')) continue; // the roll has its own square, below
-        for (const s of STYLES) {
+        for (const s of pose in HERS ? HER_STYLES : HIS_STYLES) {
           for (const [i, f] of frames.entries()) {
             const onCanvas = stackRows(f, LAYER_W + LAYER_PAD * 2, LAYER_H + LAYER_PAD, LAYER_PAD, LAYER_PAD, false, s);
             expect(hairPixels(onCanvas), `${pose}[${i}] style ${s}`).toBe(hairPixels(roomy(f, s)));
@@ -764,8 +819,8 @@ describe('the archer\'s sprites', () => {
     });
 
     it('every style fits in the roll\'s turning square', () => {
-      for (const f of [ROLL, FEMALE_ROLL]) {
-        for (const s of STYLES) {
+      for (const [f, styles] of [[ROLL, HIS_STYLES], [FEMALE_ROLL, HER_STYLES]] as const) {
+        for (const s of styles) {
           const inSquare = stackRows(f, ROLL_SQ, ROLL_SQ, ROLL_OX, ROLL_OY, false, s);
           expect(hairPixels(inSquare), `style ${s}`).toBe(hairPixels(roomy(f, s)));
         }

@@ -64,7 +64,7 @@ function done(): void {
   if (cost) {
     if (wallet.coins < cost) { stylist.note = `NEED ${cost} GOLD`; return; }
     wallet.coins -= cost;
-    unlockExtras(unboughtExtras(stylist.town, stylist.draft!));
+    unlockExtras(unboughtExtras(stylist.town, stylist.draft!), stylist.draft!.body);
     setMyLook(stylist.draft!);
   }
   stylist.open = false; stylist.draft = null;

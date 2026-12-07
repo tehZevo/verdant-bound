@@ -84,20 +84,24 @@ export const OUTFITS: readonly [string, string, string, string][] = [
 ];
 
 /** Hair styles, one list per body (by look.body: hers, then his): look.style
- *  picks from its own body's three (layered.ts draws them). */
-export const STYLE_NAMES = [['LONG', 'PONYTAIL', 'TWIN TAILS'], ['SHORT', 'SHAGGY', 'SPIKY']] as const;
+ *  picks from its own body's list (layered.ts draws them). */
+export const STYLE_NAMES = [['LONG', 'PONYTAIL', 'TWIN TAILS', 'TWIN DRILLS'], ['SHORT', 'SHAGGY', 'SPIKY']] as const;
 
 /** How many styles and hair colours everyone has; the rest come from town
- *  stylists (the third style, either body's, is one town unlock). */
+ *  stylists (each locked style is its own unlock, per body). */
 export const BASIC: Partial<Record<keyof Look, number>> = { style: 2, hair: 7, eyes: 1 };
 
 /** Hat names, by look.hat (0: none). */
 export const HAT_NAMES = ['NONE', ...HATS.map((h) => h.name)];
 
 export const LOOK_KEYS = ['style', 'hair', 'skin', 'eyes', 'outfit', 'hat'] as const;
-export const LOOK_COUNTS: Record<keyof Look, number> = {
-  body: BODY_NAMES.length, style: STYLE_NAMES[0].length, hair: HAIR_COLS.length, skin: SKINS.length, eyes: EYES.length, outfit: OUTFITS.length, hat: HAT_NAMES.length,
+/** How many options each field has; the style count is per body (lookCount). */
+export const LOOK_COUNTS: Record<Exclude<keyof Look, 'style'>, number> = {
+  body: BODY_NAMES.length, hair: HAIR_COLS.length, skin: SKINS.length, eyes: EYES.length, outfit: OUTFITS.length, hat: HAT_NAMES.length,
 };
+
+/** How many options this body has for a field. */
+export const lookCount = (k: keyof Look, body: number): number => (k === 'style' ? STYLE_NAMES[body].length : LOOK_COUNTS[k]);
 
 export const DEFAULT_LOOK: Look = { body: 0, style: 0, hair: 0, skin: 0, eyes: 0, outfit: 0, hat: 0 };
 
@@ -107,7 +111,7 @@ export function cleanLook(v: unknown): Look {
   const out = { ...DEFAULT_LOOK };
   for (const k of ['body', ...LOOK_KEYS] as const) {
     const n = Math.floor(Number(o[k]));
-    out[k] = Number.isFinite(n) && n >= 0 && n < LOOK_COUNTS[k] ? n : 0;
+    out[k] = Number.isFinite(n) && n >= 0 && n < lookCount(k, out.body) ? n : 0;
   }
   return out;
 }
@@ -117,10 +121,10 @@ export const lookLocks: Partial<Record<keyof Look, (i: number) => boolean>> = {}
 
 /** Step one field of a look, wrapping around, past any option that's locked
  *  or (if `offered` is given) not on offer here. */
-export function stepLook(l: Look, k: keyof Look, d: number, offered?: (k: keyof Look, i: number) => boolean): Look {
-  const n = LOOK_COUNTS[k];
+export function stepLook(l: Look, k: keyof Look, d: number, offered?: (k: keyof Look, i: number, body: number) => boolean): Look {
+  const n = lookCount(k, l.body);
   let v = l[k];
-  for (let i = 0; i < n; i++) { v = (v + d + n) % n; if (!lookLocks[k]?.(v) && (offered?.(k, v) ?? true)) break; }
+  for (let i = 0; i < n; i++) { v = (v + d + n) % n; if (!lookLocks[k]?.(v) && (offered?.(k, v, l.body) ?? true)) break; }
   return { ...l, [k]: v };
 }
 
