@@ -285,7 +285,7 @@ const GULL_LEVEL = [
   '........oowwo.oggg',
   '.........oggo.....',
   '..........oo......',
-  '..................',
+  '..........YY......',
 ];
 const gullRows = (f: number): string[] => f % 2 ? GULL_LEVEL : f ? [
   '..................',
@@ -298,10 +298,10 @@ const gullRows = (f: number): string[] => f % 2 ? GULL_LEVEL : f ? [
   'oggo....oowwo.oggo',
   'gg.......oggo...gg',
   '..........oo......',
-  '..................',
+  '..........YY......',
   '..................',
 ] : [
-  '..................',
+  '.oo............oo.',
   '.gg............gg.',
   '.oggg........gggo.',
   '..oggg..oo..gggo..',
@@ -312,7 +312,7 @@ const gullRows = (f: number): string[] => f % 2 ? GULL_LEVEL : f ? [
   '........oowwo.....',
   '.........oggo.....',
   '..........oo......',
-  '..................',
+  '..........YY......',
 ];
 const GULL_PAL = { o: '#2a3442', w: '#f4f7fc', g: '#9aa6b8', k: '#0d1424', Y: '#f0c040' };
 const gullSprite = (f: number): Sprite => grid(gullRows(f), GULL_PAL);

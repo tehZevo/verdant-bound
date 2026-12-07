@@ -363,34 +363,34 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Slime', lvl: 26, hp: 115, ...mobSize('Slime'), tier: 'S', body: 'round', spd: 50, dmg: 3.4, status: 'poison', col: '#7ac04a', areas: ['Murky Swamp'], drops: ['Slime Goo'], jump: true },
   { n: 'Bog Slime', lvl: 30, hp: 150, ...mobSize('Bog Slime'), tier: 'S', body: 'round', spd: 42, dmg: 4.5, status: 'poison', col: '#7a5a8a', areas: ['Murky Swamp'], drops: ['Bog Goo'], jump: true },
   // Mushroom Grotto (the mushrooms, Lv.31-35)
-  { n: 'Mushling', lvl: 31, hp: 115, ...mobSize('Mushling'), spd: 55, dmg: 3.4, col: '#b4508a', areas: ['Mushroom Grotto'], drops: ['Mushroom Cap'] },
+  { n: 'Mushling', lvl: 31, hp: 115, ...mobSize('Mushling'), tier: 'S', body: 'round', spd: 55, dmg: 3.4, col: '#b4508a', areas: ['Mushroom Grotto'], drops: ['Mushroom Cap'] },
   { n: 'Spore Puff', lvl: 33, hp: 80, ...mobSize('Spore Puff'), tier: 'S', body: 'round', spd: 60, dmg: 2.4, status: 'poison', col: '#c8a8f0', fly: true, areas: ['Mushroom Grotto'], drops: ['Spore Dust'] },
-  { n: 'Toadstool', lvl: 35, hp: 150, ...mobSize('Toadstool'), spd: 45, dmg: 4.5, status: 'poison', col: '#d83a3a', areas: ['Mushroom Grotto'], drops: ['Toadstool Cap'] },
+  { n: 'Toadstool', lvl: 35, hp: 150, ...mobSize('Toadstool'), tier: 'M', body: 'round', spd: 45, dmg: 4.5, status: 'poison', col: '#d83a3a', areas: ['Mushroom Grotto'], drops: ['Toadstool Cap'] },
   // Sunken Ruins (the ruins, Lv.36-40)
-  { n: 'Ruin Guardian', lvl: 36, hp: 125, ...mobSize('Ruin Guardian'), spd: 45, dmg: 3.8, col: '#5a7a7a', areas: ['Sunken Ruins'], drops: ['Ruin Brick'] },
-  { n: 'Ruin Sentinel', lvl: 40, hp: 150, ...mobSize('Ruin Sentinel'), spd: 40, dmg: 4.5, col: '#8a7a4a', areas: ['Sunken Ruins'], drops: ['Sentinel Sigil'] },
+  { n: 'Ruin Guardian', lvl: 36, hp: 125, ...mobSize('Ruin Guardian'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#5a7a7a', areas: ['Sunken Ruins'], drops: ['Ruin Brick'] },
+  { n: 'Ruin Sentinel', lvl: 40, hp: 150, ...mobSize('Ruin Sentinel'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#8a7a4a', areas: ['Sunken Ruins'], drops: ['Sentinel Sigil'] },
   // Craggy Mountains
   { n: 'Hawk', lvl: 36, hp: 90, ...mobSize('Hawk'), tier: 'S', body: 'wide', spd: 110, dmg: 2.8, col: '#8a5a34', fly: true, areas: ['Craggy Mountains'], drops: ['Hawk Feather'] },
   // Dreamwood (the moth and fox, Lv.41-45)
-  { n: 'Dream Moth', lvl: 41, hp: 80, ...mobSize('Dream Moth'), spd: 90, dmg: 2.4, col: '#c8b0e8', fly: true, areas: ['Dreamwood'], drops: ['Dream Dust'] },
-  { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), spd: 125, dmg: 3.4, col: '#d8e4f0', areas: ['Dreamwood'], drops: ['Spectral Pelt'], jump: true },
+  { n: 'Dream Moth', lvl: 41, hp: 80, ...mobSize('Dream Moth'), tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#c8b0e8', fly: true, areas: ['Dreamwood'], drops: ['Dream Dust'] },
+  { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), tier: 'S', body: 'wide', spd: 125, dmg: 3.4, col: '#d8e4f0', areas: ['Dreamwood'], drops: ['Spectral Pelt'], jump: true },
   // Crystal Caverns (the golems, Lv.46-50)
   { n: 'Crystal Golem', lvl: 46, hp: 150, ...mobSize('Crystal Golem'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, status: 'chill', col: '#7a6ac8', areas: ['Crystal Caverns'], drops: ['Crystal Shard'] },
   { n: 'Quartz Golem', lvl: 50, hp: 115, ...mobSize('Quartz Golem'), tier: 'M', body: 'biped', spd: 50, dmg: 3.4, col: '#e8dce8', areas: ['Crystal Caverns'], drops: ['Quartz Chunk'] },
   // Tide Pools (the jellies, Lv.51-55)
-  { n: 'Jellyfish', lvl: 51, hp: 125, ...mobSize('Jellyfish'), spd: 50, dmg: 3.8, col: '#e8a0d8', fly: true, areas: ['Tide Pools'], drops: ['Jelly Stinger'] },
-  { n: 'Blue Jelly', lvl: 55, hp: 90, ...mobSize('Blue Jelly'), spd: 65, dmg: 2.7, col: '#70a8f0', fly: true, areas: ['Tide Pools'], drops: ['Blue Glob'] },
+  { n: 'Jellyfish', lvl: 51, hp: 125, ...mobSize('Jellyfish'), tier: 'S', body: 'round', spd: 50, dmg: 3.8, col: '#e8a0d8', fly: true, areas: ['Tide Pools'], drops: ['Jelly Stinger'] },
+  { n: 'Blue Jelly', lvl: 55, hp: 90, ...mobSize('Blue Jelly'), tier: 'S', body: 'round', spd: 65, dmg: 2.7, col: '#70a8f0', fly: true, areas: ['Tide Pools'], drops: ['Blue Glob'] },
   // Tide Pools (the gulls — parked: the 56-60 area is the clockwork family)
-  { n: 'Gull', lvl: 56, hp: 80, w: 18, h: 12, spd: 90, dmg: 2.4, col: '#f4f7fc', fly: true, areas: ['Tide Pools'], drops: ['Gull Feather'] },
-  { n: 'Cool Gull', lvl: 58, hp: 110, w: 18, h: 12, spd: 95, dmg: 3.4, col: '#f4f7fc', fly: true, areas: ['Tide Pools'], drops: ['Gull Feather'] },
-  { n: 'Storm Gull', lvl: 60, hp: 150, w: 18, h: 12, spd: 105, dmg: 4.5, col: '#8a94a8', fly: true, areas: ['Tide Pools'], drops: ['Storm Feather'] },
+  { n: 'Gull', lvl: 56, hp: 80, w: 18, h: 12, tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#f4f7fc', fly: true, areas: ['Tide Pools'], drops: ['Gull Feather'] },
+  { n: 'Cool Gull', lvl: 58, hp: 110, w: 18, h: 12, tier: 'S', body: 'wide', spd: 95, dmg: 3.4, col: '#f4f7fc', fly: true, areas: ['Tide Pools'], drops: ['Gull Feather'] },
+  { n: 'Storm Gull', lvl: 60, hp: 150, w: 18, h: 12, tier: 'S', body: 'wide', spd: 105, dmg: 4.5, col: '#8a94a8', fly: true, areas: ['Tide Pools'], drops: ['Storm Feather'] },
   // Void Garden
-  { n: 'Void Blossom', lvl: 56, hp: 115, ...mobSize('Void Blossom'), spd: 30, dmg: 3.4, status: 'poison', col: '#8a4ad8', areas: ['Void Garden'], drops: ['Void Petal'] },
-  { n: 'Thorn Blossom', lvl: 60, hp: 150, ...mobSize('Thorn Blossom'), spd: 30, dmg: 4.5, col: '#d83a5a', areas: ['Void Garden'], drops: ['Thorn Branch'] },
+  { n: 'Void Blossom', lvl: 56, hp: 115, ...mobSize('Void Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 3.4, status: 'poison', col: '#8a4ad8', areas: ['Void Garden'], drops: ['Void Petal'] },
+  { n: 'Thorn Blossom', lvl: 60, hp: 150, ...mobSize('Thorn Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 4.5, col: '#d83a5a', areas: ['Void Garden'], drops: ['Thorn Branch'] },
   // Clockwork Spire (the clockwork, Lv.56-60)
-  { n: 'Windup Soldier', lvl: 56, hp: 115, ...mobSize('Windup Soldier'), spd: 70, dmg: 3.4, col: '#a83a3a', areas: ['Clockwork Spire'], drops: ['Clockwork Cog'] },
+  { n: 'Windup Soldier', lvl: 56, hp: 115, ...mobSize('Windup Soldier'), tier: 'M', body: 'biped', spd: 70, dmg: 3.4, col: '#a83a3a', areas: ['Clockwork Spire'], drops: ['Clockwork Cog'] },
   { n: 'Clockwork Bird', lvl: 58, hp: 80, ...mobSize('Clockwork Bird'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8803a', fly: true, areas: ['Clockwork Spire'], drops: ['Windup Key'] },
-  { n: 'Windup Captain', lvl: 60, hp: 150, ...mobSize('Windup Captain'), spd: 62, dmg: 4.5, status: 'burn', col: '#3a5aa8', areas: ['Clockwork Spire'], drops: ['Brass Cog'] },
+  { n: 'Windup Captain', lvl: 60, hp: 150, ...mobSize('Windup Captain'), tier: 'M', body: 'biped', spd: 62, dmg: 4.5, status: 'burn', col: '#3a5aa8', areas: ['Clockwork Spire'], drops: ['Brass Cog'] },
   // Toy Block Towers (wind-up toys, plush and bricks; #693): its assets
   // only, not on the map yet. The Brick Golem, its strongest walker, is its boss
   { n: 'Windup Mouse', lvl: 61, hp: 80, ...mobSize('Windup Mouse'), spd: 115, dmg: 2.4, col: '#a8a8b8', areas: ['Toy Block Towers'], drops: ['Tin Gear'], jump: true },

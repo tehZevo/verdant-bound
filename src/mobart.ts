@@ -1,7 +1,7 @@
 /* ============================================================
    MOB ART
    Each area's enemies, painted from a handful of body plans
-   (quadruped, bug, flier, blob, biped, bloom, candle; the Lv.1-30
+   (quadruped, bug, flier, blob, biped, candle; the Lv.1-60
    critters are painted as their own species, mobcritters.ts) with their own
    colours and features. Four frames each (FRAMES): a stride or a wing beat, plus
    a hurt frame (HURT) for hitstun: eyes squeezed shut, mouth open, body
@@ -14,7 +14,7 @@
    ============================================================ */
 
 import { VARIANT_ART } from './variantart';
-import { bat, bee, frog, horned, moth, otter, rabbit, type Pose } from './mobcritters';
+import { bat, bee, blossom, fox, frog, horned, moth, otter, rabbit, shroom, type Pose } from './mobcritters';
 
 export type MobPaint = (x: number, y: number, col: string, w?: number, h?: number) => void;
 
@@ -254,9 +254,9 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
     box(p, tx + 1, ty, tw - 2, h - legH - ty, L.l);
     const cy = (hurt ? 1 : 0) + sink;
     oval(p, 0, cy, w, ty + 3 - cy, L.c); p(3, 2 + sink, L.a, 2, 2); p(w - 7, 1 + spread + sink, L.a, 2, 2); p(Math.floor(w / 2), 3 + sink, L.a, 2, 1);
-    if (idle >= 0) { lookEye(p, tx + tw - 5 + glance, ty + 3, L, shut); lookEye(p, tx + 3 + glance, ty + 3, L, shut); }
-    else { eye(p, tx + tw - 5, ty + 3, L, hurt); eye(p, tx + 3, ty + 3, L, hurt); }
-    if (hurt) p(tx + Math.floor(tw / 2) - 1, ty + 5, OUT, 2, 2);
+    if (idle >= 0) { lookEye(p, tx + tw - 6 + glance, ty + 4, L, shut, 2); lookEye(p, tx + 3 + glance, ty + 4, L, shut, 2); }
+    else { eye(p, tx + tw - 6, ty + 4, L, hurt, 2); eye(p, tx + 3, ty + 4, L, hurt, 2); }
+    if (hurt) p(tx + Math.floor(tw / 2) - 1, ty + 7, OUT, 2, 2);
     return;
   }
   box(p, tx, ty, tw, h - legH - ty, L.c);
@@ -271,8 +271,8 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
   if (hurt) { eye(p, hx + hw - 3, ty - 4, L, true, 2); p(hx + hw - 3, ty - 1, OUT, 2, 1); }
   else if (shut) p(hx + hw - 3, ty - 4 + (feat.helm ? 0 : 1), OUT, 2, 1);
   else p(hx + hw - 3 + glance, ty - 4, L.e, 2, feat.helm ? 1 : 2);
-  if (feat.helm) p(hx + 1, ty - 7, L.a, hw - 2, 1);
-  if (feat.key) { p(tx - 2, ty + 3, L.a, 2, 1); box(p, tx - 4, ty + 1 + f, 3, 5, L.a); }
+  if (feat.helm) { p(hx + 1, ty - 7, L.a, hw - 2, 1); p(hx + Math.floor(hw / 2) - 1, Math.max(0, ty - 8), L.a, 2, 1); } // its rim, and the crest's knob (if the box has room)
+  if (feat.key) { p(tx - 2, ty + 3, L.a, 2, 1); box(p, Math.max(0, tx - 4), ty + 1 + f, 3, 5, L.a); } // its key, over its arm in a narrow box
   if (feat.crystal) { p(hx + 1, ty - 8, L.a, 2, 2); p(hx + hw - 3, ty - 8, L.a, 2, 2); p(tx + tw - 3, ty + 2, L.a, 2, 3); }
   if (feat.rocky) { p(tx + 3, ty + 3, L.d, 2, 1); p(tx + tw - 4, ty + 6, L.d, 2, 1); p(tx + 2, ty + 8, L.a, 2, 1); }
   if (feat.ears) { box(p, hx - 1, ty - 7, 3, 3, L.c); box(p, hx + hw - 2, ty - 7, 3, 3, L.c); p(hx, ty - 6, L.a); p(hx + hw - 1, ty - 6, L.a); }
@@ -301,20 +301,6 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
 });
 /** A marionette's string: pale and half see-through. */
 const STRING = '#e8e8f0a0';
-
-/** A flower on a stem, petals opening and closing. */
-const bloom: Plan = plan('bloom', {}, (p, f0, L) => {
-  // hurt: petals clench shut, the eye squeezes
-  // petals open and close; on the last beat it blinks
-  const hurt = f0 === HURT, f = hurt ? 0 : f0 === 1 ? 1 : 0;
-  const { w, h } = L, cx = Math.floor(w / 2);
-  p(cx - 1, Math.floor(h / 2), OUT, 3, h - Math.floor(h / 2)); p(cx, Math.floor(h / 2), L.d, 1, h - Math.floor(h / 2));
-  box(p, cx - 4, h - 4, 3, 2, L.d); box(p, cx + 2, h - 6, 3, 2, L.d);
-  const r = hurt ? 3 : f ? 5 : 4;
-  for (const [dx, dy] of [[-r, 0], [r, 0], [0, -r], [0, r - 1]]) oval(p, cx - 2 + dx, 5 + dy, 5, 5, L.c);
-  oval(p, cx - 3, 4, 7, 7, L.a);
-  eye(p, cx + 1, 6, L, hurt || f0 === 3, 2);
-});
 
 /** A candelabra (the candle plan), floating `oy` px down its box: three candles
  *  on a brass stand with a face in its knob. `lit` says which flames still burn
@@ -406,19 +392,19 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   // Swamp
   Slime: { look: L(13, 12, '#7ac04a', '#4a8a2a', '#c8f0a0', '#102010', '#a8e070'), plan: blob({ bounce: true, drip: true }) },
   // Mushroom Grotto
-  Mushling: { look: L(16, 18, '#b4508a', '#6a4a5a', '#e8dcc8', '#1a1010', '#f8c8e8'), plan: biped({ cap: true }) },
+  Mushling: { look: L(12, 12, '#b4508a', '#6a4a5a', '#e8dcc8', '#1a1010', '#f8c8e8'), plan: species('biped', { cap: true }, shroom) },
   'Spore Puff': { look: L(14, 14, '#c8a8f0', '#8a6ab8', '#f0e8ff', '#2a1a3a', '#9ff3ea'), plan: blob({ sparkle: true, spots: true }) },
   // Crystal Caverns
   'Crystal Golem': { look: L(18, 24, '#7a6ac8', '#4a3a8a', '#b8a8f0', '#e8f8ff', '#c8f0ff'), plan: biped({ crystal: true, arms: true }) },
   'Shard Bat': { look: L(18, 12, '#5a44b0', '#2a1a6a', '#d8ccff', '#a8e8ff', '#a890f0'), plan: flier({}) },
   // Sunken Ruins
-  'Ruin Guardian': { look: L(18, 22, '#5a7a7a', '#3a5a5a', '#8aaaaa', '#7af0e0', '#c8a040'), plan: biped({ helm: true, arms: true }) },
-  Jellyfish: { look: L(14, 15, '#e8a0d8', '#b860a8', '#fff0fa', '#5a1a4a', '#f8d0f0'), plan: blob({ tentacles: true }) },
+  'Ruin Guardian': { look: L(17, 24, '#5a7a7a', '#3a5a5a', '#8aaaaa', '#7af0e0', '#c8a040'), plan: biped({ helm: true, arms: true }) },
+  Jellyfish: { look: L(12, 12, '#e8a0d8', '#b860a8', '#fff0fa', '#5a1a4a', '#f8d0f0'), plan: blob({ tentacles: true }) },
   // Clockwork Spire
-  'Windup Soldier': { look: L(20, 20, '#a83a3a', '#6a2a2a', '#e86a5a', '#101010', '#d8b050'), plan: biped({ helm: true, key: true }) },
+  'Windup Soldier': { look: L(20, 24, '#a83a3a', '#6a2a2a', '#e86a5a', '#101010', '#d8b050'), plan: biped({ helm: true, key: true }) },
   'Clockwork Bird': { look: L(20, 13, '#a8803a', '#6a5030', '#e8c870', '#101010', '#c8a050'), plan: flier({ beak: true, gear: true }) },
   // Dreamwood
-  'Dream Moth': { look: L(20, 16, '#c8b0e8', '#8a70b0', '#fff0fa', '#1a1030', '#ffc8e8'), plan: flier({ antennae: true }) },
+  'Dream Moth': { look: L(20, 12, '#c8b0e8', '#8a70b0', '#fff0fa', '#1a1030', '#ffc8e8'), plan: species('flier', { antennae: true }, moth) },
   'Shadow Fox': { look: L(20, 15, '#3a2e4a', '#241a30', '#6a5a8a', '#ffd070', '#8a6ab8'), plan: quad({ ears: true, tail: true, snout: true }) },
   // Mirror Lake
   Reflection: { look: L(12, 22, '#a8c8e8', '#6a8ab0', '#e8f4ff', '#1a2a40', '#ffffff'), plan: biped({}) },
@@ -427,7 +413,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Star Sprite': { look: L(14, 14, '#fff0a0', '#d8b040', '#ffffff', '#3a2a10', '#ffffff'), plan: blob({ sparkle: true }) },
   'Meteor Golem': { look: L(20, 22, '#6a4a3a', '#3a2a20', '#a87a5a', '#ff8a3a', '#ff6a2a'), plan: biped({ rocky: true, arms: true }) },
   // Void Garden
-  'Void Blossom': { look: L(18, 18, '#8a4ad8', '#3a1a5a', '#d8a0ff', '#f0d8ff', '#2a0e4a'), plan: bloom },
+  'Void Blossom': { look: L(22, 24, '#8a4ad8', '#3a1a5a', '#d8a0ff', '#f0d8ff', '#2a0e4a'), plan: species('bloom', {}, blossom({ motes: true })) },
   'Null Wraith': { look: L(14, 18, '#2a1a3a', '#120a1a', '#5a3a7a', '#d8a0ff', '#8a4ad8'), plan: blob({ tentacles: true, hood: true }) },
 
   // Ember Wastes
@@ -468,15 +454,15 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Marionette: { look: L(15, 24, '#e8d8c0', '#8a6a4a', '#fff4e4', '#1a1018', '#8a2a5a'), plan: biped({ strings: true, arms: true }) },
   'Jointed Puppet': { look: L(20, 24, '#a87a4a', '#6a4a2a', '#d8a878', '#5af0c8', '#e86a7a'), plan: biped({ joints: true, arms: true }) },
   'Bog Slime': { look: L(15, 12, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true }) },
-  Toadstool: { look: L(20, 22, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true }) },
+  Toadstool: { look: L(22, 24, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true }) },
   'Quartz Golem': { look: L(18, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: biped({ crystal: true, arms: true }) },
-  'Ruin Sentinel': { look: L(18, 22, '#8a7a4a', '#5a4a2a', '#c8b070', '#ff6a5a', '#7af0e0'), plan: biped({ helm: true, arms: true }) },
-  'Blue Jelly': { look: L(14, 15, '#70a8f0', '#3a6ac0', '#e0f0ff', '#1a2a5a', '#c8e0ff'), plan: blob({ tentacles: true }) },
-  'Windup Captain': { look: L(20, 21, '#3a5aa8', '#1a2a6a', '#6a8ae8', '#101010', '#f0d060'), plan: biped({ helm: true, key: true, arms: true }) },
-  'Ghost Fox': { look: L(20, 15, '#d8e4f0', '#8a9ab8', '#ffffff', '#5ac8ff', '#a8d8ff'), plan: quad({ ears: true, tail: true, snout: true }) },
+  'Ruin Sentinel': { look: L(17, 24, '#8a7a4a', '#5a4a2a', '#c8b070', '#ff6a5a', '#7af0e0'), plan: biped({ helm: true, arms: true }) },
+  'Blue Jelly': { look: L(12, 12, '#70a8f0', '#3a6ac0', '#e0f0ff', '#1a2a5a', '#c8e0ff'), plan: blob({ tentacles: true }) },
+  'Windup Captain': { look: L(17, 24, '#3a5aa8', '#1a2a6a', '#6a8ae8', '#101010', '#f0d060'), plan: biped({ helm: true, key: true, arms: true }) },
+  'Ghost Fox': { look: L(22, 12, '#d8e4f0', '#8a9ab8', '#ffffff', '#5ac8ff', '#a8d8ff'), plan: species('quad', { ears: true, tail: true, snout: true }, fox) },
   'Dark Reflection': { look: L(12, 22, '#2a3a5a', '#141a2e', '#4a5a8a', '#ff4a5a', '#8a9ac8'), plan: biped({}) },
   'Comet Golem': { look: L(20, 22, '#4a5a7a', '#2a3248', '#7a8ab0', '#7af0ff', '#5ad8ff'), plan: biped({ rocky: true, arms: true }) },
-  'Thorn Blossom': { look: L(18, 18, '#d83a5a', '#1a4a2a', '#ff90a8', '#fff0a0', '#5a1a2a'), plan: bloom },
+  'Thorn Blossom': { look: L(22, 24, '#d83a5a', '#1a4a2a', '#ff90a8', '#fff0a0', '#5a1a2a'), plan: species('bloom', {}, blossom({ thorns: true })) },
   'Magma Hound': { look: L(20, 15, '#a8401a', '#5a1a0a', '#ffb040', '#ffe070', '#ff7a1a'), plan: quad({ horns: true, tail: true, snout: true }) },
   'Black Knight': { look: L(16, 22, '#2a2c34', '#14161c', '#4e5262', '#ff3a3a', '#8a1a1a'), plan: biped({ helm: true, arms: true, rocky: true }) },
   'Bronze Gargoyle': { look: L(20, 14, '#a8803a', '#5a4418', '#f0c860', '#3ad8ff', '#6a4a20'), plan: flier({ beak: true, gear: true }) },
