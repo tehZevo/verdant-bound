@@ -319,6 +319,18 @@ describe('knockback', () => {
     expect(m.knock!).toBeLessThan(KNOCKBACK); // ...without re-arming the push
   });
 
+  it('an enemy in the air takes no knockback, only the pop', () => {
+    arena(10);
+    const m = dummy(150);
+    m.y = ground().y - 200;
+    m.airTime = Infinity;
+    const x0 = m.x;
+    damage(m, 1);
+    step(Math.ceil(KNOCK_DUR / P.STEP) + 2);
+    expect(m.knock ?? 0).toBe(0);
+    expect(m.x).toBe(x0);
+  });
+
   it('bosses shrug it off', () => {
     arena(10);
     const m = dummy(150);
