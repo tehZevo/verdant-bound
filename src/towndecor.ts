@@ -23,11 +23,12 @@ export const DECOR_SIZE: Record<DecorKind, { w: number; h: number }> = {
   sign: { w: 14, h: 18 }, awning: { w: 28, h: 30 }, fence: { w: 32, h: 10 },
   banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
   fountain: { w: 40, h: 24 }, brazier: { w: 10, h: 22 }, hedge: { w: 20, h: 20 },
+  cypress: { w: 20, h: 40 },
 };
 /** Frames of each piece's ambient animation (1: still), and its frame rate. */
 export const DECOR_FRAMES: Record<DecorKind, number> = {
   house: 1, tower: 1, lamp: 4, bench: 1, crate: 1, barrel: 1, flowers: 4, well: 1, sign: 4, awning: 4, fence: 1,
-  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1,
+  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1,
 };
 export const DECOR_FPS = 4;
 /** Chimney smoke over a house: its frames, size, and where it sits on the house (its bottom-left). */
@@ -278,10 +279,30 @@ const paintHedge: Decor = (p) => {
   }
 };
 
+/** The hedge's tall sister: a clipped cypress, a pointed oval twice its height,
+ *  in the same terracotta pot. */
+const paintCypress: Decor = (p) => {
+  const { h } = DECOR_SIZE.cypress, G1 = '#2a5420', G2 = '#447e34', G3 = '#64a646';
+  p(5, h - 6, OUT, 10, 6); p(6, h - 5, '#b8603a', 8, 4); p(6, h - 5, '#d8805a', 8, 1); p(4, h - 6, OUT, 12, 1); // the pot
+  p(9, h - 8, WOOD_DK, 2, 2); // its stem
+  const top = 1, bot = h - 8, cx = 10;
+  for (let y = top; y < bot; y++) {
+    const t = (y - top) / (bot - top);               // 0 at the tip, 1 at the foot
+    const r = Math.round(8 * Math.sqrt(Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.08))) * (0.35 + 0.65 * t ** 0.5));
+    for (let x = -r; x < r; x++) {
+      const edge = x === -r || x === r - 1 || y === top || y === bot - 1;
+      const band = (y + (x & 1)) % 6 === 0;           // the clipped tiers
+      const col = edge ? OUT : x < -r / 3 ? G3 : x > r / 3 ? G1 : band ? G1 : G2;
+      p(cx + x, y, col);
+    }
+  }
+};
+
 export const DECOR: Record<DecorKind, Decor> = {
   house: paintHouse, tower: paintTower, lamp: paintLamp, bench: paintBench, crate: paintCrate,
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
   banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
+  cypress: paintCypress,
 };
 
 /* ---- The toy town's pieces (#693): a town whose look is Toy Block Towers

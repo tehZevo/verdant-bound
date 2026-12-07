@@ -93,6 +93,7 @@ check('Glide launches forward > up', Math.abs(player.vx) > Math.abs(player.vy));
 check('Glide consumes MP', player.mp < player.mpMax);
 setKey('feather-step', false);
 step(20); // the use time (0.3s) then the 0.4s recovery clears, freeing the next cast
+player.onGround = false; player.y = 500; player.vy = 0; // back in the air, wherever the glide landed
 setKey('feather-step', true);
 step(1);
 check('Glide can be used again mid-air', player.casting.useT > 0 && player.onGround === false,

@@ -568,7 +568,7 @@ export interface Portal {
 /** A town decoration standing on a surface at (x, y): x is its centre, y the ground it stands on. */
 export interface Decor { x: number; y: number; kind: DecorKind; flip?: boolean }
 export type DecorKind = 'house' | 'tower' | 'lamp' | 'bench' | 'crate' | 'barrel' | 'flowers' | 'well' | 'sign' | 'awning' | 'fence'
-  | 'banner' | 'statue' | 'fountain' | 'brazier' | 'hedge';
+  | 'banner' | 'statue' | 'fountain' | 'brazier' | 'hedge' | 'cypress';
 
 export interface Npc { x: number; y: number; kind: 'shop' | 'stylist' | 'board' | 'pets' | 'sage' | 'chairs'; name: string }
 
