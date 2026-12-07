@@ -35,6 +35,8 @@ export interface Town {
   /** A town of several maps (wards), each its own floor joined by gates. The
    *  town's own id (no ward) is the first, the main square, where you arrive. */
   wards?: readonly { id: string; name: string }[];
+  /** A sky of its own (a key of TOWN_SKIES in backdrop.ts), over the look's tiles. */
+  sky?: string;
 }
 
 /** Layout weights for a path's floors (missing layouts never roll). */
@@ -81,7 +83,7 @@ export const TOWNS: readonly Town[] = [
   { id: 'gearholm', name: 'Gearholm City', sage: 4 },
   // the castle town (name TBD): not on the map yet, reached from the dev menu.
   // Three wards: the gate square (the town itself), the market and the keep.
-  { id: 'castletown', name: 'Castletown', look: 'Old Keep', wards: [
+  { id: 'castletown', name: 'Castletown', look: 'Old Keep', sky: 'Castle Sky', wards: [
     { id: 'market', name: 'Market Row' }, { id: 'keep', name: 'Castle Keep' },
   ] },
 ];
@@ -200,6 +202,9 @@ export function cleanPlace(v: unknown): Place | null {
 }
 
 /** The area a place is in ("Whispering Woods"): its tileset, enemies and status effects. */
+/** The sky a place wears if not its area's: a town's own (see Town.sky). */
+export const ownSky = (p: Place): string | undefined => (isTown(p) ? townById(p.town).sky : undefined);
+
 export const areaOf = (p: Place): string => (isTown(p) ? townArea(p.town) : pathById(p.path)?.name ?? 'Harbor');
 
 /** Cold areas have icy ground on every floor (see floormods.ts); towns never do.

@@ -5,7 +5,6 @@ import { sageName } from './npcart';
 import type { Rng } from './rng';
 import { makeShape } from './floorshape';
 import { GEN_H, groundSlab } from './floorframe';
-import { DECOR_SIZE } from './towndecor';
 import type { Climbable, Decor, DecorKind, Floor, Npc, Platform, Portal } from './types';
 
 /* Towns: the designed (not random) floors between each area's climbs. */
@@ -50,7 +49,11 @@ interface TownKit {
   rope: (col: number, top: number, bottom: number) => void;
   npc: (kind: Npc['kind'], x: number, y: number) => void;
   deco: (kind: DecorKind, x: number, y: number, flip?: boolean) => void;
-  /** A gate on the ground to another of the town's wards (no ward: the main square). */
+  /** A shaped block from column `col`, the top of its bottom row at `base`
+   *  (`width` tiles: more than the profile's columns widens its flats). Its
+   *  surface varies by column, so `topAt` gives the one to stand things on. */
+  shaped: (col: number, kind: string, base: number, width: number, mirror?: boolean) => { top: number; topAt: (col: number) => number };
+  /** A portal on the ground to another of the town's wards (no ward: the main square). */
   gate: (x: number, ward?: string) => void;
 }
 
@@ -122,62 +125,82 @@ function buildPlan(plan: TownPlan, k: TownKit): { x: number; y: number } {
 }
 
 
-/** The castle town's wards, joined by gates at the ground's ends (the left
- *  end x 32, the right x 544, where a town's ways up stand):
- *  - gate (the main square): the quest board and the stylist, the warp pedestal, a
- *    fountain and a knight statue; the market through the west gate, the keep
- *    through the east;
- *  - market: the shop and the chair merchant on stall decks, a bridge of
- *    lanterns between them, stalls on the ground; back through the east gate;
- *  - keep: the keep's great front, ramparts either side with a lookout on each, pets in the courtyard; back through the west gate.
+/** The castle town's wards, each a blue portal at either end of the ground
+ *  (the left at x 32, the right at x 544, where a town's ways up stand). They
+ *  loop: going right runs square, market, keep, square...; going left, back.
+ *  - gate (the main square): the quest board and the stylist, the warp
+ *    pedestal, a fountain and a knight statue;
+ *  - market: the shop and the chair merchant on stall terraces, a humped
+ *    bridge of lanterns over them;
+ *  - keep: two towers and a statue on a two-step dais, ramparts either side
+ *    with a lookout on each, a wall walk over it all, pets in the courtyard.
+ *  Blocks are 1 or 2 tiles tall, never 3, and stack straight onto one another
+ *  as steps and tiers; some are shaped (a ramp, a humped bridge).
  *  None has a way up or down: the town is reached by warp (and the dev menu). */
 function buildCastle(plan: CastlePlan, k: TownKit): { x: number; y: number } {
-  const { G, T, level, at, ladder, rope, npc, deco, gate } = k;
+  const { G, T, at, ladder, rope, npc, deco, gate, shaped } = k;
   const WEST = 2 * T, EAST = WORLD.w - 6 * T;
+  // the wards loop: each one's east portal leads on to the next, its west one
+  // back to the one before (the square, the market, the keep, the square...)
+  const LOOP = [undefined, 'market', 'keep'], i = LOOP.indexOf(plan === 'castle-gate' ? undefined : plan.slice(7));
+  gate(WEST, LOOP[(i + 2) % 3]); gate(EAST, LOOP[(i + 1) % 3]);
+  /** A flat slab 1 or 2 tiles tall, `w` wide from `col`, its top at `top`.
+   *  Slabs may sit straight on one another (a stack of steps). */
+  const slab = (col: number, w: number, top: number, h: 1 | 2) => shaped(col, h === 1 ? 'step' : 'low', top + (h - 1) * T, w);
+  /** The top of a slab `n` tiles over the ground. */
+  const up = (n: number): number => G - n * T;
   if (plan === 'castle-gate') {
-    gate(WEST, 'market'); gate(EAST, 'keep');
-    // two guard decks either side of the square, a lookout over the west one
-    const west = level(6, 7, 1), east = level(24, 7, 1, 1), look = level(7, 4, 2);
-    ladder(6, west.top, G); rope(12, west.top, G); ladder(9, look.top, west.top);
-    ladder(30, east.top, G); rope(24, east.top, G);
-    npc('stylist', at(10), west.top); npc('board', at(27), east.top);
-    deco('banner', at(7), west.top); deco('banner', at(11) + 8, west.top); deco('banner', at(25), east.top); deco('banner', at(29), east.top);
-    deco('brazier', at(7), look.top); deco('brazier', at(10) + 8, look.top);
-    deco('house', at(27), east.top);
-    deco('fountain', at(15), G); deco('statue', at(23) + 4, G);
-    deco('hedge', at(13) - 4, G); deco('hedge', at(17) + 4, G);
-    deco('lamp', at(5), G); deco('lamp', at(32), G); deco('bench', at(20) + 8, G);
+    // west: two steps up from the square, a long guard deck over them with a
+    // lookout stacked on it
+    shaped(4, '11' + '2'.repeat(6) + '11', up(1), 10); // two steps, one block
+    const deck = slab(4, 10, up(6), 2), look = slab(5, 5, up(7), 1);
+    ladder(12, deck.top, up(1));
+    // the middle is the square (the warp pedestal finds its clear ground there);
+    // east: a deck ramping down to a hop, a slab on it, a long walkway high over it
+    const east = shaped(23, 'rampart', up(3), 8, true);
+    const top = slab(25, 4, up(5), 1), walk = slab(23, 9, up(9), 1);
+    ladder(29, east.topAt(29), G); ladder(24, walk.top, east.topAt(24));
+    npc('stylist', at(8), up(2)); npc('board', at(26), east.topAt(26));
+    deco('banner', at(10), up(2)); deco('flowers', at(5), up(1));
+    deco('brazier', at(5) + 4, look.top); deco('brazier', at(9) - 4, look.top); deco('banner', at(11), deck.top);
+    deco('house', at(26) + 8, top.top); deco('banner', at(23) + 4, east.topAt(23));
+    deco('brazier', at(26), walk.top); deco('banner', at(28), walk.top); deco('brazier', at(30), walk.top);
+    deco('fountain', at(15), G); deco('hedge', at(13) + 4, G);
+    deco('statue', at(22), G); deco('lamp', at(31) + 4, G); deco('bench', at(27), G);
     return { x: 0, y: G };
   }
   if (plan === 'castle-market') {
-    gate(EAST);
-    const left = level(3, 8, 1), right = level(22, 8, 1, 1), bridge = level(12, 9, 2, 1);
-    ladder(3, left.top, G); rope(10, left.top, G);
-    rope(22, right.top, G); ladder(29, right.top, G);
-    ladder(12, bridge.top, G); rope(20, bridge.top, G);
-    npc('shop', at(6) + 4, left.top); npc('chairs', at(25) + 4, right.top);
-    deco('house', at(7), left.top); deco('awning', at(6) + 4, left.top); deco('barrel', at(9), left.top);
-    deco('house', at(26), right.top, true); deco('awning', at(25) + 4, right.top, true); deco('crate', at(28), right.top);
-    deco('lamp', at(14), bridge.top); deco('lamp', at(18), bridge.top);
-    deco('banner', at(14) + 8, bridge.top + 3 * T + DECOR_SIZE.banner.h); deco('banner', at(18) - 8, bridge.top + 3 * T + DECOR_SIZE.banner.h); // hung under the bridge
-    // the stalls on the ground under the bridge, crates and barrels about them
-    deco('awning', at(14), G); deco('awning', at(18), G, true);
-    deco('crate', at(12), G); deco('barrel', at(12) + 10, G); deco('crate', at(20), G); deco('flowers', at(16), G);
-    deco('well', at(25), G); deco('bench', at(6), G);
+    // west: a long stall terrace two steps high; over it a long humped bridge
+    shaped(4, '1' + '2'.repeat(10) + '111', up(1), 14);
+    const bridge = shaped(8, 'hump', up(6), 19);
+    ladder(8, bridge.topAt(8), up(2)); rope(26, bridge.topAt(26), G);
+    // east: a deck ramping down to a hop from the ground, a slab on it
+    const east = shaped(20, 'rampart', up(2), 11, true), top = slab(21, 5, up(3), 1);
+    npc('shop', at(11), up(2)); npc('chairs', at(27), east.topAt(27));
+    deco('house', at(12) + 4, up(2)); deco('awning', at(11), up(2)); deco('barrel', at(14) + 4, up(2));
+    deco('awning', at(4) + 8, up(1)); deco('crate', at(6), up(2)); deco('awning', at(16), up(1), true); deco('crate', at(17), up(1));
+    deco('house', at(23), top.top, true); deco('barrel', at(25) + 4, top.top); deco('awning', at(27), east.topAt(27), true);
+    for (const c of [12, 17, 22]) deco('lamp', at(c), bridge.topAt(c));
+    deco('banner', at(9) + 6, bridge.topAt(9)); deco('banner', at(25) - 6, bridge.topAt(25));
+    deco('well', at(19), G); deco('flowers', at(18) - 4, G); deco('bench', at(32), G);
     return { x: 0, y: G };
   }
-  // the keep
-  gate(WEST);
-  deco('keep', at(20), G);
-  const lw = level(6, 6, 1), rw = level(28, 6, 1), lt = level(8, 3, 2), rt = level(29, 3, 2);
-  ladder(9, lt.top, lw.top); ladder(30, rt.top, rw.top);
-  ladder(6, lw.top, G); rope(11, lw.top, G); rope(28, rw.top, G); ladder(33, rw.top, G);
-  deco('brazier', at(9), lt.top); deco('brazier', at(30), rt.top);
-  deco('banner', at(10), lw.top); deco('banner', at(29), rw.top); deco('statue', at(7), lw.top); deco('statue', at(32), rw.top);
-  deco('statue', at(13), G); deco('statue', at(27), G);
-  deco('brazier', at(15), G); deco('brazier', at(25), G);
-  deco('hedge', at(11), G); deco('hedge', at(29), G);
-  npc('pets', at(8), G); // the royal kennels
+  // the court: two towers and a statue on a two-step dais; ramparts either
+  // side, each with a lookout on it; a long wall walk over it all
+  const dais = { top: up(2) };
+  shaped(12, '111' + '2'.repeat(11) + '111', up(1), 17);
+  deco('tower', at(17), dais.top); deco('tower', at(23), dais.top); deco('statue', at(20), dais.top);
+  const lw = slab(4, 7, up(6), 2), rw = slab(29, 7, up(6), 2), lt = slab(5, 4, up(7), 1), rt = slab(31, 4, up(7), 1);
+  const walk = slab(4, 32, up(11), 1);
+  ladder(10, lw.top, G); ladder(30, rw.top, G); ladder(6, walk.top, lt.top); ladder(33, walk.top, rt.top);
+  deco('statue', at(13), up(1)); deco('statue', at(27), up(1));
+  deco('brazier', at(19) - 4, dais.top); deco('brazier', at(21) + 4, dais.top);
+  deco('banner', at(9) + 2, lw.top); deco('banner', at(29) - 2, rw.top);
+  deco('brazier', at(5) + 4, lt.top); deco('brazier', at(34), rt.top);
+  for (const c of [11, 15, 25, 29]) deco('banner', at(c), walk.top);
+  for (const c of [13, 27]) deco('brazier', at(c), walk.top);
+  deco('hedge', at(5) + 8, G); deco('hedge', at(36), G);
+  npc('pets', at(11) + 4, G); // the royal kennels
   return { x: 0, y: G };
 }
 
@@ -250,11 +273,17 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     npcs.push({ x, y, kind, name });
   };
   const deco = (kind: DecorKind, x: number, y: number, flip = false): void => { decor.push({ x, y, kind, ...(flip ? { flip } : {}) }); };
+  const shaped = (col: number, kind: string, base: number, width: number, mirror = false): { top: number; topAt: (c: number) => number } => {
+    const sh = makeShape(kind, col * T, base, width, mirror, rng), id = ++blockId;
+    sh.tiles.forEach((t) => { t.block = id; });
+    platforms.push(...sh.tiles);
+    const topAt = (c: number): number => Math.min(...sh.tiles.filter((t) => t.x === c * T).map((t) => t.y));
+    return { top: Math.min(...sh.tiles.map((t) => t.y)), topAt };
+  };
   const gates: Portal[] = [];
   const gate = (x: number, to?: string): void => {
     const place: Place = to ? { town, ward: to } : { town };
     gates.push({ ...P(x, G, place, placeName(place)), gate: true });
-    deco('gate', x, G);
   };
   // The dummy stands on its own low ledge against the right wall (clear of the
   // minimap up in the corner), one tile up a step and a short ladder. It is
@@ -270,7 +299,7 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   const dummyLadder: Climbable = { x: at(COLS - 1), y1: perchTop, y2: stepTop };
 
   // The plan's decks, climbs, NPCs and decor, and where its way down sits.
-  const downAt = buildPlan(plan, { G, T, level, at, ladder, rope, npc, deco, gate });
+  const downAt = buildPlan(plan, { G, T, level, at, ladder, rope, npc, deco, gate, shaped });
   // a way down to the town below, once per distinct town: the two areas of a gap
   // both climb down to the same start town, so a second way down would be a
   // duplicate door (the start town is the bottom of the world: none). A full

@@ -195,7 +195,7 @@ function usePortal(): boolean {
 function warp(p: Portal): void {
   if (!p.down && !game.floor.town) bump('floors'); // climbed past a combat floor
   sfx.portal();
-  gotoPlace(p.to);
+  gotoPlace(p.to, game.floor.place);
 }
 
 /** Everything else on the floor, after the player has moved. */

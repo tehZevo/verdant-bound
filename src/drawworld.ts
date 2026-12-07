@@ -4,8 +4,9 @@ import { game } from './state';
 import { art } from './artsheets';
 import { PORTAL_FPS, PORTAL_FRAMES } from './portalart';
 import { tilesetFor, type Tileset } from './tileset';
-import { areaOf } from './world';
+import { areaOf, ownSky } from './world';
 import { drawBackdrop } from './backdropdraw';
+import { TOWN_SKIES } from './backdrop';
 import { clamp } from './util';
 import { portalOpen } from './boss';
 import { labelShadow, text, textWidth } from './font';
@@ -23,12 +24,14 @@ export const tileset = (): Tileset => tilesetFor(previewArea ?? areaOf(game.floo
 /** The sky and the area's backdrop, scrolled for the camera at `cam` (see cameraPixel). */
 export function drawBackground(ts: Tileset, cam: { x: number; y: number }): void {
   const { w, h } = game.view;
+  // a town with a sky of its own (Town.sky) wears it over its look's tiles
+  const own = previewArea ? undefined : ownSky(game.floor.place), sky = own ? TOWN_SKIES[own] : ts.sky;
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, ts.sky[0]); g.addColorStop(0.55, ts.sky[1]); g.addColorStop(1, ts.sky[2]);
+  g.addColorStop(0, sky[0]); g.addColorStop(0.55, sky[1]); g.addColorStop(1, sky[2]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   // the area's parallax layers and drifting particles (towns use the area below them)
-  drawBackdrop(ctx, ts.name, cam.x, cam.y, w, h, performance.now() / 1000);
+  drawBackdrop(ctx, own ?? ts.name, cam.x, cam.y, w, h, performance.now() / 1000);
 }
 
 
@@ -63,13 +66,12 @@ export function portalTint(p: Portal): string {
  *  portal is dark. */
 function portalFrame(p: Portal): { s: HTMLCanvasElement; tinted: HTMLCanvasElement } {
   const f = Math.floor((performance.now() / 1000) * PORTAL_FPS) % PORTAL_FRAMES;
-  const key = p.down || p.warp ? `portal/${f}` : `portal-up/${f}`;
+  const key = p.down || p.warp || p.gate ? `portal/${f}` : `portal-up/${f}`;
   const filter = portalTint(p);
   return { s: art(key), tinted: portalSprite(key, filter) };
 }
 
 export function drawPortal(p: Portal): void {
-  if (p.gate) return; // a ward's gate: its archway is town decor
   const { s, tinted } = portalFrame(p);
   ctx.drawImage(tinted, Math.round(p.x - s.width / 2), Math.round(p.y - s.height)); // it spins in place: no bob
 }

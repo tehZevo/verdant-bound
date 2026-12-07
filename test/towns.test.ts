@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { climb, ground, release, step, tap } from './helpers';
-import { DUMMY_DPS, WORLD } from '../src/config';
+import { DUMMY_DPS, TILE, WORLD } from '../src/config';
 import { dpsHit, dpsNow, dpsTick } from '../src/dummydps';
 import { damage } from '../src/combat';
 import { portalTint } from '../src/drawworld';
@@ -156,6 +156,13 @@ describe('every town', () => {
         if (low === undefined || high === undefined) continue;
         if (reach.has(low) && !reach.has(high)) { reach.add(high); grew = true; }
         if (reach.has(high) && !reach.has(low)) { reach.add(low); grew = true; }
+      }
+      // a hop: a level whose edge stands at most a tile over a reached level beside it
+      for (const t of f.platforms) {
+        if (t.block === undefined || reach.has(t.block) || t.inner) continue;
+        const beside = [t.x - TILE, t.x + TILE].some((x) => f.platforms.some((q) =>
+          reach.has(q.block ?? 0) && !q.inner && q.y >= t.y && q.y - t.y <= TILE && x >= q.x && x < q.x + q.w));
+        if (beside) { reach.add(t.block); grew = true; }
       }
     }
     return reach;

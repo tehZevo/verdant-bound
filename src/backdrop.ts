@@ -153,7 +153,26 @@ const starfallMid = (p: BgPaint): void => {
   stars(p, 30, 37, ['#ffffffc0']);
 };
 
+/** Skies a town can wear instead of its area's (Town.sky): the gradient, top
+ *  to bottom; the backdrop is BACKDROPS' entry of the same name. */
+export const TOWN_SKIES: Record<string, readonly [string, string, string]> = {
+  'Castle Sky': ['#3a78d0', '#7ab4ec', '#d4ecfa'],
+};
+
 export const BACKDROPS: Record<string, Backdrop> = {
+  'Castle Sky': {
+    // far: pale spires of the castle's outer towers far off, and small high clouds
+    far: (p) => {
+      scatter(5, 150, (x, y, r) => spire(p, x, y, 6 + Math.round(r * 5), '#a8c8ec70', '#8ab0e070'));
+      CLOUDS('#ffffff50', 6, 5, 151)(p);
+    },
+    // mid: big soft clouds drifting past, lit white on top with a blue-grey belly
+    mid: (p) => scatter(5, 152, (x, y, r) => {
+      const s = 9 + Math.round(r * 6);
+      cloud(p, x, y + 2, s, '#b8d0ec90'); cloud(p, x, y, s, '#ffffffd0');
+    }),
+    particles: { kind: 'petals', cols: ['#ffffff', '#ffd8e8'], n: 6 },
+  },
   Harbor: { // a calm sea: long swell lines, far sails, and moored boats' masts
     far: harborFar,
     mid: harborMid,

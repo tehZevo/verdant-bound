@@ -1,5 +1,5 @@
 import { CAM, ELITE, FX_DUR, MOB_TYPES, P, SKILLS, SKILL_ORDER, startsLearned, TILE, WORLD } from './config';
-import { areaOf, isIcy, isTown, START, type Place } from './world';
+import { areaOf, isIcy, isTown, samePlace, START, type Place } from './world';
 import { generateFloor } from './floor';
 import { expToNext, jobForLevel, mobExp, recalcStats, SKILL_PICK_EVERY, statsForLevel } from './progress';
 import { baseWatt } from './gear';
@@ -238,7 +238,10 @@ function spawnDummy(): void {
   });
 }
 
-export function gotoPlace(place: Place): void {
+/** Go to a place. Arriving in a town through a portal (`from`: where you came
+ *  from) puts you at that town's portal leading back, if it has one: through a
+ *  ward's gate you come out of the gate that returns there. */
+export function gotoPlace(place: Place, from?: Place): void {
   game.floor = generateFloor(place);
   visitArea(areaOf(place));
   discover(place);
@@ -259,8 +262,11 @@ export function gotoPlace(place: Place): void {
   // are spread so players arriving together don't stand on the same pixel
   // (a ghost hidden exactly behind you is invisible).
   const ground = game.floor.platforms[0], arrive = game.floor.arrive;
-  const plat = arrive ? arrive[Math.floor(Math.random() * arrive.length)] : ground;
-  player.x = arrive
+  const back = from && game.floor.town ? game.floor.portals.find((q) => samePlace(q.to, from)) : undefined;
+  const backPlat = back && game.floor.platforms.find((q) => q.y === back.y && back.x >= q.x && back.x < q.x + q.w);
+  const plat = backPlat || (arrive ? arrive[Math.floor(Math.random() * arrive.length)] : ground);
+  player.x = backPlat ? back!.x - player.w / 2
+    : arrive
     ? plat.x + plat.w / 2 - player.w / 2
     : ground.x + ground.w / 2 - player.w / 2 + Math.round((Math.random() * 2 - 1) * SPAWN_SPREAD);
   player.y = plat.y - player.h;

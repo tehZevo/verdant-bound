@@ -21,20 +21,20 @@ export const DECOR_SIZE: Record<DecorKind, { w: number; h: number }> = {
   house: { w: 56, h: 46 }, tower: { w: 30, h: 64 }, lamp: { w: 14, h: 30 }, bench: { w: 22, h: 14 },
   crate: { w: 12, h: 12 }, barrel: { w: 10, h: 12 }, flowers: { w: 16, h: 9 }, well: { w: 24, h: 28 },
   sign: { w: 14, h: 18 }, awning: { w: 28, h: 30 }, fence: { w: 32, h: 10 },
-  gate: { w: 56, h: 64 }, keep: { w: 112, h: 112 }, banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
+  banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
   fountain: { w: 40, h: 24 }, brazier: { w: 10, h: 22 }, hedge: { w: 20, h: 20 },
 };
 /** Frames of each piece's ambient animation (1: still), and its frame rate. */
 export const DECOR_FRAMES: Record<DecorKind, number> = {
   house: 1, tower: 1, lamp: 4, bench: 1, crate: 1, barrel: 1, flowers: 4, well: 1, sign: 4, awning: 4, fence: 1,
-  gate: 1, keep: 1, banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1,
+  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1,
 };
 export const DECOR_FPS = 4;
 /** Chimney smoke over a house: its frames, size, and where it sits on the house (its bottom-left). */
 export const SMOKE = { frames: 8, w: 12, h: 22, x: 37, y: 2, fps: 5 };
 
 /** Big pieces stand behind the town's levels; the rest stand in front of them (but behind people). */
-export const BACK_DECOR: ReadonlySet<DecorKind> = new Set(['house', 'tower', 'well', 'gate', 'keep', 'statue']);
+export const BACK_DECOR: ReadonlySet<DecorKind> = new Set(['house', 'tower', 'well', 'statue']);
 
 export interface TownPal { roof: string; roofDk: string; wall: string; wallDk: string; cloth: string; cloth2: string }
 /** Town palettes, picked by area id. */
@@ -174,120 +174,17 @@ const paintFence: Decor = (p) => {
 };
 
 
-/* ---- Castle pieces: a castle town's gates, its keep, heraldic banners in
-   the town's cloth, knight statues, a fountain, braziers and clipped hedges.
-   Stone in the Old Keep's ashlar greys, so they sit on its masonry. ---- */
+/* ---- Castle pieces: heraldic banners in the town's cloth, knight statues,
+   a fountain, braziers and clipped hedges. Stone in the Old Keep's greys,
+   so they sit on its masonry. ---- */
 
-const ASH = ['#6a6e7c', '#62667a', '#70748a', '#5e6272'], MORTAR = '#2a2c34', ASH_LT = '#a8acb8', ASH_MD = '#8a8e9c', ASH_DK = '#4e5262';
-const IRON = '#3a3e48', IRON_LT = '#6a6e78', GOLD = '#e8c050', GOLD_DK = '#a8801c', DARK = '#16181e';
+const ASH = ['#6a6e7c'], MORTAR = '#2a2c34', ASH_LT = '#a8acb8', ASH_MD = '#8a8e9c', ASH_DK = '#4e5262';
+const IRON = '#3a3e48', IRON_LT = '#6a6e78', GOLD = '#e8c050', GOLD_DK = '#a8801c';
 
-/** Dressed stone: staggered 8x4 courses with mortar joints, lit along the top. */
-function ashlar(p: DecorPaint, x0: number, y0: number, w: number, h: number, seed = 0): void {
-  p(x0, y0, MORTAR, w, h);
-  for (let row = 0; row * 4 < h; row++) {
-    const y = y0 + row * 4, off = (row + seed) % 2 ? 4 : 0;
-    for (let bx = -off, k = 0; bx < w; bx += 8, k++) {
-      const x = x0 + Math.max(0, bx), bw = Math.min(bx + 7, w) - Math.max(0, bx), bh = Math.min(3, y0 + h - y);
-      if (bw <= 0 || bh <= 0) continue;
-      p(x, y, ASH[(k * 3 + row * 5 + seed) & 3], bw, bh);
-      if (bh === 3 && (k + row + seed) % 3 === 0) p(x, y, ASH_MD, bw, 1);
-    }
-  }
-}
-/** Battlements along a wall's top at y: merlons 4 wide with 3px gaps, `w` wide from x0. */
-function crenels(p: DecorPaint, x0: number, y: number, w: number): void {
-  for (let x = x0; x < x0 + w; x += 7) {
-    const mw = Math.min(4, x0 + w - x);
-    p(x, y - 4, OUT, mw, 4); p(x + (mw > 2 ? 1 : 0), y - 3, ASH[0], Math.max(1, mw - 2), 3); p(x + 1, y - 3, ASH_LT, Math.max(1, mw - 2), 1);
-  }
-  p(x0, y, OUT, w, 1); p(x0, y + 1, ASH_LT, w, 1);
-}
-/** A lit arrow-slit window with a round head, 3 wide. */
-function slit(p: DecorPaint, x: number, y: number, h: number): void {
-  p(x - 1, y - 1, OUT, 5, h + 2); p(x, y, GLASS, 3, h); p(x + 1, y + 1, GLOW, 1, Math.max(1, h - 3));
-  p(x - 1, y - 1, MORTAR, 1, 1); p(x + 3, y - 1, MORTAR, 1, 1);
-}
-/** A round arch's dark opening, `w` wide and `h` tall, its top `y0`. */
-function archway(p: DecorPaint, x0: number, y0: number, w: number, h: number, fill: string): void {
-  const r = w / 2;
-  for (let y = 0; y < h; y++) {
-    const dy = r - y - 0.5, half = y < r ? Math.sqrt(Math.max(0, r * r - dy * dy)) : r;
-    const inset = Math.round(r - half);
-    p(x0 + inset - 1, y0 + y, OUT, w - 2 * inset + 2, 1);
-    p(x0 + inset, y0 + y, fill, w - 2 * inset, 1);
-  }
-  // the voussoirs: a ring of lighter stones round the head
-  for (let a = 0; a <= 8; a++) {
-    const t = Math.PI * (a / 8);
-    p(Math.round(x0 + r - Math.cos(t) * (r + 2)) - 1, Math.round(y0 + r - Math.sin(t) * (r + 2)) - 1, ASH_LT, 2, 2);
-  }
-}
 /** A tiny crown, the town's emblem, 5x4 at (x, y). */
 function crown(p: DecorPaint, x: number, y: number, col: string): void {
   p(x, y + 1, col, 5, 3); p(x, y, col); p(x + 2, y, col); p(x + 4, y, col); p(x + 1, y + 3, GOLD_DK, 3, 1);
 }
-
-/** The town gate: two crenellated pillars and an arch between them, its
- *  portcullis drawn up into the head, a hanging banner on each pillar. The
- *  gate's door (a ward gate) stands in the dark of the arch. */
-const paintGate: Decor = (p, c) => {
-  const { w, h } = DECOR_SIZE.gate;
-  ashlar(p, 0, 12, 14, h - 12, 1); ashlar(p, w - 14, 12, 14, h - 12, 0); // the pillars
-  ashlar(p, 14, 12, w - 28, 14, 1); // the span over the arch
-  crenels(p, 0, 12, w);
-  p(0, 12, OUT, 1, h - 12); p(w - 1, 12, OUT, 1, h - 12);
-  archway(p, 12, 18, w - 24, h - 18, DARK);
-  // the portcullis, drawn up: bars and a cross rail, spikes hanging into the opening
-  for (let x = 15; x < w - 15; x += 4) { p(x, 22, IRON, 1, 8); p(x, 30, IRON_LT, 1, 1); }
-  p(14, 24, IRON, w - 28, 1); p(14, 28, IRON, w - 28, 1);
-  p(12, h - 2, ASH_DK, w - 24, 2); // the worn threshold
-  // a banner on each pillar in the town's cloth, a crown on it
-  for (const x of [3, w - 11]) {
-    p(x - 1, 18, GOLD_DK, 10, 1);
-    p(x, 19, OUT, 8, 18); p(x + 1, 19, c.cloth, 6, 16); p(x + 1, 19, c.cloth2, 6, 1); p(x + 1, 33, c.cloth2, 6, 1);
-    p(x + 1, 35, c.cloth, 2, 2); p(x + 5, 35, c.cloth, 2, 2); p(x + 3, 35, OUT, 2, 2); // swallowtail
-    crown(p, x + 2, 24, GOLD);
-  }
-  p(0, h - 1, OUT, 14, 1); p(w - 14, h - 1, OUT, 14, 1);
-};
-
-/** The castle keep: a great hall between two round-roofed towers, battlements,
- *  arrow slits and lit windows, a big banner over a studded double door. */
-const paintKeep: Decor = (p, c) => {
-  const { w, h } = DECOR_SIZE.keep;
-  // the hall
-  ashlar(p, 18, 34, w - 36, h - 34, 0); crenels(p, 18, 34, w - 36);
-  // the towers, a little taller, with pointed roofs in the town's colour
-  for (const x0 of [0, w - 26]) {
-    ashlar(p, x0, 20, 26, h - 20, x0 ? 1 : 0); p(x0, 20, OUT, 1, h - 20); p(x0 + 25, 20, OUT, 1, h - 20);
-    for (let y = 0; y < 18; y++) {
-      const half = Math.round(2 + (y / 17) * 13);
-      p(x0 + 13 - half, y + 2, y === 17 ? c.roofDk : y % 3 === 2 ? c.roofDk : c.roof, half * 2, 1);
-      p(x0 + 13 - half, y + 2, OUT); p(x0 + 12 + half, y + 2, OUT);
-    }
-    p(x0 + 12, 0, OUT, 2, 3); p(x0 + 14, 0, c.cloth, 5, 2); p(x0 + 14, 1, c.cloth2, 3, 1); // a pennant
-    slit(p, x0 + 11, 32, 8); slit(p, x0 + 11, 56, 8); slit(p, x0 + 11, 80, 6);
-    p(x0 + 1, 21, ASH_LT, 24, 1);
-  }
-  // the hall's windows: two pairs of tall lit arches
-  for (const x of [28, 37, w - 44, w - 35]) { archway(p, x, 46, 7, 14, GLASS); p(x + 3, 49, c.wallDk, 1, 11); p(x + 1, 54, c.wallDk, 5, 1); }
-  // the great banner over the door
-  const bx = w / 2 - 8;
-  p(bx - 2, 40, GOLD_DK, 20, 2); p(bx - 3, 40, GOLD, 1, 2); p(bx + 18, 40, GOLD, 1, 2);
-  p(bx, 42, OUT, 16, 30); p(bx + 1, 42, c.cloth, 14, 28); p(bx + 1, 42, c.cloth2, 1, 28); p(bx + 14, 42, c.cloth2, 1, 28);
-  p(bx + 1, 70, c.cloth, 6, 3); p(bx + 9, 70, c.cloth, 6, 3); p(bx + 7, 70, OUT, 2, 3);
-  // a shield with a crown on it
-  p(bx + 4, 50, c.cloth2, 8, 8); p(bx + 5, 58, c.cloth2, 6, 2); p(bx + 6, 60, c.cloth2, 4, 1); p(bx + 7, 61, c.cloth2, 2, 1);
-  crown(p, bx + 5, 52, GOLD);
-  // the door: a tall arch, two leaves of planks with iron bands and studs, ring handles
-  const dx = w / 2 - 14, dy = h - 34;
-  archway(p, dx, dy, 28, 34, WOOD);
-  p(dx + 13, dy + 2, WOOD_DK, 2, 32);
-  for (let x = dx + 4; x < dx + 26; x += 4) p(x, dy + 6, WOOD_DK, 1, 28);
-  for (const y of [dy + 14, dy + 26]) { p(dx + 1, y, IRON, 26, 2); for (let x = dx + 3; x < dx + 26; x += 5) p(x, y, IRON_LT); }
-  p(dx + 10, dy + 20, GOLD, 2, 2); p(dx + 16, dy + 20, GOLD, 2, 2);
-  p(dx - 4, h - 2, ASH_LT, 36, 2); p(dx - 4, h - 2, ASH_DK, 36, 1); // the step
-};
 
 /** A heraldic banner on a gold rod: the town's cloth with a pale border and a
  *  crown, its swallowtail stirring in the breeze. */
@@ -384,7 +281,7 @@ const paintHedge: Decor = (p) => {
 export const DECOR: Record<DecorKind, Decor> = {
   house: paintHouse, tower: paintTower, lamp: paintLamp, bench: paintBench, crate: paintCrate,
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
-  gate: paintGate, keep: paintKeep, banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
+  banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
 };
 
 /* ---- The toy town's pieces (#693): a town whose look is Toy Block Towers
