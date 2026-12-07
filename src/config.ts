@@ -390,6 +390,7 @@ export const MOB_TYPES: MobType[] = [
   // Clockwork Spire (the clockwork, Lv.56-60)
   { n: 'Windup Soldier', lvl: 56, hp: 115, ...mobSize('Windup Soldier'), tier: 'M', body: 'biped', spd: 70, dmg: 3.4, col: '#a83a3a', areas: ['Clockwork Spire'], drops: ['Clockwork Cog'] },
   { n: 'Clockwork Bird', lvl: 58, hp: 80, ...mobSize('Clockwork Bird'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8803a', fly: true, areas: ['Clockwork Spire'], drops: ['Windup Key'] },
+  { n: 'Black Snail', lvl: 59, hp: 125, w: 15, h: 12, tier: 'S', body: 'round', spd: 40, dmg: 3.8, col: '#3a3a4e', areas: ['Clockwork Spire'], drops: ['Black Shell'] },
   { n: 'Windup Captain', lvl: 60, hp: 150, ...mobSize('Windup Captain'), tier: 'M', body: 'biped', spd: 62, dmg: 4.5, status: 'burn', col: '#3a5aa8', areas: ['Clockwork Spire'], drops: ['Brass Cog'] },
   // Toy Block Towers (wind-up toys, plush and bricks; #693): its assets
   // only, not on the map yet. The Brick Golem, its strongest walker, is its boss

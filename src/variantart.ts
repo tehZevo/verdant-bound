@@ -2,7 +2,7 @@
    VARIANT ART
    The hand-drawn enemies' cousins, each drawn as its own creature (not a
    palette swap of its parent): a Red Snail with a spiralled shell on a
-   soft foot, a Blue Crab with one huge crusher claw, a Wild Boar with
+   soft foot (and its late cousin, the spiked Black Snail), a Blue Crab with one huge crusher claw, a Wild Boar with
    tusks and a bristling mane, a Storm Gull with a crest and a lightning
    streak, a Cool Gull in sunglasses, and a tiny Green Snail under a tall cone of a shell. Character grids like sprites.ts's crab and gull: a palette key
    per pixel, '.' clear. Facing right, feet on the bottom row; frames 0-3
@@ -43,25 +43,48 @@ const SNAIL = [
   '.oSSddSSo.BBo..',
   'oBBBBBBBBBBBBo.',
 ];
-const snailRows = (f: number): string[] => {
+/** A shelled snail's walk frames: its shell and head rows over a rippling
+ *  foot, the eyes up on swaying stalks. */
+const shelledRows = (shell: string[]) => (f: number): string[] => {
   const sway = f === 1 ? 1 : f === 3 ? -1 : 0, ripple = f % 2;
   return mark([
-    ...SNAIL,
+    ...shell,
     'o' + Array.from({ length: 12 }, (_, x) => (x % 2 === ripple ? 'b' : 'B')).join('') + 'o.',
     '.oooooooooooo..',
   ], [[10 + sway, 0, 'k'], [13 + sway, 0, 'k'], [10, 1, 'b'], [13, 1, 'b'], [10, 2, 'b'], [12, 2, 'b']]);
 };
-const RED_SNAIL: VariantArt = {
-  w: 15, h: 12, fps: 6,
-  pal: { o: '#2a1010', S: '#d8402a', s: '#ff8a5a', d: '#8a1a10', B: '#f0c8a0', b: '#c8946a', k: '#0d1424', m: '#8a4a3a' },
-  rows: snailRows,
-  // the stalks snap down into the head and the eyes screw shut
-  hurt: () => mark(snailRows(0), [[10, 0, '.'], [13, 0, '.'], [10, 1, '.'], [13, 1, '.'], [10, 2, '.'], [12, 2, '.'], [11, 4, 'k'], [12, 4, 'k'], [13, 5, 'k'], [12, 6, 'k']]),
-  // its foot still, the stalks draw in, stand up, then lean back to look round
-  idle: (i) => mark(snailRows(0), [
-    [], [[10, 0, '.'], [13, 0, '.'], [10, 1, 'k'], [13, 1, 'k']], [], [[10, 0, '.'], [13, 0, '.'], [9, 0, 'k'], [12, 0, 'k']],
-  ][i] as [number, number, string][]),
+/** A shelled snail from its rows and palette: it glides at 6fps; hurt, the
+ *  stalks snap down into the head and the eyes screw shut; idle, its foot
+ *  still, the stalks draw in, stand up, then lean back to look round. */
+const shelledSnail = (shell: string[], pal: Record<string, string>): VariantArt => {
+  const rows = shelledRows(shell);
+  return {
+    w: 15, h: 12, fps: 6, pal, rows,
+    hurt: () => mark(rows(0), [[10, 0, '.'], [13, 0, '.'], [10, 1, '.'], [13, 1, '.'], [10, 2, '.'], [12, 2, '.'], [11, 4, 'k'], [12, 4, 'k'], [13, 5, 'k'], [12, 6, 'k']]),
+    idle: (i) => mark(rows(0), [
+      [], [[10, 0, '.'], [13, 0, '.'], [10, 1, 'k'], [13, 1, 'k']], [], [[10, 0, '.'], [13, 0, '.'], [9, 0, 'k'], [12, 0, 'k']],
+    ][i] as [number, number, string][]),
+  };
 };
+const RED_SNAIL = shelledSnail(SNAIL, { o: '#2a1010', S: '#d8402a', s: '#ff8a5a', d: '#8a1a10', B: '#f0c8a0', b: '#c8946a', k: '#0d1424', m: '#8a4a3a' });
+
+/* ---------------- Black Snail ----------------
+   The snails' late cousin (Lv.56-60): the Red Snail's build under a heavy
+   obsidian whorl with a violet sheen, studded with pale spikes along its
+   crest and back, on a slate foot; its eyes glow ember red. */
+const BLACK_SHELL = [
+  '..x..x.........',
+  '.oxooxoo.......',
+  'oxSsssSxo......',
+  'oSssSSSSxooBBo.',
+  'oSsSdddSSoBBBBo',
+  'xSsdSsdSSoBBBmo',
+  'oSsdSdSdSoBBBo.',
+  'xSSdSSdSxoBBBo.',
+  '.oSSddSSo.BBo..',
+  'oBBBBBBBBBBBBo.',
+];
+const BLACK_SNAIL = shelledSnail(BLACK_SHELL, { o: '#08080e', S: '#363650', s: '#8a6ac8', d: '#101016', x: '#b8b4c8', B: '#646a7c', b: '#40455a', k: '#ff5a3c', m: '#1c1e28' });
 
 /* ---------------- Green Snail ----------------
    The smallest enemy: a tall cone of a shell, whorls running up it to the
@@ -267,6 +290,7 @@ const COOL_GULL: VariantArt = {
 /** Every drawn variant, by name (its parent is MOB_TYPES' `of`). */
 export const VARIANT_ART: Record<string, VariantArt> = {
   'Red Snail': RED_SNAIL,
+  'Black Snail': BLACK_SNAIL,
   'Green Snail': GREEN_SNAIL,
   'Blue Crab': BLUE_CRAB,
   'Wild Boar': WILD_BOAR,

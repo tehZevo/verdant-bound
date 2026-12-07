@@ -20,6 +20,7 @@ const DRAWN_DEATH: Record<string, Drawn> = {
   'Garden Snail': { kind: 'boxsnail', look: look(15, 12, '#5fb8f0', '#24568a', '#7fcaf8', SHUT, '#3f86c4'), feat: {} },
   'Green Snail': { kind: 'cone', look: look(12, 12, '#d8e8a0', '#2a6a2a', '#9ae07a', '#0d1424', '#4aa84a'), feat: {} },
   'Red Snail': { kind: 'snail', look: look(15, 12, '#f0c8a0', '#8a1a10', '#ff8a5a', '#0d1424', '#d8402a'), feat: {} },
+  'Black Snail': { kind: 'snail', look: look(15, 12, '#646a7c', '#111119', '#7a62b0', '#ff5a3c', '#262634'), feat: {} },
   'Hermit Crab': { kind: 'hermit', look: look(18, 12, '#d9563a', '#a8402a', '#f4d8bc', '#0d1424', '#e8b48a'), feat: {} },
   'Enemy Crab': { kind: 'bug', look: look(20, 12, '#e8643c', '#b8401f', '#ff9a6a', '#0d1424', '#e8643c'), feat: {} },
   'Blue Crab': { kind: 'bug', look: look(20, 12, '#4a8ae8', '#2a4aa8', '#9ac8ff', '#0d1424', '#b8dcff'), feat: {} },
