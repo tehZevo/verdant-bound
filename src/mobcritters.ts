@@ -62,30 +62,43 @@ export function rabbit(q: MobPaint, s: Pose, L: Look): void {
 }
 
 /** Frogs: a flat wide body, an eye bulging on top, a long mouth line, a big
- *  folded hind leg. It hops low: the hind leg kicks out behind. Idle its
- *  throat puffs, it blinks, then shuffles. Feature `spots`: dark warning spots. */
+ *  folded hind leg. Walking, it hops low: crouch, push off with the hind leg
+ *  unfolding behind, stretched out mid-hop (hind legs trailing, front feet
+ *  reaching), then land on the front feet with the hind leg folding back in.
+ *  The body squashes and stretches inside its box rather than leaving it. Idle
+ *  its throat puffs, it blinks, then shuffles. Feature `spots`: dark warning
+ *  spots. */
 export function frog(feat: Feats) {
   return (q: MobPaint, s: Pose, L: Look): void => {
-    const { w } = L;
-    const kick = s.air || s.walk === 1 || s.walk === 2, puff = s.idle === 1 || s.idle === 2 ? 1 : 0;
-    const hx = w - 9;
-    // the hind leg: folded thigh and foot, or stretched out behind
-    if (kick) { q(1, 8, L.d, 4, 2); q(1, 10, L.d, 3, 1); }
-    else { ell(q, 1, 5, 6, 6, L.c); q(1, 10, L.d, 6, 1); }
-    ell(q, 3, 4, w - 6, 7, L.c);
-    ell(q, hx, 3, 8, 7, L.c);
-    q(5, 5, L.a, 3, 1); q(4, 6, L.a); // the light along its back
-    if (feat.spots) { q(7, 5, OUT); q(10, 4, OUT); q(5, 7, OUT, 2, 1); q(10, 7, OUT); }
-    q(5, 9, L.l, w - 11, 1); // its pale belly
-    ell(q, hx + 2, 1 - (s.hurt ? 0 : 0), 5, 4, L.c); // the eye's bulge
-    if (s.hurt) eye(q, hx + 3, 2, L, true, 2);
-    else if (s.idle === 2) q(hx + 3, 3, OUT, 2, 1);
-    else { q(hx + 3, 2, L.e, 2, 2); q(hx + 3, 2, '#ffffff'); }
-    if (s.hurt) { q(hx + 4, 6, MOUTH, 3, 2); }
-    else q(hx + 3, 6, OUT, 5, 1); // the mouth
-    q(hx + 2, 7 + puff, L.l, 4, 1 + puff); // the throat
-    // the front leg
-    q(hx + 2 + (s.idle === 3 ? 1 : 0), 9, L.d, 2, 2);
+    const { w } = L, hx = w - 9, puff = s.idle === 1 || s.idle === 2 ? 1 : 0;
+    // body top and bottom per beat: crouched, pushing, stretched, landing; at rest otherwise
+    const beat = s.hurt || s.air ? -1 : s.walk;
+    const [top, bot] = beat === 0 || beat === 3 ? [5, 10] : beat === 1 ? [4, 9] : beat === 2 ? [4, 8] : [4, 10];
+    const dip = top - 4;
+    // the hind leg
+    if (beat === 1) { ell(q, 2, top + 1, 5, 4, L.c); q(1, bot - 1, L.d, 2, 1); q(0, 10, L.d, 3, 1); } // unfolding, foot pushing off
+    else if (beat === 2 || s.air) { q(1, top + 3, L.d, 4, 2); q(0, top + 5, L.d, 3, 1); } // trailing behind
+    else if (beat === 3) { ell(q, 1, top, 6, 5, L.c); q(0, 10, L.d, 5, 1); } // folding in, the foot still out behind
+    else { ell(q, 1, top + 1, 6, 6 - dip, L.c); q(1, 10, L.d, 6, 1); } // folded
+    // the body and head, squashed or stretched
+    ell(q, 3, top, w - 6, bot - top + 1, L.c);
+    ell(q, hx, top - 1, 8, bot - top + 1, L.c);
+    q(5, top + 1, L.a, 3, 1); q(4, top + 2, L.a); // the light along its back
+    if (feat.spots) { q(7, top + 1, OUT); q(10, top, OUT); q(5, top + 3, OUT, 2, 1); q(10, top + 3, OUT); }
+    q(5, bot - 1, L.l, w - 11, 1); // its pale belly
+    const ey = top - 3;
+    ell(q, hx + 2, ey, 5, 4, L.c); // the eye's bulge
+    if (s.hurt) eye(q, hx + 3, ey + 1, L, true, 2);
+    else if (s.idle === 2) q(hx + 3, ey + 2, OUT, 2, 1);
+    else { q(hx + 3, ey + 1, L.e, 2, 2); q(hx + 3, ey + 1, '#ffffff'); }
+    if (s.hurt) q(hx + 4, top + 2, MOUTH, 3, 2);
+    else q(hx + 3, top + 2, OUT, 5, 1); // the mouth
+    q(hx + 2, top + 3 + puff, L.l, 4, 1 + puff); // the throat
+    // the front legs: planted, reaching forward mid-hop, or braced out front on landing
+    if (beat === 1) { q(hx + 5, bot, L.d, 2, 1); q(hx + 6, bot + 1, L.d, 2, 10 - bot); }
+    else if (beat === 2) { q(hx + 4, bot, L.d, 3, 1); q(hx + 6, bot + 1, L.d, 2, 1); }
+    else if (beat === 3) { q(hx + 4, bot - 1, L.d, 2, 2); q(hx + 5, 10, L.d, 2, 1); }
+    else q(hx + 2 + (s.idle === 3 ? 1 : 0), 9, L.d, 2, 2);
   };
 }
 
