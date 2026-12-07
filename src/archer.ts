@@ -5,11 +5,11 @@
    rate, how a frame is picked from the clock, and the player's box.
    ============================================================ */
 
-export type ArcherPose = 'idle' | 'walk' | 'jump' | 'climb' | 'shoot' | 'rush' | 'prone' | 'spin' | 'dive' | 'fall' | 'roll' | 'sit';
+export type ArcherPose = 'idle' | 'walk' | 'jump' | 'climb' | 'shoot' | 'shootUp' | 'rush' | 'prone' | 'spin' | 'dive' | 'fall' | 'roll' | 'sit';
 
 /** Frames per second of each pose's cycle. */
 export const POSE_FPS: Record<ArcherPose, number> = {
-  idle: 2.4, walk: 9, jump: 1, climb: 4, shoot: 1, rush: 8, prone: 1, spin: 1, dive: 10, fall: 7, roll: 12, sit: 1,
+  idle: 2.4, walk: 9, jump: 1, climb: 4, shoot: 1, shootUp: 1, rush: 8, prone: 1, spin: 1, dive: 10, fall: 7, roll: 12, sit: 1,
 };
 
 /** The player's box (collision, and what the effects centre on); the
@@ -36,9 +36,9 @@ export const SHOT_FRAME_S = 0.15;
  *  both, the first lowered, then both lowered (held to the end). */
 export const shootFrame = (since: number): number => Math.floor(since / SHOT_FRAME_S);
 
-/** Which frame of a pose's `n` shows at cycle time t (seconds); a shot plays
- *  its one-two by time since it began instead. */
+/** Which frame of a pose's `n` shows at cycle time t (seconds); a shot (aimed
+ *  level or up) plays its one-two by time since it began instead. */
 export function archerFrameIndex(pose: ArcherPose, n: number, t: number, since?: number): number {
-  if (pose === 'shoot' && since !== undefined) return Math.min(n - 1, shootFrame(since));
+  if ((pose === 'shoot' || pose === 'shootUp') && since !== undefined) return Math.min(n - 1, shootFrame(since));
   return Math.floor(t * POSE_FPS[pose]) % n;
 }

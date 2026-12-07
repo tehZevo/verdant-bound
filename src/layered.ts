@@ -426,6 +426,16 @@ const SPIN_FRAMES = [
   { body: cel(0, 15, ['3. Z 2R 8r R Z 4.', '2. Z R c Z 7r 2R Z Q 3.', '. Z R Q 5c C 2v r R C c Q 3.', 'Z R 4. X 5v R X 6.', 'Z 5. Y 4n y n Y 6.', '6. X 6V X 6.', '6. X 6V X 6.', '6. 8X 6.', '5. Y 8p Y 5.', '5. Y p 6P p Y 5.', '6. 6Y F 2f F 4.', '11. F 4f F 3.', '11. 5F 4.']),
     back: cel(13, 16, ['D 3Y 2D .', 's 3p 2s D', 'S 3P S s D', 'D 3Y 2S D', '4. 2D .']), front: cel(4, 18, ['. 3D 3Y 2D .', 'D 3s 3p 2s D', 'D 3S 3P S s D', '. 3D 3Y 2S D', '7. 2D .']), hands: [[18,18],[12,20]] as Hands, xbow: ["level","level"] as Xbows },
 ];
+const SHOOT_UP_FRAMES = [
+  { body: cel(0, 15, ['3. Z 2R 8r R Z 4.', '2. Z R c Z 7r 2R Z Q 3.', '. Z R Q 5c C 2v r R C c Q 3.', '. Z r 3. X 5v R X 6.', '2. Z 3. Y 4n y n Y 6.', '6. X 6V X 6.', '6. X 6V X 6.', '6. 8X 6.', '5. Y 3p Y 3p Y 6.', '5. Y p P p Y p P p Y 6.', '5. F 3f F 3f F 6.', '5. F 4f F 4f F 4.', '5. 5F . 5F 4.']),
+    back: cel(12, 18, ['p 2.', 's p D', '2s D', '2S D', '2D .']), front: cel(4, 14, ['10.', '8. 2D', '7. D s D', '6. Y 2s D', '. 3D 2Y p 2S .', 'D 3s 2p P S D .', 'D 3S 2P Y D 2.', '. 3D 2Y 4.', '10.']), hands: [[13,21],[12,17]] as Hands, xbow: ["d45","u45"] as Xbows },
+  { body: cel(0, 15, ['3. Z 2R 8r R Z 4.', '2. Z R c Z 7r 2R Z Q 3.', '. Z R Q 5c C 2v r R C c Q 3.', 'Z R 4. X 5v R X 6.', 'Z 5. Y 4n y n Y 6.', '6. X 6V X 6.', '6. X 6V X 6.', '6. 8X 6.', '5. Y 3p Y 3p Y 6.', '5. Y p P p Y p P p Y 6.', '5. F 3f F 3f F 6.', '5. F 4f F 4f F 4.', '5. 5F . 5F 4.']),
+    back: cel(13, 11, ['7.', '5. 2D', '4. D s D', '3. Y 2s D', '2. Y p 2S .', 'D Y p P S D .', 's p P Y D 2.', 'S P Y 4.', 'D Y 5.', '7.']), front: cel(4, 14, ['10.', '8. 2D', '7. D s D', '6. Y 2s D', '. 3D 2Y p 2S .', 'D 3s 2p P S D .', 'D 3S 2P Y D 2.', '. 3D 2Y 4.', '10.']), hands: [[18,14],[12,17]] as Hands, xbow: ["u45","u45"] as Xbows },
+  { body: cel(0, 15, ['3. Z 2R 8r R Z 4.', '2. Z R c Z 7r 2R Z Q 3.', '. Z R Q 5c C 2v r R C c Q 3.', 'Z R 4. X 5v R X 6.', 'Z 5. Y 4n y n Y 6.', '6. X 6V X 6.', '6. X 6V X 6.', '6. 8X 6.', '5. Y 3p Y 3p Y 6.', '5. Y p P p Y p P p Y 6.', '5. F 3f F 3f F 6.', '5. F 4f F 4f F 4.', '5. 5F . 5F 4.']),
+    back: cel(13, 11, ['7.', '5. 2D', '4. D s D', '3. Y 2s D', '2. Y p 2S .', 'D Y p P S D .', 's p P Y D 2.', 'S P Y 4.', 'D Y 5.', '7.']), front: cel(5, 18, ['D p 2.', 'D s p .', 'D 2s D', 'D 2S D', '. 2D .']), hands: [[18,14],[6,21]] as Hands, xbow: ["u45","d45"] as Xbows },
+  { body: cel(0, 15, ['3. Z 2R 8r R Z 4.', '2. Z R c Z 7r 2R Z Q 3.', '. Z R Q 5c C 2v r R C c Q 3.', '. Z r 3. X 5v R X 6.', '2. Z 3. Y 4n y n Y 6.', '6. X 6V X 6.', '6. X 6V X 6.', '6. 8X 6.', '5. Y 3p Y 3p Y 6.', '5. Y p P p Y p P p Y 6.', '5. F 3f F 3f F 6.', '5. F 4f F 4f F 4.', '5. 5F . 5F 4.']),
+    back: cel(12, 18, ['p 2.', 's p D', '2s D', '2S D', '2D .']), front: cel(5, 18, ['D p 2.', 'D s p .', 'D 2s D', 'D 2S D', '. 2D .']), hands: [[13,21],[6,21]] as Hands, xbow: ["d45","d45"] as Xbows },
+];
 // end cels
 // cels:femshoot (written by `npm run cels` from femshoot.mjs: edit the sketch, not these)
 const FEMALE_SHOOT_FRAMES = [
@@ -442,6 +452,16 @@ const FEMALE_SPIN_FRAMES = [
   { body: cel(0, 17, ['4. Z 2R 6r R Z 5.', '3. Z R c Z 5r 2R Z Q 4.', '2. Z R Q 4c C v r R C Q 4.', '2. Z R 3. X 3v R X 7.', '7. Y 2n y n Y 7.', '5. X 8V X 5.', '4. 12X 4.', '6. Y 6p Y 6.', '6. 6Y F 2f F 4.', '11. F 4f F 3.', '11. 5F 4.']),
     back: cel(12, 18, ['D 3Y 2D .', 's 3p 2s D', 'S 3P S s D', 'D 3Y 2S D', '4. 2D .']), front: cel(5, 20, ['. 3D 3Y 2D .', 'D 3s 3p 2s D', 'D 3S 3P S s D', '. 3D 3Y 2S D', '7. 2D .']), hands: [[17,20],[13,22]] as Hands, xbow: ["level","level"] as Xbows, lag: 0 as const },
 ];
+const FEMALE_SHOOT_UP_FRAMES = [
+  { body: cel(0, 17, ['4. Z 2R 6r R Z 5.', '3. Z R c Z 5r 2R Z Q 4.', '2. Z R Q 4c C v r R C Q 4.', '. Z r 4. X 3v R X 7.', '2. Z 4. Y 2n y n Y 7.', '5. X 8V X 5.', '4. 12X 4.', '6. Y 2p Y 2p Y 7.', '6. Y p P Y P p Y 7.', '6. F 3f F 3f F 5.', '6. 4F . 4F 5.']),
+    back: cel(11, 20, ['p 2.', 's p D', '2s D', '2S D', '2D .']), front: cel(5, 16, ['10.', '8. 2D', '7. D s D', '6. Y 2s D', '. 3D 2Y p 2S .', 'D 3s 2p P S D .', 'D 3S 2P Y D 2.', '. 3D 2Y 4.', '10.']), hands: [[12,23],[13,19]] as Hands, xbow: ["d45","u45"] as Xbows, lag: 0 as const },
+  { body: cel(0, 17, ['4. Z 2R 6r R Z 5.', '3. Z R c Z 5r 2R Z Q 4.', '2. Z R Q 4c C v r R C Q 4.', '2. Z R 3. X 3v R X 7.', '7. Y 2n y n Y 7.', '5. X 8V X 5.', '4. 12X 4.', '6. Y 2p Y 2p Y 7.', '6. Y p P Y P p Y 7.', '6. F 3f F 3f F 5.', '6. 4F . 4F 5.']),
+    back: cel(12, 13, ['7.', '5. 2D', '4. D s D', '3. Y 2s D', '2. Y p 2S .', 'D Y p P S D .', 's p P Y D 2.', 'S P Y 4.', 'D Y 5.', '7.']), front: cel(5, 16, ['10.', '8. 2D', '7. D s D', '6. Y 2s D', '. 3D 2Y p 2S .', 'D 3s 2p P S D .', 'D 3S 2P Y D 2.', '. 3D 2Y 4.', '10.']), hands: [[17,16],[13,19]] as Hands, xbow: ["u45","u45"] as Xbows, lag: 1 as const },
+  { body: cel(0, 17, ['4. Z 2R 6r R Z 5.', '3. Z R c Z 5r 2R Z Q 4.', '2. Z R Q 4c C v r R C Q 4.', '2. Z R 3. X 3v R X 7.', '7. Y 2n y n Y 7.', '5. X 8V X 5.', '4. 12X 4.', '6. Y 2p Y 2p Y 7.', '6. Y p P Y P p Y 7.', '6. F 3f F 3f F 5.', '6. 4F . 4F 5.']),
+    back: cel(12, 13, ['7.', '5. 2D', '4. D s D', '3. Y 2s D', '2. Y p 2S .', 'D Y p P S D .', 's p P Y D 2.', 'S P Y 4.', 'D Y 5.', '7.']), front: cel(6, 20, ['D p 2.', 'D s p .', 'D 2s D', 'D 2S D', '. 2D .']), hands: [[17,16],[7,23]] as Hands, xbow: ["u45","d45"] as Xbows, lag: 0 as const },
+  { body: cel(0, 17, ['4. Z 2R 6r R Z 5.', '3. Z R c Z 5r 2R Z Q 4.', '2. Z R Q 4c C v r R C Q 4.', '. Z r 4. X 3v R X 7.', '2. Z 4. Y 2n y n Y 7.', '5. X 8V X 5.', '4. 12X 4.', '6. Y 2p Y 2p Y 7.', '6. Y p P Y P p Y 7.', '6. F 3f F 3f F 5.', '6. 4F . 4F 5.']),
+    back: cel(11, 20, ['p 2.', 's p D', '2s D', '2S D', '2D .']), front: cel(6, 20, ['D p 2.', 'D s p .', 'D 2s D', 'D 2S D', '. 2D .']), hands: [[12,23],[7,23]] as Hands, xbow: ["d45","d45"] as Xbows, lag: 0 as const },
+];
 // end cels
 type ShotCels = { body: Cel; back: Cel; front: Cel; hands: Hands; xbow: Xbows };
 const shotFrame = ({ body, back, front, hands, xbow }: ShotCels): LayerFrame => ({
@@ -454,6 +474,10 @@ export const SHOOT: LayerFrame[] = SHOOT_FRAMES.map(shotFrame);
 export const SPIN: LayerFrame[] = SPIN_FRAMES.map(shotFrame);
 export const FEMALE_SHOOT: LayerFrame[] = FEMALE_SHOOT_FRAMES.map(femShotFrame);
 export const FEMALE_SPIN: LayerFrame[] = FEMALE_SPIN_FRAMES.map(femShotFrame);
+/** Rising Arrows' cast (#1299): the same one-two with each raised arm aimed
+ *  up at the sky, its crossbow at 45° up, so the cast matches the volley. */
+export const SHOOT_UP: LayerFrame[] = SHOOT_UP_FRAMES.map(shotFrame);
+export const FEMALE_SHOOT_UP: LayerFrame[] = FEMALE_SHOOT_UP_FRAMES.map(femShotFrame);
 
 /* ---------------- rush and dive ----------------
    The rush (Rush Toss's slide) crouches low and leans into the slide, the
@@ -593,6 +617,7 @@ export const FEMALE_PRONE: LayerFrame[] = FEMALE_PRONE_FRAMES.map(femMovedFrame)
  *  Poses not drawn yet show the idle. */
 export function layerFrame(l: Look, pose: string, t: number, since?: number): LayerFrame {
   if (pose === 'shoot') { const s = l.body === 0 ? FEMALE_SHOOT : SHOOT; return s[archerFrameIndex('shoot', s.length, t, since)]; }
+  if (pose === 'shootUp') { const s = l.body === 0 ? FEMALE_SHOOT_UP : SHOOT_UP; return s[archerFrameIndex('shootUp', s.length, t, since)]; }
   if (pose === 'rush') { const r = l.body === 0 ? FEMALE_RUSH : RUSH; return r[Math.floor(t * RUSH_FPS) % r.length]; }
   if (pose === 'dive') { const d = l.body === 0 ? FEMALE_DIVE : DIVE; return d[Math.floor(t * DIVE_FPS) % d.length]; }
   if (pose === 'spin') return (l.body === 0 ? FEMALE_SPIN : SPIN)[0];
@@ -646,11 +671,17 @@ const XBOW_45 = cel(0, 0, [
 ]);
 const XBOW_45_GRIP: [number, number] = [3, 4];
 
-export type XbowAngle = 'level' | 'd45';
+/** The same weapon aimed up at 45° (Rising Arrows' cast): the 45° one
+ *  turned over top to bottom, so the prod points up and forward. */
+const XBOW_U45 = cel(0, 0, [...XBOW_45.rows].reverse());
+const XBOW_U45_GRIP: [number, number] = [XBOW_45_GRIP[0], XBOW_45.rows.length - 1 - XBOW_45_GRIP[1]];
+
+export type XbowAngle = 'level' | 'd45' | 'u45';
 /** The sprite and grip point for a frame's crossbow angle. */
 const XBOW_AT: Record<XbowAngle, { sheet: Cel; grip: [number, number] }> = {
   level: { sheet: XBOW, grip: XBOW_GRIP },
   d45: { sheet: XBOW_45, grip: XBOW_45_GRIP },
+  u45: { sheet: XBOW_U45, grip: XBOW_U45_GRIP },
 };
 
 /** A crossbow held at a hand point, in the angle the frame asks for. */
@@ -680,16 +711,19 @@ const restFace = (f: LayerFrame, shut: boolean): FaceKey =>
 
 /** Each layer of a frame in a hair style, back to front, with its top-left in
  *  frame pixels (the hat goes in between, see drawLayered). With `bows`, each
- *  hand holds a crossbow, just under its arm so the fist wraps the grip. */
+ *  hand holds a crossbow, just under its arm so the fist wraps the grip. A
+ *  front crossbow aimed up (Rising Arrows) would cross the face, so it goes
+ *  behind the head instead: the fist still holds it, the prod shows past the face. */
 export function frameCels(f: LayerFrame, bows = false, style = 0): { under: [Cel, number, number][]; over: [Cel, number, number][] } {
   const [hx, hy] = f.head, hair = hairOf(f, style);
+  const frontBehind = angleOf(f, 1) === 'u45';
   return {
     under: [
       ...(hair.back ? [[hair.back, hx, hy] as [Cel, number, number]] : []),
-      ...xbowIn(f, 0, bows), [f.back, 0, 0], [f.body, 0, 0], [f.rear ? HEAD_REAR : HEAD, hx, hy],
+      ...xbowIn(f, 0, bows), [f.back, 0, 0], [f.body, 0, 0], ...(frontBehind ? xbowIn(f, 1, bows) : []), [f.rear ? HEAD_REAR : HEAD, hx, hy],
       ...(f.rear ? [] : [[FACES[faceOf(f)], hx, hy] as [Cel, number, number]]), [hair.front, hx, hy],
     ],
-    over: [...xbowIn(f, 1, bows), [f.front, 0, 0]],
+    over: [...(frontBehind ? [] : xbowIn(f, 1, bows)), [f.front, 0, 0]],
   };
 }
 

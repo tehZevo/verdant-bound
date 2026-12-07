@@ -31,14 +31,35 @@ export function reach(len, elbow = false) {
   ];
 }
 
+/** An arm raised up toward the sky (Rising Arrows' cast, #1299): `reach`'s
+ *  arm held level for `bend` px (the upper arm), then the forearm angled up
+ *  at 45°, so the fist rises clear of the face; its crossbow aims up at 45°.
+ *  Each column is the level arm's cross-section (outline, skin, shadow,
+ *  outline), stepped up a pixel a column past the bend. */
+export const liftAt = (i, bend) => Math.max(0, i - bend);
+export function reachUp(len, elbow = false, bend = 0) {
+  const level = reach(len, elbow), w = level[0].length;
+  const lift = (i) => liftAt(i, bend), top = lift(w - 1);
+  const rows = Array.from({ length: level.length + top }, () => Array(w).fill('.'));
+  for (let i = 0; i < w; i++) level.forEach((r, y) => { if (r[i] !== '.') rows[y + top - lift(i)][i] = r[i]; });
+  return rows.map((r) => r.join(''));
+}
+/** An arm aimed up: [x, y, len, UP, bend]. */
+export const UP = 'up';
+
 /** An arm lowered (DOWN): hanging as on the idle turned toward the target,
  *  its crossbow at 45°. `x` is where the idle's arm hangs at that turn. */
 export const DOWN = null;
 /** One arm's layer, fist and crossbow angle: raised ([x, y, len], held out
  *  level), or lowered, hung at `hang` = [x, y, rows] with its fist at `hand`. */
-export const arm = (a, front, hang, hand) => (a === DOWN
-  ? { cel: hang, hand, xbow: 'd45' }
-  : { cel: [a[0], a[1], reach(a[2], front)], hand: fist(a), xbow: 'level' });
+export const arm = (a, front, hang, hand) => {
+  if (a === DOWN) return { cel: hang, hand, xbow: 'd45' };
+  if (a[3] === UP) {
+    const rows = reachUp(a[2], front, a[4]), top = rows.length - 5;
+    return { cel: [a[0], a[1] - top, rows], hand: fist(a), xbow: 'u45' };
+  }
+  return { cel: [a[0], a[1], reach(a[2], front)], hand: fist(a), xbow: 'level' };
+};
 
 /** A frame's layers: the body (turned toward the target) from the scarf
  *  down, and each arm as [x, y, rows]: the back one behind the body, the
@@ -53,7 +74,7 @@ export function layers({ back, front, turn = 1, flare = false, legs }) {
   return { body: [0, 15, b.slice(15)], back: bk.cel, front: fr.cel, hands: [bk.hand, fr.hand], xbow: [bk.xbow, fr.xbow] };
 }
 /** Where an arm [x, y, len]'s fist is, in frame pixels. */
-export const fist = ([x, y, len]) => [x + len - 2, y + 2];
+export const fist = ([x, y, len, up, bend]) => [x + len - 2, y + 2 - (up === UP ? liftAt(len - 2, bend) : 0)];
 
 const draw = (o) => { const l = layers(o); return stack([l.back, l.body, [0, 0, HEAD], l.front]); };
 
@@ -66,6 +87,13 @@ export const SHOT = [
   { back: DOWN, front: DOWN }, // both lowered
 ];
 
+// Rising Arrows' cast (#1299): the same one-two, each raised arm aimed up
+// at the sky instead of out level (the lowered arms hang as before). The
+// front arm crosses the chest level, under the chin, before its forearm
+// rises; the back arm rises from the shoulder.
+const aimedUp = (a, bend) => (a === DOWN ? DOWN : [...a, UP, bend]);
+export const SHOT_UP = SHOT.map((f) => ({ ...f, back: aimedUp(f.back, 1), front: aimedUp(f.front, 5) }));
+
 // The spin (Cyclone Sweep, either side of its whirl): the knees pulled up
 // ahead, the boots tucked under them, the arms held out as on the follow-through.
 const TUCK = [
@@ -77,6 +105,6 @@ const TUCK = [
 ];
 export const SPIN = [{ back: BACK_UP, front: FRONT_UP, flare: true, legs: TUCK }];
 
-export const FRAMES = [...SHOT, ...SPIN].map(draw);
-export const MS = [75, 75, 75, 300, 600];
+export const FRAMES = [...SHOT, ...SPIN, ...SHOT_UP].map(draw);
+export const MS = [75, 75, 75, 300, 600, 75, 75, 75, 300];
 export const NAME = 'Shoot, spin (male)';

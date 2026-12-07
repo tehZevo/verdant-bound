@@ -9,11 +9,11 @@
    ============================================================ */
 
 /** How the archer is posed this instant; drives the sprite. */
-export type Pose = 'idle' | 'walk' | 'jump' | 'climb' | 'shoot' | 'rush' | 'prone' | 'spin' | 'dive' | 'fall' | 'roll' | 'sit' | 'dead';
+export type Pose = 'idle' | 'walk' | 'jump' | 'climb' | 'shoot' | 'rush' | 'prone' | 'spin' | 'dive' | 'fall' | 'roll' | 'sit' | 'dead' | 'shootUp';
 /** Sent as an index: new poses go on the end (older clients show them as idle). */
 // (new poses go on the end: the index is what is sent, and an older client
 // shows one it doesn't know as idle)
-export const POSES: Pose[] = ['idle', 'walk', 'jump', 'climb', 'shoot', 'rush', 'prone', 'spin', 'dive', 'fall', 'roll', 'sit', 'dead'];
+export const POSES: Pose[] = ['idle', 'walk', 'jump', 'climb', 'shoot', 'rush', 'prone', 'spin', 'dive', 'fall', 'roll', 'sit', 'dead', 'shootUp'];
 
 /** One motion sample: ms offset (≤ 0) from the packet's send time, x, y, vx,
  *  vy, pose index, then the pet's x, y when one is out (#1337: sampled with its

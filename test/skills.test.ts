@@ -11,6 +11,7 @@ import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { surfaceYAt } from '../src/surface';
 import { hasStatus } from '../src/status';
 import { echoPose } from '../src/drawentities';
+import { localPose } from '../src/net';
 import { BAKED_FX } from '../src/baked';
 import { LAYER_W } from '../src/layered';
 
@@ -493,6 +494,24 @@ describe('Rising Arrows and Skyward Assault (W)', () => {
     tap('w');
     step(20);
     expect(m.hp).toBeLessThan(hp);
+  });
+
+  it('draws its volley with the shot aimed up at the sky (#1299)', () => {
+    launched(12, 'rising-arrows');
+    step(6);
+    tap('w');
+    step(1);
+    expect(localPose()).toBe('shootUp');
+  });
+
+  it('a plain shot after it is aimed level again (#1299)', () => {
+    launched(12, 'rising-arrows');
+    step(6);
+    tap('w');
+    step(60);
+    tap('z');
+    step(1);
+    expect(localPose()).toBe('shoot');
   });
 
   it('only volleys airborne enemies, so one back on the ground is left alone', () => {

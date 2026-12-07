@@ -12,8 +12,8 @@ import { game, gotoPlace, player } from '../src/state';
 import { poseCycle } from '../src/archer';
 import { HATS } from '../src/hatart';
 import {
-  CLIMB, DIVE, FALL, FEMALE_CLIMB, FEMALE_DIVE, FEMALE_FALL, FEMALE_IDLE, FEMALE_JUMP, FEMALE_RUSH, FEMALE_SHOOT, FEMALE_SPIN, FEMALE_WALK, IDLE, JUMP,
-  FEMALE_PRONE, FEMALE_ROLL, FEMALE_SIT, PRONE, ROLL, RUSH, SHOOT, SIT, SPIN, LAYER_PAD, stackRows, WALK, withFace,
+  CLIMB, DIVE, FALL, FEMALE_CLIMB, FEMALE_DIVE, FEMALE_FALL, FEMALE_IDLE, FEMALE_JUMP, FEMALE_RUSH, FEMALE_SHOOT, FEMALE_SHOOT_UP, FEMALE_SPIN, FEMALE_WALK, IDLE, JUMP,
+  FEMALE_PRONE, FEMALE_ROLL, FEMALE_SIT, PRONE, ROLL, RUSH, SHOOT, SHOOT_UP, SIT, SPIN, LAYER_PAD, stackRows, WALK, withFace,
   FEMALE_HAIRS, LAYER_H, LAYER_W, MALE_HAIRS, ROLL_OX, ROLL_OY, ROLL_SQ,
 } from '../src/layered';
 import { BLINK_EVERY, BLINK_MS, blinking, EMOTE_MS, EMOTES, emoteFor } from '../src/emotes';
@@ -534,6 +534,8 @@ describe('the archer\'s sprites', () => {
       ['the male spin', async () => shift(await import('../specs/rendering/player-sketches/shoot.mjs'), 4)],
       ['the female shot', async () => import('../specs/rendering/player-sketches/femshoot.mjs')],
       ['the female spin', async () => shift(await import('../specs/rendering/player-sketches/femshoot.mjs'), 4)],
+      ['the male aimed-up shot', async () => shift(await import('../specs/rendering/player-sketches/shoot.mjs'), 5)],
+      ['the female aimed-up shot', async () => shift(await import('../specs/rendering/player-sketches/femshoot.mjs'), 5)],
       ['the male rush', async () => import('../specs/rendering/player-sketches/rush.mjs')],
       ['the male dive', async () => shift(await import('../specs/rendering/player-sketches/rush.mjs'), 2)],
       ['the female rush', async () => import('../specs/rendering/player-sketches/femrush.mjs')],
@@ -556,8 +558,8 @@ describe('the archer\'s sprites', () => {
 
     describe('the crossbows (#686)', () => {
       const ALL = [
-        ...IDLE, ...WALK, ...JUMP, ...FALL, ...SHOOT, ...SPIN, ...RUSH, ...DIVE, ...SIT, ...PRONE,
-        ...FEMALE_IDLE, ...FEMALE_WALK, ...FEMALE_JUMP, ...FEMALE_FALL, ...FEMALE_SHOOT, ...FEMALE_SPIN,
+        ...IDLE, ...WALK, ...JUMP, ...FALL, ...SHOOT, ...SHOOT_UP, ...SPIN, ...RUSH, ...DIVE, ...SIT, ...PRONE,
+        ...FEMALE_IDLE, ...FEMALE_WALK, ...FEMALE_JUMP, ...FEMALE_FALL, ...FEMALE_SHOOT, ...FEMALE_SHOOT_UP, ...FEMALE_SPIN,
         ...FEMALE_RUSH, ...FEMALE_DIVE, ...FEMALE_SIT, ...FEMALE_PRONE,
       ];
       /** How many of a letter a grid of rows has. */
@@ -586,6 +588,18 @@ describe('the archer\'s sprites', () => {
         for (const shot of [SHOOT, FEMALE_SHOOT]) {
           expect(shot.map((f) => f.xbow)).toEqual([['d45', 'level'], ['level', 'level'], ['level', 'd45'], ['d45', 'd45']]);
         }
+      });
+
+      it('his Rising Arrows shot aims each raised crossbow up at the sky (#1299)', () => {
+        expect(SHOOT_UP.map((f) => f.xbow)).toEqual([['d45', 'u45'], ['u45', 'u45'], ['u45', 'd45'], ['d45', 'd45']]);
+      });
+
+      it('her Rising Arrows shot aims each raised crossbow up at the sky (#1299)', () => {
+        expect(FEMALE_SHOOT_UP.map((f) => f.xbow)).toEqual([['d45', 'u45'], ['u45', 'u45'], ['u45', 'd45'], ['d45', 'd45']]);
+      });
+
+      it('a raised arm on the Rising Arrows shot holds its fist higher than on the level shot (#1299)', () => {
+        expect(SHOOT_UP[1].hands[0][1]).toBeLessThan(SHOOT[1].hands[0][1]);
       });
 
       it('the walk dips the crossbow of the hand swinging back, the rest held level (#1168)', () => {
@@ -720,7 +734,8 @@ describe('the archer\'s sprites', () => {
         'the male idle': IDLE, 'the male walk': WALK, 'the male jump': JUMP, 'the male fall': FALL,
         'the female idle': FEMALE_IDLE, 'the female walk': FEMALE_WALK, 'the female jump': FEMALE_JUMP,
         'the female fall': FEMALE_FALL, 'the male shot': SHOOT, 'the male spin': SPIN,
-        'the female shot': FEMALE_SHOOT, 'the female spin': FEMALE_SPIN, 'the male rush': RUSH, 'the male dive': DIVE,
+        'the female shot': FEMALE_SHOOT, 'the female spin': FEMALE_SPIN,
+        'the male aimed-up shot': SHOOT_UP, 'the female aimed-up shot': FEMALE_SHOOT_UP, 'the male rush': RUSH, 'the male dive': DIVE,
         'the female rush': FEMALE_RUSH, 'the female dive': FEMALE_DIVE, 'the male climb': CLIMB, 'the female climb': FEMALE_CLIMB,
         'the male sit': SIT, 'the male prone': PRONE, 'the female sit': FEMALE_SIT, 'the female prone': FEMALE_PRONE,
         'the male roll': [ROLL], 'the female roll': [FEMALE_ROLL],
@@ -736,9 +751,9 @@ describe('the archer\'s sprites', () => {
   });
 
   describe('hair styles (#689)', () => {
-    const HIS = { IDLE, WALK, JUMP, FALL, SHOOT, SPIN, RUSH, DIVE, CLIMB, SIT, PRONE, ROLL: [ROLL] };
+    const HIS = { IDLE, WALK, JUMP, FALL, SHOOT, SHOOT_UP, SPIN, RUSH, DIVE, CLIMB, SIT, PRONE, ROLL: [ROLL] };
     const HERS = {
-      FEMALE_IDLE, FEMALE_WALK, FEMALE_JUMP, FEMALE_FALL, FEMALE_SHOOT, FEMALE_SPIN, FEMALE_RUSH, FEMALE_DIVE,
+      FEMALE_IDLE, FEMALE_WALK, FEMALE_JUMP, FEMALE_FALL, FEMALE_SHOOT, FEMALE_SHOOT_UP, FEMALE_SPIN, FEMALE_RUSH, FEMALE_DIVE,
       FEMALE_CLIMB, FEMALE_SIT, FEMALE_PRONE, FEMALE_ROLL: [FEMALE_ROLL],
     };
     const HIS_STYLES = [0, 1, 2], HER_STYLES = [0, 1, 2, 3];
