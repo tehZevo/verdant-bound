@@ -31,8 +31,9 @@ function boxChecker(w: number, h: number, colour = HEX6) {
 }
 
 describe('archer poses', () => {
-  it('every networked pose has a frame rate', () => {
+  it('every networked pose has a frame rate (but down, drawn as the tombstone)', () => {
     for (const pose of POSES) {
+      if (pose === 'dead') continue;
       expect(POSE_FPS[pose]).toBeGreaterThan(0);
     }
   });
@@ -42,7 +43,8 @@ describe('archer poses', () => {
     expect(POSES.indexOf('prone')).toBe(6);
     expect(POSES.indexOf('fall')).toBe(9);
     expect(POSES.indexOf('roll')).toBe(10);
-    expect(POSES.indexOf('sit')).toBe(POSES.length - 1);
+    expect(POSES.indexOf('sit')).toBe(11);
+    expect(POSES.indexOf('dead')).toBe(POSES.length - 1);
   });
 });
 

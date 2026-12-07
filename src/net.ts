@@ -12,6 +12,8 @@ import { cheered, cheersLeft, cheerTarget, CHEER, minutes, nextCheerMs, spendChe
 import { cleanLook, myLook, watchLook, type Look } from './look';
 import { chair, CHAIR_LIST, type ChairKind } from './chairs';
 import { petSample } from './pets';
+import { getPlayerDeath } from './deaths';
+import type { ArcherPose } from './archer';
 import { FX_DUR } from './config';
 
 /** Players per channel; a full channel spills into the next one. */
@@ -381,8 +383,8 @@ export function netStatus(): Record<string, unknown> {
   };
 }
 
-/** The pose peers should see: an active skill animation wins over movement. */
-export function localPose(): Pose {
+/** The pose the archer is drawn in: an active skill animation wins over movement. */
+export function localPose(): ArcherPose {
   if (chair.sitting) return 'sit';
   if (player.rolling) return 'roll';
   if (player.diving) return 'dive';
@@ -396,6 +398,10 @@ export function localPose(): Pose {
   return player.animState;
 }
 
+/** The pose peers should see: down (#1339) from the moment she's knocked out
+ *  until she revives, else the pose she's drawn in. */
+export const netPose = (): Pose => (getPlayerDeath() || player.hp <= 0 ? 'dead' : localPose());
+
 /** Record our motion; call every frame. Sends a few samples per packet, ~3x a second (see ghost.ts). */
 export function sync(): void {
   // changing floors moves us to that floor's rooms, keeping the channel number
@@ -403,7 +409,7 @@ export function sync(): void {
   if (!link || placeKey(game.floor.place) !== net.place) connect(net.channel);
   postLobby();
   if (link && whoKey() !== sentWho) { sentWho = whoKey(); link.who.set(whoNow()); }
-  const p = rec.tick(performance.now(), player.x, player.y, player.vx, player.vy, localPose(), player.face, myName(), petSample());
+  const p = rec.tick(performance.now(), player.x, player.y, player.vx, player.vy, netPose(), player.face, myName(), petSample());
   if (p) link?.pos.set(p);
   const k = takeBatch(performance.now());
   if (k) toRoom('kills', k);
