@@ -70,11 +70,15 @@ const keep: Tileset = {
   fill(x, y, v) {
     // staggered courses of big dressed blocks (16x8) with dark mortar, each
     // block lit along its top and shaded along its foot
-    const row = y >> 3, off = row % 2 ? 8 : 0, bx = (x + off) % 16;
-    if (y % 8 === 7 || bx === 15) return '#2a2c34';
+    const row = y >> 3, off = row % 2 ? 8 : 0, bx = (x + off) % 16, by = y % 8;
+    if (by === 7 || bx === 15) return '#2a2c34';
+    // rounded blocks: the corner pixels go to mortar, the ones beside them shade in
+    const cx = bx === 0 || bx === 14, cy = by === 0 || by === 6;
+    if (cx && cy) return '#2a2c34';
+    if ((bx === 1 || bx === 13) && cy || cx && (by === 1 || by === 5)) return by < 3 && bx < 8 ? '#7e8294' : '#4e5262';
     const block = ((x + off) >> 4) + row * 3 + v;
-    if (y % 8 === 0) return '#7e8294';
-    if (y % 8 === 6) return '#54586a';
+    if (by === 0 || bx === 0) return '#7e8294'; // lit along the top and left
+    if (by === 6 || bx === 14) return '#54586a'; // shaded along the foot and right
     if (hash(x, y, v + 210) < 0.04) return '#4e5262'; // a chip
     if (v === 2 && row === 1 && bx < 3) return '#4a6a3a'; // moss in a joint
     return ['#6a6e7c', '#62667a', '#70748a', '#5e6272'][block & 3];
@@ -86,7 +90,7 @@ const keep: Tileset = {
     if (d === 2) return '#4e5262';
     return null;
   },
-  edge: { outer: '#14161c', inner: '#2a2c34', light: '#8a8e9c', surfOuter: '#2a2c34', surfInner: '#a8acb8', style: 'bevel', r: 0 },
+  edge: { outer: '#14161c', inner: '#2a2c34', light: '#8a8e9c', surfOuter: '#2a2c34', surfInner: '#a8acb8', style: 'bevel', r: 2 },
   top(p, v, w, e) {
     const y = TOP_Y;
     if (w) { p(0, y - 3, '#6a6e7c', 4, 3); p(0, y - 3, '#a8acb8', 4, 1); } // a merlon

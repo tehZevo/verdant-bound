@@ -365,11 +365,15 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   for (const n of npcs)
     for (const p of [...ups, ...gates, ...down, ...(pedestal ? [pedestal] : [])])
       if (n.y === p.y && Math.abs(n.x - p.x) < p.w / 2) n.x = p.x + p.w / 2;
-  // the dummy stands on its own low ledge against the right wall
-  block('perch', PERCH_W, perchTop); block('step', 1, stepTop);
-  ladders.push(dummyLadder);
+  // the dummy stands on its own low ledge against the right wall (one per
+  // town: a castle town's other wards have none)
+  const hasDummy = !castle || plan === 'castle-gate';
+  if (hasDummy) {
+    block('perch', PERCH_W, perchTop); block('step', 1, stepTop);
+    ladders.push(dummyLadder);
+  }
   return {
-    dummy: { x: (COLS - PERCH_W) * T + 4, y: perchTop },
+    ...(hasDummy ? { dummy: { x: (COLS - PERCH_W) * T + 4, y: perchTop } } : {}),
     place: ward ? { town, ward } : { town }, town: true, h: GEN_H, layout: plan,
     platforms, ladders, ropes, spawns: [],
     portal: ups[0] ?? down[0] ?? gates[0], portals: [...ups, ...gates, ...(pedestal ? [pedestal] : []), ...down],
