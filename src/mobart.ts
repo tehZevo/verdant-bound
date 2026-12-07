@@ -1,7 +1,8 @@
 /* ============================================================
    MOB ART
    Each area's enemies, painted from a handful of body plans
-   (quadruped, bug, hopper, flier, blob, biped, bloom, candle) with their own
+   (quadruped, bug, flier, blob, biped, bloom, candle; the Lv.1-30
+   critters are painted as their own species, mobcritters.ts) with their own
    colours and features. Four frames each (FRAMES): a stride or a wing beat, plus
    a hurt frame (HURT) for hitstun: eyes squeezed shut, mouth open, body
    recoiling, like a MapleStory mob's hit1. The walkers' plans also paint
@@ -13,6 +14,7 @@
    ============================================================ */
 
 import { VARIANT_ART } from './variantart';
+import { bat, bee, frog, horned, moth, otter, rabbit, type Pose } from './mobcritters';
 
 export type MobPaint = (x: number, y: number, col: string, w?: number, h?: number) => void;
 
@@ -151,39 +153,6 @@ const bug = (feat: { spikes?: boolean }): Plan => plan('bug', feat, (p, f0, L) =
   if (idle >= 0) lookEye(p, w - 2, ry + 1, L, idle === 2); else eye(p, w - 2, ry + 1, L, hurt);
   if (hurt) p(w - 3, ry + 3, OUT, 2, 1);
   if (feat.spikes) for (let x = 3; x < w - 5; x += 3) p(x, 0, L.a, 1, 2);
-});
-
-/** Squat, crouched; on the second frame it's mid-hop. Features: long ears, wide mouth. */
-const hopper = (feat: { ears?: boolean; mouth?: boolean }): Plan => plan('hopper', feat, (p, f0, L) => {
-  // crouch, take-off, mid-hop (feet kicked back), landing.
-  // Idle, crouched: its belly (a frog's throat) puffs out and it blinks; its near ear twitches.
-  // Its jump frame (rising and falling alike) is the mid-hop, ears swept back.
-  const hurt = f0 === HURT, idle = idleBeat(f0), air = f0 === JUMP;
-  const f = air || f0 === 2 ? 1 : 0;
-  const { w, h } = L, lift = air ? 2 : hurt || idle >= 0 ? 0 : [0, 1, 2, 1][f0], top = feat.ears ? 7 : 2;
-  const puff = idle === 1 || idle === 2 ? 1 : 0, twitch = idle === 3 ? 1 : 0;
-  if (feat.ears) {
-    // hurt: the ears fold back flat
-    if (hurt) { box(p, w - 11, top - 3, 6, 3, L.c); box(p, w - 10, top - 5, 6, 3, L.c); p(w - 10, top - 2, L.a, 4, 1); }
-    else if (air) { // leant back a pixel, the far one shorter
-      box(p, w - 9, top - 5 - lift, 3, 6, L.c); box(p, w - 6, top - 4 - lift, 3, 5, L.c);
-      p(w - 8, top - 4 - lift, L.a, 1, 3); p(w - 5, top - 3 - lift, L.a, 1, 2);
-    } else {
-      box(p, w - 8, top - 5 - lift, 3, 6, L.c); box(p, w - 5, top - 5 - lift + twitch, 3, 6 - twitch, L.c);
-      p(w - 7, top - 4 - lift, L.a, 1, 3); p(w - 4, top - 4 - lift + twitch, L.a, 1, 3 - twitch);
-    }
-  }
-  oval(p, 1, top - lift, w - 2, h - top - 2, L.c);
-  oval(p, 3 - puff, h - 7 - lift - puff, w - 8 + puff * 2, 4 + puff, L.l, L.c);
-  if (idle >= 0) lookEye(p, w - 5, top + 2, L, idle === 2, 2); else eye(p, w - 5, top + 2 - lift, L, hurt, 2);
-  p(w - 7, top + 4 - lift, L.a, 2, 1); // a cheek
-  if (hurt) box(p, w - 6, top + 5, 4, 3, '#5a1a2a'); // mouth wide open
-  else if (feat.mouth) p(w - 6, top + 5 - lift, OUT, 5, 1);
-  // feet: tucked, or kicked out behind mid-hop (hurt: both braced forward)
-  if (hurt) { box(p, 3, h - 3, 5, 3, L.d); box(p, w - 7, h - 3, 5, 3, L.d); }
-  else if (air) { box(p, 0, h - 5, 5, 3, L.d); box(p, w - 7, h - 5, 4, 3, L.d); } // hind feet trailing, front feet tucked
-  else if (f) { box(p, 0, h - 3, 5, 3, L.d); box(p, w - 6, h - 2, 4, 2, L.d); }
-  else { box(p, 2, h - 3, 6, 3, L.d); box(p, w - 8, h - 3, 5, 3, L.d); }
 });
 
 /** A body between two wings that beat up and down. Features: beak, stripes, antennae, gears. */
@@ -400,6 +369,22 @@ const candle: Plan = plan('candle', {}, (p, f0, L) => {
   paintCandelabra(p, L, hurt ? 0 : (f0 & 3) >> 1, f0 % 2, [true, true, true], hurt ? 1 : 0, hurt ? 'shut' : 'open');
 });
 
+/** A species painted on its own (mobcritters.ts): its fills, ringed in one
+ *  outline round the whole silhouette (the empty pixels touching it, 4-way).
+ *  It still names a body plan, which picks its idle, jump and death. */
+const species = (kind: PlanKind, feat: Feats, paint: (q: MobPaint, s: Pose, L: Look) => void): Plan => plan(kind, feat, (p, f0, L) => {
+  const { w, h } = L, fill = new Map<number, string>();
+  const s: Pose = { walk: f0 < FRAMES ? f0 : -1, hurt: f0 === HURT, idle: idleBeat(f0), air: f0 === JUMP };
+  paint((x, y, col, gw = 1, gh = 1) => {
+    for (let j = y; j < y + gh; j++) for (let i = x; i < x + gw; i++) if (i >= 0 && j >= 0 && i < w && j < h) fill.set(j * w + i, col);
+  }, s, L);
+  const filled = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < w && y < h && fill.has(y * w + x);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!filled(x, y) && (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1))) p(x, y, OUT);
+  }
+  fill.forEach((col, k) => p(k % w, Math.floor(k / w), col));
+});
+
 /* ---------------- the roster ---------------- */
 const L = (w: number, h: number, c: string, d: string, l: string, e: string, a: string): Look => ({ w, h, c, d, l, e, a });
 
@@ -407,19 +392,19 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   // Forest
   Beetle: { look: L(16, 11, '#3a7a4a', '#24402c', '#8ad89a', '#e8f0a0', '#5a9a6a'), plan: bug({}) },
   // Meadow
-  Rabbit: { look: L(15, 16, '#f4eee4', '#c8bcac', '#ffffff', '#1a1010', '#f0a0b0'), plan: hopper({ ears: true }) },
-  Bee: { look: L(18, 16, '#f0c030', '#2a2010', '#fff0a0', '#1a1010', '#d8ecff'), plan: flier({ stripes: true, antennae: true }) },
+  Rabbit: { look: L(13, 12, '#f4eee4', '#c8bcac', '#ffffff', '#1a1010', '#f0a0b0'), plan: species('hopper', { ears: true }, rabbit) },
+  Bee: { look: L(18, 12, '#f0c030', '#2a2010', '#fff0a0', '#1a1010', '#d8ecff'), plan: species('flier', { stripes: true, antennae: true }, bee) },
   // Riverbank
-  Frog: { look: L(16, 11, '#5aa84a', '#3a7a2a', '#e8e0a0', '#101010', '#8ad07a'), plan: hopper({ mouth: true }) },
-  Otter: { look: L(22, 14, '#8a5a34', '#6a4024', '#e8d0b0', '#101010', '#6a4024'), plan: quad({ tail: true, snout: true }) },
+  Frog: { look: L(18, 12, '#5aa84a', '#3a7a2a', '#e8e0a0', '#101010', '#8ad07a'), plan: species('hopper', { mouth: true }, frog({})) },
+  Otter: { look: L(22, 12, '#8a5a34', '#6a4024', '#e8d0b0', '#101010', '#6a4024'), plan: species('quad', { tail: true, snout: true }, otter) },
   // Hills (and the Mountain)
-  Goat: { look: L(20, 17, '#e8e4dc', '#8a7a5a', '#ffffff', '#101010', '#b8a888'), plan: quad({ horns: true }) },
+  Goat: { look: L(38, 24, '#e8e4dc', '#8a7a5a', '#ffffff', '#101010', '#b8a888'), plan: species('quad', { horns: true }, horned({})) },
   Hawk: { look: L(20, 13, '#8a5a34', '#f0c040', '#e8dcc8', '#101010', '#5a3a20'), plan: flier({ beak: true }) },
   // Cave
-  Bat: { look: L(18, 12, '#5a3a6a', '#3a2048', '#8a6a9a', '#ff5050', '#3a2048'), plan: flier({}) },
+  Bat: { look: L(18, 12, '#5a3a6a', '#3a2048', '#8a6a9a', '#ffd070', '#3a2048'), plan: species('flier', {}, bat) },
   'Rock Crawler': { look: L(18, 12, '#6a6878', '#44424e', '#9a98a8', '#ffd070', '#8a8898'), plan: bug({ spikes: true }) },
   // Swamp
-  Slime: { look: L(16, 13, '#7ac04a', '#4a8a2a', '#c8f0a0', '#102010', '#a8e070'), plan: blob({ bounce: true, drip: true }) },
+  Slime: { look: L(13, 12, '#7ac04a', '#4a8a2a', '#c8f0a0', '#102010', '#a8e070'), plan: blob({ bounce: true, drip: true }) },
   // Mushroom Grotto
   Mushling: { look: L(16, 18, '#b4508a', '#6a4a5a', '#e8dcc8', '#1a1010', '#f8c8e8'), plan: biped({ cap: true }) },
   'Spore Puff': { look: L(14, 14, '#c8a8f0', '#8a6ab8', '#f0e8ff', '#2a1a3a', '#9ff3ea'), plan: blob({ sparkle: true, spots: true }) },
@@ -463,17 +448,17 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
 
   // variants: a cousin of an area's enemy, with its own look (see MOB_TYPES' `of`)
   'Horned Beetle': { look: L(18, 12, '#8a5a2a', '#4a2a10', '#e8b870', '#fff0a0', '#e8c040'), plan: bug({ spikes: true }) },
-  'Brown Hare': { look: L(15, 16, '#a8784a', '#6a4a2a', '#e8d0b0', '#1a1010', '#f0b0a0'), plan: hopper({ ears: true }) },
-  'Poison Frog': { look: L(16, 11, '#3a6ae0', '#1a2a6a', '#f0e040', '#101010', '#f0e040'), plan: hopper({ mouth: true }) },
-  Ram: { look: L(22, 18, '#8a8478', '#4a4438', '#c8c0b0', '#101010', '#e8d8a0'), plan: quad({ horns: true }) },
+  'Brown Hare': { look: L(14, 12, '#a8784a', '#6a4a2a', '#e8d0b0', '#1a1010', '#f0b0a0'), plan: species('hopper', { ears: true }, rabbit) },
+  'Poison Frog': { look: L(18, 12, '#3a6ae0', '#1a2a6a', '#f0e040', '#101010', '#f0e040'), plan: species('hopper', { mouth: true }, frog({ spots: true })) },
+  Ram: { look: L(40, 24, '#8a8478', '#4a4438', '#c8c0b0', '#101010', '#e8d8a0'), plan: species('quad', { horns: true }, horned({ wool: true })) },
   'Ember Crawler': { look: L(18, 12, '#8a2a1a', '#4a140a', '#ff8a3a', '#ffe070', '#ffb040'), plan: bug({ spikes: true }) },
   // Canopy Climb (#714): see-through slimes, bouncing
-  'Canopy Slime': { look: L(16, 14, '#6ae08ab0', '#2e9a54c0', '#f0fff4', '#0a2010', '#3a8a2a'), plan: blob({ bounce: true, leaf: true }) },
-  'Vine Slime': { look: L(18, 15, '#3aa868b8', '#1a6a3ac8', '#d8ffe0', '#06180a', '#1e4a14'), plan: blob({ bounce: true, vine: true }) },
+  'Canopy Slime': { look: L(13, 12, '#6ae08ab0', '#2e9a54c0', '#f0fff4', '#0a2010', '#3a8a2a'), plan: blob({ bounce: true, leaf: true }) },
+  'Vine Slime': { look: L(14, 12, '#3aa868b8', '#1a6a3ac8', '#d8ffe0', '#06180a', '#1e4a14'), plan: blob({ bounce: true, vine: true }) },
   // Heartwood Hollow (#715): lit by the tree's sap, so their glow is teal
-  'Sap Slime': { look: L(16, 14, '#4ae0d0a8', '#1a9a90c0', '#e8fffc', '#04201e', '#d8fff8'), plan: blob({ bounce: true, motes: true }) },
+  'Sap Slime': { look: L(13, 12, '#4ae0d0a8', '#1a9a90c0', '#e8fffc', '#04201e', '#d8fff8'), plan: blob({ bounce: true, motes: true }) },
   'Borer Beetle': { look: L(18, 12, '#3a5a58', '#1e3634', '#7af0e0', '#9ff3ea', '#3fd8c8'), plan: bug({ spikes: true }) },
-  Glowmoth: { look: L(18, 16, '#3a8a84', '#1e5a56', '#d8fff8', '#04201e', '#4ae0d0'), plan: flier({ antennae: true }) },
+  Glowmoth: { look: L(20, 12, '#3a8a84', '#1e5a56', '#d8fff8', '#04201e', '#4ae0d0'), plan: species('flier', { antennae: true }, moth) },
   // Toy Block Towers (#693): wind-up toys, plush and bricks
   'Windup Mouse': { look: L(16, 11, '#a8a8b8', '#6a6a7a', '#e8e8f0', '#101010', '#d8b050'), plan: quad({ ears: true, tail: true, snout: true, key: true }) },
   'Teddy Bear': { look: L(18, 20, '#b87a4a', '#7a4a2a', '#e8c098', '#101010', '#e8a0a0'), plan: biped({ ears: true, arms: true }) },
@@ -482,7 +467,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Candelabra: { look: L(18, 23, '#c8a040', '#7a5a20', '#f0d880', '#5af0c8', '#ff9a2a'), plan: candle },
   Marionette: { look: L(15, 24, '#e8d8c0', '#8a6a4a', '#fff4e4', '#1a1018', '#8a2a5a'), plan: biped({ strings: true, arms: true }) },
   'Jointed Puppet': { look: L(20, 24, '#a87a4a', '#6a4a2a', '#d8a878', '#5af0c8', '#e86a7a'), plan: biped({ joints: true, arms: true }) },
-  'Bog Slime': { look: L(18, 14, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true }) },
+  'Bog Slime': { look: L(15, 12, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true }) },
   Toadstool: { look: L(20, 22, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true }) },
   'Quartz Golem': { look: L(18, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: biped({ crystal: true, arms: true }) },
   'Ruin Sentinel': { look: L(18, 22, '#8a7a4a', '#5a4a2a', '#c8b070', '#ff6a5a', '#7af0e0'), plan: biped({ helm: true, arms: true }) },

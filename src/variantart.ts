@@ -31,45 +31,35 @@ const drop = (rows: string[], dy: number): string[] =>
 /* ---------------- Red Snail ----------------
    A tall spiralled shell on a peach foot, eyes up on stalks. It glides: the
    foot ripples and the stalks sway. */
-const SNAIL_SHELL = [
-  '....ooooo........',
-  '..ooSSsssoo......',
-  '.oSSsSSSSSso.....',
-  '.oSsSSdddSSso....',
-  'oSSsSdSSSdSSo....',
-  'oSSsdSSdSSdSo....',
-  'oSSsdSdSSdSSo....',
-  'oSSSdSSddSSSo....',
-  '.oSSSdSSSSSo.....',
-  '..ooSSSSSoo......',
+const SNAIL = [
+  '...............',
+  '..oooooo.......',
+  '.oSSsssSo......',
+  'oSSsSSSSSooBBo.',
+  'oSsSdddSSoBBBBo',
+  'oSsdSSdSSoBBBmo',
+  'oSsdSdSdSoBBBo.',
+  'oSSdSSdSSoBBBo.',
+  '.oSSddSSo.BBo..',
+  'oBBBBBBBBBBBBo.',
 ];
 const snailRows = (f: number): string[] => {
   const sway = f === 1 ? 1 : f === 3 ? -1 : 0, ripple = f % 2;
-  const top = ['.'.repeat(17), '.'.repeat(17)];
-  const rows = [...top, ...SNAIL_SHELL, '.'.repeat(17), '.'.repeat(17)];
-  const out = mark(rows, [
-    // the stalks and eyes
-    [12 + sway, 0, 'k'], [15 + sway, 0, 'k'], [12, 1, 'b'], [15, 1, 'b'], [12, 2, 'b'], [14, 2, 'b'],
-    // the head
-    ...[3, 4, 5, 6].flatMap((y) => [12, 13, 14, 15].map((x) => [x, y, 'B'] as [number, number, string])),
-    [12, 3, 'o'], [16, 4, 'o'], [16, 5, 'o'], [16, 6, 'o'], [15, 3, 'o'], [15, 7, 'm'],
-    // the foot, running under the shell to the head
-    ...Array.from({ length: 16 }, (_, x) => [x, 12, 'B'] as [number, number, string]),
-    ...Array.from({ length: 15 }, (_, x) => [x + 1, 13, x % 2 === ripple ? 'b' : 'o'] as [number, number, string]),
-    [0, 12, 'o'], [16, 12, 'o'], [12, 7, 'B'], [13, 7, 'B'], [14, 7, 'B'], [12, 8, 'B'], [13, 8, 'B'], [14, 8, 'o'],
-    [12, 9, 'B'], [13, 9, 'o'], [12, 10, 'B'], [12, 11, 'B'], [13, 10, 'o'], [13, 11, 'B'], [14, 11, 'B'], [15, 11, 'o'],
-  ]);
-  return out;
+  return mark([
+    ...SNAIL,
+    'o' + Array.from({ length: 12 }, (_, x) => (x % 2 === ripple ? 'b' : 'B')).join('') + 'o.',
+    '.oooooooooooo..',
+  ], [[10 + sway, 0, 'k'], [13 + sway, 0, 'k'], [10, 1, 'b'], [13, 1, 'b'], [10, 2, 'b'], [12, 2, 'b']]);
 };
 const RED_SNAIL: VariantArt = {
-  w: 17, h: 14, fps: 6,
+  w: 15, h: 12, fps: 6,
   pal: { o: '#2a1010', S: '#d8402a', s: '#ff8a5a', d: '#8a1a10', B: '#f0c8a0', b: '#c8946a', k: '#0d1424', m: '#8a4a3a' },
   rows: snailRows,
   // the stalks snap down into the head and the eyes screw shut
-  hurt: () => mark(snailRows(0), [[12, 0, '.'], [15, 0, '.'], [12, 1, '.'], [15, 1, '.'], [12, 2, '.'], [14, 2, '.'], [13, 4, 'k'], [14, 4, 'k'], [15, 6, 'k'], [15, 7, 'k']]),
+  hurt: () => mark(snailRows(0), [[10, 0, '.'], [13, 0, '.'], [10, 1, '.'], [13, 1, '.'], [10, 2, '.'], [12, 2, '.'], [11, 4, 'k'], [12, 4, 'k'], [13, 5, 'k'], [12, 6, 'k']]),
   // its foot still, the stalks draw in, stand up, then lean back to look round
   idle: (i) => mark(snailRows(0), [
-    [], [[12, 0, '.'], [15, 0, '.'], [12, 1, 'k'], [15, 1, 'k']], [], [[12, 0, '.'], [15, 0, '.'], [11, 0, 'k'], [14, 0, 'k']],
+    [], [[10, 0, '.'], [13, 0, '.'], [10, 1, 'k'], [13, 1, 'k']], [], [[10, 0, '.'], [13, 0, '.'], [9, 0, 'k'], [12, 0, 'k']],
   ][i] as [number, number, string][]),
 };
 
@@ -77,35 +67,37 @@ const RED_SNAIL: VariantArt = {
    The smallest enemy: a tall cone of a shell, whorls running up it to the
    tip, over a little pale foot. Its one eye stalk bobs as it glides. */
 const CONE = [
-  '....o......',
-  '...ogo.....',
-  '...ogGo....',
-  '..ogDDo....',
-  '..oGGGDo...',
-  '.ogDDGGo...',
-  '.oGGGDDGo..',
-  'ogDDGGGDo..',
+  '....o.......',
+  '...ogo......',
+  '...oGGo.....',
+  '..ogDDo.....',
+  '..oGGGDo....',
+  '.ogDDGGo....',
+  '.oGGGDDGo...',
+  'ogDDGGGDo...',
+  'oGGGGDDGGo..',
 ];
 const coneRows = (f: number): string[] => {
   const bob = f === 1 || f === 2 ? 1 : 0, ripple = f % 2;
   return mark([
     ...CONE,
-    'oBBBBBBBwBo',
-    '.o' + Array.from({ length: 7 }, (_, x) => (x % 2 === ripple ? 'b' : 'B')).join('') + 'o.',
+    'oBBBBBBBBwBo',
+    'o' + Array.from({ length: 10 }, (_, x) => (x % 2 === ripple ? 'b' : 'B')).join('') + 'o',
+    '.oooooooooo.',
   ], [
     // the head and its stalk, nodding a pixel
-    [10, 3 + bob, 'k'], [10, 4, 'b'], [10, 5, 'b'], [9, 5, 'o'],
-    [9, 6, 'B'], [10, 6, 'B'], [9, 7, 'B'], [10, 7, 'm'], [10, 8, 'o'],
+    [11, 3 + bob, 'k'], [11, 4, 'b'], [11, 5, 'b'], [10, 5, 'o'],
+    [10, 6, 'B'], [11, 6, 'B'], [9, 7, 'B'], [10, 7, 'B'], [11, 7, 'm'], [10, 8, 'B'], [11, 8, 'B'],
   ]);
 };
 const GREEN_SNAIL: VariantArt = {
-  w: 11, h: 10, fps: 6,
+  w: 12, h: 12, fps: 6,
   pal: { o: '#12301a', G: '#4aa84a', g: '#9ae07a', D: '#2a6a2a', B: '#d8e8a0', b: '#a8b870', w: '#f4fae0', k: '#0d1424', m: '#6a7a3a' },
   rows: coneRows,
   // the stalk ducks down and the eye screws shut
-  hurt: () => mark(coneRows(0), [[10, 3, '.'], [10, 4, '.'], [10, 5, 'o'], [10, 6, 'k'], [9, 6, 'k'], [10, 7, 'k']]),
+  hurt: () => mark(coneRows(0), [[11, 3, '.'], [11, 4, '.'], [11, 5, 'o'], [11, 6, 'k'], [10, 6, 'k'], [11, 7, 'k']]),
   // its foot still, the eye peeks: the stalk ducks a pixel for two beats, then pops back up
-  idle: (i) => mark(coneRows(0), i === 1 || i === 2 ? [[10, 3, '.'], [10, 4, 'k']] : []),
+  idle: (i) => mark(coneRows(0), i === 1 || i === 2 ? [[11, 3, '.'], [11, 4, 'k']] : []),
 };
 
 /* ---------------- Blue Crab ----------------
@@ -122,7 +114,6 @@ const crabRows = (f: number): string[] => {
     '.ooo.oooooooo.oCCo..',
     '...ooRRRRRRRRooCo...',
     '..oRRtRtRtRtRRRo....',
-    '.oRRRRRRRRRRRRRRo...',
     '.oRRrRRRRRRRRrRRo...',
     '..oDDDDDDDDDDDDo....',
     legs ? '.oDo.oDo.oDo.oDo....' : '..oDo.oDo.oDo.oDo...',
@@ -130,7 +121,7 @@ const crabRows = (f: number): string[] => {
   ];
 };
 const BLUE_CRAB: VariantArt = {
-  w: 20, h: 13, fps: 7,
+  w: 20, h: 12, fps: 7,
   pal: { o: '#0e1a3a', R: '#4a8ae8', r: '#9ac8ff', t: '#2a5ab8', D: '#2a4aa8', C: '#3a70d8', c: '#b8dcff', w: '#ffffff', k: '#0d1424' },
   rows: crabRows,
   // the crusher flung up, eyes squeezed into dashes

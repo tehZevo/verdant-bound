@@ -17,12 +17,12 @@ type Drawn = { kind: PlanKind | 'snail' | 'boxsnail' | 'cone' | 'hermit'; look: 
 
 /** For the snails: c body, d shell shade, l shell light, a shell. For the hermit: c crab, d its shade, l shell light, a shell. */
 const DRAWN_DEATH: Record<string, Drawn> = {
-  'Garden Snail': { kind: 'boxsnail', look: look(17, 14, '#5fb8f0', '#24568a', '#7fcaf8', SHUT, '#3f86c4'), feat: {} },
-  'Green Snail': { kind: 'cone', look: look(11, 10, '#d8e8a0', '#2a6a2a', '#9ae07a', '#0d1424', '#4aa84a'), feat: {} },
-  'Red Snail': { kind: 'snail', look: look(17, 14, '#f0c8a0', '#8a1a10', '#ff8a5a', '#0d1424', '#d8402a'), feat: {} },
-  'Hermit Crab': { kind: 'hermit', look: look(19, 16, '#d9563a', '#a8402a', '#f4d8bc', '#0d1424', '#e8b48a'), feat: {} },
+  'Garden Snail': { kind: 'boxsnail', look: look(15, 12, '#5fb8f0', '#24568a', '#7fcaf8', SHUT, '#3f86c4'), feat: {} },
+  'Green Snail': { kind: 'cone', look: look(12, 12, '#d8e8a0', '#2a6a2a', '#9ae07a', '#0d1424', '#4aa84a'), feat: {} },
+  'Red Snail': { kind: 'snail', look: look(15, 12, '#f0c8a0', '#8a1a10', '#ff8a5a', '#0d1424', '#d8402a'), feat: {} },
+  'Hermit Crab': { kind: 'hermit', look: look(18, 12, '#d9563a', '#a8402a', '#f4d8bc', '#0d1424', '#e8b48a'), feat: {} },
   'Enemy Crab': { kind: 'bug', look: look(20, 12, '#e8643c', '#b8401f', '#ff9a6a', '#0d1424', '#e8643c'), feat: {} },
-  'Blue Crab': { kind: 'bug', look: look(20, 13, '#4a8ae8', '#2a4aa8', '#9ac8ff', '#0d1424', '#b8dcff'), feat: {} },
+  'Blue Crab': { kind: 'bug', look: look(20, 12, '#4a8ae8', '#2a4aa8', '#9ac8ff', '#0d1424', '#b8dcff'), feat: {} },
   Gull: { kind: 'flier', look: look(18, 12, '#f4f7fc', '#9aa6b8', '#ffffff', '#0d1424', '#9aa6b8'), feat: { beak: true } },
   'Cool Gull': { kind: 'flier', look: look(18, 12, '#f4f7fc', '#9aa6b8', '#ffffff', '#141820', '#9aa6b8'), feat: { beak: true } },
   'Storm Gull': { kind: 'flier', look: look(18, 12, '#6a7488', '#262c3a', '#ffe870', '#f0f4ff', '#262c3a'), feat: { beak: true, stripes: true } },
