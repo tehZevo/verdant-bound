@@ -15,8 +15,10 @@ export type Pose = 'idle' | 'walk' | 'jump' | 'climb' | 'shoot' | 'rush' | 'pron
 // shows one it doesn't know as idle)
 export const POSES: Pose[] = ['idle', 'walk', 'jump', 'climb', 'shoot', 'rush', 'prone', 'spin', 'dive', 'fall', 'roll', 'sit', 'dead'];
 
-/** One motion sample: ms offset (≤ 0) from the packet's send time, x, y, vx, vy, pose index. */
-export type Sample = [number, number, number, number, number, number];
+/** One motion sample: ms offset (≤ 0) from the packet's send time, x, y, vx,
+ *  vy, pose index, then the pet's x, y when one is out (#1337: sampled with its
+ *  owner, so it plays back as smoothly; older clients ignore the extra two). */
+export type Sample = [number, number, number, number, number, number] | [number, number, number, number, number, number, number, number];
 
 /** The sender's pet, where it is right now: it flies off to fetch coins, so its
  *  position is its own, not a fixed offset behind its owner. `k` is the kind's
@@ -53,7 +55,9 @@ export const INTERP_MS = 450;  // playback delay: one send interval plus jitter 
 const MAX_EXTRAP_MS = 250;     // beyond this past the newest sample, hold still
 const KEEP_MS = 2000;          // buffered history
 
-interface Point { t: number; x: number; y: number; vx: number; vy: number; pose: number }
+/** Where the pet was at a sample (absent: none out, or an older sender). */
+interface PetAt { x: number; y: number }
+interface Point { t: number; x: number; y: number; vx: number; vy: number; pose: number; pet?: PetAt }
 
 /** A remote player's buffered motion. */
 export interface GhostTrack {
@@ -64,7 +68,13 @@ export interface GhostTrack {
 }
 
 /** What to draw for a ghost right now. */
-export interface GhostView { x: number; y: number; face: number; pose: Pose; /** s since this pose began */ since: number }
+export interface GhostView {
+  x: number; y: number; face: number; pose: Pose;
+  /** s since this pose began */
+  since: number;
+  /** Their pet's played-back position (absent: no samples carry one). */
+  pet?: PetAt;
+}
 
 export const newTrack = (): GhostTrack => ({ pts: [], face: 1, offset: Infinity });
 
@@ -74,9 +84,12 @@ export function ingest(tr: GhostTrack, p: Packet, now: number): void {
   tr.offset = Math.min(tr.offset, now - p.t);
   tr.face = p.f < 0 ? -1 : 1;
   const last = tr.pts.length ? tr.pts[tr.pts.length - 1].t : -Infinity;
-  for (const [dt, x, y, vx, vy, pose] of p.s) {
+  for (const [dt, x, y, vx, vy, pose, px, py] of p.s) {
     const t = p.t + dt;
-    if (t > last) tr.pts.push({ t, x, y, vx, vy, pose });
+    if (t <= last) continue;
+    const pt: Point = { t, x, y, vx, vy, pose };
+    if (Number.isFinite(px) && Number.isFinite(py)) pt.pet = { x: px!, y: py! };
+    tr.pts.push(pt);
   }
   const cut = p.t - KEEP_MS;
   while (tr.pts.length > 2 && tr.pts[0].t < cut) tr.pts.shift();
@@ -99,9 +112,9 @@ export function view(tr: GhostTrack, now: number): GhostView | null {
   if (t >= b.t) {
     // past the newest sample: coast on velocity a little, then hold
     const dt = Math.min(t - b.t, MAX_EXTRAP_MS) / 1000;
-    return { x: b.x + b.vx * dt, y: b.y + b.vy * dt, face: tr.face, pose: POSES[b.pose] ?? 'idle', since: since(i) };
+    return { x: b.x + b.vx * dt, y: b.y + b.vy * dt, face: tr.face, pose: POSES[b.pose] ?? 'idle', since: since(i), pet: b.pet };
   }
-  if (i === 0) return { x: b.x, y: b.y, face: tr.face, pose: POSES[b.pose] ?? 'idle', since: 0 };
+  if (i === 0) return { x: b.x, y: b.y, face: tr.face, pose: POSES[b.pose] ?? 'idle', since: 0, pet: b.pet };
   const a = pts[i - 1];
   const k = (t - a.t) / (b.t - a.t || 1);
   const shown = k < 0.5 ? i - 1 : i;
@@ -111,12 +124,20 @@ export function view(tr: GhostTrack, now: number): GhostView | null {
     face: tr.face,
     pose: POSES[pts[shown].pose] ?? 'idle',
     since: since(shown),
+    pet: lerpPet(a.pet, b.pet, k),
   };
+}
+
+/** The pet between two samples; when only one has it (it was just sent out or
+ *  put away), it stays where that one has it. */
+function lerpPet(a: PetAt | undefined, b: PetAt | undefined, k: number): PetAt | undefined {
+  if (!a || !b) return a ?? b;
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
 }
 
 /** Collects our own samples and decides when a packet is due. */
 export class Recorder {
-  private buf: { t: number; s: [number, number, number, number, number] }[] = [];
+  private buf: { t: number; s: number[] }[] = [];
   private lastSample = -Infinity;
   private lastSend = -Infinity;
 
@@ -127,7 +148,9 @@ export class Recorder {
   tick(now: number, x: number, y: number, vx: number, vy: number, pose: Pose, face: number, name = '', pet?: PetSample): Packet | null {
     if (now - this.lastSample >= SAMPLE_MS) {
       this.lastSample = now;
-      this.buf.push({ t: now, s: [Math.round(x), Math.round(y), Math.round(vx), Math.round(vy), Math.max(0, POSES.indexOf(pose))] });
+      const s = [Math.round(x), Math.round(y), Math.round(vx), Math.round(vy), Math.max(0, POSES.indexOf(pose))];
+      if (pet) s.push(pet.x, pet.y);
+      this.buf.push({ t: now, s });
     }
     if (now - this.lastSend < SEND_MS || !this.buf.length) return null;
     this.lastSend = now;

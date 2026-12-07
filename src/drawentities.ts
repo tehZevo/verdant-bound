@@ -293,9 +293,13 @@ export function drawGhosts(): void {
     drawArcher(look ?? DEFAULT_LOOK, g.x, feet, g.face, g.pose, now / 1000, 0.85, g.since,
       look ? undefined : washed(col), false, emoteFor(id, now), blinking(id, now));
     // their pet, flying where they say it is (it fetches their coins, so it
-    // isn't pinned to them)
+    // isn't pinned to them), played back with them from their samples (#1337);
+    // an older sender's pet only has the packet's own snapshot
     const pet = roster.pets.get(id);
-    if (pet) drawPetKind(PET_LIST[pet.k] ?? 'goldfinch', pet.x, pet.y, now / 1000, pet.f, PET_MOTIONS[pet.m ?? 0], pet.h ?? 0);
+    if (pet) {
+      const at = g.pet ?? pet;
+      drawPetKind(PET_LIST[pet.k] ?? 'goldfinch', at.x, at.y, now / 1000, pet.f, PET_MOTIONS[pet.m ?? 0], pet.h ?? 0);
+    }
     // their level-up and job-up pillars ride along with them
     for (const f of game.fx) if (f.ghost === id) { f.x = g.x; f.y = g.y + 24; }
     const name = roster.names.get(id);
