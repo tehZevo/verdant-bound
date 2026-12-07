@@ -183,6 +183,7 @@ function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): boole
   const crit = Math.random() < critChance(opts.fervor);
   if (crit) dmg *= critMult(opts.fervor);
   if (opts.airborne && airborne(target)) dmg *= 1.30;  // Rush Toss airborne bonus
+  if (opts.stunBonus && target.stun > 0) dmg *= 1.30;  // Crystal Tide / Electric Blitz stun bonus
   // dev 1 damage mode (/): every hit collapses to a single point
   dmg = dev.oneDamage ? 1 : Math.round(dmg);
   target.hp -= dmg;

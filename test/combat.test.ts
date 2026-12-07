@@ -14,7 +14,7 @@ import { BLINK_STEP, HIT_ALPHA, invulnAlpha } from '../src/drawentities';
 import { dev } from '../src/dev';
 import { sfx } from '../src/audio';
 import { game, player } from '../src/state';
-import type { Mob } from '../src/types';
+import type { DamageOpts, Mob } from '../src/types';
 
 describe('regen', () => {
 
@@ -524,6 +524,42 @@ describe('LUK (2% crit chance a point, capped at 100%, the rest goes to crit dam
     const crit = 1e6 - m.hp;
     expect(crit / plain).toBeGreaterThan(2.35 * 0.99);
     expect(crit / plain).toBeLessThan(2.35 * 1.01);
+  });
+});
+
+describe('the stun bonus (Crystal Tide and Electric Blitz, #1355)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** The damage one hit deals with every roll fixed: it connects (an even
+   *  match never misses), does not crit, and rolls the same variance each
+   *  time, so two hits differ only by the bonus under test. */
+  const oneHit = (m: Mob, opts: DamageOpts = {}): number => {
+    m.hp = 1e6;
+    vi.spyOn(Math, 'random').mockReturnValue(0.2); // lands and does not crit
+    damage(m, 100, opts);
+    step(1); // the hit lands on its own beat
+    vi.restoreAllMocks();
+    return 1e6 - m.hp;
+  };
+
+  it('a stunned enemy takes 30% more from a skill that carries the bonus', () => {
+    arena(10);
+    const m = dummy(140);
+    m.level = 10; // an even match: it never misses
+    m.stun = 5;   // stunned well past the hit's beat
+    const plain = oneHit(m);
+    const bonus = oneHit(m, { stunBonus: true });
+    expect(bonus / plain).toBeCloseTo(1.3, 1);
+  });
+
+  it('the bonus needs the stun: an unstunned enemy takes the same either way', () => {
+    arena(10);
+    const m = dummy(140);
+    m.level = 10;
+    m.stun = 0;
+    const plain = oneHit(m);
+    const bonus = oneHit(m, { stunBonus: true });
+    expect(bonus).toBe(plain);
   });
 });
 

@@ -173,7 +173,7 @@ function crystalTide(r: SkillRank): void {
     .slice(0, r.targets)
     .forEach((m) => later(tideLands(Math.abs(m.x - x0)), () => {
       // the wave strikes with the skill's full hit count (2, doubled by Twin Echoes)
-      if (game.mobs.includes(m)) damage(m, r.dmg, { hits: shotCount(r), fx: 'crystalHit' });
+      if (game.mobs.includes(m)) damage(m, r.dmg, { hits: shotCount(r), fx: 'crystalHit', stunBonus: true });
     }));
   player.vx = 0; // you plant in place: no run momentum carried
 }
