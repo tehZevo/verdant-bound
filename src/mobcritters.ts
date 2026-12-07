@@ -234,3 +234,70 @@ export function moth(q: MobPaint, s: Pose, L: Look): void {
   eye(q, cx - 1, 5, L, s.hurt); eye(q, cx, 5, L, s.hurt);
   q(cx - 2, 2, L.d); q(cx - 3, 1, L.d, 2, 1); q(cx + 1, 2, L.d); q(cx + 2, 1, L.d, 2, 1); // the feathered antennae
 }
+
+/* ---------------- the Lv.31-60 batch (#1323) ---------------- */
+
+/** Fox: slim and quick, pointed ears, a long snout, a bushy tail held up
+ *  behind with a pale tip, a pale chest. The diagonal pairs of legs step
+ *  together; idle it sniffs, blinks and swishes its tail. */
+export function fox(q: MobPaint, s: Pose, L: Look): void {
+  const { w } = L;
+  const step = s.walk >= 0 ? s.walk % 2 : 0, hump = s.walk === 1 || s.walk === 3 ? 1 : 0;
+  const sniff = s.idle === 1 || s.idle === 2 ? 1 : 0, swish = s.idle === 3 || s.walk === 2 ? 1 : 0;
+  [6, 9, w - 10, w - 7].forEach((x, i) => {
+    if (s.air) { q(x + (i < 2 ? -2 : 2), 8, L.d, 2, 2); return; }
+    const off = s.hurt ? (i < 2 ? -1 : 1) : step && i % 2 ? 1 : 0;
+    q(x + off, 8, i % 2 ? L.c : L.d, 1, 3); // a slim leg, the far one of each pair in shade
+  });
+  // the tail: a plume curving up behind, its tip pale
+  ell(q, 1, 3 - swish, 6, 4, L.c); q(1, 3 - swish, L.l, 2, 2);
+  ell(q, 5, 4 - hump, w - 12, 5, L.c);
+  q(7, 4 - hump, L.l, 3, 1); // the light on its back
+  const hx = w - 9 - (s.hurt ? 1 : 0), hy = 2 + sniff - (s.hurt ? 1 : 0);
+  q(hx, hy + 3, L.l, 3, 3); // the pale chest
+  ell(q, hx + 1, hy, 5, 5, L.c);
+  q(hx + 5, hy + 2, L.c, 3, 2); q(hx + 5, hy + 3, L.l, 3, 1); q(hx + 7, hy + 2, OUT); // the snout, pale under, the nose
+  q(hx + 2, hy - 1, L.c); q(hx + 4, hy - 1, L.c); // the ears
+  eye1(q, hx + 4, hy + 1, L, s);
+  if (s.hurt) q(hx + 5, hy + 4, MOUTH, 2, 1);
+}
+
+/** Mushling: a little walking mushroom, a spotted dome of a cap over a pale
+ *  stem with its face on it, on two stubby feet. Idle it glances back,
+ *  blinks, then settles under its cap. */
+export function shroom(q: MobPaint, s: Pose, L: Look): void {
+  const { w } = L, step = s.walk === 1 ? 1 : s.walk === 3 ? -1 : 0;
+  const sink = s.idle === 3 ? 1 : 0, cy = (s.hurt ? 0 : 1) + sink, glance = s.idle === 1 ? -1 : 0;
+  q(3 + step, 10, L.d, 2, 1); q(w - 5 - step, 10, L.d, 2, 1); // the feet
+  q(3, 5, L.l, w - 6, 5); q(w - 4, 6, L.d, 1, 4); // the stem, shaded on its back... facing right, its far side
+  ell(q, 1, cy, w - 2, 5, L.c); q(1, cy + 3, L.c, w - 2, 1);
+  q(3, cy + 1, '#ffffff', 2, 1); q(w - 5, cy + 1, L.a); q(6, cy, L.a); // the light and the cap's spots
+  q(2, cy + 4, L.d, w - 4, 1); // the gills under the cap
+  if (s.hurt) { eye(q, 6, 7, L, true); eye(q, 8, 7, L, true); q(7, 8, MOUTH); return; }
+  eye1(q, 6 + glance, 6 + sink, L, s); eye1(q, 8 + glance, 6 + sink, L, s);
+}
+
+/** A blossom on a stem: six petals round a disc with one eye in it, two
+ *  leaves low on the stem. Its petals sway round on the walk; hurt they
+ *  clench in. Features: `thorns` on its stem, `motes` (a void flower) dark
+ *  sparks drifting round its head. */
+export function blossom(feat: Feats) {
+  return (q: MobPaint, s: Pose, L: Look): void => {
+    const { w, h } = L, cx = Math.floor(w / 2), cy = 9;
+    const turn = s.hurt ? 0 : [0, 0.26, 0, -0.26][s.walk] ?? 0, r = s.hurt ? 4 : 6;
+    q(cx - 1, cy + 3, L.d, 2, h - cy - 5); // the stem
+    q(cx - 3, h - 2, L.d, 6, 1); // its roots
+    ell(q, 1, 18, 10, 4, L.d); ell(q, w - 11, 17, 10, 4, L.d); // the leaves
+    q(3, 18, L.l, 3, 1); q(w - 9, 17, L.l, 3, 1);
+    if (feat.thorns) for (const [x, y] of [[cx - 2, 16], [cx + 1, 19], [cx - 2, 21]]) q(x, y, L.l);
+    for (let k = 0; k < 6; k++) {
+      const a = turn + (k * Math.PI) / 3;
+      ell(q, Math.round(cx - 2.5 + Math.cos(a) * r), Math.round(cy - 2.5 + Math.sin(a) * r), 5, 5, L.c);
+    }
+    q(cx - 5, cy - 6, L.l, 2, 1); // the light on the top-left petal
+    ell(q, cx - 3, cy - 3, 7, 7, L.a); // the disc
+    if (s.hurt || s.walk === 3) eye(q, cx - 1, cy - 1, L, true, 2);
+    else { q(cx - 1, cy - 1, L.e, 2, 2); q(cx - 1, cy - 1, '#ffffff'); }
+    if (feat.motes) { const k = (s.walk + 4) % 2; q(2 + k, 3, L.e); q(w - 3 - k, 6, L.e); q(3, 11 - k, L.e); }
+  };
+}

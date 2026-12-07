@@ -188,10 +188,10 @@ const GULL_LEVEL = [
   '........oowwo.oggg',
   '.........oggo.....',
   '..........oo......',
-  '..................',
+  '..........YY......',
 ];
 const GULL_UP = [
-  '..................',
+  '.oo............oo.',
   '.gg............gg.',
   '.oggg........gggo.',
   '..oggg..oo..gggo..',
@@ -202,7 +202,7 @@ const GULL_UP = [
   '........oowwo.....',
   '.........oggo.....',
   '..........oo......',
-  '..................',
+  '..........YY......',
 ];
 const GULL_DOWN = [
   '..................',
@@ -215,7 +215,7 @@ const GULL_DOWN = [
   'oggo....oowwo.oggo',
   'gg.......oggo...gg',
   '..........oo......',
-  '..................',
+  '..........YY......',
   '..................',
 ];
 /** The crest and the lightning streak, placed off the eye wherever this frame has it. */

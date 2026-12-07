@@ -664,11 +664,9 @@ describe('size tiers (#1292)', () => {
   /** The mobs drawn before the tiers, not yet re-fit to one: re-fitting a mob
    *  gives it a tier and takes it off this list. A new mob is never added here. */
   const NOT_YET_REFIT = new Set([
-  'Mushling', 'Toadstool', 'Ruin Guardian', 'Ruin Sentinel', 'Dream Moth', 'Ghost Fox', 'Jellyfish',
-  'Blue Jelly', 'Gull', 'Cool Gull', 'Storm Gull', 'Void Blossom', 'Thorn Blossom', 'Windup Soldier',
-  'Windup Captain', 'Windup Mouse', 'Teddy Bear', 'Brick Golem', 'Candelabra', 'Jointed Puppet',
-  'Reflection', 'Dark Reflection', 'Reef Ray', 'Storm Ray', 'Armor Knight', 'Black Knight',
-  'Cinder Hound', 'Magma Hound', 'Comet Golem', 'Frost Wolf',
+  'Windup Mouse', 'Teddy Bear', 'Brick Golem', 'Candelabra', 'Jointed Puppet', 'Reflection',
+  'Dark Reflection', 'Reef Ray', 'Storm Ray', 'Armor Knight', 'Black Knight', 'Cinder Hound',
+  'Magma Hound', 'Comet Golem', 'Frost Wolf',
   ]);
   const tiered = MOB_TYPES.filter((m) => m.tier);
 
