@@ -118,7 +118,7 @@ function buildPlan(plan: TownPlan, k: TownKit): { x: number; y: number } {
   npc('shop', at(7) + 4, low.top);
   npc('board', at(7) + 4, G); npc('stylist', at(13), G); npc('pets', at(28) + 4, ledge.top); npc('sage', at(18), high.top); // clear of the way down at column 22
   deco('awning', at(7) + 4, low.top); deco('flowers', at(24) - 2, high.top); deco('flowers', at(30), ledge.top);
-  deco('tower', at(22) + T / 2, high.top); deco('house', at(10), low.top);
+  deco('well', at(22) + T / 2, high.top); deco('house', at(10), low.top);
   npc('chairs', at(22) + 4, G);
   deco('lamp', at(20), G); deco('bench', at(23) + 4, G); deco('fence', at(30) - 4, G); deco('flowers', at(12) - 4, low.top);
   return { x: at(22), y: high.top };
