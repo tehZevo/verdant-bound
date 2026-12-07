@@ -54,8 +54,9 @@ function paint(): void {
     ctx.fillStyle = i % (STRIPE + 1) === STRIPE ? TEAL_DARK : TEAL;
     ctx.fillRect(x + i, y, 1, BAR_H);
   }
-  // the build's version, bottom-right (baked in from package.json)
-  text(ctx, `v${__APP_VERSION__}`, BASE_W - 2, BASE_H - 4, 1, LINE, 'right');
+  // the build's version, bottom-right at the title screen's spot, fully on
+  // the frame (baked in from package.json)
+  text(ctx, `v${__APP_VERSION__}`, BASE_W - 2, BASE_H - 11, 1, LINE, 'right');
   present(); // LOW: the 240×180 frame goes to the screen at 2x
   requestAnimationFrame(paint);
 }
