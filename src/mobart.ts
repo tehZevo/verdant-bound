@@ -396,7 +396,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Frog: { look: L(18, 12, '#5aa84a', '#3a7a2a', '#e8e0a0', '#101010', '#8ad07a'), plan: species('hopper', { mouth: true }, frog({})) },
   Otter: { look: L(22, 12, '#8a5a34', '#6a4024', '#e8d0b0', '#101010', '#6a4024'), plan: species('quad', { tail: true, snout: true }, otter) },
   // Hills (and the Mountain)
-  Goat: { look: L(38, 24, '#e8e4dc', '#8a7a5a', '#ffffff', '#101010', '#b8a888'), plan: species('quad', { horns: true }, horned({})) },
+  Goat: { look: L(36, 24, '#e8e4dc', '#8a7a5a', '#ffffff', '#101010', '#b8a888'), plan: species('quad', { horns: true }, horned({})) },
   Hawk: { look: L(20, 13, '#8a5a34', '#f0c040', '#e8dcc8', '#101010', '#5a3a20'), plan: flier({ beak: true }) },
   // Cave
   Bat: { look: L(18, 12, '#5a3a6a', '#3a2048', '#8a6a9a', '#ffd070', '#3a2048'), plan: species('flier', {}, bat) },

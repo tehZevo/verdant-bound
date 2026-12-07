@@ -117,56 +117,82 @@ export function otter(q: MobPaint, s: Pose, L: Look): void {
   if (s.hurt) q(hx + 4, hy + 4, MOUTH, 2, 1);
 }
 
-/** Goat and ram, the standard-size (M) quadrupeds: a deep body on four long
- *  legs, a neck up to a long head. A goat has horns swept back, a beard and a
- *  flicked-up tail; a ram (`wool`) a fleece scalloped along its back and a
- *  horn curled round its ear. */
+/** Goat and ram, the standard-size (M) quadrupeds: a barrel body with a
+ *  deeper chest, a raised rump, four legs growing out from under it (the hind
+ *  ones bent at the hock), a thick neck up to a long head. A goat has ridged
+ *  horns swept back, a beard and a flicked-up tail; a ram (`wool`) a fleece
+ *  scalloped along its back and a horn curled round its ear. Walking, the
+ *  diagonal pairs stride together, swinging from the hip so a leg never parts
+ *  from the body. */
 export function horned(feat: Feats) {
   return (q: MobPaint, s: Pose, L: Look): void => {
     const { w, h } = L, wool = !!feat.wool;
-    const step = s.walk >= 0 ? s.walk % 2 : 0, up = s.air ? 2 : s.walk === 1 || s.walk === 3 ? 1 : 0;
+    const up = s.air ? 2 : s.walk === 1 || s.walk === 3 ? 1 : 0;
     const sniff = s.idle === 1 || s.idle === 2 ? 2 : 0, flick = s.idle === 3 ? 1 : 0;
-    const legTop = 14, legH = h - 1 - legTop;
-    const fur = wool ? L.l : L.c;
-    // legs: two hind, two fore, the far one of each pair in shade; diagonal pairs step together
-    const legs = [5, 9, w - 13, w - 9];
-    legs.forEach((x, i) => {
-      const far = i % 2 === 0, col = far ? L.d : L.c;
-      if (s.air) { // tucked fore, stretched aft
-        if (i < 2) { q(x - 2, legTop - up, col, 2, 4); q(x - 4, legTop + 3 - up, col, 3, 2); }
-        else { q(x + 1, legTop - up, col, 2, 3); q(x + 2, legTop + 2 - up, col, 3, 2); }
-        return;
-      }
-      const off = s.hurt ? (i < 2 ? -1 : 1) : step && far ? 1 : 0;
-      q(x + off, legTop - up, col, 2, legH + up - 1);
-      q(x + off, h - 2, OUT, 2, 1); // the hoof
-    });
-    // the body
-    const by = 7 - up, bw = w - 14;
-    ell(q, 3, by, bw, 10, fur);
-    q(5, by + 1, wool ? '#ffffff' : L.l, Math.floor(bw / 3), 1); // the light along its back
-    q(6, by + 8, L.d, bw - 6, 1); // the shade under its belly
-    if (wool) for (let x = 5; x < bw; x += 3) { q(x, by - 1, fur, 2, 1); q(x + 1, by + 9, fur); } // the fleece's curls
-    else q(2, by - 1 + flick, L.c, 2, 2 + flick); // a goat's tail, flicked up
+    const fur = wool ? L.l : L.c, by = 8 - up, chest = w - 15, light = wool ? '#ffffff' : L.l;
+    // legs: [x, hind, near]; far ones first and in shade, so the near ones overlap them
+    const legs: [number, boolean, boolean][] = [[8, true, false], [chest + 2, false, false], [5, true, true], [chest + 4, false, true]];
+    for (const [x, hind, near] of legs) leg(q, s, L, x, by + 4, h, hind, near);
+    // the body: barrel, raised rump, deep chest
+    ell(q, 3, by, w - 11, 7, fur);
+    ell(q, 2, by - 1, 9, 7, fur);
+    ell(q, chest, by - 1, 8, 8, fur);
+    q(4, by, light, 5, 1); q(9, by + 1, light, w - 26, 1); // the light along its rump and back
+    q(2, by + 2, L.d, 1, 3); q(6, by + 6, L.d, w - 20, 1); // the shade behind its haunch and under its belly
+    if (wool) for (let x = 4; x < w - 9; x += 3) { q(x, by - 2, fur, 2, 1); q(x + 1, by + 7, fur); } // the fleece's curls
+    else { q(1, by - 1 - flick, L.c, 2, 2); q(1, by - 2 - flick, L.d); } // a goat's tail, flicked up
     // the neck and head
-    const hurt = s.hurt ? 1 : 0, hx = w - 10 - hurt, hy = 3 + sniff - up - hurt * 2;
-    q(hx - 1, hy + 3, wool ? L.l : L.c, 4, by - hy);
-    ell(q, hx, hy, 7, 6, L.c);
-    q(hx + 5, hy + 3, L.c, 3, 3); // the muzzle
-    q(hx + 7, hy + 3, OUT); // the nostril
-    q(hx + 1, hy + 1, L.l, 2, 1);
-    q(hx - 1, hy + 2, L.d, 2, 1); // the ear, sticking back
-    if (s.hurt) { eye(q, hx + 5, hy + 1, L, true, 2); q(hx + 6, hy + 5, MOUTH, 2, 1); }
-    else if (s.idle === 2) q(hx + 4, hy + 2, OUT, 2, 1);
-    else { q(hx + 4, hy + 1, L.e, 2, 2); q(hx + 4, hy + 1, '#ffffff'); }
+    const hurt = s.hurt ? 1 : 0, hx = w - 8 - hurt, hy = (wool ? 3 : 4) + sniff - up - hurt;
+    q(hx - 1, hy + 4, fur, 4, Math.max(0, by + 1 - hy - 4));
+    ell(q, hx, hy, 6, 5, L.c);
+    q(hx + 4, hy + 2, L.c, 3, 3); q(hx + 4, hy + 5, L.c, 2, 1); // the muzzle
+    q(hx + 6, hy + 2, OUT); // the nostril
+    q(hx + 1, hy + 1, L.l);
+    q(hx - 3, hy + 2, L.c, 3, 1); q(hx - 2, hy + 3, L.d, 2, 1); // the ear, sticking back
+    if (s.hurt) { eye(q, hx + 2, hy + 2, L, true, 2); q(hx + 5, hy + 4, MOUTH, 2, 1); }
+    else {
+      if (s.idle === 2) q(hx + 2, hy + 3, OUT, 2, 1);
+      else { q(hx + 2, hy + 2, L.e, 2, 2); q(hx + 2, hy + 2, '#ffffff'); }
+      q(hx + 5, hy + 4, L.d, 2, 1); // the mouth
+    }
     if (wool) { // a horn curled round the ear: back, down, forward
       q(hx, hy - 1, L.a, 3, 1); q(hx - 2, hy, L.a, 3, 1); q(hx - 3, hy + 1, L.a, 1, 3); q(hx - 2, hy + 4, L.a, 2, 1);
       q(hx - 1, hy, OUT); // the ridge on the curl
-    } else { // horns swept back, and a beard
-      q(hx + 1, hy - 1, L.a, 2, 1); q(hx, hy - 2, L.a, 2, 1); q(hx - 1, hy - 2 + 0, L.a, 1, 1);
-      q(hx + 5, hy + 6, L.a, 2, 2); q(hx + 5, hy + 8, L.a);
+    } else { // horns swept up and back, ridged, and a beard
+      q(hx + 1, hy - 1, L.a, 2, 1); q(hx, hy - 2, L.a, 2, 1); q(hx - 1, hy - 3, L.a, 2, 1); q(hx - 2, hy - 3, L.a);
+      q(hx + 1, hy - 1, L.d); q(hx, hy - 3, L.d);
+      q(hx + 4, hy + 6, L.a, 2, 1); q(hx + 4, hy + 7, L.a);
     }
   };
+}
+
+/** One of a goat's legs, from under the body at `top` down to its hoof on the
+ *  ground: a thigh three wide, then a two-wide shank swung forward or back on
+ *  the stride (or splayed when hurt); a hind leg kinks back at the hock. In the
+ *  air the fore legs tuck and the hind ones stretch out behind. */
+function leg(q: MobPaint, s: Pose, L: Look, x: number, top: number, h: number, hind: boolean, near: boolean): void {
+  const col = near ? L.c : L.d, ground = h - 2;
+  q(x, top, col, 3, 3);
+  if (s.air) {
+    if (hind) { q(x - 1, top + 3, col, 2, 2); q(x - 3, top + 4, col, 2, 2); q(x - 4, top + 5, OUT, 1, 2); }
+    else { q(x + 1, top + 3, col, 2, 2); q(x, top + 5, col, 2, 1); q(x - 1, top + 5, OUT); }
+    return;
+  }
+  // which way the shank swings: the near hind and far fore step together
+  const lead = hind === near ? 1 : -1;
+  const swing = s.hurt ? (hind ? -1 : 1) : s.walk === 0 ? lead : s.walk === 2 ? -lead : 0;
+  const knee = top + 3;
+  if (hind) { // the shank down to the hock, then the cannon bone kinked back (or swung forward)
+    const hock = Math.floor((knee + ground) / 2), u = x + (swing < 0 ? 0 : 1), l = swing > 0 ? u + 1 : u - 1;
+    q(u, knee, col, 2, hock - knee);
+    q(l, hock, col, 2, ground - hock);
+    q(l, ground, OUT, 2, 1); // the hoof
+  } else {
+    const l = x + 1 + swing;
+    q(l, knee, col, 2, ground - knee);
+    q(l, ground, OUT, 2, 1); // the hoof
+  }
+  if (near) q(x + 1, knee, L.d); // the knee
 }
 
 /* ---------------- fliers ---------------- */
