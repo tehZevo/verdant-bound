@@ -159,30 +159,30 @@ function buildCastle(plan: CastlePlan, k: TownKit): { x: number; y: number } {
     // east: a deck ramping down to a hop, a slab on it, a long walkway high over it
     const east = shaped(23, 'rampart', up(3), 8, true);
     const top = slab(25, 4, up(5), 1), walk = slab(23, 9, up(9), 1);
-    ladder(29, east.topAt(29), G); ladder(24, walk.top, east.topAt(24));
-    npc('stylist', at(8), up(2)); npc('board', at(26), east.topAt(26));
+    ladder(29, east.topAt(29), G); ladder(28, walk.top, top.top);
+    npc('stylist', at(8), up(2)); npc('board', at(23) + 4, east.topAt(23)); // on the deck, clear of the slab stacked on it
     deco('banner', at(10), up(2)); deco('flowers', at(5), up(1));
     deco('brazier', at(5) + 4, look.top); deco('brazier', at(9) - 4, look.top); deco('banner', at(11), deck.top);
-    deco('house', at(26) + 8, top.top); deco('banner', at(23) + 4, east.topAt(23));
+    deco('house', at(26) + 8, top.top);
     deco('brazier', at(26), walk.top); deco('banner', at(28), walk.top); deco('brazier', at(30), walk.top);
-    deco('fountain', at(15), G); deco('hedge', at(13) + 4, G);
+    deco('fountain', at(15), G); deco('hedge', at(13), up(1));
     deco('statue', at(22), G); deco('lamp', at(31) + 4, G); deco('bench', at(27), G);
     return { x: 0, y: G };
   }
   if (plan === 'castle-market') {
-    // west: a long stall terrace two steps high; over it a long humped bridge
-    shaped(4, '1' + '2'.repeat(10) + '111', up(1), 14);
-    const bridge = shaped(8, 'hump', up(6), 19);
-    ladder(8, bridge.topAt(8), up(2)); rope(26, bridge.topAt(26), G);
-    // east: a deck ramping down to a hop from the ground, a slab on it
-    const east = shaped(20, 'rampart', up(2), 11, true), top = slab(21, 5, up(3), 1);
-    npc('shop', at(11), up(2)); npc('chairs', at(27), east.topAt(27));
-    deco('house', at(12) + 4, up(2)); deco('awning', at(11), up(2)); deco('barrel', at(14) + 4, up(2));
-    deco('awning', at(4) + 8, up(1)); deco('crate', at(6), up(2)); deco('awning', at(16), up(1), true); deco('crate', at(17), up(1));
-    deco('house', at(23), top.top, true); deco('barrel', at(25) + 4, top.top); deco('awning', at(27), east.topAt(27), true);
-    for (const c of [12, 17, 22]) deco('lamp', at(c), bridge.topAt(c));
-    deco('banner', at(9) + 6, bridge.topAt(9)); deco('banner', at(25) - 6, bridge.topAt(25));
-    deco('well', at(19), G); deco('flowers', at(18) - 4, G); deco('bench', at(32), G);
+    // Room to breathe: the shop's terrace on the west, the chair merchant's on
+    // the east, open ground with a well between, and a long bridge over it all
+    // that humps in the middle. Profiles written out (no widening), so every
+    // piece below stands on a flat column, never a slope.
+    shaped(4, '1' + '2'.repeat(8) + '1', up(1), 10);   // cols 4-13: steps up to 2, back to 1
+    shaped(22, '1' + '2'.repeat(7) + '1', up(1), 9);   // cols 22-30
+    shaped(9, '111u2222d111', up(6), 18);              // cols 9-26: flat 9-11, 16-19, 24-26
+    ladder(10, up(6), up(2)); rope(26, up(6), up(2));
+    npc('shop', at(12), up(2)); npc('chairs', at(28), up(2));
+    deco('house', at(7), up(2)); deco('awning', at(12), up(2)); deco('flowers', at(13) + 4, up(1));
+    deco('house', at(24) + 4, up(2), true); deco('awning', at(28), up(2), true); deco('crate', at(30), up(1));
+    deco('lamp', at(9), up(6)); deco('banner', at(17) + 8, up(7)); deco('lamp', at(25) - 2, up(6));
+    deco('well', at(17) + 8, G); deco('bench', at(20) + 8, G);
     return { x: 0, y: G };
   }
   // the court: two towers and a statue on a two-step dais; ramparts either
