@@ -63,6 +63,7 @@ export const PET_KINDS: Record<PetKind, PetDef> = {
   sprite: { name: 'LEAF SPRITE', price: 2000, desc: 'A LEAFY COMPANION' },
   puff: { name: 'STAR PUFF', price: 2000, desc: 'A DRIFTING MOTE OF A STAR' },
   fox: { name: 'FOX KIT', price: 2000, desc: 'TROTS ALONG AT YOUR HEELS' },
+  snail: { name: 'WHITE SNAIL', price: 2000, desc: 'GLIDES ALONG, NEVER IN A HURRY' },
 };
 
 /** The customizations, in the order the keeper lists them. */
