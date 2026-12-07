@@ -9,9 +9,11 @@ import { BASIC, type Look } from './look';
    every stylist and the main menu's LOOK. Kept on this device.
    ============================================================ */
 
-type Extra = { k: 'style' | 'hair' | 'eyes'; i: number; price: number };
-/** The third hair style (Spiky for him, Twin tails for her): one purchase covers both bodies. */
-const STYLE_3: Extra = { k: 'style', i: 2, price: 5000 };
+/** A town's extra: a hair style (for one body: `body`), a hair colour or an eye colour. */
+type Extra = { k: 'style' | 'hair' | 'eyes'; i: number; price: number; body?: number };
+/** Each locked hair style is its own purchase, for its own body (hers 0, his 1). */
+const style = (body: number, i: number): Extra => ({ k: 'style', i, price: 5000, body });
+const TWIN_TAILS = style(0, 2), TWIN_DRILLS = style(0, 3), SPIKY = style(1, 2);
 const hair = (i: number): Extra => ({ k: 'hair', i: BASIC.hair! + i, price: 3000 });
 /** Eye colours, by EYES index (look.ts); black (0) is basic. */
 const BROWN = 1, BLUE = 2, GREEN = 3, HAZEL = 4, VIOLET = 5, RED = 6, AMBER = 7;
@@ -20,13 +22,13 @@ const eyes = (...cols: number[]): Extra[] => cols.map((i) => ({ k: 'eyes', i, pr
 /** Each town's extras (hair colour indices count from the first non-basic colour).
  *  A hair extra is one town's own; eye colours are shared by several towns. */
 export const TOWN_LOOKS: Record<string, Extra[]> = {
-  'Saltwick Port': [hair(0), ...eyes(BLUE, HAZEL)],       // auburn
+  'Saltwick Port': [hair(0), SPIKY, ...eyes(BLUE, HAZEL)], // auburn
   'Driftwood Rest': [hair(13), ...eyes(BROWN, HAZEL)],    // sand
   'Mossgate Village': [hair(7), ...eyes(GREEN, HAZEL)],   // moss
-  'Fernwick Hamlet': [STYLE_3, ...eyes(GREEN, BROWN)],
+  'Fernwick Hamlet': [TWIN_TAILS, ...eyes(GREEN, BROWN)],
   'Sporehollow Camp': [hair(3), ...eyes(VIOLET, RED)],    // lavender
   'Glimmerdeep Town': [hair(12), ...eyes(BLUE, VIOLET)],  // violet
-  'Gearholm City': [hair(15), ...eyes(HAZEL, AMBER)],     // slate
+  'Gearholm City': [TWIN_DRILLS, hair(15), ...eyes(HAZEL, AMBER)], // slate
   'Treetop Rest': [...eyes(GREEN, HAZEL)],                // every hair colour is spoken for: leaf-green eyes
   'Reedmouth Village': [hair(4), ...eyes(HAZEL, GREEN)],  // mint
   'Tidewatch Outpost': [hair(2), ...eyes(BLUE, BROWN)],   // navy
@@ -49,7 +51,8 @@ export const TOWN_LOOKS: Record<string, Extra[]> = {
 
 const STORE = 'archer-game:looks-unlocked';
 let unlocked: Set<string> | null = null;
-const key = (k: keyof Look, i: number): string => `${k}:${i}`;
+/** The unlock's stored key: a style is per body (`style:<body>:<i>`), colours are shared. */
+const key = (k: keyof Look, i: number, body: number): string => (k === 'style' ? `style:${body}:${i}` : `${k}:${i}`);
 function load(): Set<string> {
   if (!unlocked) {
     try { unlocked = new Set((JSON.parse(localStorage.getItem(STORE) ?? '[]') as unknown[]).filter((v): v is string => typeof v === 'string')); }
@@ -61,33 +64,34 @@ function load(): Set<string> {
 /** Is this option basic (everyone has it)? Body, skin and outfit always are. */
 export const isBasic = (k: keyof Look, i: number): boolean => BASIC[k] === undefined || i < BASIC[k]!;
 
-/** Has this player unlocked this option (or is it basic)? */
-export const isUnlocked = (k: keyof Look, i: number): boolean => isBasic(k, i) || load().has(key(k, i));
+/** Has this player unlocked this option for this body (or is it basic)? */
+export const isUnlocked = (k: keyof Look, i: number, body: number): boolean => isBasic(k, i) || load().has(key(k, i, body));
 
-/** The town's own extra for this option, if it is one. */
-const townExtra = (town: string | null, k: keyof Look, i: number): Extra | undefined =>
-  town ? TOWN_LOOKS[town]?.find((e) => e.k === k && e.i === i) : undefined;
+/** The town's own extra for this option on this body, if it is one. */
+const townExtra = (town: string | null, k: keyof Look, i: number, body: number): Extra | undefined =>
+  town ? TOWN_LOOKS[town]?.find((e) => e.k === k && e.i === i && (e.body ?? body) === body) : undefined;
 
-/** Is this one of the town's own extras? */
-export const townOffers = (town: string | null, k: keyof Look, i: number): boolean => !!townExtra(town, k, i);
+/** Is this one of the town's own extras, for this body? */
+export const townOffers = (town: string | null, k: keyof Look, i: number, body: number): boolean => !!townExtra(town, k, i, body);
 
 /** What a stylist can give you: everything unlocked, plus the town's own extras. */
-export const offeredAt = (town: string | null) => (k: keyof Look, i: number): boolean => isUnlocked(k, i) || townOffers(town, k, i);
+export const offeredAt = (town: string | null) => (k: keyof Look, i: number, body: number): boolean =>
+  isUnlocked(k, i, body) || townOffers(town, k, i, body);
 
 /** The town's extras this look wears that you haven't bought yet. */
 export function unboughtExtras(town: string | null, l: Look): Extra[] {
   const out: Extra[] = [];
   for (const k of ['style', 'hair', 'eyes'] as const) {
-    const e = townExtra(town, k, l[k]);
-    if (e && !isUnlocked(k, e.i)) out.push(e);
+    const e = townExtra(town, k, l[k], l.body);
+    if (e && !isUnlocked(k, e.i, l.body)) out.push(e);
   }
   return out;
 }
 
-/** Buy these extras: each is yours for good. */
-export function unlockExtras(extras: Extra[]): void {
+/** Buy these extras (for this body): each is yours for good. */
+export function unlockExtras(extras: Extra[], body: number): void {
   const s = load();
-  for (const e of extras) s.add(key(e.k, e.i));
+  for (const e of extras) s.add(key(e.k, e.i, e.body ?? body));
   try { localStorage.setItem(STORE, JSON.stringify([...s])); } catch { /* no storage */ }
 }
 

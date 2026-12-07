@@ -14,7 +14,7 @@ export { HURT, MOB_ART, paintMob } from "../src/mobart";
 export { ANIM_RATE, mobFrame } from "../src/mobanim";
 export { BAR_SHOW, damage, killMob } from "../src/combat";
 export { BOSS, bossAlive, bossName, bossType, quakes } from "../src/boss";
-export { cleanLook, DEFAULT_LOOK, LOOK_COUNTS, lookPalette, myLook, setMyLook, stepLook, BASIC } from "../src/look";
+export { cleanLook, DEFAULT_LOOK, LOOK_COUNTS, lookCount, lookPalette, myLook, setMyLook, stepLook, BASIC } from "../src/look";
 export { stylist, stylistKey, stylistTap, stylistBox, ST_ROWS_W, ST_TOP, openStylist, STYLIST_ROWS, shownLook } from "../src/stylist";
 export { board, boardOffers, boardRows, loadQuests, QUEST_MAX, questKill, questTrophy, quests } from "../src/quests";
 export { apply, load, save, snapshot } from "../src/save";

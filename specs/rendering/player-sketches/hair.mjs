@@ -1,9 +1,10 @@
-// The hair styles (#689): three per body, each body with its own set.
+// The hair styles (#689, #933): each body with its own set.
 //
-//   | # | Him    | Her        |
-//   | 1 | Short  | Long wavy  |
-//   | 2 | Shaggy | Ponytail   |
-//   | 3 | Spiky  | Twin tails |
+//   | # | Him    | Her         |
+//   | 1 | Short  | Long wavy   |
+//   | 2 | Shaggy | Ponytail    |
+//   | 3 | Spiky  | Twin tails  |
+//   | 4 |        | Twin drills |
 //
 // His hair sits on his head the same in every pose, so each style is a front
 // view (over the head, head pixels as big.mjs) and a back-of-head view for the
@@ -212,6 +213,48 @@ const TWIN_TAILS = {
   lift0: twinPair(twinLift(0)), lift1: twinPair(twinLift(1)), tuck: twinPair(twinHang(0, 8)),
 };
 
+/** Twin drills: the crown and bangs, the sides gathered high on either side
+ *  of her head into two tight ringlets, one each side as twin tails (the far
+ *  one behind her, the near one over her front shoulder). Each drill is three
+ *  coils, pinched between them, tapering to a point; the coils are shaded
+ *  as a spiral (a lit top, a dark underside). Heavier than tails, they only
+ *  bob out a little on the fall, and tuck to two coils. */
+const DRILL_TOP = 5;
+const NEAR_DRILL = [[16, 17], [16, 18], [16, 19], [16, 21], [16, 22], [16, 22], [17, 21], [16, 21], [16, 21], [17, 20], [17, 21], [17, 20], [18, 19], [18, 18]];
+/** Each drill row's part of a coil, from its top: the gather and tie, then
+ *  three coils (lit top, body, dark underside) with a crease between. */
+const DRILL_ROWS = ['', '', '', 'top', 'mid', 'low', 'crease', 'top', 'low', 'crease', 'top', 'low', 'tip', 'tip'];
+const farOf = (mask) => Object.fromEntries(Object.entries(mask).map(([r, sp]) => [r, sp.map(([a, b]) => [15 - b, 15 - a])]));
+const drill = (dx, len = NEAR_DRILL.length, top = DRILL_TOP) => swungFrom(tail(top, NEAR_DRILL.slice(0, len)), dx, top + 6);
+/** The coil shading, over the drill's own cells below the tie: the coil's top
+ *  row lit on its inner side, the pinch dark, the underside shadowed. */
+function spiral([x, y, rows], mask, top) {
+  const on = cellsOf(mask);
+  const shadeAt = (part, c, [a, b]) => {
+    if (part === 'top') return c === a + 1 || c === a + 2 ? 'i' : 'h';
+    if (part === 'mid') return c === b - 1 ? 'H' : 'h';
+    if (part === 'low') return c === a + 1 || c >= b - 1 ? 'H' : 'h';
+    if (part === 'crease') return 'H';
+    return 'h';
+  };
+  return [x, y, rows.map((row, j) => [...row].map((ch, i) => {
+    const r = y + j, c = x + i, part = DRILL_ROWS[r - top];
+    if (ch === 'o' || ch === '.' || !part || !on.has(`${r},${c}`)) return ch;
+    return shadeAt(part, c, mask[r].find(([a, b]) => a <= c && c <= b));
+  }).join(''))];
+}
+const DRILL_TIE = [[DRILL_TOP + 2, 16], [DRILL_TOP + 2, 17], [DRILL_TOP + 2, 18], [DRILL_TOP + 2, 19], [DRILL_TOP + 2, -1], [DRILL_TOP + 2, -2], [DRILL_TOP + 2, -3], [DRILL_TOP + 2, -4]];
+const drillPair = (near, top = DRILL_TOP) => {
+  const far = farOf(near);
+  const { back, front } = tied(pair(far, join(TWIN_CROWN, near)), DRILL_TIE.map(([r, c]) => [r - DRILL_TOP + top, c]));
+  return { back: spiral(back, far, top), front: spiral(front, near, top) };
+};
+const TWIN_DRILLS = {
+  'lag-1': drillPair(drill(1)), lag0: drillPair(drill(0)), lag1: drillPair(drill(-1)),
+  lift0: drillPair(drill(1, NEAR_DRILL.length, DRILL_TOP - 1), DRILL_TOP - 1), lift1: drillPair(drill(2, NEAR_DRILL.length, DRILL_TOP - 2), DRILL_TOP - 2),
+  tuck: drillPair(drill(0, 10)),
+};
+
 /** Long wavy, as drawn in fem.mjs (the lifted and tucked as its poses draw it). */
 const LONG = {
   'lag-1': { back: HAIR_BACK[-1], front: HAIR_FRONT[-1] },
@@ -243,12 +286,21 @@ const TWIN_REAR = shade(spans([
   strands: [[5, 8], [6, 8], [7, 9], [8, 9], [9, 8], [10, 8], [11, 9], ...span(9, 18).map((r) => [r, r % 4 < 2 ? -1 : 0]), ...span(9, 18).map((r) => [r, r % 4 < 2 ? 18 : 17])],
 });
 
+const REAR_DRILL_TOP = 4;
+const REAR_NEAR = swungFrom(tail(REAR_DRILL_TOP, NEAR_DRILL), 0, 0);
+const REAR_DRILLS = join(REAR_NEAR, Object.fromEntries(Object.entries(REAR_NEAR).map(([r, sp]) => [r, sp.map(([a, b]) => [17 - b, 17 - a])])));
+const DRILL_REAR = spiral(shade(join(spans([...REAR_CROWN, [10, 1, 16], [11, 2, 15], [12, 3, 14]]), REAR_DRILLS), REAR_F, {
+  shine: [[1, 6, 9], [2, 4, 6], [3, 3]],
+  strands: [[5, 8], [6, 8], [7, 9], [8, 9], [9, 8], [10, 8], [11, 9]],
+}), REAR_DRILLS, REAR_DRILL_TOP);
+
 /** Her styles: each state's back and front layers (her sketch's rows), and
  *  the back of the head for the climb (head pixels; the second step mirrors it). */
 export const FEMALE = [
   { name: 'LONG', ...LONG, rear: LONG_REAR },
   { name: 'PONYTAIL', ...PONYTAIL, rear: PONY_REAR },
   { name: 'TWIN TAILS', ...TWIN_TAILS, rear: TWIN_REAR },
+  { name: 'TWIN DRILLS', ...TWIN_DRILLS, rear: DRILL_REAR },
 ];
 
 /* ---------------- preview ----------------

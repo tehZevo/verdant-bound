@@ -9,7 +9,7 @@ import type { Emote } from './emotes';
    LAYERED PLAYER SPRITE (#390)
    The new 20x28 archer, drawn as layers stacked back to front:
    [back hair,] back crossbow, back arm, body, head, face, hair, hat, front
-   crossbow, front arm. The hair is the look's style (three per body). Each layer is
+   crossbow, front arm. The hair is the look's style (its body's own list). Each layer is
    hand-drawn per frame as letter rows (facing right), recoloured per
    look like the old sheets. The head, face and hair are drawn once
    and placed at each frame's head offset, so faces and hair styles
@@ -149,8 +149,8 @@ type FaceKey = keyof typeof FACES;
  *  same in every pose: the front view, or the back of the head when `rear`. */
 type HairKey = 'lag-1' | 'lag0' | 'lag1' | 'lift0' | 'lift1' | 'tuck' | 'rear0' | 'rear1';
 
-/** The hair styles (#689), three per body, by look.style: his (Short, Shaggy,
- *  Spiky) over his head, hers (Long wavy, Ponytail, Twin tails) in each of
+/** The hair styles (#689, #933), per body, by look.style: his (Short, Shaggy,
+ *  Spiky) over his head, hers (Long wavy, Ponytail, Twin tails, Twin drills) in each of
  *  her hair's states, a back layer behind everything and a front one over
  *  the head. From hair.mjs. */
 // cels:hair (written by `npm run cels` from hair.mjs: edit the sketch, not these)
@@ -210,6 +210,22 @@ export const FEMALE_HAIRS: Record<HairKey, { back?: Cel; front: Cel }>[] = [
       front: cel(-1, -1, ['5. 9o 9.', '3. 2o 2h 4i 3h 2o 7.', '2. o h 3i 4h H 4h o 6.', '. o h i 2h H 5h H 4h o 5.', 'o 6h H 5h H 3h o 5.', 'o 7h H 4h H 4h o 4.', '8h H 5h H 4h o 3.', '. 8h 3H 3h H 4h o 2.', '. 7h H 3. H 3h H 5o .', '. o 2h 4H 7. H . H 2h H h o', '17. H 2h H h o', '17. H 3h H o', '17. H 3h H o', '18. 5o']) },
     rear0: { front: cel(-3, 0, ['8. 8o 8.', '6. 2o h 4i 3h 2o 6.', '5. o h 3i 8h o 5.', '4. o h i 12h o 4.', '3. o 16h o 3.', '3. o 7h H 8h o 3.', '3o 8h H 9h 3o', 'o 11h H 10h o', 'o 11h H 10h o', 'o h H 8h H 9h H h o', 'o 2h H 7h H 8h H 2h o', 'o 2h H 8h H 7h H 2h o', 'o h H 2h o h 10H h o 2h H h o', 'o h H h o 14. o h H h o', 'o 2h H o 14. o H 2h o', 'o 2h H o 14. o H 2h o', 'o h H h o 14. o h H h o', '. o H h o 14. o h H o .', '. o h H o 14. o H h o .', '. o 2h o 14. o 2h o .', '2. 2o 16. 2o 2.']) },
     rear1: { front: cel(-3, 0, ['8. 8o 8.', '6. 2o 3h 4i h 2o 6.', '5. o 8h 3i h o 5.', '4. o 12h i h o 4.', '3. o 16h o 3.', '3. o 8h H 7h o 3.', '3o 9h H 8h 3o', 'o 10h H 11h o', 'o 10h H 11h o', 'o h H 9h H 8h H h o', 'o 2h H 8h H 7h H 2h o', 'o 2h H 7h H 8h H 2h o', 'o h H 2h o h 10H h o 2h H h o', 'o h H h o 14. o h H h o', 'o 2h H o 14. o H 2h o', 'o 2h H o 14. o H 2h o', 'o h H h o 14. o h H h o', '. o H h o 14. o h H o .', '. o h H o 14. o H h o .', '. o 2h o 14. o 2h o .', '2. 2o 16. 2o 2.']) },
+  },
+  { // TWIN DRILLS
+    'lag-1': { back: cel(-7, 4, ['5. o h', '4. o 2h', '3. 4o', '. 2o i 3h', 'o 4h H h', 'o H 3h 2o', 'o 3H o 2.', 'o 2i 2h o .', 'o H 2h H o .', '. o 2H o 2.', 'o 2i h o 2.', '. o 2H o 2.', '2. 2o 3.', '3. o 3.']),
+      front: cel(-1, -1, ['5. 9o 10.', '3. 2o 2h 4i 3h 2o 8.', '2. o h 3i 4h H 4h o 7.', '. o h i 2h H 5h H 4h o 6.', 'o 6h H 5h H 3h o 6.', '8h H 4h H 4h o 5.', '8h H 5h H 4h o 4.', '. 8h 3H 3h H h 4o 3.', '. 7h H 3. H 3h H h 2i h 2o .', '. o 2h 4H 7. H . 5h H o', '17. h H 3h H o', '17. H h 4H o', '18. h 2i 2h o', '18. o H 2h H o', '19. o 2H o .', '19. o 2i h o', '19. o 2H o .', '20. 2o 2.', '20. o 3.']) },
+    'lag0': { back: cel(-7, 4, ['5. o h', '4. o 2h', '3. 4o', '. 2o i 3h', 'o 4h H h', 'o H 3h H o', '. o 3H o .', '. o 2i 2h o', '. o H 2h H o', '2. o 2H o .', '. o 2i h o .', '2. o 2H o .', '3. 2o 2.', '4. o 2.']),
+      front: cel(-1, -1, ['5. 9o 10.', '3. 2o 2h 4i 3h 2o 8.', '2. o h 3i 4h H 4h o 7.', '. o h i 2h H 5h H 4h o 6.', 'o 6h H 5h H 3h o 6.', '8h H 4h H 4h o 5.', '8h H 5h H 4h o 4.', '. 8h 3H 3h H h 4o 3.', '. 7h H 3. H 3h H h 2i h 2o .', '. o 2h 4H 7. H . 5h H o', '17. h H 3h H o', '17. 5H o .', '17. h 2i 2h o .', '17. o H 2h H o .', '18. o 2H o 2.', '18. o 2i h o .', '18. o 2H o 2.', '19. 2o 3.', '19. o 4.']) },
+    'lag1': { back: cel(-7, 4, ['5. o h .', '4. o 2h .', '3. 4o .', '. 2o i 3h .', 'o 4h H h .', '2o 3h H o .', '2. o 3H o .', '2. o 2i 2h o', '2. o H 2h H o', '3. o 2H o .', '2. o 2i h o .', '3. o 2H o .', '4. 2o 2.', '5. o 2.']),
+      front: cel(-1, -1, ['5. 9o 10.', '3. 2o 2h 4i 3h 2o 8.', '2. o h 3i 4h H 4h o 7.', '. o h i 2h H 5h H 4h o 6.', 'o 6h H 5h H 3h o 6.', '8h H 4h H 4h o 5.', '8h H 5h H 4h o 4.', '. 8h 3H 3h H h 4o 3.', '. 7h H 3. H 3h H h 2i h 2o .', '. o 2h 4H 7. H . 5h H o', '17. h H 3h 2o', '17. 4H o 2.', '16. h 2i 2h o 2.', '16. h H 2h H o 2.', '17. 3H o 3.', '17. o 2i h o 2.', '17. o 2H o 3.', '18. 2o 4.', '18. o 5.']) },
+    'lift0': { back: cel(-7, 3, ['5. 2o', '4. o 2h', '3. 4o', '. 2o i 3h', 'o 4h H h', 'o H 3h 2o', 'o 3H o 2.', 'o 2i 2h o .', 'o H 2h H o .', '. o 2H o 2.', 'o 2i h o 2.', '. o 2H o 2.', '2. 2o 3.', '3. o 3.']),
+      front: cel(-1, -1, ['5. 9o 10.', '3. 2o 2h 4i 3h 2o 8.', '2. o h 3i 4h H 4h o 7.', '. o h i 2h H 5h H 4h o 6.', 'o 6h H 5h H 4h o 5.', '8h H 4h H 5h o 4.', 'o 7h H 5h H 2h 4o 3.', '. 8h 3H 3h H 2h 2i h 2o .', '. 7h H 3. H 3h H 5h H o', '. o 2h 4H 7. H . h H 3h H o', '17. H h 4H o', '17. H h 2i 2h o', '18. o H 2h H o', '19. o 2H o .', '19. o 2i h o', '19. o 2H o .', '20. 2o 2.', '20. o 3.']) },
+    'lift1': { back: cel(-8, 2, ['6. 2o', '5. o 2h', '4. 4o', '2. 2o i 3h', '. o 4h H h', '. o H 2h 3o', 'o 3H o 3.', 'o 2i 2h o 2.', 'o H 2h H o 2.', '. o 2H o 3.', 'o 2i h o 3.', '. o 2H o 3.', '2. 2o 4.', '3. o 4.']),
+      front: cel(-1, -1, ['5. 9o 11.', '3. 2o 2h 4i 3h 2o 9.', '2. o h 3i 4h H 4h o 8.', '. o h i 2h H 5h H 4h 2o 6.', '7h H 5h H 5h o 5.', 'o 7h H 4h H 3h 4o 4.', '8h H 5h H 3h 2i h 2o 2.', '. 8h 3H 3h H 6h H o .', '. 7h H 3. H 3h H h H o 2h H o .', '. o 2h 4H 7. H . H o . o 3H o', '17. H h o 2i 2h o', '17. H 2o H 2h H o', '20. o 2H o .', '20. o 2i h o', '20. o 2H o .', '21. 2o 2.', '21. o 3.']) },
+    'tuck': { back: cel(-7, 4, ['5. o h', '4. o 2h', '3. 4o', '. 2o i 3h', 'o 4h H h', 'o H 3h H o', '. o 3H o .', '. o 2i 2h o', '. o H 2h H o', '2. 4o .']),
+      front: cel(-1, -1, ['5. 9o 10.', '3. 2o 2h 4i 3h 2o 8.', '2. o h 3i 4h H 4h o 7.', '. o h i 2h H 5h H 4h o 6.', 'o 6h H 5h H 3h o 6.', '8h H 4h H 4h o 5.', '8h H 5h H 4h o 4.', '. 8h 3H 3h H h 4o 3.', '. 7h H 3. H 3h H h 2i h 2o .', '. o 2h 4H 7. H . 5h H o', '17. h H 3h H o', '17. 5H o .', '17. h 2i 2h o .', '17. o H 2h H o .', '18. 4o 2.']) },
+    rear0: { front: cel(-5, 0, ['10. 8o 10.', '8. 2o h 4i 3h 2o 8.', '7. o h 3i 8h o 7.', '6. o h i 12h o 6.', '5. o 16h o 5.', '4. o 8h H 9h o 4.', '3. o 9h H 10h o 3.', '. 2o i 10h H 7h 2i h 2o .', 'o 4h H 8h H 11h H o', 'o H 3h 2H 6h H 8h H 3h H o', '. o 4H 7h H 8h 4H o .', '. o 2i 10h H 7h 2i 2h o .', '. o H 2h H o . h 10H h . o H 2h H o .', '2. o 2H o 16. o 2H o 2.', '. o 2i h o 16. o 2i h o .', '2. o 2H o 16. o 2H o 2.', '3. 2o 18. 2o 3.', '4. o 18. o 4.']) },
+    rear1: { front: cel(-5, 0, ['10. 8o 10.', '8. 2o 3h 4i h 2o 8.', '7. o 8h 3i h o 7.', '6. o 12h i h o 6.', '5. o 16h o 5.', '4. o 9h H 8h o 4.', '3. o 10h H 9h o 3.', '. 2o h 2i 7h H 10h i 2o .', 'o H 11h H 8h H 4h o', 'o H 3h H 8h H 6h 2H 3h H o', '. o 4H 8h H 7h 4H o .', '. o 2h 2i 7h H 10h 2i o .', '. o H 2h H o . h 10H h . o H 2h H o .', '2. o 2H o 16. o 2H o 2.', '. o h 2i o 16. o h 2i o .', '2. o 2H o 16. o 2H o 2.', '3. 2o 18. 2o 3.', '4. o 18. o 4.']) },
   },
 ];
 // end cels
