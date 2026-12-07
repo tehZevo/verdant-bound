@@ -53,6 +53,34 @@ export function tintFor(id: string): string {
   return TINTS[h % TINTS.length];
 }
 
+/* ---------------- level and job ---------------- */
+
+/** A peer's level and job number, as their name tag carries them (#1340). */
+export interface Rank { lv: number; j: number }
+
+/** A peer's level (1-100) and job (1-4) checked, or null if either is junk or
+ *  missing (a peer on an older version sends neither). */
+export function cleanRank(lv: unknown, j: unknown): Rank | null {
+  const ok = (v: unknown, max: number): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= max;
+  return ok(lv, 100) && ok(j, 4) ? { lv, j } : null;
+}
+
+/** The flourishes a peer's rank change earns: the level-up pillar when their
+ *  level rose, the job-up one when their job did. Meeting a peer (no earlier
+ *  rank) earns none: they didn't just level, we just arrived. */
+export type RankUp = 'levelUp' | 'jobUp';
+export function rankUps(before: Rank | undefined, now: Rank): RankUp[] {
+  if (!before) return [];
+  const out: RankUp[] = [];
+  if (now.lv > before.lv) out.push('levelUp');
+  if (now.j > before.j) out.push('jobUp');
+  return out;
+}
+
+/** A peer's name tag: their level before their name, like a mob's label
+ *  (just the name for a peer whose level we don't know). */
+export const tagFor = (name: string, rank: Rank | undefined): string => (rank ? `LV.${rank.lv} ${name}` : name);
+
 /* ---------------- ghost skill effects ---------------- */
 
 interface Run { pose: string; since: number; fired: boolean }

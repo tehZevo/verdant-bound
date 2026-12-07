@@ -5,13 +5,14 @@ import { game, player } from './state';
 import { isTownId, placeKey, START_TOWN } from './world';
 import { devTag } from './dev';
 import { remoteKills, resetBoost, takeBatch } from './boost';
-import { ingest, newTrack, Recorder, type GhostTrack, type Packet, type PetSample, type Pose } from './ghost';
-import { cleanName, clearShots, myName, queueShot, tintFor, type ShotMsg } from './presence';
+import { ingest, newTrack, Recorder, view, type GhostTrack, type Packet, type PetSample, type Pose } from './ghost';
+import { cleanName, cleanRank, clearShots, myName, queueShot, rankUps, tintFor, type Rank, type RankUp, type ShotMsg } from './presence';
 import { addChat, addNote, cleanChat, clearBubbles, SELF } from './chat';
 import { cheered, cheersLeft, cheerTarget, CHEER, minutes, nextCheerMs, spendCheer } from './cheer';
 import { cleanLook, myLook, watchLook, type Look } from './look';
 import { chair, CHAIR_LIST, type ChairKind } from './chairs';
 import { petSample } from './pets';
+import { FX_DUR } from './config';
 
 /** Players per channel; a full channel spills into the next one. */
 export const MAX_PER_CHANNEL = 20;
@@ -72,16 +73,18 @@ export const roster = {
   chairs: new Map<string, ChairKind>(),
   /** The pet flying around each player (absent: they have none out). */
   pets: new Map<string, PetSample>(),
+  /** Each player's level and job (absent for players on older versions). */
+  ranks: new Map<string, Rank>(),
   /** Drop a player who left (their bubbles and emotes too). */
   forget(id: string): void {
     roster.tracks.delete(id); roster.names.delete(id); roster.looks.delete(id); roster.chairs.delete(id);
-    roster.pets.delete(id);
+    roster.pets.delete(id); roster.ranks.delete(id);
     clearBubbles(id); clearEmotes(id);
   },
   /** Empty the roster when we change rooms. */
   clear(): void {
     roster.tracks.clear(); roster.names.clear(); roster.looks.clear(); roster.chairs.clear();
-    roster.pets.clear();
+    roster.pets.clear(); roster.ranks.clear();
     clearShots(); clearBubbles(); clearEmotes(); resetBoost();
   },
 };
@@ -179,12 +182,15 @@ function postLobby(): void {
   const key = `${at.p}:${at.c}`;
   if (key !== posted && lobbyAt) { posted = key; lobbyAt.set(at); }
 }
-/** Our side of a name tag: set once, and again whenever your look or chair changes. */
-interface Who { n: string; l?: Look; c?: ChairKind | null }
+/** Our side of a name tag: set once, and again whenever your look, chair,
+ *  level or job changes. `v` is the level and `j` the job number (#1340). */
+interface Who { n: string; l?: Look; c?: ChairKind | null; v?: number; j?: number }
 /** Our name tag as it stands now. */
-const whoNow = (): Who => ({ n: myName(), l: myLook(), c: chair.kind });
-/** The chair our name tag last carried (re-sent when you buy another). */
-let sentChair: ChairKind | null = null;
+const whoNow = (): Who => ({ n: myName(), l: myLook(), c: chair.kind, v: player.level, j: player.job.job });
+/** What our name tag last carried of the things that change in play (chair,
+ *  level, job): it is sent again when any of them changes. */
+const whoKey = (): string => `${chair.kind}:${player.level}:${player.job.job}`;
+let sentWho = '';
 /** What we can send to the room. */
 interface Sends {
   /** kill counts, in batches; each peer's waves speed up (see boost.ts) */
@@ -225,6 +231,18 @@ function meet(id: string, val: Who): void {
   roster.names.set(id, cleanName(val.n));
   if (val.l) roster.looks.set(id, cleanLook(val.l)); else roster.looks.delete(id);
   if (val.c && CHAIR_LIST.includes(val.c)) roster.chairs.set(id, val.c); else roster.chairs.delete(id);
+  const rank = cleanRank(val.v, val.j);
+  if (!rank) { roster.ranks.delete(id); return; }
+  for (const type of rankUps(roster.ranks.get(id), rank)) flourish(id, type);
+  roster.ranks.set(id, rank);
+}
+
+/** Play a peer's level-up or job-up pillar on their ghost (it follows them, see drawGhosts). */
+function flourish(id: string, type: RankUp): void {
+  const tr = roster.tracks.get(id);
+  const g = tr ? view(tr, performance.now()) : null;
+  if (!g) return;
+  game.fx.push({ type, x: g.x, y: g.y + 24, t: FX_DUR[type], ghost: id });
 }
 
 /** Send to the room, if anyone's there to hear it. */
@@ -241,10 +259,12 @@ function makeStates(room: Room): Pick<Link, 'pos' | 'who'> {
     else receive(meta.userId, val);
   });
   const who = room.makeUserState<Who>('who', whoNow());
-  sentChair = chair.kind;
+  sentWho = whoKey();
   who.onChange((val, meta) => {
     if (meta.self) return;
-    if (meta.removed || !val) { roster.names.delete(meta.userId); roster.looks.delete(meta.userId); roster.chairs.delete(meta.userId); }
+    if (meta.removed || !val) {
+      roster.names.delete(meta.userId); roster.looks.delete(meta.userId); roster.chairs.delete(meta.userId); roster.ranks.delete(meta.userId);
+    }
     else meet(meta.userId, val);
   });
   watchLook((l) => who.set({ ...whoNow(), l }));
@@ -382,7 +402,7 @@ export function sync(): void {
   if (!net.started || net.solo || !canConnect()) return;
   if (!link || placeKey(game.floor.place) !== net.place) connect(net.channel);
   postLobby();
-  if (link && chair.kind !== sentChair) { sentChair = chair.kind; link.who.set(whoNow()); }
+  if (link && whoKey() !== sentWho) { sentWho = whoKey(); link.who.set(whoNow()); }
   const p = rec.tick(performance.now(), player.x, player.y, player.vx, player.vy, localPose(), player.face, myName(), petSample());
   if (p) link?.pos.set(p);
   const k = takeBatch(performance.now());

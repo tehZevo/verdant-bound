@@ -9,7 +9,7 @@ import { SELF } from '../src/chat';
 import { cleanEmote, clearEmotes, EMOTE_MS, emoteFor, setEmote } from '../src/emotes';
 import { setKey } from '../src/input';
 import { ingest, INTERP_MS, newTrack, Recorder, SEND_MS, view, type Packet } from '../src/ghost';
-import { cleanName, clearShots, dueShots, ghostFx, NAME_MAX, queueShot, randomName, SHOT_GAP, tintFor } from '../src/presence';
+import { cleanName, cleanRank, clearShots, dueShots, ghostFx, NAME_MAX, queueShot, randomName, rankUps, SHOT_GAP, tagFor, tintFor } from '../src/presence';
 
 describe('ghosts (other players)', () => {
   // A sender walks right at 60 px/s for 2s at 60 fps, jumping for the second
@@ -132,6 +132,26 @@ describe('presence', () => {
     expect(cleanName('  hi there!!<b> ')).toBe('HITHEREB');
     expect(cleanName(null)).toBe('');
     expect(cleanName('x'.repeat(40)).length).toBe(NAME_MAX);
+  });
+
+  it('a peer\'s level and job are checked; junk or a missing one is dropped (#1340)', () => {
+    expect(cleanRank(12, 2)).toEqual({ lv: 12, j: 2 });
+    expect(cleanRank(undefined, undefined)).toBeNull();
+    expect(cleanRank(101, 2)).toBeNull();
+    expect(cleanRank(12, 9)).toBeNull();
+    expect(cleanRank(1.5, 1)).toBeNull();
+  });
+
+  it('a peer\'s level-up and job advance play their pillars; meeting them plays none (#1340)', () => {
+    expect(rankUps(undefined, { lv: 30, j: 3 })).toEqual([]);
+    expect(rankUps({ lv: 9, j: 1 }, { lv: 10, j: 1 })).toEqual(['levelUp']);
+    expect(rankUps({ lv: 10, j: 1 }, { lv: 10, j: 2 })).toEqual(['jobUp']);
+    expect(rankUps({ lv: 10, j: 2 }, { lv: 10, j: 2 })).toEqual([]);
+  });
+
+  it('a peer\'s name tag leads with their level, like a mob\'s label (#1340)', () => {
+    expect(tagFor('SWIFTFOX', { lv: 12, j: 2 })).toBe('LV.12 SWIFTFOX');
+    expect(tagFor('SWIFTFOX', undefined)).toBe('SWIFTFOX');
   });
 
 
