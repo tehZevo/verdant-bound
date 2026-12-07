@@ -7,8 +7,8 @@ import { fillRect, newGrid, type Grid } from './grid';
      portal/<frame>     blue, its inside wound into three spiral arms that
                         turn round a bright eye (town to town, and tinted
                         red for a way back down)
-     portal-up/<frame>  no pad: a glowing fracture hanging in the air, light
-                        streaming down from it like sunrays (the ways up)
+     portal-up/<frame>  no pad: a wide rift torn across the air, a fan of
+                        shimmering godrays pouring down from it (the ways up)
    drawworld.ts plays the frames and tints them (a way down, a sealed portal).
    ============================================================ */
 
@@ -57,28 +57,29 @@ function padGrid(look: PadLook, f: number): Grid {
 /** Frame f of the blue spiral portal (town to town; a way down tints it red). */
 export const portalGrid = (f = 0): Grid => padGrid(SPIRAL, f);
 
-/* The way up: a crack in the air, its light pouring down to the ground. */
+/* The way up: a wide rift torn across the air, its light pouring down to the
+   ground in a fan of shimmering godrays. Bigger than the pad, so it has its
+   own frame size. */
+export const UP_W = 40, UP_H = 40;
 
-/** The fracture's rows, top to bottom from FRACTURE_TOP: how far each row's
- *  white core sits from the portal's centre line and how wide it is (0: only
- *  the light-blue edge, where the crack thins to a hairline). */
-const FRACTURE_TOP = 1;
-const FRACTURE: [number, number][] = [
-  [0, 0], [0, 0], [1, 1], [1, 1], [0, 1], [-1, 1], [-1, 2], [-2, 2], [-1, 2],
-  [0, 2], [1, 2], [1, 1], [0, 1], [-1, 1], [-1, 1], [0, 0], [0, 0],
+/** The rift's columns, left to right from RIFT_X: how far each column's white
+ *  core sits from RIFT_Y and how tall it is (0: only the light-blue edge, where
+ *  the tear thins to a hairline at its tips). */
+const RIFT_X = 5, RIFT_Y = 6;
+const RIFT: [number, number][] = [
+  [0, 0], [0, 0], [-1, 0], [-1, 1], [0, 1], [0, 1], [1, 1], [1, 2], [0, 2], [0, 2],
+  [-1, 2], [-1, 3], [0, 3], [0, 3], [1, 3], [0, 3], [0, 3], [-1, 2], [-1, 2], [0, 2],
+  [1, 2], [1, 2], [0, 1], [0, 1], [-1, 1], [-1, 1], [0, 1], [1, 0], [0, 0], [0, 0],
 ];
-/** Hairline cracks splitting off the fracture: runs of [x, y] edge pixels. */
-const BRANCHES: [number, number][][] = [
-  [[12, 5], [13, 4], [14, 4]],
-  [[7, 11], [6, 12], [5, 12]],
-  [[13, 11], [14, 12]],
+/** Hairline cracks splitting off the rift: runs of [x, y] edge pixels. */
+const CRACKS: [number, number][][] = [
+  [[9, 4], [8, 3], [7, 3]],
+  [[17, 3], [18, 2]],
+  [[24, 9], [25, 10], [26, 10]],
+  [[30, 4], [31, 3]],
 ];
-/** The sunrays: where each one meets the ground, x px (the portal is 20 wide). */
-const RAY_ENDS = [1, 5.5, 10, 14.5, 19];
-/** Where the rays leave the fracture, its widest part. */
-const RAY_FROM = { x: CX, y: FRACTURE_TOP + 8 };
 
-const CORE = '#ffffff', EDGE = '#9fdcfa', GLOW = '#4fa4e4', RAY = [216, 244, 255];
+const CORE = '#ffffff', EDGE = '#9fdcfa', GLOW = [79, 164, 228], RAY = [216, 244, 255];
 
 /** Set a pixel to a colour at an alpha 0..255, unless it's already brighter. */
 function light(g: Grid, x: number, y: number, rgb: number[], a: number): void {
@@ -88,46 +89,56 @@ function light(g: Grid, x: number, y: number, rgb: number[], a: number): void {
   g.px[i] = rgb[0]; g.px[i + 1] = rgb[1]; g.px[i + 2] = rgb[2]; g.px[i + 3] = a;
 }
 
-/** The sunrays fanning down from the fracture: soft beams two px wide that
- *  fade out toward the ground, each swelling in turn so a shimmer sweeps
- *  across them as the frames loop. */
+/** The godray streaks across the fan: [stripes across it, frames per sweep
+ *  (signed: which way it drifts), weight]. Whole numbers of stripes and of
+ *  sweeps per loop, so the frames loop seamlessly; mixing a few makes the
+ *  beams vary in width and brightness and shimmer as they cross. */
+const STREAKS: [number, number, number][] = [[7, 1, 0.45], [12, -1, 0.35], [19, 2, 0.2]];
+/** The fan's half-width where it leaves the rift and where it meets the ground. */
+const FAN_TOP = 11, FAN_FOOT = UP_W / 2;
+/** Brightness steps (alpha) so the light stays crisp pixel art. */
+const RAY_STEPS: [number, number][] = [[0.62, 120], [0.44, 86], [0.27, 56], [0.12, 30]];
+
+/** The light under the rift: a continuous fan spreading down to the ground,
+ *  brightest under the rift's middle, fading toward its sides and the ground,
+ *  streaked by drifting godrays. */
 function paintRays(g: Grid, f: number): void {
-  RAY_ENDS.forEach((ex, k) => {
-    const swell = 0.5 + 0.5 * Math.cos(2 * Math.PI * (f / PORTAL_FRAMES - k / RAY_ENDS.length));
-    for (let y = RAY_FROM.y; y < PORTAL_H; y++) {
-      const t = (y - RAY_FROM.y) / (PORTAL_H - 1 - RAY_FROM.y);
-      const x = RAY_FROM.x - 1 + (ex - RAY_FROM.x) * t;
-      const l = (1 - t) * (0.5 + 0.5 * swell);
-      // quantized to three steps so the rays stay crisp pixel art
-      const a = l > 0.6 ? 110 : l > 0.3 ? 70 : l > 0.08 ? 36 : 0;
-      if (!a) continue;
-      light(g, Math.floor(x), y, RAY, a);
-      light(g, Math.floor(x) + 1, y, RAY, a);
+  const cx = UP_W / 2, top = RIFT_Y + 1, phase = f / PORTAL_FRAMES;
+  for (let y = top; y < UP_H; y++) {
+    const t = (y - top) / (UP_H - 1 - top); // 0 at the rift, 1 on the ground
+    const half = FAN_TOP + (FAN_FOOT - FAN_TOP) * t;
+    for (let x = 0; x < UP_W; x++) {
+      const u = (x + 0.5 - cx) / half; // -1..1 across the fan
+      if (Math.abs(u) >= 1) continue;
+      const streak = STREAKS.reduce((sum, [n, sweep, w]) =>
+        sum + w * (0.5 + 0.5 * Math.cos(Math.PI * n * u + 2 * Math.PI * sweep * phase)), 0);
+      const l = (1 - u * u) * (1 - 0.8 * t) * (0.1 + 1.3 * streak * streak);
+      const step = RAY_STEPS.find(([min]) => l > min);
+      if (step) light(g, x, y, RAY, step[1]);
     }
-  });
+  }
 }
 
-/** The fracture itself: a jagged white core in a light-blue edge, in a soft
- *  glow that breathes with the frames, a glint running down it. */
-function paintFracture(g: Grid, f: number): void {
+/** The rift itself: a jagged white core in a light-blue edge, in a soft glow
+ *  that breathes with the frames, a glint running along it. */
+function paintRift(g: Grid, f: number): void {
   const glow = 150 + Math.round(70 * Math.sin(2 * Math.PI * f / PORTAL_FRAMES));
-  const glowRgb = [1, 3, 5].map((i) => parseInt(GLOW.slice(i, i + 2), 16));
-  const glint = (f * 2) % FRACTURE.length;
-  FRACTURE.forEach(([dx, core], r) => {
-    const y = FRACTURE_TOP + r, x0 = Math.floor(CX) - Math.ceil(core / 2) + dx;
-    light(g, x0 - 2, y, glowRgb, glow);
-    light(g, x0 + core + 1, y, glowRgb, glow);
-    fillRect(g, x0 - 1, y, core + 2, 1, EDGE);
-    if (core) fillRect(g, x0, y, core, 1, CORE);
-    if (r === glint || r === glint + 1) fillRect(g, x0 - 1, y, core + 2, 1, CORE);
+  const glint = Math.round((f / PORTAL_FRAMES) * RIFT.length);
+  RIFT.forEach(([dy, core], c) => {
+    const x = RIFT_X + c, y0 = RIFT_Y - Math.ceil(core / 2) + dy;
+    light(g, x, y0 - 2, GLOW, glow);
+    light(g, x, y0 + core + 1, GLOW, glow);
+    fillRect(g, x, y0 - 1, 1, core + 2, EDGE);
+    if (core) fillRect(g, x, y0, 1, core, CORE);
+    if (Math.abs(c - glint) <= 1) fillRect(g, x, y0 - 1, 1, core + 2, CORE);
   });
-  for (const run of BRANCHES) for (const [x, y] of run) fillRect(g, x, y, 1, 1, EDGE);
+  for (const run of CRACKS) for (const [x, y] of run) fillRect(g, x, y, 1, 1, EDGE);
 }
 
-/** Frame f of a way up: the fracture with its sunrays, no pad. */
+/** Frame f of a way up: the rift with its godrays, no pad. */
 export function upPortalGrid(f = 0): Grid {
-  const g = newGrid(PORTAL_W, PORTAL_H);
+  const g = newGrid(UP_W, UP_H);
   paintRays(g, f);
-  paintFracture(g, f);
+  paintRift(g, f);
   return g;
 }

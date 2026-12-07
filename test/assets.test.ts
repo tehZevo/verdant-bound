@@ -4,7 +4,7 @@ import { POSES } from '../src/ghost';
 import { BACKDROPS, meteorFade, particlesAt } from '../src/backdrop';
 import { HURT, MOB_ART, paintMob } from '../src/mobart';
 import { PROP_H, PROP_W, propAt, PROPS } from '../src/props';
-import { PORTAL_H, PORTAL_W, portalGrid } from '../src/portalart';
+import { PORTAL_H, PORTAL_W, UP_H, UP_W, portalGrid, upPortalGrid } from '../src/portalart';
 import { BOT_H, hash, TILESETS, tilesetFor, TOP_H, TOP_W, variantAt } from '../src/tileset';
 import { MAP_AREAS } from '../src/world';
 import { fillRect, newGrid } from '../src/grid';
@@ -111,6 +111,39 @@ describe('the portal', () => {
 
   it('sits on its ground ring at the bottom', () => {
     expect(filled(0, PORTAL_W / 2, PORTAL_H - 1)).toBe(true);
+  });
+});
+
+describe('the way up', () => {
+  /** A pixel's alpha on a frame of the way up. */
+  const alpha = (f: number, x: number, y: number): number => upPortalGrid(f).px[(y * UP_W + x) * 4 + 3];
+  /** How many separate lit runs cross a row: one per godray. */
+  const rays = (y: number): number => {
+    const g = upPortalGrid(0);
+    const bright = (x: number): boolean => g.px[(y * UP_W + x) * 4 + 3] >= 56;
+    return Array.from({ length: UP_W }, (_, x) => x).filter((x) => bright(x) && (x === 0 || !bright(x - 1))).length;
+  };
+
+  it('is larger than the pad', () => {
+    expect(UP_W).toBeGreaterThan(PORTAL_W);
+  });
+
+  it('its rift runs across: lit near both sides of the top', () => {
+    expect(alpha(0, 6, 6)).toBe(255);
+    expect(alpha(0, UP_W - 7, 6)).toBe(255);
+  });
+
+  it('its light reaches the ground', () => {
+    expect(alpha(0, UP_W / 2, UP_H - 1)).toBeGreaterThan(0);
+  });
+
+  it('pours down in more than five godrays', () => {
+    const underRift = 14;
+    expect(rays(underRift)).toBeGreaterThan(5);
+  });
+
+  it('shimmers: the next frame is a different picture', () => {
+    expect(upPortalGrid(1).px.join()).not.toBe(upPortalGrid(0).px.join());
   });
 });
 

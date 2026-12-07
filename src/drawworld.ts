@@ -59,7 +59,7 @@ export function portalTint(p: Portal): string {
 }
 
 /** The portal's animated frame in its look: the ways up shine down from their
- *  fracture, the town warp spins blue, a way down spins red, and a sealed
+ *  rift, the town warp spins blue, a way down spins red, and a sealed
  *  portal is dark. */
 function portalFrame(p: Portal): { s: HTMLCanvasElement; tinted: HTMLCanvasElement } {
   const f = Math.floor((performance.now() / 1000) * PORTAL_FPS) % PORTAL_FRAMES;
