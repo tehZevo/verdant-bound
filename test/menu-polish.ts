@@ -140,12 +140,7 @@ import { AREA_MOB_CAP, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMOTES, emoteF
   check('floor rooms are tagged with the hour; towns and an empty hour are not',
     roomId('shore-2', 2, '', '2026112414') === 'eurekaland-shore-2-c2-h2026112414' && roomId('shore-2', 1, 'ABCDE', '2026112414').endsWith('-pABCDE-h2026112414')
     && roomId('driftwood', 1, '', '2026112414') === 'eurekaland-driftwood-c1' && roomId('shore-2', 1, '', '') === 'eurekaland-shore-2-c1');
-  const was = net.hour;
-  net.hour = '2026112414'; gotoPlace(climb(3)); const a = JSON.stringify(game.floor.platforms.map((p) => [p.x, p.y]));
-  gotoPlace(climb(3)); const a2 = JSON.stringify(game.floor.platforms.map((p) => [p.x, p.y]));
-  net.hour = '2026112415'; gotoPlace(climb(3)); const b = JSON.stringify(game.floor.platforms.map((p) => [p.x, p.y]));
-  check('a floor\'s layout is built afresh each hour, and is the same for everyone in it', a === a2 && a !== b);
-  net.hour = was;
+  // (the layout's hour is checked in net.test.ts)
 }
 
 {

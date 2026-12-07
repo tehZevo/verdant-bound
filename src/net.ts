@@ -43,6 +43,22 @@ export const roomId = (place: string, channel: number, code = net.code, hour = n
 /** The UTC hour stamp for a time: YYYYMMDDHH. */
 export const hourStamp = (ms: number): string => new Date(ms).toISOString().slice(0, 13).replace(/[-T]/g, '');
 
+/** The place key the hour was fixed for. */
+let hourPlace = '';
+/** Fix the hour for a place we're entering: a new place takes the current
+ *  hour, and the same place again (rebuilt, or a channel hop) keeps it. The
+ *  floor's layout is seeded with it and its room is named with it, so both
+ *  must take it from here (#1333: a layout seeded with the last floor's hour
+ *  put the ground at another height than everyone else's in the room).
+ *  Offline (before Play, or solo) there is no room to match: no hour, so a
+ *  floor keeps one layout. */
+export function enterHour(place: string): void {
+  if (!net.started || net.solo) { net.hour = ''; hourPlace = ''; return; }
+  if (place === hourPlace && net.hour) return;
+  hourPlace = place;
+  net.hour = hourStamp(Date.now());
+}
+
 /* ---------------- private instances ---------------- */
 /** Letters for instance codes: no I or O, which read as 1 and 0. */
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -293,9 +309,9 @@ function connect(channel: number): void {
   link?.room.leave();
   roster.clear();
   net.channel = channel;
-  // a new place takes the current hour; a channel hop on the same place keeps it
+  // the hour the floor was built with (see enterHour)
   const here = placeKey(game.floor.place);
-  if (net.place !== here || !net.hour) net.hour = hourStamp(Date.now());
+  enterHour(here);
   net.place = here;
   // identity: 'none' gives each tab its own userId; the default persists one
   // per browser, so two tabs in a profile would share a slot and overwrite
