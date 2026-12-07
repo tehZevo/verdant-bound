@@ -63,6 +63,21 @@ describe('ghosts (other players)', () => {
     expect(recorder.tick(1400, 300, 200, 0, 0, 'walk', 1, 'OWL')!.pet).toBeUndefined();
   });
 
+  it('play the sender\'s pet back as smoothly as the sender (#1337)', () => {
+    // the pet flies right at 120 px/s for 2s at 60 fps, its owner standing still
+    const recorder = new Recorder(), track = newTrack();
+    for (let frame = 0; frame <= 120; frame++) {
+      const t = frame * (1000 / 60);
+      const packet = recorder.tick(t, 300, 200, 0, 0, 'idle', 1, 'OWL', { k: 1, x: Math.round(100 + t * 0.12), y: 180, f: 1 });
+      if (packet) ingest(track, packet, t);
+    }
+    const xs = [0, 1, 2, 3, 4].map((i) => view(track, 1400 + i * 16)!.pet!.x);
+    for (let i = 1; i < xs.length; i++) {
+      expect(xs[i]).toBeGreaterThan(xs[i - 1]);
+      expect(xs[i] - xs[i - 1]).toBeLessThan(3);
+    }
+  });
+
   it('show the sender as down from their knockout until they revive (#1339)', () => {
     arena();
     expect(netPose()).not.toBe('dead');
