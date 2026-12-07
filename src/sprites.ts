@@ -31,50 +31,46 @@ const SHUT = '#1a1010';
 /* Garden Snail: a boxy shell with a squared spiral groove, on a soft blue
    foot; eyes up on stalks. It glides: the stalks sway and the foot ripples. */
 const SNAIL_SHELL = [
-  '.ooooooooo.',
-  'ossssssssSo',
-  'osdddddddSo',
-  'osSSSSSSdSo',
-  'osdddddSdSo',
-  'osdSSSdSdSo',
-  'osdSdddSdSo',
-  'osdSSSSSdSo',
-  'osdddddddSo',
-  '.ooooooooo.',
+  '.ooooooo.',
+  'ossssssSo',
+  'osSSSSSdo',
+  'osdddSSdo',
+  'osdSdSSdo',
+  'osdSSSSdo',
+  'osddddddo',
+  '.ooooooo.',
 ];
 const SNAIL_HEAD = [
   '..b.b.',
   '..b.b.',
   '.oBBBo',
   'oBwBBo',
-  'BBBBBo',
   'BBBBmo',
-  'bBBBBo',
-  'bBBBo.',
-  'bBBBo.',
-  'bBBBo.',
+  'BBBBBo',
+  'BBBBo.',
+  'BBBBo.',
 ];
 const snailRows = (f: number): string[] => {
   const sway = f === 1 ? 1 : f === 3 ? -1 : 0, ripple = f % 2;
-  const eyes = [...'.'.repeat(17)]; eyes[13 + sway] = 'k'; eyes[15 + sway] = 'k';
+  const eyes = [...'.'.repeat(15)]; eyes[11 + sway] = 'k'; eyes[13 + sway] = 'k';
   return [
     eyes.join(''),
     ...SNAIL_SHELL.map((r, y) => r + SNAIL_HEAD[y]),
-    'oBwBwBwBwBwBBBBBo',
-    'o' + Array.from({ length: 15 }, (_, x) => (x % 2 === ripple ? 'b' : 'B')).join('') + 'o',
-    '.ooooooooooooooo.',
+    'oBwBwBwBwBwBBBo',
+    'o' + Array.from({ length: 13 }, (_, x) => (x % 2 === ripple ? 'b' : 'B')).join('') + 'o',
+    '.ooooooooooooo.',
   ];
 };
 const SNAIL_PAL = { o: '#14304a', S: '#3f86c4', s: '#7fcaf8', d: '#24568a', B: '#5fb8f0', b: '#3a8ccc', w: '#a8dcfa', k: '#0d1424', m: '#24568a' };
 const snailSprite = (f: number): Sprite => grid(snailRows(f), SNAIL_PAL);
 /** Idle, its foot still: the stalks draw in, stand up, then lean back to look round. */
 const snailIdle = (i: number): Sprite => grid(marked(snailRows(0), [
-  [], [[13, 0, '.'], [15, 0, '.'], [13, 1, 'k'], [15, 1, 'k']], [], [[13, 0, '.'], [15, 0, '.'], [12, 0, 'k'], [14, 0, 'k']],
+  [], [[11, 0, '.'], [13, 0, '.'], [11, 1, 'k'], [13, 1, 'k']], [], [[11, 0, '.'], [13, 0, '.'], [10, 0, 'k'], [12, 0, 'k']],
 ][i] as [number, number, string][]), SNAIL_PAL);
 /** Hurt: the stalks snap down into the head and the eyes screw shut. */
 const snailHurt = (): Sprite => grid(marked(snailRows(0), [
-  [13, 0, '.'], [15, 0, '.'], [13, 1, '.'], [15, 1, '.'], [13, 2, '.'], [15, 2, '.'],
-  [13, 4, 'k'], [14, 4, 'k'], [15, 4, 'k'], [15, 6, 'k'], [15, 7, 'k'],
+  [11, 0, '.'], [13, 0, '.'], [11, 1, '.'], [13, 1, '.'], [11, 2, '.'], [13, 2, '.'],
+  [11, 4, 'k'], [12, 4, 'k'], [13, 4, 'k'], [13, 5, 'k'], [13, 6, 'k'],
 ]), SNAIL_PAL);
 
 /** A four-legged trotter: on a stride the body lifts 1px and the legs splay. */
@@ -234,7 +230,6 @@ const crabRows = (f: number): string[] => { const c = f === 1 || f === 2, l = f 
   '.....oRooooooRo.....',
   '....oRRRRRRRRRRo....',
   '...oRRrRRRRRRrRRo...',
-  '...oRRRRRRRRRRRRo...',
   '....oDDDDDDDDDDo....',
   '...oDo.oDo.oDo.oDo..',
   ...l ? ['....oDo.oDo.oDo.oDo.', '.....o...o...o...o..'] : ['..oDo..oDo..oDo.oDo.', '..o.....o....o...o..'],
@@ -256,30 +251,26 @@ const crabHurt = (): Sprite => grid(marked(crabRows(1), [[8, 3, 'o'], [9, 3, 'o'
 
 /** Hermit crab: 4 frames, legs every frame, the eye stalk blinking on the last. */
 const hermitRows = (f: number): string[] => marked([
-  '.....oooooo.......',
-  '...ooSSSSSSoo.....',
-  '..oSSsssssSSSo....',
-  '.oSSsSSSSSsSSo....',
-  '.oSsSSoooSSsSSo...',
-  'oSSsSo...oSsSSo...',
-  'oSSsSo.oooSsSSo.wo',
-  'oSSsSSooSSSsSSo.ko',
-  'oSSSsSSSSSsSSSooRo',
-  '.oSSSsssssSSSoRRRo',
-  '.oSSSSSSSSSSSoRrRRo',
-  '..ooSSSSSSSSoRRRRo',
-  '....oooooooooRRoo.',
-  '.....oDo.oDo.oDo..',
-  ...f % 2 ? ['......oDo..oDo.oDo', '.......o....o....o'] : ['....oDo..oDo..oDo.', '....o.....o....o..'],
-].map((r) => r.padEnd(19, '.')), f === 3 ? [[16, 6, 'o']] : []);
+  '...oooooo.........',
+  '.ooSSsssSoo.......',
+  'oSSsSSSSSsSo......',
+  'oSsSSoooSsSo...wo.',
+  'oSsSo.oSSsSo...ko.',
+  'oSsSSooSsSSo...o..',
+  'oSSsssSSSSSoooRRo.',
+  '.oSSSSSSSSoRRRrRRo',
+  '..ooSSSSSoRRRRRRo.',
+  '....oooooDDDDDDo..',
+  ...f % 2 ? ['.....oDo.oDo.oDo..', '.....o...o...o....'] : ['....oDo.oDo.oDo...', '....o...o...o.....'],
+], f === 3 ? [[15, 3, 'o']] : []);
 const HERMIT_PAL = { o: '#2a1a10', S: '#e8b48a', s: '#f4d8bc', R: '#d9563a', r: '#ff8a64', D: '#a8402a', w: '#ffffff', k: '#0d1424' };
 const hermitSprite = (f: number): Sprite => grid(hermitRows(f), HERMIT_PAL);
 /** Idle, legs still: it blinks, then ducks its eye stalk toward the shell and back. */
 const hermitIdle = (i: number): Sprite => grid(marked(hermitRows(0), [
-  [], [[16, 6, 'o']], [], [[16, 6, '.'], [17, 6, '.']],
+  [], [[15, 3, 'o']], [], [[15, 3, '.'], [16, 3, '.'], [15, 4, 'w'], [16, 4, 'o'], [15, 5, 'k']],
 ][i] as [number, number, string][]), HERMIT_PAL);
 /** Hurt: it ducks back toward its shell, eye squeezed shut. */
-const hermitHurt = (): Sprite => grid(marked(hermitRows(0), [[16, 6, '.'], [17, 6, '.'], [16, 7, 'o'], [17, 7, 'o'], [17, 8, 'k']]), HERMIT_PAL);
+const hermitHurt = (): Sprite => grid(marked(hermitRows(0), [[15, 3, '.'], [16, 3, '.'], [15, 4, '.'], [16, 4, '.'], [14, 5, 'o'], [15, 5, 'o'], [13, 6, 'k']]), HERMIT_PAL);
 
 /** Gull: a 4-frame wingbeat, up → level → down → level. */
 const GULL_LEVEL = [

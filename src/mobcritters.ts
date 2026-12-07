@@ -1,0 +1,236 @@
+/* ============================================================
+   CRITTERS (#1322)
+   The Lv.1-30 plan enemies, each painted as its own species at its
+   size tier (#1292): fills only, which mobart.ts's `species` rings in
+   one outline, so a body reads as a single silhouette. Light comes from
+   the top left: a highlight up there, the shade colour along the
+   bottom and back. Facing right, inside the w x h box, one pixel in
+   from every edge (the outline takes that row and column).
+   ============================================================ */
+
+import { eye, OUT, type Feats, type Look, type MobPaint } from './mobart';
+
+/** Which frame a painter is drawing: a walk/flap beat (0-3), the hurt pose,
+ *  an idle beat (0-3), or the jump. Exactly one is set. */
+export interface Pose { walk: number; hurt: boolean; idle: number; air: boolean }
+
+/** A filled oval, no outline. */
+function ell(q: MobPaint, x0: number, y0: number, w: number, h: number, col: string): void {
+  const rx = w / 2, cx = x0 + rx;
+  for (let y = 0; y < h; y++) {
+    const t = (y + 0.5 - h / 2) / (h / 2), half = Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)));
+    if (half > 0) q(Math.round(cx - half), y0 + y, col, half * 2, 1);
+  }
+}
+const MOUTH = '#5a1a2a';
+/** A 1px eye: open, mid-blink (its lid), or squeezed shut when hurt. */
+function eye1(q: MobPaint, x: number, y: number, L: Look, s: Pose): void {
+  if (s.idle === 2) q(x, y, L.d);
+  else eye(q, x, y, L, s.hurt);
+}
+
+/* ---------------- hoppers ---------------- */
+
+/** Rabbit and hare: a round body on its haunches, a round head, two tall ears
+ *  (the far one in shade, the near one pink inside) and a cotton tail. It hops:
+ *  crouch, push off, up, land. Idle it puffs, blinks and twitches an ear. */
+export function rabbit(q: MobPaint, s: Pose, L: Look): void {
+  const { w } = L;
+  const up = s.air || s.walk === 1 || s.walk === 2 ? 1 : 0, y = 1 - up;
+  const puff = s.idle === 1 || s.idle === 2 ? 1 : 0, hx = w - 7;
+  // ears: upright, folded flat back (hurt) or swept back (leaping)
+  if (s.hurt) { q(hx - 3, y + 3, L.d, 4, 1); q(hx - 2, y + 2, L.c, 4, 1); q(hx - 1, y + 2, L.a, 2, 1); }
+  else if (s.air) { q(hx, y + 1, L.d, 1, 3); q(hx + 1, y, L.c, 2, 2); q(hx + 2, y + 2, L.c, 1, 2); q(hx + 1, y + 1, L.a); }
+  else {
+    const twitch = s.idle === 3 ? 1 : 0;
+    q(hx + 1, y + 1, L.d, 1, 3);
+    q(hx + 3, y + 1 + twitch, L.c, 2, 3 - twitch); q(hx + 3, y + 2 + twitch, L.a, 1, 2 - twitch);
+  }
+  q(1, y + 5, L.l, 2, 2); // the tail
+  ell(q, 2 - puff, y + 4 - puff, w - 6 + puff, 6 + puff, L.c);
+  q(3, y + 5, L.l, 2, 1); // the light on its back
+  q(3, y + 9, L.d, w - 9, 1);
+  ell(q, hx, y + 3, 6, 5, L.c);
+  q(hx + 1, y + 4, L.l);
+  eye1(q, hx + 3, y + 4, L, s);
+  q(hx + 5, y + 5, L.a); // the nose
+  if (s.hurt) q(hx + 3, y + 6, MOUTH, 2, 1);
+  // feet: tucked under, the hind one pushing off, or kicked out behind
+  if (s.air) { q(1, 9, L.d, 3, 1); q(hx + 2, 9, L.d, 2, 1); }
+  else if (up) { q(2, 10, L.d, 3, 1); q(hx + 1, 9, L.d, 2, 1); }
+  else { q(3, 10, L.d, 4, 1); q(hx + 1, 10, L.d, 2, 1); }
+}
+
+/** Frogs: a flat wide body, an eye bulging on top, a long mouth line, a big
+ *  folded hind leg. It hops low: the hind leg kicks out behind. Idle its
+ *  throat puffs, it blinks, then shuffles. Feature `spots`: dark warning spots. */
+export function frog(feat: Feats) {
+  return (q: MobPaint, s: Pose, L: Look): void => {
+    const { w } = L;
+    const kick = s.air || s.walk === 1 || s.walk === 2, puff = s.idle === 1 || s.idle === 2 ? 1 : 0;
+    const hx = w - 9;
+    // the hind leg: folded thigh and foot, or stretched out behind
+    if (kick) { q(1, 8, L.d, 4, 2); q(1, 10, L.d, 3, 1); }
+    else { ell(q, 1, 5, 6, 6, L.c); q(1, 10, L.d, 6, 1); }
+    ell(q, 3, 4, w - 6, 7, L.c);
+    ell(q, hx, 3, 8, 7, L.c);
+    q(5, 5, L.a, 3, 1); q(4, 6, L.a); // the light along its back
+    if (feat.spots) { q(7, 5, OUT); q(10, 4, OUT); q(5, 7, OUT, 2, 1); q(10, 7, OUT); }
+    q(5, 9, L.l, w - 11, 1); // its pale belly
+    ell(q, hx + 2, 1 - (s.hurt ? 0 : 0), 5, 4, L.c); // the eye's bulge
+    if (s.hurt) eye(q, hx + 3, 2, L, true, 2);
+    else if (s.idle === 2) q(hx + 3, 3, OUT, 2, 1);
+    else { q(hx + 3, 2, L.e, 2, 2); q(hx + 3, 2, '#ffffff'); }
+    if (s.hurt) { q(hx + 4, 6, MOUTH, 3, 2); }
+    else q(hx + 3, 6, OUT, 5, 1); // the mouth
+    q(hx + 2, 7 + puff, L.l, 4, 1 + puff); // the throat
+    // the front leg
+    q(hx + 2 + (s.idle === 3 ? 1 : 0), 9, L.d, 2, 2);
+  };
+}
+
+/* ---------------- quadrupeds ---------------- */
+
+/** Otter: long and low, a thick tapering tail, a small round head with a pale
+ *  muzzle, short legs. */
+export function otter(q: MobPaint, s: Pose, L: Look): void {
+  const { w } = L;
+  const step = s.walk >= 0 ? s.walk % 2 : 0, hump = s.walk === 1 || s.walk === 3 ? 1 : 0;
+  const sniff = s.idle === 1 || s.idle === 2 ? 1 : 0, flick = s.idle === 3 ? 1 : 0;
+  // legs, diagonal pairs together; leaping, stretched fore and aft
+  const legs = [5, 8, w - 9, w - 6];
+  legs.forEach((x, i) => {
+    if (s.air) { q(x + (i < 2 ? -2 : 2), 8, L.d, 2, 2); return; }
+    const off = s.hurt ? (i < 2 ? -1 : 1) : step && i % 2 ? 1 : 0;
+    q(x + off, 9, L.d, 2, 2);
+  });
+  // the tail, tapering back and down (flicked up on the idle's last beat)
+  q(1, 6 - flick, L.d, 2, 1); q(2, 5 - flick, L.c, 3, 2); q(4, 4, L.c, 2, 3);
+  ell(q, 4, 3 - hump, w - 9, 7 + hump, L.c);
+  q(6, 4 - hump, L.l, 4, 1); // the light on its back
+  q(7, 8, L.l, w - 16, 1); // the pale belly
+  const hx = w - 7 - (s.hurt ? 1 : 0), hy = 2 + sniff - (s.hurt ? 1 : 0);
+  ell(q, hx, hy, 6, 5, L.c);
+  q(hx + 1, hy - 1, L.d); // the ear
+  q(hx + 4, hy + 2, L.l, 2, 2); q(hx + 5, hy + 2, OUT); // the muzzle and nose
+  eye1(q, hx + 3, hy + 1, L, s);
+  if (s.hurt) q(hx + 4, hy + 4, MOUTH, 2, 1);
+}
+
+/** Goat and ram, the standard-size (M) quadrupeds: a deep body on four long
+ *  legs, a neck up to a long head. A goat has horns swept back, a beard and a
+ *  flicked-up tail; a ram (`wool`) a fleece scalloped along its back and a
+ *  horn curled round its ear. */
+export function horned(feat: Feats) {
+  return (q: MobPaint, s: Pose, L: Look): void => {
+    const { w, h } = L, wool = !!feat.wool;
+    const step = s.walk >= 0 ? s.walk % 2 : 0, up = s.air ? 2 : s.walk === 1 || s.walk === 3 ? 1 : 0;
+    const sniff = s.idle === 1 || s.idle === 2 ? 2 : 0, flick = s.idle === 3 ? 1 : 0;
+    const legTop = 14, legH = h - 1 - legTop;
+    const fur = wool ? L.l : L.c;
+    // legs: two hind, two fore, the far one of each pair in shade; diagonal pairs step together
+    const legs = [5, 9, w - 13, w - 9];
+    legs.forEach((x, i) => {
+      const far = i % 2 === 0, col = far ? L.d : L.c;
+      if (s.air) { // tucked fore, stretched aft
+        if (i < 2) { q(x - 2, legTop - up, col, 2, 4); q(x - 4, legTop + 3 - up, col, 3, 2); }
+        else { q(x + 1, legTop - up, col, 2, 3); q(x + 2, legTop + 2 - up, col, 3, 2); }
+        return;
+      }
+      const off = s.hurt ? (i < 2 ? -1 : 1) : step && far ? 1 : 0;
+      q(x + off, legTop - up, col, 2, legH + up - 1);
+      q(x + off, h - 2, OUT, 2, 1); // the hoof
+    });
+    // the body
+    const by = 7 - up, bw = w - 14;
+    ell(q, 3, by, bw, 10, fur);
+    q(5, by + 1, wool ? '#ffffff' : L.l, Math.floor(bw / 3), 1); // the light along its back
+    q(6, by + 8, L.d, bw - 6, 1); // the shade under its belly
+    if (wool) for (let x = 5; x < bw; x += 3) { q(x, by - 1, fur, 2, 1); q(x + 1, by + 9, fur); } // the fleece's curls
+    else q(2, by - 1 + flick, L.c, 2, 2 + flick); // a goat's tail, flicked up
+    // the neck and head
+    const hurt = s.hurt ? 1 : 0, hx = w - 10 - hurt, hy = 3 + sniff - up - hurt * 2;
+    q(hx - 1, hy + 3, wool ? L.l : L.c, 4, by - hy);
+    ell(q, hx, hy, 7, 6, L.c);
+    q(hx + 5, hy + 3, L.c, 3, 3); // the muzzle
+    q(hx + 7, hy + 3, OUT); // the nostril
+    q(hx + 1, hy + 1, L.l, 2, 1);
+    q(hx - 1, hy + 2, L.d, 2, 1); // the ear, sticking back
+    if (s.hurt) { eye(q, hx + 5, hy + 1, L, true, 2); q(hx + 6, hy + 5, MOUTH, 2, 1); }
+    else if (s.idle === 2) q(hx + 4, hy + 2, OUT, 2, 1);
+    else { q(hx + 4, hy + 1, L.e, 2, 2); q(hx + 4, hy + 1, '#ffffff'); }
+    if (wool) { // a horn curled round the ear: back, down, forward
+      q(hx, hy - 1, L.a, 3, 1); q(hx - 2, hy, L.a, 3, 1); q(hx - 3, hy + 1, L.a, 1, 3); q(hx - 2, hy + 4, L.a, 2, 1);
+      q(hx - 1, hy, OUT); // the ridge on the curl
+    } else { // horns swept back, and a beard
+      q(hx + 1, hy - 1, L.a, 2, 1); q(hx, hy - 2, L.a, 2, 1); q(hx - 1, hy - 2 + 0, L.a, 1, 1);
+      q(hx + 5, hy + 6, L.a, 2, 2); q(hx + 5, hy + 8, L.a);
+    }
+  };
+}
+
+/* ---------------- fliers ---------------- */
+
+/** One wing out from the body's side at (x, y): `dir` -1 left, 1 right; its
+ *  rows rise (up), lie level, or droop (down) with the beat. `len` columns
+ *  long, `deep` rows deep at the root, tapering. */
+function wing(q: MobPaint, x: number, y: number, dir: -1 | 1, len: number, deep: number, beat: number, col: string, tip: string): void {
+  for (let i = 0; i < len; i++) {
+    const rise = beat === 0 ? -Math.round(i * 0.6) : beat === 2 ? Math.round(i * 0.6) : 0;
+    const d = Math.max(1, deep - Math.floor(i / 2));
+    q(x + dir * i, y + rise, i >= len - 2 ? tip : col, 1, d);
+  }
+}
+
+/** Bee: a fat striped abdomen with a stinger, a dark fuzzy thorax, a round
+ *  head with a big eye and an antenna; two pale wings buzzing over its back. */
+export function bee(q: MobPaint, s: Pose, L: Look): void {
+  const beat = s.hurt ? 0 : s.walk;
+  const wy = beat === 0 ? 1 : beat === 2 ? 3 : 2;
+  q(1, 7, L.d); // the stinger
+  ell(q, 2, 4, 10, 7, L.c);
+  for (const x of [5, 8]) q(x, 5, L.d, 2, 5); // the stripes
+  q(3, 5, L.l, 2, 1); // the light
+  ell(q, 10, 4, 4, 6, L.d); // the thorax
+  ell(q, 12, 3, 5, 6, L.c);
+  q(13, 4, L.l);
+  eye(q, 14, 5, L, s.hurt, 2);
+  if (s.hurt) q(14, 8, MOUTH, 2, 1);
+  q(14, 2, L.d); q(15, 1, L.d); // the antenna
+  q(10, 10, L.d); q(12, 10, L.d); // dangling legs
+  // the wings, the far one behind the near one
+  ell(q, 6, wy, 5, 3, L.a); ell(q, 8, wy + 1, 5, 3, L.a); q(9, wy + 1, '#ffffff', 2, 1);
+}
+
+/** Bat: a small furry body between two webbed wings ribbed with fingers, big
+ *  ears and glowing eyes. The wings beat up, level, down, level. */
+export function bat(q: MobPaint, s: Pose, L: Look): void {
+  const { w } = L, beat = s.hurt ? 0 : s.walk, cx = Math.floor(w / 2);
+  wing(q, cx - 3, 4, -1, cx - 3, 4, beat, L.d, L.c);
+  wing(q, cx + 2, 4, 1, cx - 3, 4, beat, L.d, L.c);
+  ell(q, cx - 3, 3, 6, 7, L.c);
+  q(cx - 2, 1, L.c, 1, 2); q(cx + 1, 1, L.c, 1, 2); // the ears
+  q(cx - 2, 4, L.l); // the light
+  eye(q, cx - 1, 5, L, s.hurt); eye(q, cx + 1, 5, L, s.hurt);
+  if (s.hurt) q(cx, 7, MOUTH); else q(cx, 7, '#ffffff'); // a fang
+  q(cx - 1, 10, L.d); q(cx + 1, 10, L.d); // the feet
+}
+
+/** Moth: a fuzzy body between broad wings (a big forewing with an eyespot
+ *  over a smaller hindwing, each side), feathered antennae. The wings beat
+ *  up, level, down, level. */
+export function moth(q: MobPaint, s: Pose, L: Look): void {
+  const { w } = L, beat = s.hurt ? 0 : s.walk, cx = Math.floor(w / 2);
+  const wy = beat === 0 ? 1 : beat === 2 ? 3 : 2, ww = cx - 2;
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? 1 : cx + 2, inner = side < 0 ? x + ww - 4 : x;
+    ell(q, inner, wy + 4, 4, 4, L.d); // the hindwing
+    ell(q, x, wy, ww, 6, L.c); // the forewing
+    q(x + Math.floor(ww / 2) - 1, wy + 2, L.a, 2, 2); // the eyespot
+    q(x + (side < 0 ? 1 : ww - 3), wy + 1, L.l, 2, 1); // the light on its top edge
+  }
+  ell(q, cx - 2, 3, 4, 8, L.d);
+  q(cx - 1, 4, L.l, 2, 1);
+  eye(q, cx - 1, 5, L, s.hurt); eye(q, cx, 5, L, s.hurt);
+  q(cx - 2, 2, L.d); q(cx - 3, 1, L.d, 2, 1); q(cx + 1, 2, L.d); q(cx + 2, 1, L.d, 2, 1); // the feathered antennae
+}

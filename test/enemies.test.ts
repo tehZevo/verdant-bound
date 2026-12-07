@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arena, BEE, climb, dummy, ground, release, step } from './helpers';
 import { BAR_SHOW, damage, DYING_MAX, killMob, STUN_MIN } from '../src/combat';
-import { AREA_MOB_CAP, ELITE, MOB_TIERS, MOB_TYPES, P } from '../src/config';
+import { AREA_MOB_CAP, ELITE, MOB_BODIES, MOB_TIERS, MOB_TYPES, P } from '../src/config';
 import { drops } from '../src/economy';
 import { DRAWN, hasMobArt, paintsIdle, paintsJump } from '../src/mobart';
 import { areaMobs, floorMobs } from '../src/floor';
@@ -664,36 +664,53 @@ describe('size tiers (#1292)', () => {
   /** The mobs drawn before the tiers, not yet re-fit to one: re-fitting a mob
    *  gives it a tier and takes it off this list. A new mob is never added here. */
   const NOT_YET_REFIT = new Set([
-  'Blue Crab', 'Hermit Crab', 'Enemy Crab', 'Green Snail', 'Garden Snail', 'Red Snail', 'Rabbit',
-  'Bee', 'Brown Hare', 'Bat', 'Canopy Slime', 'Vine Slime', 'Sap Slime', 'Glowmoth', 'Frog',
-  'Otter', 'Poison Frog', 'Goat', 'Ram', 'Slime', 'Bog Slime', 'Mushling', 'Toadstool',
-  'Ruin Guardian', 'Ruin Sentinel', 'Dream Moth', 'Ghost Fox', 'Jellyfish', 'Blue Jelly', 'Gull',
-  'Cool Gull', 'Storm Gull', 'Void Blossom', 'Thorn Blossom', 'Windup Soldier', 'Windup Captain',
-  'Windup Mouse', 'Teddy Bear', 'Brick Golem', 'Candelabra', 'Jointed Puppet', 'Reflection',
-  'Dark Reflection', 'Reef Ray', 'Storm Ray', 'Armor Knight', 'Black Knight', 'Cinder Hound',
-  'Magma Hound', 'Comet Golem', 'Frost Wolf',
+  'Mushling', 'Toadstool', 'Ruin Guardian', 'Ruin Sentinel', 'Dream Moth', 'Ghost Fox', 'Jellyfish',
+  'Blue Jelly', 'Gull', 'Cool Gull', 'Storm Gull', 'Void Blossom', 'Thorn Blossom', 'Windup Soldier',
+  'Windup Captain', 'Windup Mouse', 'Teddy Bear', 'Brick Golem', 'Candelabra', 'Jointed Puppet',
+  'Reflection', 'Dark Reflection', 'Reef Ray', 'Storm Ray', 'Armor Knight', 'Black Knight',
+  'Cinder Hound', 'Magma Hound', 'Comet Golem', 'Frost Wolf',
   ]);
+  const tiered = MOB_TYPES.filter((m) => m.tier);
 
-  /** How tall a mob is drawn: the tallest run of painted rows in its walk frames. */
-  function drawnHeight(name: string): number {
-    let tallest = 0;
-    for (const { g } of mobAnim(name)!.frames) {
-      let top = -1, bottom = -1;
+  /** The painted extent of a mob's persistent poses (its walk and idle frames;
+   *  the hurt and jump frames are exempt): its tallest and widest runs of pixels. */
+  function drawnSize(name: string): { w: number; h: number } {
+    const a = mobAnim(name)!;
+    let w = 0, h = 0;
+    for (const { g } of [...a.frames, ...a.idle]) {
+      let top = -1, bottom = -1, left = g.w, right = -1;
       for (let y = 0; y < g.h; y++) {
         for (let x = 0; x < g.w; x++) {
           if (g.px[(y * g.w + x) * 4 + 3] === 0) continue;
           if (top < 0) top = y;
           bottom = y;
+          left = Math.min(left, x);
+          right = Math.max(right, x);
         }
       }
-      tallest = Math.max(tallest, bottom - top + 1);
+      h = Math.max(h, bottom - top + 1);
+      w = Math.max(w, right - left + 1);
     }
-    return tallest;
+    return { w, h };
   }
 
   it('a mob with a tier is drawn exactly as tall as its tier', () => {
-    for (const t of MOB_TYPES.filter((m) => m.tier)) {
-      expect(drawnHeight(t.n), t.n).toBe(MOB_TIERS[t.tier!]);
+    for (const t of tiered) {
+      expect(drawnSize(t.n).h, t.n).toBe(MOB_TIERS[t.tier!]);
+    }
+  });
+
+  it('a mob with a tier has a body shape', () => {
+    for (const t of tiered) {
+      expect(t.body, t.n).toBeDefined();
+    }
+  });
+
+  it('a mob is drawn as wide as its body shape allows for its tier', () => {
+    for (const t of tiered) {
+      const [min, max] = MOB_BODIES[t.body!], ratio = drawnSize(t.n).w / MOB_TIERS[t.tier!];
+      expect(ratio, t.n).toBeGreaterThanOrEqual(min);
+      expect(ratio, t.n).toBeLessThanOrEqual(max);
     }
   });
 
