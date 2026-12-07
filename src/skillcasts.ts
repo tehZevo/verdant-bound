@@ -14,6 +14,8 @@ import { barrageTargets } from './skills';
 import { DROP_BACK, TIDE_FRAMES, tideArrives } from './fxsprites';
 import { alive, eachShot, flurryBox, fxUnder, nearest, pose, setPose, shotBox } from './skillfx';
 import { windArrows } from './windarrows';
+import { BAKED_FX } from './baked';
+import { LAYER_W } from './layered';
 
 import type { Mob, ShotSprite, SkillKey, SkillRank } from './types';
 
@@ -24,6 +26,13 @@ import type { Mob, ShotSprite, SkillKey, SkillRank } from './types';
  * hit count and target count come from the skill's stats (`r`).
  */
 type Cast = (r: SkillRank) => void;
+
+/** The bow's muzzle, px ahead of her centre (and down from her top). */
+const MUZZLE_X = 8, MUZZLE_Y = 13;
+/** How far past the muzzle a shot's tip starts (#1309): far enough that its
+ *  trail (the sheet's tip origin is the trail's length) ends at her front edge
+ *  instead of poking out from behind her body (shots draw under her). */
+export const shotLead = (sprite: ShotSprite): number => LAYER_W / 2 - MUZZLE_X + (BAKED_FX[sprite]?.x ?? 0);
 
 /** Fire a cast's `n` strikes one after another, NUM_GAP apart, so each
  *  lands as the stack's next number rises: `fire(i)` looses strike i. The
@@ -45,9 +54,9 @@ const twinShot = (sprite: ShotSprite, n: number): Cast => (r) => {
   const face = player.face;
   const tg = shotBox(r.targets);
   later(P.Z_WINDUP / atkSpeed(), () => {
-    const mx = player.x + face * 8, my = player.y + 13;
-    // a whiff flies to the far end of the aim box (the muzzle is 8px out)
-    const reach = P.SHOT_REACH - 8;
+    const mx = player.x + face * MUZZLE_X, my = player.y + MUZZLE_Y;
+    // a whiff flies to the far end of the aim box (from the muzzle)
+    const reach = P.SHOT_REACH - MUZZLE_X;
     const live = alive(tg);
     // other players see the shot reach the first target (or whiff across the range)
     const near = live[0];
@@ -62,7 +71,7 @@ const twinShot = (sprite: ShotSprite, n: number): Cast => (r) => {
       sfx.shoot();
       ends.forEach((m, i) => {
         const onHit = m && k === 0 ? (): void => { damage(m, r.dmg, { hits: shots }); if (i === 0) windArrows(face); } : undefined;
-        spawnArrow(mx, my, m ? m.x : mx + face * reach, onHit, { speed: P.ARROW_V, sprite });
+        spawnArrow(mx, my, m ? m.x : mx + face * reach, onHit, { speed: P.ARROW_V, sprite, dir: face, lead: shotLead(sprite) });
       });
     });
   });
@@ -75,7 +84,7 @@ function galeShot(r: SkillRank): void {
   const face = player.rapid.face;
   setPose('shoot', 1 / P.GALE_RATE);
   const [m] = alive(nearest(player.x + face * P.GALE_RANGE / 2, player.y + player.h / 2, P.GALE_RANGE, 56, 1));
-  const mx = player.x + face * 8, my = player.y + 13;
+  const mx = player.x + face * MUZZLE_X, my = player.y + MUZZLE_Y;
   sfx.gale();
   game.fx.push({ type: 'galeMuzzle', x: mx, y: my, t: FX_DUR.galeMuzzle, face });
   const len = m ? Math.max(12, Math.abs(m.x - mx)) : P.GALE_RANGE * 0.7;
@@ -84,7 +93,8 @@ function galeShot(r: SkillRank): void {
   // them, their numbers rising one per NUM_GAP) when it arrives, not on the
   // frame it is fired; a shot at nothing flies the same length
   spawnArrow(mx, my, m ? m.x : mx + face * len,
-    m ? () => { damage(m, r.dmg, { hits: shotCount(r), fx: 'galeHit' }); windArrows(face); } : undefined, { speed: P.ARROW_V });
+    m ? () => { damage(m, r.dmg, { hits: shotCount(r), fx: 'galeHit' }); windArrows(face); } : undefined,
+    { speed: P.ARROW_V, dir: face, lead: shotLead('arrow') });
 }
 
 /** Feather Step: acrobatic forward tumble; P.GLIDE_MAX times per jump (it links into itself). Off a Sky
@@ -215,7 +225,7 @@ function tempest(r: SkillRank): void {
   // the storm crits with the full count, then spends its stacks
   const fervor = player.fervor;
   player.fervor -= P.TEMPEST_FERVOR;
-  const mx = player.x + player.face * 8, my = player.y + 13;
+  const mx = player.x + player.face * MUZZLE_X, my = player.y + MUZZLE_Y;
   // the sweep leans 1/4 of its width into where she's facing
   const tg = nearest(player.x + player.face * (P.TEMPEST_R / 2), player.y + player.h / 2, P.TEMPEST_R * 2, P.TEMPEST_R * 2, r.targets);
   // one skill, two looks: cast in midair, the knot floats free of the floor
@@ -312,7 +322,7 @@ function shellBarrage(r: SkillRank): void {
   // the box starts at the player and reaches 128px out in front of her (no gap);
   // it keeps its bottom 3/4, so the top quarter is cut off
   const tg = flurryBox().slice(0, r.targets);
-  const x0 = player.x + player.face * 8, y0 = player.y + 13;
+  const x0 = player.x + player.face * MUZZLE_X, y0 = player.y + MUZZLE_Y;
   const aim = tg.length ? tg[0].x : x0 + player.face * 200, face = player.face;
   // the first strike lands the cast's hits on every target when it reaches the
   // nearest; the rest follow it in
@@ -321,7 +331,7 @@ function shellBarrage(r: SkillRank): void {
     : undefined;
   strikes(FLURRY_STRIKES, (k) => {
     sfx.flurry();
-    spawnArrow(x0, y0, aim, k === 0 ? onHit : undefined, { speed: P.BOLT_V, sprite: 'stunBolt', dir: face });
+    spawnArrow(x0, y0, aim, k === 0 ? onHit : undefined, { speed: P.BOLT_V, sprite: 'stunBolt', dir: face, lead: shotLead('stunBolt') });
   });
 }
 

@@ -11,6 +11,8 @@ import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { surfaceYAt } from '../src/surface';
 import { hasStatus } from '../src/status';
 import { echoPose } from '../src/drawentities';
+import { BAKED_FX } from '../src/baked';
+import { LAYER_W } from '../src/layered';
 
 // The kit: the four keys' skills, their upgrades, and how they chain.
 
@@ -457,7 +459,7 @@ describe('Bolt Flurry (the Z upgrade)', () => {
 
   it('looses 4 separate bolts one after another, Twin Echoes or not', () => {
     learn(70, 'bolt-flurry', 'twin-echoes');
-    dummy(150);
+    dummy(200); // far enough to watch each bolt fly (they start clear of her body, #1309)
     game.shots.length = 0;
     tap('z');
     step(1);
@@ -468,6 +470,17 @@ describe('Bolt Flurry (the Z upgrade)', () => {
       for (const shot of game.shots) bolts.add(shot);
     }
     expect(bolts.size).toBe(4);
+  });
+
+  it('a bolt\'s trail starts at her front edge, not from behind her body (#1309)', () => {
+    learn(70, 'bolt-flurry');
+    dummy(200);
+    game.shots.length = 0;
+    tap('z');
+    step(1);
+    const [bolt] = game.shots;
+    const tail = bolt.x - BAKED_FX.stunBolt.x; // she faces right; the trail runs back from the tip
+    expect(tail).toBeGreaterThanOrEqual(player.x + LAYER_W / 2);
   });
 });
 

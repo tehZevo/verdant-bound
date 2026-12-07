@@ -294,14 +294,16 @@ export function airborneInBox(cx: number, cy: number, w: number, h: number): Mob
  *  on a whiff, so the arrow never flies past what the cast could hit. */
 export function spawnArrow(
   x: number, y: number, tx: number, onHit?: () => void,
-  opts: { speed?: number; sprite?: ShotSprite; dir?: number; delay?: number } = {},
+  opts: { speed?: number; sprite?: ShotSprite; dir?: number; delay?: number; lead?: number } = {},
 ): void {
-  const dx = tx - x, V = opts.speed ?? P.ARROW_V, dir = opts.dir ?? Math.sign(dx || 1);
+  const V = opts.speed ?? P.ARROW_V, dir = opts.dir ?? Math.sign(tx - x || 1);
+  // the shot's tip starts `lead` px past the muzzle (the flash stays on the muzzle)
+  const sx = x + dir * (opts.lead ?? 0);
   game.shots.push({
-    x, y, vx: dir * V, vy: 0, sprite: opts.sprite, onHit, delay: opts.delay,
-    t: Math.max(Math.abs(dx) / V, 0.04), // at least a frame on screen
+    x: sx, y, vx: dir * V, vy: 0, sprite: opts.sprite, onHit, delay: opts.delay,
+    t: Math.max((tx - sx) * dir / V, 0.04), // at least a frame on screen
   });
-  game.fx.push({ type: 'muzzle', x, y, t: 0.18, face: Math.sign(dx) || 1 });
+  game.fx.push({ type: 'muzzle', x, y, t: 0.18, face: dir });
 }
 
 /** Refill her bars and clear the cast/status state a knockout leaves behind. */
