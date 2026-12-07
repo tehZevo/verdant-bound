@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arena, BEE, climb, dummy, ground, release, step } from './helpers';
-import { BAR_SHOW, damage, DYING_MAX, killMob, STUN_MIN } from '../src/combat';
+import { BAR_SHOW, damage, DYING_MAX, killMob, NUM_GAP, STUN_MIN } from '../src/combat';
 import { AREA_MOB_CAP, ELITE, MOB_BODIES, MOB_TIERS, MOB_TYPES, P } from '../src/config';
 import { drops } from '../src/economy';
 import { DRAWN, hasMobArt, paintsIdle, paintsJump } from '../src/mobart';
@@ -485,6 +485,15 @@ describe('hitstun', () => {
     expect(m.hurt).toBe(STUN_MIN);
     step(13); // the later hits land inside the lockout and don't re-arm it
     expect(m.hurt!).toBeLessThan(STUN_MIN / 2);
+  });
+
+  it('a long cast holds the stun until its last hit has landed', () => {
+    arena(1);
+    const m = dummy(player.x + 60);
+    const hits = 8; // one per NUM_GAP: they span longer than STUN_MIN
+    damage(m, 1, { hits });
+    step(Math.ceil(((hits - 1) * NUM_GAP) / P.STEP) + 1); // just after the last hit lands
+    expect(m.hurt ?? 0).toBeGreaterThan(0);
   });
 
   it('a cast that lands inside the stun does not refresh it', () => {
