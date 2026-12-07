@@ -242,23 +242,64 @@ export function bat(q: MobPaint, s: Pose, L: Look): void {
   q(cx - 1, 10, L.d); q(cx + 1, 10, L.d); // the feet
 }
 
-/** Moth: a fuzzy body between broad wings (a big forewing with an eyespot
- *  over a smaller hindwing, each side), feathered antennae. The wings beat
- *  up, level, down, level. */
-export function moth(q: MobPaint, s: Pose, L: Look): void {
-  const { w } = L, beat = s.hurt ? 0 : s.walk, cx = Math.floor(w / 2);
-  const wy = beat === 0 ? 1 : beat === 2 ? 3 : 2, ww = cx - 2;
-  for (const side of [-1, 1]) {
-    const x = side < 0 ? 1 : cx + 2, inner = side < 0 ? x + ww - 4 : x;
-    ell(q, inner, wy + 4, 4, 4, L.d); // the hindwing
-    ell(q, x, wy, ww, 6, L.c); // the forewing
-    q(x + Math.floor(ww / 2) - 1, wy + 2, L.a, 2, 2); // the eyespot
-    q(x + (side < 0 ? 1 : ww - 3), wy + 1, L.l, 2, 1); // the light on its top edge
+/** A filled polygon through `pts` (pixel corners), no outline; returns the
+ *  pixels it covered as `x,y` keys. */
+function poly(q: MobPaint, pts: [number, number][], col: string): Set<string> {
+  const got = new Set<string>();
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  for (let y = Math.min(...ys); y < Math.max(...ys); y++) {
+    for (let x = Math.min(...xs); x < Math.max(...xs); x++) {
+      const px = x + 0.5, py = y + 0.5;
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        if ((yi > py) !== (yj > py) && px < xi + ((py - yi) * (xj - xi)) / (yj - yi)) inside = !inside;
+      }
+      if (inside) { q(x, y, col); got.add(`${x},${y}`); }
+    }
   }
-  ell(q, cx - 2, 3, 4, 8, L.d);
-  q(cx - 1, 4, L.l, 2, 1);
-  eye(q, cx - 1, 5, L, s.hurt); eye(q, cx, 5, L, s.hurt);
-  q(cx - 2, 2, L.d); q(cx - 3, 1, L.d, 2, 1); q(cx + 1, 2, L.d); q(cx + 2, 1, L.d, 2, 1); // the feathered antennae
+  return got;
+}
+
+/** Moth, side on: a fuzzy striped abdomen trailing behind, a furry thorax,
+ *  a round head with a big dark eye and a feathered antenna swept forward.
+ *  Its wings hinge at the thorax and beat up, level, down, level: raised, the
+ *  far wing shows behind the near one; level, they lie swept back over the
+ *  body; down, the near wing sweeps under it. The body bobs against the beat. */
+export function moth(q: MobPaint, s: Pose, L: Look): void {
+  const { w } = L, beat = s.hurt ? 1 : s.walk >= 0 ? s.walk : 1;
+  const by = beat === 2 ? 4 : 6, hx = w - 6, r = hx - 2; // body top, head's left, the wing root
+  // the far wings (shade), behind the body: the forewing's edge past the near one, the hindwing
+  if (beat === 0) poly(q, [[r + 2, by + 1], [r + 1, by + 1], [r + 2, 1], [r + 4, 2]], L.d);
+  else if (beat === 2) poly(q, [[r + 2, by + 2], [r + 1, by + 2], [r + 2, 11], [r + 4, 10]], L.d);
+  else poly(q, [[r + 1, by], [r - 9, by - 4], [r - 6, by - 5], [r + 1, by - 1]], L.d);
+  poly(q, [[r - 2, by + 2], [r - 6, by + 2], [r - 9, by + 5], [r - 4, by + 5]], L.d); // the hindwing
+  // the body: a dark furry abdomen with pale bands, a pale furry collar, the head
+  ell(q, 3, by + 1, r - 2, 3, L.d);
+  for (let x = 5; x < r - 1; x += 2) q(x, by + 1, L.c);
+  ell(q, r - 1, by, 4, 4, L.l);
+  ell(q, hx, by, 4, 4, L.c);
+  if (s.hurt) { q(hx + 1, by + 1, OUT, 2, 1); q(hx + 3, by + 3, MOUTH); }
+  else if (s.idle === 2) q(hx + 1, by + 2, OUT, 2, 1);
+  else { q(hx + 1, by + 1, L.e, 2, 2); q(hx + 2, by + 1, '#ffffff'); }
+  // the antenna: a feathered stalk swept up and forward
+  q(hx + 1, by - 1, L.d); q(hx + 2, by - 2, L.d); q(hx + 3, by - 3, L.d, 2, 1); q(hx + 3, by - 2, L.c);
+  q(r, by + 4, L.d); q(r + 2, by + 4, L.d); // dangling legs
+  // the near forewing: raised over the body, swept back level along it, or down under it
+  const pts: [number, number][] = beat === 0 ? [[r + 2, by + 1], [r - 1, by + 1], [r - 7, 3], [r - 5, 1], [r + 1, 1]]
+    : beat === 2 ? [[r + 2, by + 2], [r - 1, by + 2], [r - 7, 10], [r - 5, 11], [r + 1, 11]]
+      : [[r + 2, by + 1], [r - 11, by], [r - 10, by - 3], [r - 2, by - 3]];
+  const wing = poly(q, pts, L.c);
+  // its edge drawn dark where it lies over the body, so the two don't merge
+  const over = (x: number, y: number): boolean => y > by && y < by + 4 && x > 2 && x < w - 2;
+  wing.forEach(k => {
+    const [x, y] = k.split(',').map(Number);
+    const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !wing.has(`${x + dx},${y + dy}`) && over(x + dx, y + dy));
+    if (edge) q(x, y, OUT);
+  });
+  const [sx, sy] = beat === 0 ? [r - 4, 3] : beat === 2 ? [r - 4, 8] : [r - 7, by - 2];
+  q(sx, sy, L.a, 2, beat === 0 || beat === 2 ? 2 : 1); // the eyespot
+  if (beat === 0) q(r - 4, 1, L.l, 4, 1); else if (beat !== 2) q(r - 9, by - 2, L.l, 2, 1); // the light on its leading edge
 }
 
 /* ---------------- the Lv.31-60 batch (#1323) ---------------- */
