@@ -55,6 +55,18 @@ const SPIRAL_SHELL = [ // the Red Snail's round whorl
   '..oddddo..',
   '...oooo...',
 ];
+const SPIKED_SHELL = [ // the Black Snail's studded whorl
+  '..o..o....',
+  '.olooloo..',
+  '.olcccclo.',
+  'olcdddcclo',
+  'olcdlldcdo',
+  'olcdcddcdo',
+  'olcccccddo',
+  '.odcccddo.',
+  '..oddddo..',
+  '...oooo...',
+];
 const CONE_SHELL = [ // the Green Snail's tall cone
   '....oo....',
   '...olco...',
@@ -555,6 +567,7 @@ export const TROPHIES: Record<string, Trophy> = {
   'Crab Claw': { col: '#e8643c', rows: CLAW },
   'Green Shell': { col: '#4aa84a', rows: CONE_SHELL },
   'Red Shell': { col: '#f07a5a', rows: SPIRAL_SHELL },
+  'Black Shell': { col: '#6a6a8a', rows: SPIKED_SHELL },
   'Rabbit\'s Foot': { col: '#f4eee4', rows: FOOT },
   'Bee Stinger': { col: '#f0c030', rows: STINGER },
   'Hare\'s Foot': { col: '#a8784a', rows: FOOT },

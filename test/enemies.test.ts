@@ -183,6 +183,16 @@ describe('enemy types', () => {
     }
   });
 
+  it('the Black Snail, the snails\' late cousin, is fielded in Clockwork Spire', () => {
+    expect(areaMobs('Clockwork Spire').map((m) => m.n)).toContain('Black Snail');
+  });
+
+  it('the Black Snail sits in the Lv.56-60 band', () => {
+    const lvl = MOB_TYPES.find((m) => m.n === 'Black Snail')!.lvl;
+    expect(lvl).toBeGreaterThanOrEqual(56);
+    expect(lvl).toBeLessThanOrEqual(60);
+  });
+
   it('every enemy has at least one area to spawn in', () => {
     const orphaned = MOB_TYPES.filter((m) => !m.areas?.length).map((m) => m.n);
     expect(orphaned).toEqual([]);
