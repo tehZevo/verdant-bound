@@ -382,7 +382,7 @@ describe('a boss carried by a rush', () => {
 });
 
 describe('the boss\'s ground', () => {
-  it('every boss stands clear of the safe platform', () => {
+  it('every boss starts clear of the safe platform', () => {
     const bad: string[] = [];
     for (const p of PATHS) {
       gotoPlace({ path: p.id, floor: p.floors });
@@ -392,5 +392,21 @@ describe('the boss\'s ground', () => {
       if (safeTiles.some((t) => boss.x < t.x + t.w && boss.x + boss.w > t.x)) bad.push(p.id);
     }
     expect(bad).toEqual([]);
+  });
+
+  it('the safe platform is no safe zone: every boss may walk under and over it', () => {
+    const walledOff: string[] = [];
+    for (const p of PATHS) {
+      gotoPlace({ path: p.id, floor: p.floors });
+      const boss = bossAlive();
+      if (!boss) continue;
+      const [lo, hi] = mobBounds(boss);
+      const safeTiles = game.floor.platforms.filter((t) => !t.ground && t.block === undefined);
+      // the platform's open end, away from the wall it stands against
+      const x0 = Math.min(...safeTiles.map((t) => t.x)), x1 = Math.max(...safeTiles.map((t) => t.x + t.w));
+      const openEnd = x0 === 0 ? x1 : x0;
+      if (openEnd < lo || openEnd > hi) walledOff.push(p.id);
+    }
+    expect(walledOff).toEqual([]);
   });
 });
