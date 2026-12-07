@@ -1,4 +1,4 @@
-import { P, TILE, WORLD } from './config';
+import { P, WORLD } from './config';
 import { clamp } from './util';
 import { chaseDir } from './chase';
 import { game, mobDmg, mobHp, player, spawnMob } from './state';
@@ -80,16 +80,19 @@ export const bossAlive = (): Mob | undefined => game.mobs.find((m) => m.boss);
 /** This area's boss is beaten, so its way up stays open. */
 export const bossBeaten = (area: string): boolean => game.bossesBeaten.includes(area);
 
-/** The open ground a boss and its pack fight on, as the x range a mob may
- *  stand in: the ground clear of the safe platform (a tile's gap from its
- *  foot), or the whole floor when there is none. The ground's own enemies may
- *  walk past the platform's foot (#1245), but a boss would stride up onto it. */
-function bossGround(): { lo: number; hi: number } {
-  // the safe platform's tiles: neither the ground slab nor part of a numbered block
+/** The ground a boss and its pack fight on, as the x range a mob may stand
+ *  in: the whole floor. The safe platform is no safe zone (#1329): the boss
+ *  fights on and over it like anywhere else. */
+const BOSS_GROUND = { lo: 24, hi: WORLD.w - 24 };
+
+/** Where a boss first stands: three quarters of the way along its ground,
+ *  away from the safe platform you arrive on (on the far side of the floor
+ *  from it), so it doesn't start on top of you. */
+function bossStart(w: number): number {
+  const { lo, hi } = BOSS_GROUND;
   const safe = game.floor.platforms.filter((t) => !t.ground && t.block === undefined);
-  if (!safe.length) return { lo: 24, hi: WORLD.w - 24 };
-  const x0 = Math.min(...safe.map((t) => t.x)), x1 = Math.max(...safe.map((t) => t.x + t.w));
-  return x0 === 0 ? { lo: x1 + TILE + 24, hi: WORLD.w - 24 } : { lo: 24, hi: x0 - TILE - 24 };
+  const safeOnLeft = safe.some((t) => t.x === 0);
+  return safeOnLeft ? Math.min(lo + (hi - lo) * 0.75, hi - w) : Math.max(lo + (hi - lo) * 0.25, lo + w);
 }
 
 /** On an area's last floor, put its boss on the ground (unless you've
@@ -106,10 +109,10 @@ export function spawnBoss(): void {
   // its hit for a random 50%-100% of that max (#1266), so no boss hits alike.
   const hp = mobHp(type, level, BOSS.HP);
   const dmgMax = mobDmg(type, level, BOSS.DMG);
-  // it stands three quarters of the way along the open ground, and patrols all of it
-  const { lo, hi } = bossGround(), mid = (lo + hi) / 2;
+  // it starts away from the safe platform, and patrols the whole floor
+  const { lo, hi } = BOSS_GROUND, mid = (lo + hi) / 2;
   game.mobs.push({
-    x: Math.min(lo + (hi - lo) * 0.75, hi - w), y: ground.y - h, w, h,
+    x: bossStart(w), y: ground.y - h, w, h,
     vx: 0, vy: 0, home: mid, range: (hi - lo) / 2, dir: -1,
     type, name: bossName(type), hp, hpMax: hp, spd: type.spd,
     dmg: Math.round(dmgMax * (0.5 + Math.random() * 0.5)),
@@ -130,7 +133,7 @@ export const minions = (m: Mob): Mob[] => game.mobs.filter((o) => !o.boss && m.b
 export function summon(m: Mob): void {
   const b = m.boss!;
   const ground = game.floor.platforms[0];
-  const { lo, hi } = bossGround();
+  const { lo, hi } = BOSS_GROUND;
   b.pack ??= { x: m.x, y: ground.y, types: [], minX: lo, maxX: hi };
   const pool = areaMobs(areaOf(game.floor.place)).filter((t) => !t.fly && t !== m.type);
   const types = pool.length ? pool : [m.type];
