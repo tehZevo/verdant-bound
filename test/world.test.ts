@@ -550,6 +550,34 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
+  it('an up portal stands fully on its platform, on every path\'s floors in five channels (#1408)', () => {
+    const bad: string[] = [];
+    const channel = net.channel;
+    for (let ch = 1; ch <= 5; ch++) {
+      net.channel = ch;
+      for (const p of PATHS) {
+        for (let floor = 1; floor <= p.floors; floor++) {
+          const f = generateFloor({ path: p.id, floor });
+          for (const portal of f.portals) {
+            if (portal.down) continue;
+            const summit = f.platforms.filter((t) => t.y === portal.y && !t.slope && !t.ground);
+            const xs = new Set(summit.map((t) => t.x));
+            // the contiguous summit run under the portal's centre
+            const under = summit.find((t) => portal.x >= t.x && portal.x < t.x + TILE);
+            if (!under) continue; // no summit under it: a town's designed deck
+            let lo = under.x, hi = under.x + TILE;
+            while (xs.has(lo - TILE)) lo -= TILE;
+            while (xs.has(hi)) hi += TILE;
+            if (portal.x - portal.w / 2 < lo || portal.x + portal.w / 2 > hi)
+              bad.push(`${p.id} floor ${floor} (channel ${ch}): portal at ${portal.x}, run ${lo}..${hi}`);
+          }
+        }
+      }
+    }
+    net.channel = channel;
+    expect(bad).toEqual([]);
+  });
+
   it('no rope or ladder ends right where another one starts in the same column', () => {
     const bad: string[] = [];
     for (const n of pathFloors) {

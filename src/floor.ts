@@ -115,14 +115,36 @@ const PORTAL_W = 40, PORTAL_H = 56;
 const coversClimb = (x: number, y: number, climbs: Climbable[]): boolean =>
   climbs.some((c) => overlaps(climbBox(c), portalBox({ x, y, w: PORTAL_W, h: PORTAL_H })));
 
-/** Whether a portal on tile `a` would cover a climb hanging from tile `b`. */
-const portalCovers = (a: Platform, b: Platform): boolean => Math.abs(a.x - b.x) < PORTAL_W / 2 + TILE / 2;
+/** The x-range of the contiguous run of summit tiles tile `s` belongs to, so a
+ *  portal standing on it can be kept fully on the platform (#1408). */
+const runSpan = (summit: Platform[], s: Platform): [number, number] => {
+  const xs = new Set(summit.map((t) => t.x));
+  let lo = s.x, hi = s.x + TILE;
+  while (xs.has(lo - TILE)) lo -= TILE;
+  while (xs.has(hi)) hi += TILE;
+  return [lo, hi];
+};
+
+/** Whether the portal fits fully on the run of summit tiles tile `s` stands on. */
+const portalFits = (summit: Platform[], s: Platform): boolean => {
+  const [lo, hi] = runSpan(summit, s);
+  const c = s.x + s.w / 2;
+  return c - PORTAL_W / 2 >= lo && c + PORTAL_W / 2 <= hi;
+};
 
 /** Whether the summit tiles `summit` (shifted by dx) leave room for the exit
- *  portal beside a climb hanging from tile `t`: some on-screen one it can stand
- *  on without covering the climb. */
-const portalRoom = (summit: Platform[], t: Platform, dx = 0): boolean =>
-  summit.some((s) => s.x + dx >= 0 && s.x + dx + TILE <= WORLD.w && !portalCovers(s, t));
+ *  portal beside a climb hanging from tile `t` (whose real column is
+ *  t.x + dx): the climb's tile must be one hangClimb can stand on — a
+ *  same-row neighbour beside it, as the `beside` filter requires — and some
+ *  on-screen summit tile the portal can stand on fully within the
+ *  platform's top (#1408) without covering the climb. */
+const portalRoom = (summit: Platform[], t: Platform, dx = 0): boolean => {
+  const on = summit.filter((s) => s.x + dx >= 0 && s.x + dx + TILE <= WORLD.w)
+    .map((s) => ({ ...s, x: s.x + dx }));
+  const cx = t.x + dx;
+  return on.some((n) => n.x !== cx && Math.abs(n.x - cx) === TILE)
+    && on.some((s) => portalFits(on, s) && Math.abs(s.x - cx) >= PORTAL_W / 2 + TILE / 2);
+};
 
 /** Pick a shape and place it at a reachable x near `prev`, at height `y`
  *  (block i of the layout). */
@@ -253,12 +275,17 @@ export function groundBackX(safe: { x: number; w: number }, covered: (x: number)
  *  it (not always the middle) so the top of the climb varies; and the way
  *  back down to the town below, on the safe platform near its wall (or, if a
  *  climb lands everywhere there, on the ground at the far end). Neither
- *  stands over a rope or ladder. */
+ *  stands over a rope or ladder, and the exit portal stands fully on the
+ *  platform's top (#1408). */
 function floorPortals(rng: () => number, place: { path: string; floor: number }, ground: Platform, tops: Platform[], top: Platform, climbs: Climbable[], safePlatform: SafePlatform): Portal[] {
   const centre = (t: Platform): number => t.x + t.w / 2;
   const clear = tops.filter((t) => !coversClimb(centre(t), t.y, climbs));
-  // the last block is placed with room for it (see placePlatform)
-  const landing = clear.length ? clear[Math.floor(rng() * clear.length)] : top;
+  // the portal stands fully on the platform: on an end tile or a narrow summit
+  // it would hang off the platform's end (#1408); the last block is placed with
+  // room for it (see placePlatform), so this only degrades on odd floors
+  const fits = clear.filter((t) => portalFits(tops, t));
+  const landingSpots = fits.length ? fits : clear.length ? clear : [top];
+  const landing = landingSpots[Math.floor(rng() * landingSpots.length)];
   const portal: Portal = { x: centre(landing), y: landing.y, w: PORTAL_W, h: PORTAL_H, to: nextPlace(place) };
   // every portal says where it goes; a town portal leads into an area, so it
   // also gives the level of the fields you're stepping into. Between floors of
