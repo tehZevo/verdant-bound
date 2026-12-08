@@ -4,9 +4,9 @@
    sees it on your ghost (sent as its own message, like a shot). It's
    drawn on the archer's own face (layered.ts). A hit makes you flinch,
    held as long as any emote.
-   Between emotes the face blinks on its own clock, in every pose: once
-   every few seconds, at a moment each player's id picks, so a room of
-   archers never blinks in sync.
+   Between emotes the face blinks on its own: each blink is followed by the
+   next 2-6s later (drawn per blink), sometimes with a quick double after it,
+   at moments each player's id picks, so a room of archers never blinks in sync.
    ============================================================ */
 
 import { hashStr, seeded } from './rng';
@@ -34,18 +34,48 @@ export function emoteFor(id: string, now: number): Emote | null {
   return e.kind;
 }
 
-/** The blink clock: each BLINK_EVERY ms holds one blink, BLINK_MS long,
- *  starting somewhere in its middle (so two blinks are never too close). */
-export const BLINK_EVERY = 4000, BLINK_MS = 150;
-const BLINK_EARLIEST = 1000, BLINK_LATEST = 3000;
+/** The blink clock (#1344): each blink is followed by the next one 2-6s
+ *  later, the gap drawn independently for every blink; sometimes a blink is
+ *  followed by a quick second one (a double) instead. Each player's rolls
+ *  come from their own id, so a room of archers never blinks in sync. */
+export const BLINK_GAP_MIN = 2000, BLINK_GAP_MAX = 6000, BLINK_MS = 150;
+/** How often a blink is followed by a quick second blink. */
+const BLINK_DOUBLE = 0.15;
+/** A double's second blink opens this long after the first closes, ms. */
+const BLINK_DOUBLE_GAP = 150;
+
+/** One of a player's per-blink rolls: fixed by their id and the roll number,
+ *  so the schedule is the same everywhere their face is drawn. */
+const blinkRoll = (id: string, n: number): number => seeded(hashStr(id) ^ (n + 1))();
+
+/** A player's blink plan: the next blink's start, its index in the sequence,
+ *  and the last `now` it was advanced to (a clock that goes backwards — a
+ *  test's, say — rebuilds the plan from the start). */
+interface BlinkPlan { at: number; idx: number; seen: number }
+const blinkPlans = new Map<string, BlinkPlan>();
+
+/** The blink after `plan`: a quick second one when the roll says double,
+ *  otherwise the next one 2-6s out, the gap drawn for this blink. */
+function nextBlink(id: string, plan: BlinkPlan): BlinkPlan {
+  const idx = plan.idx + 1;
+  const quick = blinkRoll(id, idx + 1) < BLINK_DOUBLE;
+  const gap = quick ? BLINK_MS + BLINK_DOUBLE_GAP
+    : BLINK_GAP_MIN + blinkRoll(id, idx + 100001) * (BLINK_GAP_MAX - BLINK_GAP_MIN);
+  return { at: plan.at + gap, idx, seen: plan.seen };
+}
 
 /** Whether a player's eyes are shut for a blink at `now` (ms). */
 export function blinking(id: string, now: number): boolean {
-  const slot = Math.floor(now / BLINK_EVERY);
-  const start = BLINK_EARLIEST + seeded(hashStr(id) ^ slot)() * (BLINK_LATEST - BLINK_EARLIEST);
-  const into = now - slot * BLINK_EVERY - start;
-  return into >= 0 && into < BLINK_MS;
+  let plan = blinkPlans.get(id);
+  if (!plan || now < plan.seen) plan = { at: blinkRoll(id, 0) * BLINK_GAP_MAX, idx: 0, seen: -1 };
+  while (plan.at + BLINK_MS <= now) plan = nextBlink(id, plan); // the blink is over: plan the next
+  plan.seen = now;
+  blinkPlans.set(id, plan);
+  return now >= plan.at && now < plan.at + BLINK_MS;
 }
 
 /** Forget one player's emote (they left), or everyone's (we changed rooms). */
-export function clearEmotes(id?: string): void { if (id === undefined) emotes.clear(); else emotes.delete(id); }
+export function clearEmotes(id?: string): void {
+  if (id === undefined) { emotes.clear(); blinkPlans.clear(); }
+  else emotes.delete(id);
+}
