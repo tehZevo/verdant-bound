@@ -4,7 +4,7 @@ import { P } from '../src/config';
 import { setKey } from '../src/input';
 import { wallet } from '../src/economy';
 import { hurtPlayer } from '../src/boss';
-import { benchAt, buyChair, chair, CHAIR_KINDS, clearChair } from '../src/chairs';
+import { benchAt, buyChair, chair, CHAIR_KINDS, CHAIR_LIST, clearChair } from '../src/chairs';
 import { hasChairs } from '../src/townfloor';
 import type { Decor } from '../src/types';
 import { localPose } from '../src/net';
@@ -36,6 +36,11 @@ describe('the chair merchant', () => {
       return (game.floor.npcs ?? []).some((n) => n.kind === 'chairs');
     }));
     expect(withMerchant.length).toBe(Math.round(TOWNS.length / 3));
+  });
+
+  it('the Porcelain Throne tops the list, the dearest chair', () => {
+    expect(CHAIR_LIST[CHAIR_LIST.length - 1]).toBe('porcelain');
+    expect(CHAIR_KINDS.porcelain.price).toBe(50000);
   });
 
   it('you can\'t buy a chair without the coins', () => {

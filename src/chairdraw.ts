@@ -20,7 +20,7 @@ export function drawChair(kind: ChairKind, x: number, feet: number, face: number
   ctx.drawImage(s, Math.round(x) - s.width / 2, Math.round(feet) - s.height);
 }
 
-/** The chair merchant's window (screen space): the four chairs, cheapest
+/** The chair merchant's window (screen space): the five chairs, cheapest
  *  first, with their prices (OWNED on one you have, YOURS on the one you carry). */
 export function drawChairShop(): void {
   const { w, h } = game.view;

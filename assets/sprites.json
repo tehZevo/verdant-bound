@@ -348,6 +348,7 @@
     "chair/wooden": {"file":"art/chair-wooden.png","w":16,"h":16,"frames":1,"x":0,"y":0},
     "chair/armchair": {"file":"art/chair-armchair.png","w":16,"h":14,"frames":1,"x":0,"y":0},
     "chair/throne": {"file":"art/chair-throne.png","w":16,"h":21,"frames":1,"x":0,"y":0},
+    "chair/porcelain": {"file":"art/chair-porcelain.png","w":16,"h":16,"frames":1,"x":0,"y":0},
     "potion/hp/tiny": {"file":"art/potion-hp-tiny.png","w":12,"h":12,"frames":1,"x":0,"y":0},
     "potion/hp/small": {"file":"art/potion-hp-small.png","w":12,"h":12,"frames":1,"x":0,"y":0},
     "potion/hp/medium": {"file":"art/potion-hp-medium.png","w":12,"h":12,"frames":1,"x":0,"y":0},
