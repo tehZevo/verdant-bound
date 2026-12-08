@@ -179,6 +179,10 @@ export function apply(d: unknown): Place | null {
   for (const k of Object.keys(SKILLS) as SkillKey[]) {
     if (s.ranks && k in s.ranks) player.ranks[k] = !!s.ranks[k];
   }
+  // Double Shot is the starter Z attack now (#1360): a pre-change save keeps
+  // its ranks, except a low-level character is given the starter they'd have
+  // begun with. Lv.10 and up are past the starter phase and keep what they have.
+  if (player.level < 10) player.ranks['double-shot'] = true;
   // a slot can hold only one upgrade branch: if a save claims several, keep the first
   for (const base of Object.keys(SKILLS) as SkillKey[]) {
     const taken = upgradesOf(base).filter((u) => player.ranks[u]);

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, climb, dummy, ground, memoryStorage, SNAIL, step, tap } from './helpers';
-import { GEAR_POOL, MOB_TYPES, P } from '../src/config';
+import { GEAR_POOL, MOB_TYPES, P, startsLearned } from '../src/config';
 import { confirmUi } from '../src/confirm';
 import { advanceLabel, visitSage } from '../src/sage';
 import { feed } from '../src/feed';
@@ -23,6 +23,14 @@ import { activeSkill, advanceJob, canAdvance, JOBS, nextJob, recalcStats, STAT_G
 import { sfx } from '../src/audio';
 
 describe('the Z slot', () => {
+  it('a new character starts with Double Shot learned, and the slot fires it (#1360)', () => {
+    expect(startsLearned('double-shot')).toBe(true); // the fresh ranks come from startsLearned
+    arena(1);
+    player.ranks['quick-shot'] = true;
+    player.ranks['double-shot'] = true; // as a new character begins
+    expect(activeSkill('quick-shot').id).toBe('double-shot');
+  });
+
   it('starts as Quick Shot', () => {
     arena(1);
     player.ranks['double-shot'] = false;
@@ -518,6 +526,21 @@ describe('saving and loading', () => {
     expect(samePlace(place, { town: 'mossgate' })).toBe(true);
     // (after arena(1) the current town differs, so compare as if you were in Mossgate)
     expect(JSON.stringify({ ...snapshot(), town: 'mossgate' })).toBe(saved);
+  });
+
+  it('an old low-level save is given Double Shot on load; an established one keeps its ranks (#1360)', () => {
+    arena(1);
+    const young = snapshot();
+    young.level = 5;
+    young.ranks = { ...young.ranks, 'double-shot': false };
+    apply(young);
+    expect(player.ranks['double-shot']).toBe(true); // below the starter phase: healed
+
+    const established = snapshot();
+    established.level = 30;
+    established.ranks = { ...established.ranks, 'double-shot': false };
+    apply(established);
+    expect(player.ranks['double-shot']).toBe(false); // past it: ranks kept as saved
   });
 
   it('the starting pieces survive a save and load', () => {

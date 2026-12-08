@@ -158,13 +158,13 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   // cooldown, so their pace is their use time alone (which Haste speeds up).
   // The rows run by job, and within a job the skills you press come before the
   // passives: this is the order the skills screen lists each tab in.
-  // The starter attack: no slot on the skill bar (it is the Z key itself), and
-  // it isn't listed on the Archer tab. It links into nothing until you buy the
-  // upgrade on Z (Double Shot), which carries the aerial kit's four links.
+  // The shelved first attack (#1360): kept dark as the Z chain's base, with
+  // Double Shot — learned from Lv.1 — as the attack that fires. Nothing offers
+  // or shows Quick Shot; the chain and its reference sites stay as they are.
   'quick-shot': { id: 'quick-shot', key: 'z', linksInto: [], keyed: true, hidden: true, name: 'Quick Shot', job: 1,
        cd: 0, use: 0.2, delay: 0.3, mp: 0, dmg: 100, hits: 1, targets: 1,
        desc: 'Hits the closest enemy in range' },
-  'double-shot': { id: 'double-shot', key: 'z', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'trefoil-tempest'], upgrades: 'quick-shot', name: 'Double Shot', job: 1, learn: true,
+  'double-shot': { id: 'double-shot', key: 'z', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'trefoil-tempest'], upgrades: 'quick-shot', name: 'Double Shot', job: 1,
        cd: 0, use: 0.2, delay: 0.3, mp: 5, dmg: 60, hits: 2, targets: 3,
        desc: 'Hits the 3 closest enemies in range twice' },
   'feather-step': { id: 'feather-step', key: 'd', linksInto: ['feather-step', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry'], keyed: true, noShave: true, name: 'Feather Step', job: 1, learn: true,
