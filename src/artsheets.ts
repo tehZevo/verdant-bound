@@ -1,6 +1,6 @@
 import { loadGroup, loadImage } from './loading';
 import { BACKDROPS, LAYER, wrapPaint } from './backdrop';
-import { DECOR_FRAMES, DECOR_SIZE, paintDecor, paintSmoke, paintStyled, SMOKE, STYLE_DECOR, TOWN_PALS, type TownStyle } from './towndecor';
+import { DECOR_FRAMES, DECOR_SIZE, EMISSIVE, paintDecor, paintSmoke, paintStyled, SMOKE, STYLE_DECOR, TOWN_PALS, type TownStyle } from './towndecor';
 import { PROPS, propSize } from './props';
 import { canvasGrid, fillRect, flipGrid, gridCanvas, newGrid, type Grid } from './grid';
 import { PORTAL_FRAMES, portalGrid, upPortalGrid } from './portalart';
@@ -23,6 +23,8 @@ import type { DecorKind } from './types';
    The scenery ships as PNGs (assets/art/<key>.png), one image each:
      prop/<area>/<i>          an area's props (props.ts)
      decor/<kind>/<palette>/<frame>  town decor in each town palette (towndecor.ts), and decor/smoke/<frame>
+     decor/em/<kind>/<frame>    a glowing piece's glowing pixels alone (towndecor.ts's EMISSIVE), the
+                                day/night cycle's emissive layer, drawn back over the night's tint
      backdrop/<area>/far|mid  an area's two parallax layers (backdrop.ts)
      portal/<frame>           the warp pad (portalart.ts)
      portal-up/<frame>        the ways up the tower (portalart.ts)
@@ -85,6 +87,9 @@ export const ART_GEN: Record<string, () => Grid> = {
   ...Object.fromEntries((Object.keys(STYLE_DECOR) as TownStyle[]).flatMap((style) => (Object.keys(STYLE_DECOR[style]) as DecorKind[]).flatMap((kind) =>
     Array.from({ length: DECOR_FRAMES[kind] }, (_, f) =>
       [`decor/${style}/${kind}/${f}`, () => paint(DECOR_SIZE[kind].w, DECOR_SIZE[kind].h, (p) => paintStyled(style, kind, p, f))])))),
+  ...Object.fromEntries((Object.keys(EMISSIVE) as DecorKind[]).flatMap((kind) =>
+    Array.from({ length: DECOR_FRAMES[kind] }, (_, f) =>
+      [`decor/em/${kind}/${f}`, () => paint(DECOR_SIZE[kind].w, DECOR_SIZE[kind].h, (p) => EMISSIVE[kind]!(p, f))]))),
   ...Object.fromEntries(Array.from({ length: SMOKE.frames }, (_, f) => [`decor/smoke/${f}`, () => paint(SMOKE.w, SMOKE.h, (p) => paintSmoke(p, f))])),
   ...Object.fromEntries(Object.entries(BACKDROPS).flatMap(([area, bd]) => (['far', 'mid'] as const).map((layer) =>
     [`backdrop/${area}/${layer}`, () => paint(LAYER, LAYER, (p) => bd[layer](wrapPaint((x, y, col, w, h) => p(x, y, col, w, h))))]))),

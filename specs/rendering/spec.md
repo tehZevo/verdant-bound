@@ -35,10 +35,16 @@ Most skill effects follow the style of classic MMOs' Archer effects, as original
 
 ## Draw order
 
-Sky gradient → floor platforms → ropes/ladders → portal → mobs (with HP bars) → arrows → player → effects → floating damage numbers (a multi-hit's numbers stack upward on the enemy, one line per hit, each appearing an eighth of a second after the one below; a cast's stack is as many lines as the hits it lands and stays whole while the next cast starts; they drift up slowly) → HUD overlay.
+Sky gradient → floor platforms → ropes/ladders → portal → mobs (with HP bars) → arrows → player → effects → floating damage numbers (a multi-hit's numbers stack upward on the enemy, one line per hit, each appearing an eighth of a second after the one below; a cast's stack is as many lines as the hits it lands and stays whole while the next cast starts; they drift up slowly) → the day/night tint over it all, with the emissive lamps and fires redrawn on top → HUD overlay.
 
 The skill bar shows a distinct pixel icon for each slot's active skill, so taking an upgrade changes the slot's icon; every skill, upgrade and passive has its own icon.
 
 A minimap in the top-right corner, under the skill bar, shows the whole floor at 1:10: platform tops (the ground as a band), ropes and ladders, the portal, enemies as red dots, other players in their own tint, you in gold, and a faint box for the part of the floor on screen. It's hidden behind the main menu and the pause menu.
 
 HUD numbers (HP, MP, EXP) are compact: plain below 1000, then shortened with K/M (e.g. 1.2K), rounded down so a bar never reads full early.
+
+## Day and night
+
+The world runs on a purely visual day/night cycle: one minute of play is one in-game hour, so a full cycle takes 24 minutes, and the clock starts at ten in the morning each session — it is not saved. The finished world is tinted as one picture by a single full-screen multiply pass: clear daylight carries no tint, night carries a deep moonlit blue that dims and cools everything, and dusk and dawn pass the world through warm oranges. The interface draws over the tint, so the HUD and windows stay bright at any hour.
+
+Lamps and fires are the exception: the art pipeline marks a glowing piece's glowing pixels as emissive — a second baked image of only those pixels — and they are drawn back over the tint, so the lights stay bright while the world dims. Nothing about the cycle affects gameplay.
