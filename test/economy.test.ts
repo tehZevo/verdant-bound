@@ -546,7 +546,7 @@ describe('the sage', () => {
     expect(player.ap).toBe(4);
     expect(player.sp).toBe(11 + 4); // 11 from the 12 levels, 4 from the job
     expect(player.ranks['quick-shot']).toBe(true); // Quick Shot is free
-    expect(player.ranks['double-shot']).toBe(false);
+    expect(player.ranks['double-shot']).toBe(true); // ...and Double Shot, the free starter, stays too (#1360)
     expect(player.ranks['feather-step']).toBe(false);
     expect(wallet.coins).toBe(0);
   });
