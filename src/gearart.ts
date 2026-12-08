@@ -42,8 +42,8 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
         '..ooMmo...',
         '....oo....',
       ],
-      pal: { o: OUT, s: '#c8944a', S: '#8a5f2a', m: '#8a94a4', M: '#5a6474' },
-      marks: [[0, 5, '.'], [4, 8, '.']],
+      pal: { o: OUT, s: '#c8944a', S: '#8a5f2a', m: '#9a8468', M: '#6a5438' },
+      marks: [[0, 4, '.'], [0, 5, '.'], [4, 7, '.'], [4, 8, '.']], // broken at both limb ends
     },
     // Lv.5: a proper humble crossbow, plus its spanning crank in brass.
     'Spanners': {
@@ -60,7 +60,7 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
         '....oo....',
       ],
       pal: { o: OUT, s: '#a87a40', S: '#6a4a24', m: '#9aa6b8', M: '#5a6474', a: '#f0c040' },
-      marks: [[6, 4, 'a'], [6, 5, 'a']],
+      marks: [[5, 3, 'a'], [6, 3, 'a'], [5, 4, 'a'], [6, 4, 'a']], // the spanning crank, brass and visible
     },
     // Lv.10: all wood — stave limbs instead of metal, no iron at all.
     'Twinstaves': {
@@ -143,7 +143,7 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
         '..ooMmo...',
         '....oo....',
       ],
-      pal: { o: OUT, s: '#3a3a4a', S: '#22222e', m: '#c8d4e8', M: '#8a94a8', a: '#f0c040' },
+      pal: { o: OUT, s: '#8a94a4', S: '#5a6474', m: '#e8eef8', M: '#b8c4d4', a: '#f0c040' },
       marks: [[0, 4, 'a'], [4, 9, 'a']],
     },
     // Lv.35: a long prod on a long stock, inlaid with gold.
