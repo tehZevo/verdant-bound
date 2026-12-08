@@ -51,9 +51,9 @@ const TABARD = [
 
 export interface GearTier { rows: string[]; pal: Record<string, string>; marks?: [number, number, string][] }
 
-/** A weapon tier: its stock, its prod, and any marks (its detail). */
-const bows = (s: string, S: string, m: string, M: string, marks: [number, number, string][] = []): GearTier =>
-  ({ rows: CROSSBOW, pal: { o: OUT, s, S, m, M, a: '#f0c040' }, marks });
+/** A weapon tier: its stock, its prod, and any marks (its detail) in its accent. */
+const bows = (s: string, S: string, m: string, M: string, marks: [number, number, string][] = [], a = '#f0c040'): GearTier =>
+  ({ rows: CROSSBOW, pal: { o: OUT, s, S, m, M, a }, marks });
 /** An armour tier: its cloth, its trim, its accent, and any marks. */
 const tabard = (t: string, T: string, y: string, a: string, marks: [number, number, string][] = []): GearTier =>
   ({ rows: TABARD, pal: { o: OUT, t, T, y, a }, marks });
@@ -69,6 +69,11 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
     'Storm Repeaters': bows('#4a5a7a', '#2e3a54', '#c8d4e8', '#7a8aa8', [[4, 5, 'a'], [6, 3, 'a']]), // a lightning streak
     'Needleworks': bows('#3a3a4a', '#22222e', '#f0c040', '#a8782a'),
     'Longshots': bows('#2e1c14', '#1a100a', '#f0c040', '#a8782a', [[3, 6, 'a'], [7, 2, 'a']]), // gilt inlay
+    'Zephyrs': bows('#d8d0b8', '#a09880', '#a8d8f0', '#5a98c0', [[7, 1, 'm'], [5, 4, 'm']]), // pale ash, a sky-blue inlay
+    'Gale Repeaters': bows('#6a7a8a', '#46525e', '#e8f4f8', '#98b8c8', [[7, 2, 'm'], [6, 3, 'm'], [4, 5, 'm']]), // a white gust down the stock
+    'Tempests': bows('#2e2e48', '#1a1a2e', '#9a7ae0', '#5a40a0', [[7, 1, 'a'], [6, 3, 'a'], [5, 4, 'a'], [3, 6, 'a']], '#a8f0ff'), // a forked bolt
+    'Starfalls': bows('#1c2448', '#10142c', '#e8ecf8', '#9aa6c8', [[7, 1, 'a'], [5, 4, 'a'], [3, 6, 'a']], '#fff4b0'), // stars on a night stock
+    'Auroras': bows('#1a3a3a', '#0e2424', '#7af0b0', '#3aa080', [[7, 2, 'a'], [5, 4, 'a'], [3, 6, 'a']], '#f090d0'), // green prod, pink glints
   },
   armor: {
     'Linen Tabard': tabard('#e8e0cc', '#b8ac90', '#b8ac90', '#b8ac90'),
@@ -78,6 +83,12 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
     'Gilded Raiment': tabard('#e8e0cc', '#b8ac90', '#f0c040', '#f0c040'),
     'Sovereign Surcoat': tabard('#a8283a', '#701824', '#f0c040', '#f0c040', [[5, 5, 'a'], [5, 7, 'a']]), // a gold sash
     'Crown Regalia': tabard('#6a2a8a', '#461a5e', '#f0c040', '#ffffff', [[4, 5, 'a'], [5, 5, 'a']]), // an ermine star
+    'Heraldic Surcoat': tabard('#b83030', '#7a1c1c', '#f0c040', '#f0c040', [[3, 4, 'y'], [4, 5, 'y'], [5, 4, 'y']]), // a gold chevron
+    'Ermine Mantle': tabard('#f4f0e8', '#c8c0b0', '#a8283a', '#22222a', [[2, 2, 'a'], [7, 2, 'a'], [4, 4, 'a']]), // ermine spots
+    'Imperial Robe': tabard('#4a1a6a', '#2e0e44', '#f0c040', '#f0c040', [[4, 3, 'y'], [4, 4, 'y'], [4, 5, 'y'], [4, 6, 'y'], [4, 7, 'y']]), // a gold orphrey
+    'Ceremonial Raiment': tabard('#f4f0e8', '#c8c0b0', '#a8283a', '#f0c040', [[2, 3, 'y'], [3, 4, 'y'], [4, 5, 'y']]), // a crimson sash to a gold medal
+    'Celestial Mantle': tabard('#1c2a5a', '#101a3a', '#c8d4e8', '#fff4b0', [[2, 2, 'a'], [7, 3, 'a'], [4, 4, 'a']]), // stars on the night
+    'Radiant Surcoat': tabard('#fff0b0', '#e0b850', '#ffffff', '#f08020', [[4, 3, 'a'], [3, 4, 'a'], [5, 4, 'a'], [4, 5, 'a'], [4, 4, 'y']]), // a sunburst
   },
 };
 
