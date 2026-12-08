@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ART_GEN } from '../src/artsheets';
-import { dayHour, dayTintAt } from '../src/daynight';
+import { clockLabel, dayHour, dayTintAt } from '../src/daynight';
 import { DECOR_FRAMES, DECOR_SIZE, decorEmKey, decorFrame, EMISSIVE } from '../src/towndecor';
 import type { DecorKind } from '../src/types';
 import type { Grid } from '../src/grid';
@@ -42,6 +42,19 @@ describe('the day/night clock', () => {
       expect(h).toBeGreaterThanOrEqual(0);
       expect(h).toBeLessThan(24);
     }
+    now.mockRestore();
+  });
+
+  it('labels the in-game time as a 24-hour clock', () => {
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(0);
+    expect(clockLabel()).toBe('00:00');
+    now.mockReturnValue(60_000); // one real minute later: one in-game hour
+    expect(clockLabel()).toBe('01:00');
+    now.mockReturnValue(90_000);
+    expect(clockLabel()).toBe('01:30');
+    now.mockReturnValue(23 * 60_000 + 59_500);
+    expect(clockLabel()).toBe('23:59');
     now.mockRestore();
   });
 });

@@ -15,6 +15,7 @@ import { P, SKILLS, SKILL_BAR } from './config';
 import { AIR_FORM } from './castrules';
 import { READY_FLASH, USE_FLASH } from './state';
 import { placeWithFloor } from './world';
+import { clockLabel } from './daynight';
 import { ctx } from './canvas';
 import { game, player } from './state';
 import { net, playerCount } from './net';
@@ -34,7 +35,7 @@ import { chat, logLines, wrap as wrapChat } from './chat';
 import { feedAlpha, feedLines } from './feed';
 import { STATUS } from './status';
 import { modLine } from './floormods';
-import { text } from './font';
+import { text, textWidth } from './font';
 import { TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { clamp, fmtNum } from './util';
 import type { SkillKey } from './types';
@@ -189,7 +190,9 @@ function drawTopLeft(pad: number): number {
   const online = !net.offline && net.joined;
   wifi(ix, ly, online);
   ix += WIFI_W + 4;
-  text(ctx, placeWithFloor(game.floor.place), ix, ly, 1, '#8ea3c2', 'left');
+  const place = placeWithFloor(game.floor.place);
+  text(ctx, place, ix, ly, 1, '#8ea3c2', 'left');
+  text(ctx, clockLabel(), ix + textWidth(place) + 4, ly, 1, '#8ea3c2', 'left'); // the in-game time, beside it
   ly += 9;
   if (online) {
     const n = playerCount();
