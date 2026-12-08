@@ -16,7 +16,7 @@ import {
   FEMALE_PRONE, FEMALE_ROLL, FEMALE_SIT, PRONE, ROLL, RUSH, SHOOT, SHOOT_UP, SIT, SPIN, LAYER_PAD, stackRows, WALK, withFace,
   FEMALE_HAIRS, LAYER_H, LAYER_W, MALE_HAIRS, ROLL_OX, ROLL_OY, ROLL_SQ,
 } from '../src/layered';
-import { BLINK_EVERY, BLINK_MS, blinking, EMOTE_MS, EMOTES, emoteFor } from '../src/emotes';
+import { BLINK_GAP_MAX, BLINK_GAP_MIN, BLINK_MS, blinking, EMOTE_MS, EMOTES, emoteFor } from '../src/emotes';
 import { hurtPlayer } from '../src/boss';
 import { dev } from '../src/dev';
 import { NPC_R, wallet } from '../src/economy';
@@ -715,17 +715,33 @@ describe('the archer\'s sprites', () => {
         return starts;
       };
 
-      it('blinks once every few seconds', () => {
-        expect(blinkStarts('robin', BLINK_EVERY * 10).length).toBe(10);
+      it('blinks every few seconds, each gap drawn independently (#1344)', () => {
+        const starts = blinkStarts('robin', 120000); // two minutes of face time
+        expect(starts.length).toBeGreaterThan(10);
+        // every gap is a quick double or an independently drawn 2-6s (the
+        // starts are sampled on a 10ms grid, so the bounds carry its slack)
+        starts.slice(1).forEach((s, i) => {
+          const gap = s - starts[i];
+          expect(gap < 600 || (gap >= BLINK_GAP_MIN - 10 && gap <= BLINK_GAP_MAX + 10)).toBe(true);
+        });
+      });
+
+      it('sometimes a blink is followed by a quick second blink (#1344)', () => {
+        let doubles = 0;
+        for (const id of ['robin', 'wren', 'kite']) {
+          const starts = blinkStarts(id, 120000);
+          doubles += starts.slice(1).filter((s, i) => s - starts[i] < 600).length;
+        }
+        expect(doubles).toBeGreaterThan(0); // ~15% of gaps: certain over three players
       });
 
       it('each blink is short', () => {
-        const start = blinkStarts('robin', BLINK_EVERY)[0];
+        const start = blinkStarts('robin', 8000)[0];
         expect(blinking('robin', start + BLINK_MS + 10)).toBe(false);
       });
 
       it('two players blink at different moments', () => {
-        expect(blinkStarts('robin', BLINK_EVERY * 10)).not.toEqual(blinkStarts('wren', BLINK_EVERY * 10));
+        expect(blinkStarts('robin', 40000)).not.toEqual(blinkStarts('wren', 40000));
       });
     });
 
