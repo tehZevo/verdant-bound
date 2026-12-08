@@ -231,6 +231,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
        cd: P.TIDE_CD, use: 0.4, delay: 0.6, mp: 300, dmg: 400, hits: 2, targets: 4,
        desc: 'Amethyst crystals erupt in a wave along the ground ahead of you' },
   'trefoil-tempest': { id: 'trefoil-tempest', key: 'r', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry', 'feather-step', 'crystal-tide', 'cyclone-sweep', 'trefoil-tempest'], keyed: true, bar: true, name: 'Trefoil Tempest', job: 4,
+       requires: 'gale-stream',
        cd: 0, use: 0.6, mp: 400, dmg: 300, hits: 6, targets: 12,
        desc: 'Spends 10 Fervor: a storm sweeps up and around you, striking every enemy it passes' },
   // Raises the Fervor cap: the last stacks past 100% crit sit behind it (#705).
@@ -249,6 +250,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   // Fired by holding Z: after a Double Shot / Bolt Flurry, keep Z held to stream
   // arrows into the closest enemy ahead (see rapid.ts). mp is per shot.
   'gale-stream': { id: 'gale-stream', key: 'z', name: 'Gale Stream', job: 4,
+       requires: 'bolt-flurry',
        cd: 0, use: 0.1, mp: 50, dmg: 110, hits: 2, targets: 1,
        desc: 'Hold Z after a shot: a stream of arrows into the closest enemy, and you can walk while firing' },
 };
