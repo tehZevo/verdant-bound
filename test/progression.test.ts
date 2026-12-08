@@ -726,9 +726,35 @@ describe('jobs and the Sage', () => {
     archerAt(60);
     advanceJob();
     advanceJob();
+    advanceJob();
     visitSage(4);
     expect(confirmUi.open).toBe(false);
-    expect(player.job.job).toBe(3);
+    expect(player.job.job).toBe(4);
+  });
+
+  it('at Lv.60 the Stormcaller expert makes a Windrunner a Stormcaller', () => {
+    archerAt(60);
+    advanceJob();
+    advanceJob();
+    expect(nextJob()?.name).toBe('Stormcaller');
+    expect(canAdvance()).toBe(true);
+    expect(advanceJob()).toBe(true);
+    expect(player.job.job).toBe(4);
+  });
+
+  it('the 4th job adds 400 HP and MP', () => {
+    archerAt(60);
+    advanceJob();
+    advanceJob();
+    advanceJob();
+    expect(player.job.hpmp).toBe(400);
+  });
+
+  it('a Windrunner below Lv.60 cannot yet take the 4th job', () => {
+    archerAt(59);
+    advanceJob();
+    advanceJob();
+    expect(canAdvance()).toBe(false);
   });
 
   it('taking the 2nd job unlocks its skills and adds 100 HP and MP', () => {
@@ -770,12 +796,19 @@ describe('jobs and the Sage', () => {
     expect(advanceLabel(3)).toBe('Fleetfoot: Reedmouth');
   });
 
-  it('by the 3rd job the bonus is +200 in all, and there is no job after it', () => {
+  it('by the 3rd job the bonus is +200 in all', () => {
     archerAt(60);
     advanceJob();
     advanceJob();
     expect(player.job.job).toBe(3);
     expect(player.job.hpmp).toBe(200);
+  });
+
+  it('after the 4th job there is no job after it', () => {
+    archerAt(60);
+    advanceJob();
+    advanceJob();
+    advanceJob();
     expect(nextJob()).toBeFalsy();
     expect(canAdvance()).toBe(false);
   });
@@ -800,8 +833,13 @@ describe('jobs and the Sage', () => {
       expect(player.job.job).toBe(2);
     });
 
-    it('a save from the dropped 4th job loads as the 3rd', () => {
+    it('a Lv.60 save in the 4th job loads as the 4th', () => {
       apply({ ...thirdJobSave(), job: 4, level: 60 });
+      expect(player.job.job).toBe(4);
+    });
+
+    it('a save in the 4th job below Lv.60 loads as the 3rd', () => {
+      apply({ ...thirdJobSave(), job: 4, level: 59 });
       expect(player.job.job).toBe(3);
     });
 
