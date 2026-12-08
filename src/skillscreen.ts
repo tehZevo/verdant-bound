@@ -55,8 +55,12 @@ export const tabLabel = (i: number): string =>
   `${JOBS[i].level}-${JOBS[i + 1]?.level ?? 100}`;
 
 /** The skills a tab lists: every skill its own job grants, in table order. */
-export const tabSkills = (i: number): SkillKey[] =>
-  (Object.keys(SKILLS) as SkillKey[]).filter((k) => !SKILLS[k].hidden && SKILLS[k].job === JOBS[i].job);
+/** A tab's skills in list order: the actives first — Gale Stream and Trefoil
+ *  Tempest close the list (#1411) — then the passives. */
+export const tabSkills = (i: number): SkillKey[] => {
+  const ks = (Object.keys(SKILLS) as SkillKey[]).filter((k) => !SKILLS[k].hidden && SKILLS[k].job === JOBS[i].job);
+  return [...ks.filter((k) => !SKILLS[k].passive), ...ks.filter((k) => SKILLS[k].passive)];
+};
 
 /** What a skill is to you right now, and whether one SP would learn it. */
 export function skillStatus(k: SkillKey): { label: string; col: string; action: string } {

@@ -652,6 +652,19 @@ describe('the Esc menu\'s page strip', () => {
     expect(player.ranks['rush-toss']).toBe(true);
   });
 
+  it('the 4th job capstones close the active list, the passives follow (#1411)', () => {
+    const i = JOBS.findIndex((j) => j.job === 4);
+    const ks = tabSkills(i);
+    const actives = ks.filter((k) => !SKILLS[k].passive);
+    expect(actives.slice(-2)).toEqual(['trefoil-tempest', 'gale-stream']);
+    expect(ks.length - actives.length).toBeGreaterThan(0); // the passives come after
+  });
+
+  it('Gale Stream needs Bolt Flurry and Trefoil Tempest needs Gale Stream (#1411)', () => {
+    expect(SKILLS['gale-stream'].requires).toBe('bolt-flurry');
+    expect(SKILLS['trefoil-tempest'].requires).toBe('gale-stream');
+  });
+
   it('the stats page opens with no stat picked, even after you picked one (#1036)', () => {
     arena(30);
     openPause();
