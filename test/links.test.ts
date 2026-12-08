@@ -176,17 +176,18 @@ describe("the rush's toss phase", () => {
     expect(player.face).toBe(-1); // the volley goes the way the rush travelled
   });
 
-  it('the rush hits for its advertised damage and the toss adds one hit on top', () => {
+  it('the rush hits for its advertised damage and the toss adds one hit at 100%', () => {
     learn(20, 'rush-toss');
-    player.war = 100; // a round attack stat: the hit is this × the skill's 120%
+    player.war = 100; // a round attack stat: the scoop is this × the skill's row
     const m = dummy(130); // one the slide runs into and picks up
     vi.spyOn(Math, 'random').mockReturnValue(1); // no crit, full variance (the 0.7-1 roll tops out at 1)
-    const hit = Math.round(appliedDamage(SKILLS['rush-toss'].dmg / 100)); // 80% of your attack, buffs included
+    const hit = Math.round(appliedDamage(SKILLS['rush-toss'].dmg / 100)); // the scoop: 80% of your attack
+    const toss = Math.round(appliedDamage(1)); // the toss: 100% of your attack, one hit, whatever the row says (#1387)
     tap('q'); // the frame the cast starts
     step(slideFrames() - 3); // mid-slide: the scoop has landed
-    expect(m.hp).toBe(1e6 - hit); // the rush's own 120%
+    expect(m.hp).toBe(1e6 - hit);
     step(3); // the slide's use time ends, and the toss strikes
-    expect(m.hp).toBe(1e6 - hit * 2); // and it's one hit, also 120%
+    expect(m.hp).toBe(1e6 - hit - toss); // one hit on top, at the uniform 100%
     vi.restoreAllMocks();
   });
 

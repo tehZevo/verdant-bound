@@ -278,8 +278,10 @@ function strike(face: number, fx: FxKind, key: SkillKey): void {
   fxUnder(fx, tg, cx, player.y + player.h, FX_DUR[fx]);
   // the rush carries and hits (a Blitz strikes twice), tossing the targets
   // skyward; it lands as the chain ends, just before the skill that ends it
-  // (only into a W link or none: see tosses)
-  alive(tg).forEach((m) => damage(m, r.dmg, { launch: true, hits: shotCount(r), stunBonus: key === 'electric-blitz' }));
+  // (only into a W link or none: see tosses). The toss itself lands as
+  // exactly one hit at 100% of base attack for every variant — the skill's
+  // dmg row, its hit count and Twin Echoes no longer stack on it (#1387)
+  alive(tg).forEach((m) => damage(m, 1, { launch: true, hits: 1, stunBonus: key === 'electric-blitz' }));
 }
 
 /** The Talon Dive's plunge moved `d` px (on the fixed step, after the move).
