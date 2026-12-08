@@ -6,7 +6,7 @@ import { JOBS, MAX_LEVEL } from '../src/progress';
 import { killMob } from '../src/combat';
 import {
   buy, closeDropSlots, COIN_LIFE, coinBase, coinValue, drops, fallDrop, FLY_T, flying, gearPrice, NPC_R, openDropSlots, POTION_HEAL, potionPrice, potionStock, queueDrop,
-  RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
+  RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopCompare, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
 import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, inventory } from '../src/inventory';
@@ -415,6 +415,38 @@ describe('the shop', () => {
     // the stack and the bow, in the grid's order, each at half its own value
     expect(sellList().map((r) => r.name)).toEqual(['TINY HP POTION', bow.name]);
     expect(sellList().map((r) => r.price)).toEqual([Math.round(potionPrice('hp', 'tiny') / 2), gearPrice(20, 'weapon') / 2]);
+  });
+
+  it('a gear row compares against the piece you wear; a potion row compares nothing (#1327)', () => {
+    clearGear();
+    standAt(keeper());
+    tap('up');
+    const stock = shopStock();
+    shop.sel = stock.findIndex((r) => r.kind === 'hp');
+    expect(shopCompare()).toBeNull(); // a potion has no stat to weigh
+    shop.sel = stock.findIndex((r) => r.kind === 'weapon');
+    const cmp = shopCompare()!;
+    expect(cmp.kind).toBe('weapon');
+    expect(cmp.equipped?.name).toBe('Repeaters'); // what clearGear left worn
+    expect(cmp.offered).toEqual(stock.find((r) => r.kind === 'weapon')!.item);
+    // a bare slot compares against nothing: the panel falls back to the bare value
+    gear.armor = null;
+    shop.sel = stock.findIndex((r) => r.kind === 'armor');
+    expect(shopCompare()!.equipped).toBeNull();
+    clearGear();
+  });
+
+  it('a bag gear row compares against the equipped piece too (#1327)', () => {
+    clearGear();
+    const spare = gearFor('weapon', 20);
+    equip(spare); // into the bag; the starting repeaters stay worn
+    standAt(keeper());
+    tap('up');
+    tap('right'); // the sell side
+    shop.sel = sellList().findIndex((r) => r.kind === 'weapon');
+    const cmp = shopCompare()!;
+    expect(cmp.equipped?.name).toBe('Repeaters');
+    expect(cmp.offered).toEqual(spare);
   });
 
   it('X sells one of the highlighted thing; a stack peels one at a time', () => {
