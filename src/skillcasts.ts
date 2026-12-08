@@ -328,7 +328,7 @@ function shellBarrage(r: SkillRank): void {
   // the first strike lands the cast's hits on every target when it reaches the
   // nearest; the rest follow it in
   const onHit = tg.length
-    ? (): void => { alive(tg).forEach((t) => damage(t, r.dmg, { stun: true, fx: 'stunHit', hits: shotCount(r) })); windArrows(face); }
+    ? (): void => { alive(tg).forEach((t) => damage(t, r.dmg, { stun: true, burnBonus: true, fx: 'stunHit', hits: shotCount(r) })); windArrows(face); }
     : undefined;
   strikes(FLURRY_STRIKES, (k) => {
     sfx.flurry();
