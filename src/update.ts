@@ -216,6 +216,10 @@ function tickEffects(dt: number): void {
   for (let i = game.shots.length - 1; i >= 0; i--) {
     const s = game.shots[i];
     if (s.delay && s.delay > 0) { s.delay -= dt; continue; }
+    if (s.fade && s.fade > 0) s.fade = Math.max(0, s.fade - dt);
+    // a homing arrow (the wind arrow's vertical homing) drifts toward its
+    // target's height while it flies, capped at its own speed
+    if (s.homeY) s.vy = Math.max(-P.WIND_V, Math.min(P.WIND_V, (s.homeY() - s.y) * 10));
     s.x += s.vx * dt; s.y += s.vy * dt; s.t -= dt;
     if (s.t <= 0) { game.shots.splice(i, 1); s.onHit?.(); }
   }

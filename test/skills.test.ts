@@ -13,6 +13,7 @@ import { hasStatus } from '../src/status';
 import { echoPose } from '../src/drawentities';
 import { localPose } from '../src/net';
 import { BAKED_FX } from '../src/baked';
+import { windArrows } from '../src/windarrows';
 import { LAYER_W } from '../src/layered';
 
 // The kit: the four keys' skills, their upgrades, and how they chain.
@@ -1389,6 +1390,37 @@ describe('Wind Arrows (passive)', () => {
     expect(wind).toBe(true);
   });
 
+  it('the wind arrow fades in and homes to its target (#1401)', () => {
+    windReady();
+    const m = dummy(140);
+    windArrows(1);
+    const wind = game.shots.find((s) => s.sprite === 'wind');
+    expect(wind).toBeDefined();
+    expect(wind!.fade).toBe(P.WIND_FADE);
+    expect(wind!.homeY!()).toBe(m.y + m.h / 2);
+  });
+
+  it("one proc's arrows pick distinct enemies while the pool allows (#1401)", () => {
+    windReady('twin-echoes');
+    dummy(100);
+    dummy(140);
+    windArrows(1);
+    const winds = game.shots.filter((s) => s.sprite === 'wind');
+    expect(winds.length).toBe(2); // one per archer
+    // distinct targets fly distinct distances, so distinct flight times
+    expect(new Set(winds.map((s) => s.t.toFixed(3))).size).toBe(2);
+  });
+
+  it('with fewer enemies than arrows, the arrows cycle the pool (#1401)', () => {
+    windReady('twin-echoes');
+    const only = dummy(120);
+    windArrows(1);
+    const winds = game.shots.filter((s) => s.sprite === 'wind');
+    expect(winds.length).toBe(2);
+    expect(new Set(winds.map((s) => s.t.toFixed(3))).size).toBe(1); // both on the one enemy
+    expect(only.hp).toBe(1e6); // nothing has landed yet
+  });
+
   it('a shot at nothing summons nothing', () => {
     windReady();
     tap('z');
@@ -1398,8 +1430,9 @@ describe('Wind Arrows (passive)', () => {
 
   it('can strike an enemy past the Double Shot\'s reach', () => {
     windReady();
-    dummy(140);
+    // spawned first, so it is the pool's first pick when the rolls are fixed
     const far = dummy(100 + P.SHOT_REACH + 30);
+    dummy(140);
     tap('z');
     step(60);
     expect(far.hp).toBeLessThan(1e6);
