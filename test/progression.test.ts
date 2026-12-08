@@ -224,12 +224,12 @@ describe('equipment', () => {
       expect(gearFor('weapon', 9).lvl).toBe(5);
     });
 
-    it('the weapons top out at the Lv.35 Longshots', () => {
-      expect(gearFor('weapon', 90)).toEqual({ kind: 'weapon', name: 'Longshots', lvl: 35 });
+    it('the weapons top out at the Lv.60 Auroras', () => {
+      expect(gearFor('weapon', 90)).toEqual({ kind: 'weapon', name: 'Auroras', lvl: 60 });
     });
 
-    it('the armour tops out at the Lv.30 Crown Regalia', () => {
-      expect(gearFor('armor', 90)).toEqual({ kind: 'armor', name: 'Crown Regalia', lvl: 30 });
+    it('the armour tops out at the Lv.60 Radiant Surcoat', () => {
+      expect(gearFor('armor', 90)).toEqual({ kind: 'armor', name: 'Radiant Surcoat', lvl: 60 });
     });
   });
 
