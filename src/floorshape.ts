@@ -68,6 +68,9 @@ export const SHAPES = Object.keys(PROFILES);
 const FIXED_PROFILES: Record<string, Profile> = {
   perch: '333', step: '1', plinth: '1',
   safe2: '1U2222', safe3: '1U2U333',
+  // the castle town's decks (townfloor.ts buildCastle), never over 2 tall:
+  // a ramp up onto a 2-tall deck, a humped bridge
+  rampart: '1U2222', hump: '1u2d1',
 };
 
 /** Each slope token: which way it rises (1 up to the right, -1 down) and its run. */
@@ -153,7 +156,8 @@ function autotile(tiles: Platform[]): void {
  *  of its bottom row, `width` tiles wide (6-10; see widen), optionally
  *  mirrored. `rng` picks which flat columns widen it. */
 export function makeShape(kind: string, x: number, baseY: number, width: number, mirror: boolean, rng: Rng): Shape {
-  const prof = PROFILES[kind] ?? FIXED_PROFILES[kind] ?? PROFILES.flat;
+  // a kind that is itself a profile ('1122211': a stack of steps) is used as written
+  const prof = PROFILES[kind] ?? FIXED_PROFILES[kind] ?? (/^[1-4UDud]+$/.test(kind) ? kind : PROFILES.flat);
   const cols = parseProfile(mirror ? mirrorProfile(prof) : prof);
   widen(cols, width, rng);
   const tiles = columnTiles(cols, x, baseY);

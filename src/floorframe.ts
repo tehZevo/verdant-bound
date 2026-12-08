@@ -6,7 +6,9 @@ import type { Floor, Platform } from './types';
 
 /** Floors are laid out in a world this tall, then trimmed to fit (see Floor.h). */
 export const GEN_H = 640;
-const SKY_MARGIN = 2 * TILE; // clear sky kept above the portal
+/** Clear sky kept above the highest portal or block: a full jump from the top
+ *  deck (head 1.5 tiles up, plus ~1.6 of jump) stays under the top of the world. */
+const SKY_MARGIN = 4 * TILE;
 const MIN_H = 180;           // never shorter than the view
 /** Towns are a few tiles taller than the view, so the camera follows you up
  *  to the deck and loft instead of sitting still (a one-screen town left it

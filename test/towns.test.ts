@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { climb, ground, release, step, tap } from './helpers';
-import { DUMMY_DPS, WORLD } from '../src/config';
+import { DUMMY_DPS, TILE, WORLD } from '../src/config';
 import { dpsHit, dpsNow, dpsTick } from '../src/dummydps';
 import { damage } from '../src/combat';
 import { portalTint } from '../src/drawworld';
@@ -18,7 +18,8 @@ const SALTWICK = { town: 'saltwick' };
 const here = (): string => placeKey(game.floor.place);
 
 /** A town's ways up and down, ignoring the warp pedestal in its square. */
-const ways = (f: Floor): Portal[] => f.portals.filter((p) => !p.warp);
+/** A floor's ways in and out: not the warp, nor a castle town's portals between its wards. */
+const ways = (f: Floor): Portal[] => f.portals.filter((p) => !p.warp && !p.gate);
 
 /** Put the player standing still at a point (a portal's foot, say). */
 function standAt(pt: { x: number; y: number }): void {
@@ -157,6 +158,13 @@ describe('every town', () => {
         if (reach.has(low) && !reach.has(high)) { reach.add(high); grew = true; }
         if (reach.has(high) && !reach.has(low)) { reach.add(low); grew = true; }
       }
+      // a hop: a level whose edge stands at most a tile over a reached level beside it
+      for (const t of f.platforms) {
+        if (t.block === undefined || reach.has(t.block) || t.inner) continue;
+        const beside = [t.x - TILE, t.x + TILE].some((x) => f.platforms.some((q) =>
+          reach.has(q.block ?? 0) && !q.inner && q.y >= t.y && q.y - t.y <= TILE && x >= q.x && x < q.x + q.w));
+        if (beside) { reach.add(t.block); grew = true; }
+      }
     }
     return reach;
   }
@@ -172,9 +180,11 @@ describe('every town', () => {
       gotoPlace({ town: id });
       plans.add(game.floor.layout ?? '');
     }
-    // the four plans the towns cycle through; a town marked as a rest takes
-    // the fifth, and today's map has none
-    for (const plan of TOWN_PLANS.slice(0, 4)) expect(plans).toContain(plan);
+    // the plans the towns cycle through (the terrace is spare since the top
+    // town became Banneret Keep, which builds its own); a town marked as a
+    // rest takes the last
+    for (const plan of TOWN_PLANS.slice(0, 3)) expect(plans).toContain(plan);
+    expect(plans).toContain('castle-gate');
     expect(TOWN_PLANS).toContain('rest');
   });
 
@@ -367,7 +377,7 @@ describe('places (a town, or a path and a floor)', () => {
     expect(placeName({ path: 'shore', floor: 1 })).toBe('Sunlit Shore');
     expect(placeName({ path: 'woods', floor: 2 })).toBe('Whispering Woods');
     expect(placeName({ town: 'mossgate' })).toBe('Mossgate Village');
-    expect(placeName({ town: 'gearholm' })).toBe('Gearholm City');
+    expect(placeName({ town: 'banneret' })).toBe('Banneret Keep');
   });
 
   it('the HUD shows a floor with its number', () => {
@@ -403,7 +413,7 @@ describe('places (a town, or a path and a floor)', () => {
 
   it('only the hub tops out with no way up', () => {
     const leafless = TOWNS.filter((t) => pathsFrom(t.id).length === 0).map((t) => t.id);
-    expect(leafless).toEqual(['gearholm']);
+    expect(leafless).toEqual(['banneret']);
   });
 
   it('the last floor of a path is its end (the boss floor)', () => {
@@ -424,12 +434,12 @@ describe('places (a town, or a path and a floor)', () => {
 
   it('a town at the end of a branch has only its way down, and nothing lies past it', () => {
     release();
-    gotoPlace({ town: 'gearholm' });
-    expect(game.floor.portals.filter((p) => !p.warp).length).toBe(1);
+    gotoPlace({ town: 'banneret' });
+    expect(ways(game.floor).length).toBe(1);
     expect(game.floor.portals.find((p) => p.down)!.down).toBe(true);
     gotoPlace(nextPlace(game.floor.place)); // a warp past it stays in the town
     expect(game.floor.town).toBeTruthy();
-    expect(placeName(game.floor.place)).toBe('Gearholm City');
+    expect(placeName(game.floor.place)).toBe('Banneret Keep');
   });
 });
 
@@ -581,8 +591,8 @@ describe('each sage in his own town', () => {
     expect(sageIn('mossgate')?.name).toBe('WINDRUNNER SAGE');
   });
 
-  it('the Stormcaller expert stands in Gearholm', () => {
-    expect(sageIn('gearholm')?.name).toBe('STORMCALLER EXPERT');
+  it('the Stormcaller expert stands in Banneret Keep', () => {
+    expect(sageIn('banneret')?.name).toBe('STORMCALLER EXPERT');
   });
 
   it('Driftwood has no sage', () => {
@@ -602,7 +612,7 @@ describe('each sage in his own town', () => {
   it('each sage gives the job of the town he stands in', () => {
     expect(sageJob('reedmouth')).toBe(2);
     expect(sageJob('mossgate')).toBe(3);
-    expect(sageJob('gearholm')).toBe(4);
+    expect(sageJob('banneret')).toBe(4);
   });
 });
 

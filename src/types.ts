@@ -554,6 +554,8 @@ export interface Portal {
   /** A way down: to the town below in the layout, whichever way you climbed
    *  here. Always open, even with a boss up, and always drawn in red. */
   down?: boolean;
+  /** A portal between a town's wards: the blue spiral pad, like the warp's. */
+  gate?: boolean;
   /** A town's warp pedestal: the one portal that offers the towns you've reached. */
   warp?: boolean;
   /** Shown above it (towns: where each portal goes). */
@@ -565,7 +567,8 @@ export interface Portal {
 /** A town NPC: stands at (x, y = the surface under their feet). */
 /** A town decoration standing on a surface at (x, y): x is its centre, y the ground it stands on. */
 export interface Decor { x: number; y: number; kind: DecorKind; flip?: boolean }
-export type DecorKind = 'house' | 'tower' | 'lamp' | 'bench' | 'crate' | 'barrel' | 'flowers' | 'well' | 'sign' | 'awning' | 'fence';
+export type DecorKind = 'house' | 'tower' | 'lamp' | 'bench' | 'crate' | 'barrel' | 'flowers' | 'well' | 'sign' | 'awning' | 'fence'
+  | 'banner' | 'statue' | 'fountain' | 'brazier' | 'hedge' | 'cypress';
 
 export interface Npc { x: number; y: number; kind: 'shop' | 'stylist' | 'board' | 'pets' | 'sage' | 'chairs'; name: string }
 

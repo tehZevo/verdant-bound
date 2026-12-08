@@ -82,13 +82,13 @@ describe('the warp pedestal', () => {
   });
 
   it('the list scrolls to keep the picked town in view', () => {
-    game.visited = ['saltwick', 'driftwood', 'fernwick', 'mossgate', 'sporehollow', 'glimmerdeep', 'gearholm'];
+    game.visited = ['saltwick', 'driftwood', 'fernwick', 'mossgate', 'sporehollow', 'glimmerdeep', 'banneret'];
     atThePedestal();
     tap('up');
     expect(warpRows().length).toBe(6); // six towns, minus the one you're in
     for (let i = 0; i < 5; i++) tap('down');
     expect(warpUi.sel).toBe(5);
-    expect(warpRows()[warpUi.sel].label).toBe('Gearholm City');
+    expect(warpRows()[warpUi.sel].label).toBe('Banneret Keep');
     // the window shows eight rows, so the picked one sits at the bottom of them
     expect(warpRows().length - warpScroll()).toBeLessThanOrEqual(8);
   });

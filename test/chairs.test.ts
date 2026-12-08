@@ -30,10 +30,11 @@ afterEach(() => {
 
 describe('the chair merchant', () => {
   it('keeps shop in about a third of the towns', () => {
-    const withMerchant = TOWNS.filter((t) => {
-      gotoPlace({ town: t.id });
+    // a castle town counts if any of its wards has him
+    const withMerchant = TOWNS.filter((t) => [undefined, ...(t.wards ?? []).map((w) => w.id)].some((ward) => {
+      gotoPlace(ward ? { town: t.id, ward } : { town: t.id });
       return (game.floor.npcs ?? []).some((n) => n.kind === 'chairs');
-    });
+    }));
     expect(withMerchant.length).toBe(Math.round(TOWNS.length / 3));
   });
 

@@ -21,17 +21,21 @@ export const DECOR_SIZE: Record<DecorKind, { w: number; h: number }> = {
   house: { w: 56, h: 46 }, tower: { w: 30, h: 64 }, lamp: { w: 14, h: 30 }, bench: { w: 22, h: 14 },
   crate: { w: 12, h: 12 }, barrel: { w: 10, h: 12 }, flowers: { w: 16, h: 9 }, well: { w: 24, h: 28 },
   sign: { w: 14, h: 18 }, awning: { w: 28, h: 30 }, fence: { w: 32, h: 10 },
+  banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
+  fountain: { w: 40, h: 24 }, brazier: { w: 10, h: 22 }, hedge: { w: 20, h: 20 },
+  cypress: { w: 20, h: 40 },
 };
 /** Frames of each piece's ambient animation (1: still), and its frame rate. */
 export const DECOR_FRAMES: Record<DecorKind, number> = {
   house: 1, tower: 1, lamp: 4, bench: 1, crate: 1, barrel: 1, flowers: 4, well: 1, sign: 4, awning: 4, fence: 1,
+  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1,
 };
 export const DECOR_FPS = 4;
 /** Chimney smoke over a house: its frames, size, and where it sits on the house (its bottom-left). */
 export const SMOKE = { frames: 8, w: 12, h: 22, x: 37, y: 2, fps: 5 };
 
 /** Big pieces stand behind the town's levels; the rest stand in front of them (but behind people). */
-export const BACK_DECOR: ReadonlySet<DecorKind> = new Set(['house', 'tower', 'well']);
+export const BACK_DECOR: ReadonlySet<DecorKind> = new Set(['house', 'tower', 'well', 'statue']);
 
 export interface TownPal { roof: string; roofDk: string; wall: string; wallDk: string; cloth: string; cloth2: string }
 /** Town palettes, picked by area id. */
@@ -170,9 +174,135 @@ const paintFence: Decor = (p) => {
   p(0, 3, WOOD_DK, 32, 2); p(0, 7, WOOD_DK, 32, 1);
 };
 
+
+/* ---- Castle pieces: heraldic banners in the town's cloth, knight statues,
+   a fountain, braziers and clipped hedges. Stone in the Old Keep's greys,
+   so they sit on its masonry. ---- */
+
+const ASH = ['#6a6e7c'], MORTAR = '#2a2c34', ASH_LT = '#a8acb8', ASH_MD = '#8a8e9c', ASH_DK = '#4e5262';
+const IRON = '#3a3e48', IRON_LT = '#6a6e78', GOLD = '#e8c050', GOLD_DK = '#a8801c';
+
+/** A tiny crown, the town's emblem, 5x4 at (x, y). */
+function crown(p: DecorPaint, x: number, y: number, col: string): void {
+  p(x, y + 1, col, 5, 3); p(x, y, col); p(x + 2, y, col); p(x + 4, y, col); p(x + 1, y + 3, GOLD_DK, 3, 1);
+}
+
+/** A heraldic banner on a gold rod: the town's cloth with a pale border and a
+ *  crown, its swallowtail stirring in the breeze. */
+const paintBanner: Decor = (p, c, f) => {
+  const { h } = DECOR_SIZE.banner;
+  p(0, 0, GOLD_DK, 12, 2); p(0, 0, GOLD, 12, 1); p(0, 0, OUT); p(11, 0, OUT);
+  const sway = [0, 1, 1, 0][f];
+  for (let y = 2; y < h - 2; y++) {
+    const dx = y > h * 0.55 ? sway : 0;
+    p(1 + dx, y, OUT, 10, 1); p(2 + dx, y, c.cloth, 8, 1);
+    p(2 + dx, y, c.cloth2, 1, 1); p(9 + dx, y, c.cloth2, 1, 1);
+  }
+  p(2, 3, c.cloth2, 8, 1);
+  crown(p, 4, 8, GOLD);
+  p(4, 14, c.cloth2, 4, 1); p(5, 15, c.cloth2, 2, 2); // a little chevron under it
+  // the swallowtail: two points, the notch between them
+  const tx = 1 + sway;
+  p(tx, h - 2, OUT, 4, 1); p(tx + 6, h - 2, OUT, 4, 1); p(tx + 1, h - 2, c.cloth, 2, 1); p(tx + 7, h - 2, c.cloth, 2, 1);
+  p(tx + 1, h - 1, OUT, 2, 1); p(tx + 7, h - 1, OUT, 2, 1);
+  p(tx + 4, h - 4, OUT, 2, 2);
+};
+
+/** A knight in stone on a plinth: helm, cloak and shield, his sword point-down before him. */
+const paintStatue: Decor = (p) => {
+  const { h } = DECOR_SIZE.statue;
+  // the plinth
+  p(1, h - 9, OUT, 16, 9); p(2, h - 8, ASH[0], 14, 7); p(2, h - 8, ASH_LT, 14, 1); p(2, h - 2, ASH_DK, 14, 1);
+  p(5, h - 6, ASH_DK, 8, 2); // a carved panel
+  p(0, h - 9, OUT, 18, 1);
+  // the knight
+  const S = '#b8bcc6', SM = '#9498a6', SD = '#6e7282';
+  p(6, 1, OUT, 6, 7); p(7, 2, S, 4, 5); p(7, 4, SD, 4, 1); p(9, 0, SM, 1, 2); // the helm, its visor slit, a crest
+  p(4, 8, OUT, 10, 15); p(5, 9, SM, 8, 13); p(5, 9, S, 3, 12); // body and cloak
+  p(3, 10, OUT, 4, 8); p(3, 11, SD, 3, 6); p(4, 12, S, 1, 3); // the shield on his left
+  p(9, 8, SD, 1, 15); p(8, 13, SD, 3, 1); // the sword: blade down the front, crossguard at his hands
+  p(10, 12, S, 2, 2);
+  p(5, 22, OUT, 3, 5); p(10, 22, OUT, 3, 5); p(6, 22, SM, 1, 4); p(11, 22, SM, 1, 4); // legs
+  p(4, 3, '#5a7a4a', 1, 1); p(13, 18, '#5a7a4a', 1, 2); // a little moss
+};
+
+/** A fountain: a round stone basin, a column with a bowl up top, water arcing
+ *  down from it into a rippling pool. */
+const paintFountain: Decor = (p, _c, f) => {
+  const { w, h } = DECOR_SIZE.fountain, W1 = '#5a9ae0', W2 = '#9ad0ff', FOAM = '#e8f6ff';
+  // the pool, with ripples running out
+  p(3, h - 11, W1, w - 6, 3);
+  for (let x = 4; x < w - 4; x++) if ((x + f * 2) % 7 === 0) p(x, h - 11, W2, 2, 1);
+  // the basin
+  p(0, h - 9, OUT, w, 9); p(1, h - 8, ASH[0], w - 2, 7); p(1, h - 8, ASH_LT, w - 2, 1); p(1, h - 2, ASH_DK, w - 2, 1);
+  for (let x = 6; x < w - 2; x += 8) p(x, h - 7, MORTAR, 1, 5);
+  // the column and its bowl
+  p(18, 6, OUT, 4, h - 15); p(19, 6, ASH_MD, 2, h - 15);
+  p(12, 4, OUT, 16, 4); p(13, 5, ASH_LT, 14, 2); p(14, 7, OUT, 12, 1);
+  p(19, 1, W2, 2, 3); p(19, 0, FOAM, 2, 1); // the jet
+  // two arcs of water falling from the bowl's lips, droplets moving down them
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      const x = 20 + side * (8 + Math.round(i * 0.7)), y = 5 + Math.round(i * i * 0.08) + i;
+      const lit = (i + f) % 4 === 0;
+      if (y < h - 10) p(side < 0 ? x - 1 : x, y, lit ? FOAM : i % 2 ? W1 : W2, 1, 1);
+    }
+  }
+  // splashes where they land
+  for (const x of [10, 29]) p(x + [0, 1, 0, -1][f], h - 12, FOAM, 2, 1);
+};
+
+/** An iron brazier on a tripod, its fire flickering. */
+const paintBrazier: Decor = (p, _c, f) => {
+  const { h } = DECOR_SIZE.brazier;
+  p(4, 11, OUT, 2, h - 11); p(1, h - 2, OUT, 8, 2); p(2, h - 4, IRON, 1, 2); p(7, h - 4, IRON, 1, 2); // the stand
+  p(0, 9, OUT, 10, 4); p(1, 10, IRON, 8, 2); p(1, 10, IRON_LT, 8, 1); // the bowl
+  // the fire: a body of orange, a yellow core, tongues that change each frame
+  const tongues = [[2, 5, 7], [4, 7, 3], [3, 6, 5], [5, 4, 6]][f];
+  p(1, 6, '#e85a14', 8, 3);
+  tongues.forEach((t, i) => { const x = 2 + i * 2; p(x, t, '#ff8a2a', 2, 9 - t); });
+  p(3, 7 - (f % 2), '#ffd040', 4, 2 + (f % 2)); p(4, 8, '#fff4c0', 2, 1);
+  if (f % 2) p(5, 1, '#ffb040'); else p(3, 2, '#ffb040'); // a spark
+};
+
+/** A clipped topiary ball in a terracotta pot. */
+const paintHedge: Decor = (p) => {
+  const { h } = DECOR_SIZE.hedge, G1 = '#2e5e24', G2 = '#4a8a3a', G3 = '#6ab04a';
+  p(5, h - 6, OUT, 10, 6); p(6, h - 5, '#b8603a', 8, 4); p(6, h - 5, '#d8805a', 8, 1); p(4, h - 6, OUT, 12, 1); // the pot
+  p(9, h - 8, WOOD_DK, 2, 2); // its stem
+  const cx = 10, cy = 7, r = 7;
+  for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) {
+    const d = x * x + y * y;
+    if (d > (r + 1) * (r + 1)) continue;
+    const col = d > r * r ? OUT : x + y < -5 ? G3 : x + y > 4 ? G1 : G2;
+    p(cx + x, cy + y, (x * 7 + y * 3) % 5 === 0 && col === G2 ? G3 : col);
+  }
+};
+
+/** The hedge's tall sister: a clipped cypress, a pointed oval twice its height,
+ *  in the same terracotta pot. */
+const paintCypress: Decor = (p) => {
+  const { h } = DECOR_SIZE.cypress, G1 = '#2a5420', G2 = '#447e34', G3 = '#64a646';
+  p(5, h - 6, OUT, 10, 6); p(6, h - 5, '#b8603a', 8, 4); p(6, h - 5, '#d8805a', 8, 1); p(4, h - 6, OUT, 12, 1); // the pot
+  p(9, h - 8, WOOD_DK, 2, 2); // its stem
+  const top = 1, bot = h - 8, cx = 10;
+  for (let y = top; y < bot; y++) {
+    const t = (y - top) / (bot - top);               // 0 at the tip, 1 at the foot
+    const r = Math.round(8 * Math.sqrt(Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.08))) * (0.35 + 0.65 * t ** 0.5));
+    for (let x = -r; x < r; x++) {
+      const edge = x === -r || x === r - 1 || y === top || y === bot - 1;
+      const band = (y + (x & 1)) % 6 === 0;           // the clipped tiers
+      const col = edge ? OUT : x < -r / 3 ? G3 : x > r / 3 ? G1 : band ? G1 : G2;
+      p(cx + x, y, col);
+    }
+  }
+};
+
 export const DECOR: Record<DecorKind, Decor> = {
   house: paintHouse, tower: paintTower, lamp: paintLamp, bench: paintBench, crate: paintCrate,
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
+  banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
+  cypress: paintCypress,
 };
 
 /* ---- The toy town's pieces (#693): a town whose look is Toy Block Towers
