@@ -9,7 +9,7 @@ import type { Decor, Floor } from './types';
 
 /* ============================================================
    CHAIRS
-   The chair merchant (in about a third of the towns) sells four
+   The chair merchant (in about a third of the towns) sells five
    chairs, cosmetic apart from the price. Buying one keeps it for the
    run and you carry one at a time, so any chair you own can be picked
    up again for nothing. F sits you down on it anywhere, and
@@ -29,7 +29,8 @@ export const CHAIR_KINDS: Record<ChairKind, ChairDef> = {
   stool: { name: 'STOOL', price: 300, desc: 'A SIMPLE THREE-LEGGED STOOL' },
   wooden: { name: 'WOODEN CHAIR', price: 1500, desc: 'A STURDY LADDER-BACK CHAIR' },
   armchair: { name: 'ARMCHAIR', price: 5000, desc: 'DEEP RED VELVET, GOLD PIPING' },
-  throne: { name: 'THRONE', price: 15000, desc: 'FIT FOR A QUEEN' },
+  throne: { name: 'THRONE', price: 15000, desc: 'FIT FOR ROYALTY' },
+  porcelain: { name: 'PORCELAIN THRONE', price: 50000, desc: 'WHITE PORCELAIN, WITH A LID' },
 };
 
 /** The chairs you own, the one you carry (null: none yet), and whether you're

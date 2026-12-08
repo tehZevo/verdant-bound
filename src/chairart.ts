@@ -2,7 +2,7 @@ import { fillRect, newGrid, type Grid } from './grid';
 
 /* ============================================================
    CHAIR ART
-   The four chairs the chair merchant sells (chairs.ts). Each is a
+   The five chairs the chair merchant sells (chairs.ts). Each is a
    16px-wide grid, seen side on with its back to the left (the archer
    faces right sitting on it, and both are mirrored together when she
    faces left). Column 8 sits under her middle, the bottom row on the
@@ -11,7 +11,7 @@ import { fillRect, newGrid, type Grid } from './grid';
    scenery (artsheets.ts: chair/<kind>).
    ============================================================ */
 
-export const CHAIR_LIST = ['stool', 'wooden', 'armchair', 'throne'] as const;
+export const CHAIR_LIST = ['stool', 'wooden', 'armchair', 'throne', 'porcelain'] as const;
 export type ChairKind = typeof CHAIR_LIST[number];
 
 const OUT = '#0d1424';
@@ -93,11 +93,33 @@ const THRONE = [
   'oooooo....oooooo',
 ];
 
+/* The Porcelain Throne: a white toilet, its lid up against the tank (with a
+   chrome flush lever), the seat over a bowl that narrows to its pedestal. */
+const PORCELAIN = [
+  'ooooooo.........',
+  'owwwwwwo........',
+  'oWWWWWWo........',
+  '.owcwwooo.......',
+  '.owwwwowo.......',
+  '.oWwwwowo.......',
+  '.oWWwwoWo.......',
+  '.oWWWwoWoooooo..',
+  '.oWWWWoWwwwwwwo.',
+  '..oooooWWWWWWWWo',
+  '..oWwwwwwwwwwso.',
+  '...oWWwwwwWsso..',
+  '....ooWwwWsoo...',
+  '.....oWwwso.....',
+  '....oWWWWsso....',
+  '....oooooooo....',
+];
+
 const ART: Record<ChairKind, { rows: string[]; pal: Record<string, string> }> = {
   stool: { rows: STOOL, pal: { w: '#d9b07a', W: '#9a6a3a' } },
   wooden: { rows: WOODEN, pal: { w: '#b0783e', W: '#7a4e26' } },
   armchair: { rows: ARMCHAIR, pal: { r: '#c8404a', R: '#8a2a34', y: '#ffd166', W: '#5e3b1f' } },
   throne: { rows: THRONE, pal: { g: '#ffd166', G: '#c9952f', r: '#b8303e', R: '#7a1e2a', e: '#ff5a6e' } },
+  porcelain: { rows: PORCELAIN, pal: { w: '#f4f6fb', W: '#c3ccdc', s: '#8e9ab0', c: '#7f97b4' } },
 };
 
 /** How high (px, from the ground) a chair's seat is: from the bottom row up to
