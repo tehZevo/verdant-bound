@@ -3,13 +3,13 @@ import { game, player } from './state';
 import { pet } from './pets';
 import { labelShadow, text, textWidth } from './font';
 import { keyName } from './input';
-import { CARRY_T, carrying, gearDrops } from './gear';
+import { CARRY_T, carrying, gearDrops, weaponWatt, armorDef, baseWatt, gearDef, type GearItem } from './gear';
 import { ICON, iconFrame, shadeIcon } from './icons';
 import { TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { miniRect } from './minimap';
 import { drawItemIcon, itemTile } from './itemicons';
 import { inventory, type FloorItem, type Item, type PotionKind } from './inventory';
-import { drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopRows, stockCount, trainer, wallet, type ShopRow } from './economy';
+import { drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopCompare, shopRows, stockCount, trainer, wallet, type ShopRow } from './economy';
 import { board, boardRows, isDone, QUEST_MAX, questTarget, quests } from './quests';
 import type { Npc } from './types';
 import { art } from './artsheets';
@@ -291,4 +291,39 @@ export function drawShop(): void {
   const row = rows[Math.min(shop.sel, rows.length - 1)];
   text(ctx, row ? row.desc : 'NOTHING TO SELL',
     w / 2, by + bh - 12, 1, '#5d708f', 'center');
+
+  drawShopCompare();
+}
+
+/** The compare panel (#1327): a gear row's piece beside the one you wear —
+ *  names, levels and the stat each gives, side by side, so the stat diff is
+ *  plain before you buy (or sell). It stands beside the shop window, and the
+ *  better stat wears gold. It draws nothing when the cursor is off gear. */
+export function drawShopCompare(): void {
+  const cmp = shopCompare();
+  if (!cmp) return;
+  const { bx, by, bw } = shopBox();
+  const stat = cmp.kind === 'weapon' ? 'WATT' : 'DEF';
+  // a bare slot counts as its bare value: bare fists as WATT_BASE, bare skin as 0 (see beatsEquipped)
+  const val = (g: GearItem | null): number =>
+    cmp.kind === 'weapon' ? (g ? weaponWatt(g) : baseWatt()) : (g ? armorDef(g) : gearDef());
+  const mine = Math.round(val(cmp.equipped)), theirs = Math.round(val(cmp.offered));
+  const d = theirs - mine;
+  const pw = 250, ph = 96;
+  const px = bx + bw + 12 + pw <= game.view.w ? bx + bw + 12 : bx - 12 - pw;
+  ctx.fillStyle = '#101a2e'; ctx.fillRect(px, by, pw, ph);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, by + 0.5, pw - 1, ph - 1);
+  text(ctx, 'COMPARE', px + pw / 2, by + 6, 1, GOLD, 'center');
+  const colL = px + 10, colR = px + pw - 10;
+  text(ctx, 'YOU', colL, by + 22, 1, DIM, 'left');
+  text(ctx, shop.selling ? 'BAG' : 'SHOP', colR, by + 22, 1, DIM, 'right');
+  text(ctx, cmp.equipped ? cmp.equipped.name : 'NOTHING', colL, by + 36, 1, HI, 'left');
+  text(ctx, cmp.offered.name, colR, by + 36, 1, HI, 'right');
+  text(ctx, cmp.equipped ? `LV.${cmp.equipped.lvl}` : '', colL, by + 48, 1, DIM, 'left');
+  text(ctx, `LV.${cmp.offered.lvl}`, colR, by + 48, 1, DIM, 'right');
+  const mineWins = d <= 0; // the worn piece stands at least level: it wears the gold
+  text(ctx, `${mine} ${stat}`, colL, by + 62, 1, mineWins ? GOLD : DIM, 'left');
+  text(ctx, `${theirs} ${stat}`, colR, by + 62, 1, mineWins ? DIM : GOLD, 'right');
+  text(ctx, `${d > 0 ? '+' : ''}${d} ${stat}`, px + pw / 2, by + 78, 1,
+    d > 0 ? GOLD : d < 0 ? '#e07a8a' : DIM, 'center');
 }

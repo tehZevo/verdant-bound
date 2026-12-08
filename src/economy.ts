@@ -11,7 +11,7 @@ import { FOOD_PRICE, openPetShop } from './pets';
 import { openChairShop } from './chairs';
 import { openConfirm } from './confirm';
 import { hereSage, visitSage } from './sage';
-import { equip, gearFor, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
+import { equip, gear, gearFor, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
 import { addPotion, clearInventory, inventory, potionCount, setPotions, useOne } from './inventory';
 import { FEED_GAIN, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
@@ -473,8 +473,26 @@ export function buy(row: ShopRow): boolean {
 /** True when this piece would raise your stats if you wore it: its WATT over
  *  your WATT, its DEF over your DEF (bare fists already count as your WATT and
  *  bare skin as 0 DEF — see baseWatt and gearDef in gear.ts). */
-const beatsEquipped = (g: GearItem): boolean =>
+export const beatsEquipped = (g: GearItem): boolean =>
   g.kind === 'weapon' ? weaponWatt(g) > baseWatt() : armorDef(g) > gearDef();
+
+/** What the compare panel puts side by side (#1327): the piece you wear in a
+ *  slot against the piece the selected row carries — a buy row's stock piece
+ *  or a sell row's bag piece. Null when the row is not gear. */
+export interface ShopCompare {
+  kind: GearKind;
+  /** The piece you wear in that slot; null when the slot is bare. */
+  equipped: GearItem | null;
+  /** The selected row's piece. */
+  offered: GearItem;
+}
+
+/** The compare panel's subject for the row the cursor is on, or null. */
+export function shopCompare(): ShopCompare | null {
+  const g = shopRows()[shop.sel]?.item;
+  if (!g || (g.kind !== 'weapon' && g.kind !== 'armor')) return null;
+  return { kind: g.kind, equipped: g.kind === 'weapon' ? gear.weapon : gear.armor, offered: g };
+}
 
 /** Z on a sell row: gear that would beat what you wear asks first (#1221),
  *  and spare gear, potions and trophies sell straight away. */
