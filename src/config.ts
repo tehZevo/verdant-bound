@@ -175,7 +175,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
         cd: 0, mp: 0, dmg: 0,
         desc: 'Move speed up 40%, jump height up 20%' },
   'rush-toss': { id: 'rush-toss', key: 'q', linksInto: [...LAUNCHER_LINKS.filter((k) => k !== 'rush-toss'), 'double-shot', 'bolt-flurry', 'crystal-tide', 'trefoil-tempest'], keyed: true, bar: true, name: 'Rush Toss', job: 2,
-       cd: 2, use: 0.3, delay: 0.5, mp: 20, dmg: 120, targets: 6,
+       cd: 2, use: 0.3, delay: 0.5, mp: 20, dmg: 80, targets: 6,
        desc: 'Launch enemies airborne, linking into the aerial kit' },
   'rising-arrows': { id: 'rising-arrows', key: 'w', keyed: true, bar: true, name: 'Rising Arrows', job: 2,
        cd: 0, use: 0.4, delay: 0.2, mp: 30, dmg: 30, hits: 4, targets: 4, requires: 'rush-toss',
