@@ -220,14 +220,15 @@ describe('knockback', () => {
 describe('1 damage mode (dev)', () => {
   afterEach(() => { dev.oneDamage = false; });
 
-  it('shows no number for a hit you deal', () => {
+  it('shows a number for a hit you deal — the setting is the only off switch', () => {
     arena(10);
     const m = dummy(150);
     dev.oneDamage = true;
     game.dmgNums.length = 0;
     damage(m, 1);
     step(1); // the hit lands on its own beat
-    expect(game.dmgNums.length).toBe(0);
+    expect(game.dmgNums.length).toBe(1);
+    expect(game.dmgNums[0].v).toBe(1); // it reads the mode's damage
   });
 });
 

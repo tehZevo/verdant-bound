@@ -206,7 +206,7 @@ function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): boole
     target.hp = target.hpMax;
     dpsHit(target, dmg);
     if (bang && !opts.noFx) game.fx.push({ type: opts.fx ?? (crit ? 'crit' : 'hit'), x: target.x, y: target.y + target.h / 2, t: 0.24, face: -game.player.face });
-    if (!dev.oneDamage) game.dmgNums.push(stackedNum(target, dmg, crit, undefined, k)); // (1 damage mode hides them: every one reads 1)
+    game.dmgNums.push(stackedNum(target, dmg, crit, undefined, k));
     return true;
   }
   target.aggro = true;
@@ -214,7 +214,7 @@ function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): boole
     const hx = target.x + rand(-4, 4), hy = target.y + target.h / 2 + rand(-4, 4);
     game.fx.push({ type: opts.fx ?? (crit ? 'crit' : 'hit'), x: hx, y: hy, t: opts.fx === 'stunHit' ? 0.3 : crit && !opts.fx ? 0.28 : 0.24, face: -game.player.face }); // streaks point back at the shooter
   }
-  if (!dev.oneDamage) game.dmgNums.push(stackedNum(target, dmg, crit, undefined, k)); // (1 damage mode hides them: every one reads 1)
+  game.dmgNums.push(stackedNum(target, dmg, crit, undefined, k));
   if (opts.stun) target.stun = Math.max(target.stun, 2.0);
   // A launcher pops the enemy straight up: cancel its horizontal drift so it
   // rises in place (and is there for the aerial follow-up). The enemy stays
