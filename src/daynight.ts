@@ -23,6 +23,13 @@ const DAY_MS = 24 * HOUR_MS;
  *  same instant. */
 export const dayHour = (): number => (Date.now() % DAY_MS) / HOUR_MS;
 
+/** The in-game time as a 24-hour "HH:MM" label: the clock's hour and its
+ *  minutes, which run a minute a second (one real minute is one hour). */
+export function clockLabel(): string {
+  const h = dayHour(), hh = Math.floor(h);
+  return `${String(hh).padStart(2, '0')}:${String(Math.floor((h - hh) * 60)).padStart(2, '0')}`;
+}
+
 /* The tint's keyframes: an hour and the multiply colour it carries. Day is
    white (a white multiply changes nothing); night is a deep moonlit blue that
    both dims and cools the world; dusk and dawn pass through warm oranges.
