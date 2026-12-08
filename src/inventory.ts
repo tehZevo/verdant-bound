@@ -1,5 +1,4 @@
 import type { GearItem } from './gear';
-import { POTION_TIERS } from './potionart';
 import type { PotionTier } from './potionart';
 
 /* ============================================================
@@ -56,12 +55,6 @@ const stackOf = (kind: PotionKind, tier: PotionTier): PotionStack | undefined =>
 export const potionCount = (kind: PotionKind, tier?: PotionTier): number =>
   inventory.reduce((n, i) =>
     n + (i.what === 'potion' && i.potion === kind && (!tier || i.tier === tier) ? i.count : 0), 0);
-
-/** The strongest tier of this kind you have any of, for the A and S keys
- *  (largest first: a big potion is worth spending on a big bar). */
-export const strongestPotion = (kind: PotionKind): PotionStack | undefined =>
-  inventory.filter((i): i is PotionStack => i.what === 'potion' && i.potion === kind && i.count > 0)
-    .sort((a, b) => POTION_TIERS.indexOf(b.tier) - POTION_TIERS.indexOf(a.tier))[0];
 
 /** The slot for this kind and tier, opening one at the end of the grid. Null
  *  when the grid is full. */

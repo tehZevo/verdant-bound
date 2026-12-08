@@ -5,7 +5,7 @@ Coins are the currency. A defeated enemy drops a pile of coins that pops up and 
 ## Potions
 
 - **Tiers:** HP and MP potions come in five tiers (tiny, small, medium, large, huge), one per job band. Each restores a flat amount whatever your level, about three times the tier below.
-- **Drinking:** **A** drinks an HP potion and **S** an MP potion, when you carry one and aren't already full. The key drinks the biggest tier you carry. Each kind has its own short cooldown between drinks.
+- **Drinking:** **A** drinks an HP potion and **S** an MP potion, when you carry one and aren't already full. The key drinks the biggest tier you carry whose heal fits the bar's missing amount without going over it; when every tier you carry would overshoot, it drinks the smallest you have. Each kind has its own short cooldown between drinks.
 - **Carrying:** each tier of each kind is one stack in the bag, holding up to 99. A new stack needs a free bag slot.
 - **Shop stock:** a town's shop sells, in both kinds, the tier made for its level band plus the tier beside it, so there is a cheaper top-up and a pricier fill-up to choose between. A mob drops its band's tier.
 - **Selling:** the shopkeeper buys potions back at half their price.

@@ -8,8 +8,8 @@ import { ICON, iconFrame, shadeIcon } from './icons';
 import { TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { miniRect } from './minimap';
 import { drawItemIcon, itemTile } from './itemicons';
-import { inventory, strongestPotion, type FloorItem, type Item, type PotionKind } from './inventory';
-import { drops, FLY_T, flying, npcNear, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopRows, stockCount, trainer, wallet, type ShopRow } from './economy';
+import { inventory, type FloorItem, type Item, type PotionKind } from './inventory';
+import { drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopRows, stockCount, trainer, wallet, type ShopRow } from './economy';
 import { board, boardRows, isDone, QUEST_MAX, questTarget, quests } from './quests';
 import type { Npc } from './types';
 import { art } from './artsheets';
@@ -191,16 +191,18 @@ export function potionSlot(kind: PotionKind): { x: number; y: number; w: number;
   return { x: b.x + (kind === 'mp' ? SLOT + SLOT_GAP : 0), y: b.y, w: SLOT, h: SLOT };
 }
 
-/** How many of the potion the slot shows (the biggest tier you carry) are left. */
-export const potionSlotCount = (kind: PotionKind): number => strongestPotion(kind)?.count ?? 0;
+/** How many of the potion the slot shows (the tier its key would drink right
+ *  now, the most efficient for your bar's gap, #1384) are left. */
+export const potionSlotCount = (kind: PotionKind): number => potionPick(kind)?.count ?? 0;
 
 /** The two potions you carry, side by side: each is a skill-style icon wearing
- *  the potion its key drinks (the biggest tier you carry), its liquid saying
- *  which kind it is, and how many of that tier are left sitting below it.
- *  Drinking sweeps the icon dark over the lockout, as a skill slot does. */
+ *  the potion its key drinks right now (the most efficient tier for your
+ *  bar's gap, #1384), its liquid saying which kind it is, and how many of
+ *  that tier are left sitting below it. Drinking sweeps the icon dark over
+ *  the lockout, as a skill slot does. */
 export function drawPotions(): void {
   for (const kind of ['hp', 'mp'] as PotionKind[]) {
-    const r = potionSlot(kind), stack = strongestPotion(kind);
+    const r = potionSlot(kind), stack = potionPick(kind);
     iconFrame(ctx, r.x, r.y);
     ctx.drawImage(art(`potion/${kind}/${stack?.tier ?? 'tiny'}`), r.x, r.y);
     shadeIcon(ctx, r.x, r.y, potionSweep(kind));
