@@ -6,9 +6,9 @@ import type { GearKind } from './gear';
    Each gear tier's icon (#791): a glyph on the 12x12 tile every
    item icon shares (#910), or bare on the floor (#1065). Every tier
    wears its own glyph — not a palette swap of one shared shape —
-   and the glyphs grow with the level: the low tiers draw small
-   (an 8x8 glyph inside the tile), the mid tiers fill the 10x10,
-   and the magic tiers (Lv.50 and up) carry effects on their pixels.
+   and the glyphs grow with the level: the lowest tiers draw small
+   (the first armour tiers are 8x8), the rest fill the 10x10, and
+   the magic tiers (Lv.50 and up) carry effects on their pixels.
    The slot sets the silhouette family: a weapon is a single
    crossbow on the diagonal (#1143), though the archer herself still
    carries a pair; armour is a light courtly tabard. The tier sets
@@ -28,31 +28,35 @@ export interface GearTier { rows: string[]; pal: Record<string, string>; marks?:
 /** Every tier's icon, by name (gear.ts GEAR_LADDER). */
 export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
   weapon: {
-    // Lv.1: a crude wood-and-iron repeater, drawn small.
+    // Lv.1: a crude repeater — one iron limb, no proper prod.
     'Repeaters': {
       rows: [
-        '......oo',
-        '.....oso',
-        '.o...oso',
-        'oSo.oso.',
-        '.oMoSo..',
-        '..oMo...',
-        '...oo...',
-        '........',
+        '.......oo.',
+        '......osSo',
+        '......osSo',
+        '.o....osSo',
+        'm.....osSo',
+        '.m....osSo',
+        '..m...osSo',
+        '...m..oso.',
+        '....mmo...',
+        '.....o....',
       ],
       pal: { o: OUT, s: '#c8944a', S: '#8a5f2a', m: '#9aa6b8', M: '#5a6474' },
     },
-    // Lv.5: the same humble frame, plus its spanning crank in brass.
+    // Lv.5: a proper humble crossbow, plus its spanning crank in brass.
     'Spanners': {
       rows: [
-        '......oo',
-        '.....oso',
-        '.o...oso',
-        'oSo.oso.',
-        '.oMoSo..',
-        '..oMo...',
-        '...oo...',
-        '........',
+        '.......oo.',
+        '......osSo',
+        '......osSo',
+        '.o...osSo.',
+        'omo.osSo..',
+        'oMmosSo...',
+        '.oMsSo....',
+        '.osMmo....',
+        '..ooMmo...',
+        '....oo....',
       ],
       pal: { o: OUT, s: '#a87a40', S: '#6a4a24', m: '#9aa6b8', M: '#5a6474', a: '#f0c040' },
       marks: [[6, 4, 'a'], [6, 5, 'a']],
@@ -60,30 +64,32 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
     // Lv.10: all wood — stave limbs instead of metal, no iron at all.
     'Twinstaves': {
       rows: [
-        '.......oo',
-        '......oso',
-        '.o....oso',
-        'oWo...oso',
-        '.oWo.oso.',
-        '..oWoSo..',
-        '...oWo...',
-        '....o....',
-        '.........',
+        '.......oo.',
+        '......osSo',
+        '......osSo',
+        '.o...osSo.',
+        'omo.osSo..',
+        'oMmosSo...',
+        '.oMsSo....',
+        '.osMmo....',
+        '..ooMmo...',
+        '....oo....',
       ],
-      pal: { o: OUT, s: '#e0c890', S: '#a8905a', W: '#7a5a3a' },
+      pal: { o: OUT, s: '#e0c890', S: '#a8905a', m: '#a8905a', M: '#7a5a3a' },
     },
     // Lv.15: wood bound with wind-teal lace; the knots are the tell.
     'Windlaces': {
       rows: [
-        '.......oo',
-        '......oso',
-        '.o....oso',
-        'oMo...oso',
-        '.oMo.oso.',
-        '..oMoSo..',
-        '...oMo...',
-        '....o....',
-        '.........',
+        '.......oo.',
+        '......osSo',
+        '......osSo',
+        '.o...osSo.',
+        'omo.osSo..',
+        'oMmosSo...',
+        '.oMsSo....',
+        '.osMmo....',
+        '..ooMmo...',
+        '....oo....',
       ],
       pal: { o: OUT, s: '#c8944a', S: '#8a5f2a', m: '#6ad8c0', M: '#2a9a88', a: '#aef4e4' },
       marks: [[7, 2, 'a'], [7, 3, 'a'], [6, 5, 'a']],

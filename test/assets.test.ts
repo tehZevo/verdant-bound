@@ -238,8 +238,9 @@ describe('item icons (#910)', () => {
   });
 
   it('on the floor a gear tier shows its bare glyph', () => {
-    expect(gearGrid('weapon', 'Repeaters', true).w).toBe(8);   // the low tiers draw small
+    expect(gearGrid('weapon', 'Repeaters', true).w).toBe(GLYPH);
     expect(gearGrid('weapon', 'Auroras', true).w).toBe(GLYPH); // the magic tiers fill the tile
+    expect(gearGrid('armor', 'Linen Tabard', true).w).toBe(8); // the lowest tiers draw small
   });
 });
 
