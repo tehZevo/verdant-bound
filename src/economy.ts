@@ -12,10 +12,10 @@ import { openChairShop } from './chairs';
 import { openConfirm } from './confirm';
 import { hereSage, visitSage } from './sage';
 import { equip, gearFor, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
-import { addPotion, clearInventory, inventory, potionCount, setPotions, strongestPotion, useOne } from './inventory';
+import { addPotion, clearInventory, inventory, potionCount, setPotions, useOne } from './inventory';
 import { FEED_GAIN, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
-import type { PotionKind, Sellable } from './inventory';
+import type { PotionKind, PotionStack, Sellable } from './inventory';
 import type { PotionTier } from './potionart';
 import { mobLevel } from './world';
 import { MOB_TYPES } from './config';
@@ -204,11 +204,31 @@ export function pickUp(): number {
   return got;
 }
 
+/** The most efficient potion to drink with `missing` left on the bar (#1384):
+ *  the largest tier carried whose heal fits the gap without overhealing it;
+ *  when every tier carried would overheal, the smallest carried. Undefined
+ *  when none of the kind is carried. */
+export function bestPotion(kind: PotionKind, missing: number): PotionStack | undefined {
+  const carried = inventory.filter((s): s is PotionStack => s.what === 'potion' && s.potion === kind && s.count > 0);
+  if (!carried.length) return undefined;
+  const byHeal = [...carried].sort((a, b) => POTION_HEAL[a.tier] - POTION_HEAL[b.tier]);
+  let pick = byHeal[0]; // the smallest carried: the pick when every tier overheals
+  for (const s of byHeal) if (POTION_HEAL[s.tier] <= missing) pick = s;
+  return pick;
+}
+
+/** The potion the A and S keys would drink right now, and the HUD's slot shows
+ *  (#1384): the most efficient tier for the bar's missing amount. */
+export function potionPick(kind: 'hp' | 'mp'): PotionStack | undefined {
+  const cur = kind === 'hp' ? player.hp : player.mp, max = kind === 'hp' ? player.hpMax : player.mpMax;
+  return bestPotion(kind, max - cur);
+}
+
 /** Drink a potion (if you have one, need it, and aren't still drinking).
- *  The key drinks the biggest tier you carry, so a swig is worth most when
- *  the bar is low. */
+ *  The key drinks the most efficient potion for the gap (#1384): the largest
+ *  tier carried that fits the bar's missing amount without overhealing it. */
 export function drink(kind: 'hp' | 'mp'): boolean {
-  const stack = strongestPotion(kind);
+  const stack = potionPick(kind);
   const cur = kind === 'hp' ? player.hp : player.mp, max = kind === 'hp' ? player.hpMax : player.mpMax;
   if (!stack || cur >= max || potT[kind] > 0 || player.hp <= 0) return false;
   const tier = stack.tier;

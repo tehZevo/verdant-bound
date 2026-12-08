@@ -111,18 +111,31 @@ describe('potions', () => {
   beforeEach(() => {
     release();
     arena(5);
+    clearInventory(); // each test sets up its own stacks: no tier leaks between them
     emptyWallet();
     step(Math.ceil(POTION_CD / P.STEP) + 1); // let the last test's potion cooldown run out
   });
 
-  it('A drinks the biggest HP potion you carry, and it restores that tier flat', () => {
+  it('A drinks the biggest tier whose heal fits the bar gap (#1384)', () => {
     addPotion('hp', 1, 'tiny');
     addPotion('hp', 1, 'large');
-    player.hp = 10;
+    player.hpMax = 10000;
+    player.hp = 5000; // 5000 missing: the Large's 3000 fits, so that's the drink
     tap('a');
-    expect(player.hp).toBe(player.hpMax); // a Large tops a Lv.5 bar to the top
+    expect(player.hp).toBe(8000);
     expect(potionCount('hp', 'large')).toBe(0); // the Large went first
-    expect(potionCount('hp', 'tiny')).toBe(1); // the Tiny is left for a top-up
+    expect(potionCount('hp', 'tiny')).toBe(1); // the Tiny is left for a smaller gap
+  });
+
+  it('when every tier would overshoot the gap, the smallest carried is drunk (#1384)', () => {
+    addPotion('hp', 1, 'small');
+    addPotion('hp', 1, 'large');
+    player.hpMax = 1000;
+    player.hp = 990; // 10 missing: both tiers overshoot it
+    tap('a');
+    expect(player.hp).toBe(1000); // the Small's 300 clamps to the top
+    expect(potionCount('hp', 'small')).toBe(0); // the Small went
+    expect(potionCount('hp', 'large')).toBe(1); // the Large is left
   });
 
   it('have a short cooldown', () => {
@@ -213,7 +226,9 @@ describe('the potion slots', () => {
   it('counts the tier it shows, not every potion of that kind', () => {
     addPotion('hp', 1, 'small');
     addPotion('hp', 3, 'large');
-    expect(potionSlotCount('hp')).toBe(3); // the A key drinks the Large, so that's the count
+    player.hpMax = 10000;
+    player.hp = 5000; // 5000 missing: the Large fits and is what the key drinks
+    expect(potionSlotCount('hp')).toBe(3); // the shown tier is the Large's
   });
 
   it('a click on a slot drinks that potion', () => {
