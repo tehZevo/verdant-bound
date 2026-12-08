@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ART_GEN } from '../src/artsheets';
-import { dayHour, dayNight, dayTintAt, tickDayNight } from '../src/daynight';
+import { dayHour, dayTintAt } from '../src/daynight';
 import { DECOR_FRAMES, DECOR_SIZE, decorEmKey, decorFrame, EMISSIVE } from '../src/towndecor';
 import type { DecorKind } from '../src/types';
 import type { Grid } from '../src/grid';
@@ -19,19 +19,30 @@ const samePixels = (a: Grid, b: Grid): boolean =>
   a.w === b.w && a.h === b.h && Buffer.compare(Buffer.from(a.px), Buffer.from(b.px)) === 0;
 
 describe('the day/night clock', () => {
-  it('starts at ten in the morning and runs one in-game hour per minute of play', () => {
-    dayNight.hour = 10;
-    expect(dayHour()).toBe(10);
-    tickDayNight(60);
-    expect(dayHour()).toBe(11);
-    tickDayNight(30);
-    expect(dayHour()).toBeCloseTo(11.5);
+  it('derives the hour from the wall clock: one real minute is one in-game hour', () => {
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(0);
+    expect(dayHour()).toBe(0);
+    now.mockReturnValue(60_000); // one real minute later
+    expect(dayHour()).toBe(1);
+    now.mockReturnValue(23 * 60_000 + 30_000);
+    expect(dayHour()).toBe(23.5);
+    now.mockRestore();
   });
 
-  it('wraps at midnight', () => {
-    dayNight.hour = 23.5;
-    tickDayNight(60); // one hour past midnight
-    expect(dayHour()).toBeCloseTo(0.5);
+  it('runs a full cycle every 24 real minutes and keeps the hour within 0..24', () => {
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(24 * 60_000); // one full cycle later: the hour is back where it started
+    expect(dayHour()).toBe(0);
+    now.mockReturnValue(25 * 60_000);
+    expect(dayHour()).toBe(1);
+    for (const ms of [1, 59_999, 60_000, 1_800_000_000_000, 86_400_000 * 400 + 12_345]) {
+      now.mockReturnValue(ms);
+      const h = dayHour();
+      expect(h).toBeGreaterThanOrEqual(0);
+      expect(h).toBeLessThan(24);
+    }
+    now.mockRestore();
   });
 });
 

@@ -29,7 +29,6 @@ import { windowInput } from './windows';
 import { openConfirm } from './confirm';
 import { updateMobs } from './mobai';
 import { movePlayer } from './move';
-import { tickDayNight } from './daynight';
 
 /**
  * One fixed step of the game, in phases. The order matters: windows freeze
@@ -39,7 +38,6 @@ import { tickDayNight } from './daynight';
 export function update(dt: number): void {
   if (windowInput(dt)) return;
   game.time += dt;
-  tickDayNight(dt); // the sky keeps its own hour while the world moves
   if (knockedOut(dt)) return;
   tickPlayer(dt);
   if (keyInput()) return;
