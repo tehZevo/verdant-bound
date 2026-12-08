@@ -10,7 +10,7 @@ import {
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
 import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, inventory } from '../src/inventory';
-import { FADE_CYCLE, FADE_T, fadeAlpha, potionSlot, potionSlotCount, walletLine } from '../src/economydraw';
+import { FADE_CYCLE, FADE_T, fadeAlpha, potionSlot, potionSlotCount, shopBox, shopCompareBox, walletLine } from '../src/economydraw';
 import { miniRect } from '../src/minimap';
 import { ICON } from '../src/icons';
 import { GEAR_ART } from '../src/gearart';
@@ -447,6 +447,33 @@ describe('the shop', () => {
     const cmp = shopCompare()!;
     expect(cmp.equipped?.name).toBe('Repeaters');
     expect(cmp.offered).toEqual(spare);
+  });
+
+  describe('the compare panel\'s bounds', () => {
+    beforeEach(() => {
+      game.view.w = 240; // the real screen: the panel must fit inside it
+      game.view.h = 180;
+    });
+    afterEach(() => {
+      game.view.w = 1280;
+      game.view.h = 720;
+    });
+
+    it('fits on screen, over the shop window (#1440)', () => {
+      clearGear();
+      standAt(keeper());
+      tap('up');
+      const box = shopCompareBox();
+      const { bx, by, bw, bh } = shopBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.w).toBeLessThanOrEqual(240);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.h).toBeLessThanOrEqual(180);
+      // centred on the screen like the window, and inside it vertically
+      expect(box.x).toBe(bx + Math.round((bw - box.w) / 2));
+      expect(box.y).toBeGreaterThanOrEqual(by);
+      expect(box.y + box.h).toBeLessThanOrEqual(by + bh);
+    });
   });
 
   it('X sells one of the highlighted thing; a stack peels one at a time', () => {
