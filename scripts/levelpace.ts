@@ -104,8 +104,8 @@ const MEASURED_BUDGET = measureBudget();
 const FLOOR_BUDGET = arg('--floor-cap', MEASURED_BUDGET);
 const SUPPLY = FLOOR_BUDGET / 2 / P.WAVE_EVERY;
 
-/** The gear above the ladder. The real pieces stop at the Lv.35 Longshots and
- *  the Lv.30 Crown Regalia (GEAR_LADDER); past those, every level is paced with
+/** The gear above the ladder. The real pieces stop at the Lv.60 Auroras and
+ *  the Lv.60 Radiant Surcoat (GEAR_LADDER); past those, every level is paced with
  *  one placeholder weapon and one placeholder armour piece that don't exist
  *  yet. These are their numbers, the one place to tweak them: the watt and DEF
  *  run between these two ends (Lv.1 and Lv.100) the same exponential way the

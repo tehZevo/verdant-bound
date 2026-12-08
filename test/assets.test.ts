@@ -13,7 +13,7 @@ import { FONT_CHARS } from '../src/font';
 import { bubbleable, bubbleText, bubbleWidth, dmgLabel, DMG_H } from '../src/dmgfont';
 import { NUM_LINE } from '../src/combat';
 import { GLYPH, ICON } from '../src/icons';
-import { ITEM_GLYPHS, ITEM_TILE } from '../src/itemicons';
+import { ITEM_GLYPHS } from '../src/itemicons';
 import { TROPHIES, TROPHY_TILE, trophyGrid } from '../src/trophyart';
 import { MOB_TYPES } from '../src/config';
 import { GEAR_ART, GEAR_TILE, gearGrid } from '../src/gearart';
@@ -199,10 +199,6 @@ describe('item icons (#910)', () => {
     }
   });
 
-  it('the glyph wears the shared 12x12 tile', () => {
-    expect(ITEM_TILE).toBe(ICON);
-  });
-
   it('every mob drop has its own icon (#751)', () => {
     for (const drop of MOB_TYPES.flatMap((t) => t.drops ?? [])) expect(TROPHIES[drop], drop).toBeDefined();
   });
@@ -226,21 +222,35 @@ describe('item icons (#910)', () => {
     expect(GEAR_TILE).toBe(ICON);
   });
 
-  it('a gear tier\'s glyph is square and fits the tile', () => {
+  it('a gear tier\'s glyph fits the 12x12 tile', () => {
     for (const tiers of Object.values(GEAR_ART)) {
       for (const [name, t] of Object.entries(tiers)) {
-        const w = t.rows[0].length;
-        expect(t.rows.every((r) => r.length === w), name).toBe(true);
-        expect(w, name).toBeGreaterThanOrEqual(8);
-        expect(w, name).toBeLessThanOrEqual(GEAR_TILE);
+        expect(t.rows.length, name).toBeLessThanOrEqual(GEAR_TILE);
+        expect(t.rows[0].length, name).toBeLessThanOrEqual(GEAR_TILE);
+        for (const row of t.rows) expect(row.length, name).toBe(t.rows[0].length);
       }
     }
   });
 
-  it('on the floor a gear tier shows its bare glyph', () => {
+  it('a gear glyph is never smaller than the tier below it', () => {
+    for (const tiers of Object.values(GEAR_ART)) {
+      const sizes = Object.values(tiers).map((t) => t.rows.length); // listed lowest tier first
+      expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+    }
+  });
+
+  it('every gear tier has its own glyph, not a palette swap', () => {
+    for (const tiers of Object.values(GEAR_ART)) {
+      // a shared frame with its own colours and marks still reads as its own glyph
+      const shapes = Object.values(tiers).map((t) => t.rows.join('/') + JSON.stringify(t.pal) + JSON.stringify(t.marks ?? []));
+      expect(new Set(shapes).size).toBe(shapes.length);
+    }
+  });
+
+  it('on the floor a gear tier shows its bare glyph on a 10x10 square', () => {
     expect(gearGrid('weapon', 'Repeaters', true).w).toBe(GLYPH);
     expect(gearGrid('weapon', 'Auroras', true).w).toBe(GLYPH); // the magic tiers fill the tile
-    expect(gearGrid('armor', 'Linen Tabard', true).w).toBe(8); // the lowest tiers draw small
+    expect(gearGrid('armor', 'Linen Tabard', true).w).toBe(GLYPH); // bare glyphs pad to the shared square
   });
 });
 

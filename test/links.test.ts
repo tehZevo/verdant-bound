@@ -181,7 +181,7 @@ describe("the rush's toss phase", () => {
     player.war = 100; // a round attack stat: the hit is this × the skill's 120%
     const m = dummy(130); // one the slide runs into and picks up
     vi.spyOn(Math, 'random').mockReturnValue(1); // no crit, full variance (the 0.7-1 roll tops out at 1)
-    const hit = Math.round(appliedDamage(SKILLS['rush-toss'].dmg / 100)); // 120% of your attack, buffs included
+    const hit = Math.round(appliedDamage(SKILLS['rush-toss'].dmg / 100)); // 80% of your attack, buffs included
     tap('q'); // the frame the cast starts
     step(slideFrames() - 3); // mid-slide: the scoop has landed
     expect(m.hp).toBe(1e6 - hit); // the rush's own 120%

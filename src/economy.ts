@@ -96,14 +96,14 @@ export const PICK_R = 16;        // px from your centre a pile can be picked up
  *  one tier per job band (#993), each about three times the last (#1211). */
 export const POTION_HEAL: Record<PotionTier, number> = { tiny: 100, small: 300, medium: 1000, large: 3000, huge: 10000 };
 export const POTION_CD = 0.5;    // s between potions of the same kind
-/** What an HP potion of each tier costs. */
-export const PRICES: Record<PotionTier, number> = { tiny: 25, small: 50, medium: 200, large: 500, huge: 2000 };
-/** An MP potion costs double the same size of HP potion. */
-export const MP_MULT = 2;
+/** How much one gold buys of each kind (#1315): 2 HP or 1 MP, so a point of
+ *  MP costs twice a point of HP. */
+export const PER_GOLD: Record<PotionKind, number> = { hp: 2, mp: 1 };
 
-/** What a potion of this kind and tier costs at the shop. */
+/** What a potion of this kind and tier costs at the shop: what it restores,
+ *  at its kind's rate (a tiny HP potion 50G, a huge MP potion 10000G). */
 export const potionPrice = (kind: PotionKind, tier: PotionTier): number =>
-  PRICES[tier] * (kind === 'mp' ? MP_MULT : 1);
+  POTION_HEAL[tier] / PER_GOLD[kind];
 
 /** The tiers a town's shop stocks, by the level of the mobs above it: each
  *  town sells the tier made for its band plus one beside it, so there's a

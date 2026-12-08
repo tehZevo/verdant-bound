@@ -5,7 +5,7 @@ import { P } from '../src/config';
 import { JOBS, MAX_LEVEL } from '../src/progress';
 import { killMob } from '../src/combat';
 import {
-  buy, COIN_LIFE, coinBase, coinValue, drops, fallDrop, FLY_T, flying, gearPrice, NPC_R, POTION_HEAL, potionPrice, potionStock, PRICES,
+  buy, COIN_LIFE, coinBase, coinValue, drops, fallDrop, FLY_T, flying, gearPrice, NPC_R, POTION_HEAL, potionPrice, potionStock,
   RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
@@ -242,11 +242,14 @@ describe('the potion tiers', () => {
     expect(POTION_HEAL).toEqual({ tiny: 100, small: 300, medium: 1000, large: 3000, huge: 10000 });
   });
 
-  it('an MP potion costs double the same size of HP', () => {
-    expect(potionPrice('hp', 'tiny')).toBe(25);
-    expect(potionPrice('mp', 'tiny')).toBe(50);
-    expect(potionPrice('hp', 'huge')).toBe(2000);
-    expect(potionPrice('mp', 'huge')).toBe(4000);
+  it('an HP potion costs 1G per 2 HP it restores', () => {
+    expect(potionPrice('hp', 'tiny')).toBe(50);
+    expect(potionPrice('hp', 'huge')).toBe(5000);
+  });
+
+  it('an MP potion costs 1G per MP it restores', () => {
+    expect(potionPrice('mp', 'tiny')).toBe(100);
+    expect(potionPrice('mp', 'huge')).toBe(10000);
   });
 
   it('the shop stocks one tier per band, the five bands covering the ladder', () => {
@@ -289,7 +292,7 @@ describe('the shop', () => {
   });
 
   it('Up beside the shopkeeper opens the shop, and Z buys a potion', () => {
-    wallet.coins = PRICES.tiny + 5;
+    wallet.coins = potionPrice('hp', 'tiny') + 5;
     standAt(keeper());
     tap('up');
     expect(shop.open).toBe(true);
@@ -360,7 +363,7 @@ describe('the shop', () => {
     expect(shop.selling).toBe(true);
     // the stack and the bow, in the grid's order, each at half its own value
     expect(sellList().map((r) => r.name)).toEqual(['TINY HP POTION', bow.name]);
-    expect(sellList().map((r) => r.price)).toEqual([Math.round(PRICES.tiny / 2), gearPrice(20, 'weapon') / 2]);
+    expect(sellList().map((r) => r.price)).toEqual([Math.round(potionPrice('hp', 'tiny') / 2), gearPrice(20, 'weapon') / 2]);
   });
 
   it('X sells one of the highlighted thing; a stack peels one at a time', () => {

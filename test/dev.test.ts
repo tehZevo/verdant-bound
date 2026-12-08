@@ -172,8 +172,8 @@ describe('the dev stat build (\\)', () => {
   it('puts VIT exactly at the best bow\'s requirement, the rest in DEX', () => {
     maxOut();
     buildStats();
-    expect(statTotal('vit')).toBe(15);      // the starting 10 plus the 5 for the Lv.60 Auroras' 15
-    expect(player.stats.vit).toBe(5);
+    expect(statTotal('vit')).toBe(15);      // the Lv.60 Auroras want 15
+    expect(player.stats.vit).toBe(5);       // the starting 10 plus 5 points
     expect(player.stats.dex).toBe(94);      // the rest of the Lv.100 budget
     expect(player.stats.wis).toBe(0);
     expect(player.ap).toBe(0);              // nothing left to spend

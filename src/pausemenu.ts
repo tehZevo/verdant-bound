@@ -9,7 +9,7 @@ import { armorDef, gear, req, REQ_STATS, shortOf, wear, weaponWatt } from './gea
 import type { GearItem, GearKind } from './gear';
 import { SLOTS, inventory, itemLabel } from './inventory';
 import type { Item } from './inventory';
-import { itemTile } from './itemicons';
+import { drawItemIcon } from './itemicons';
 import { clamp } from './util';
 import { arrowsFree, settingRows, settingsKey, settingsTap, settingsUi, stepSetting } from './settings';
 import { drawSettings } from './settingsdraw';
@@ -355,9 +355,9 @@ export function bagRowAt(x: number, y: number, m: PauseMenu): number {
   return r >= 0 && r < VISIBLE ? listTop(m.row) + r : -1;
 }
 
-/** The icon a row's item wears: a 12x12 tile centred in the row (#910). */
+/** The icon a row's item wears: its bare glyph, centred in the row's 12x12 cell (#1316). */
 function itemIcon(x: number, y: number, item: Item): void {
-  ctx.drawImage(itemTile(item), x + 1, y + 1);
+  drawItemIcon(ctx, item, x + 1, y + 1);
 }
 
 /** The row's name: a piece of gear names its level, a stack its kind. */
