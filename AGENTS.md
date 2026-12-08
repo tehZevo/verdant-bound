@@ -43,10 +43,12 @@ Keep the suite minimal and high-value; aim to shrink it as the game stabilizes.
 Work is tracked in GitHub issues (https://github.com/tehZevo/verdant-bound/issues), not a TODO file. Three labels call out items that need a human touch:
 
 - **art** — best done by an art-capable model or a human eye (sprite, effect, animation work).
-- **design** — needs human validation of a naming/feel call before implementation. An issue with open questions (an open section, an unsettled mechanic, placement or wording) gets the design tag too, and waits for the user's answer.
+- **design** — needs human validation of a naming/feel call before implementation.
 - **sound** — needs sound design work.
 
 Check the labels before picking up an item; plain issues are straight-ahead engineering. Never pick up an `art`, `sound`, or `design` issue unless the user specifically asks for one.
+
+Never create an issue with open questions (an open section, an unsettled mechanic, placement or wording): ask the user first — one question at a time — and fold the answers into the issue. An issue is self-contained and ready to pick up.
 
 Before starting an issue, assign yourself to it (`gh issue edit <n> --add-assignee <you>`) so parallel work is visible to everyone. Skip issues that already have an assignee — pick an unassigned one instead.
 
