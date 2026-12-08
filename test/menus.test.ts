@@ -1073,13 +1073,27 @@ describe('settings', () => {
     expect(settings.music).toBe(4);
   });
 
-  it('FRAME RATE starts at 30, and Right switches it to unlimited (and saves it)', () => {
-    expect(settings.uncapped).toBe(false);
+  it('FRAME RATE starts at UNLIMITED', () => {
+    expect(settings.frameRate).toBe('unlimited');
+  });
+
+  it('Right on FRAME RATE steps 30 -> 60 -> UNLIMITED (and saves it)', () => {
     openSettings();
+    settings.frameRate = '30';
     settingsUi.sel = SETTING_ROWS.indexOf('frameRate');
     settingsKey('right');
-    expect(settings.uncapped).toBe(true);
-    expect(JSON.parse(stored.getItem('archer-game:settings')!).uncapped).toBe(true);
+    expect(settings.frameRate).toBe('60');
+    expect(JSON.parse(stored.getItem('archer-game:settings')!).frameRate).toBe('60');
+    settingsKey('right');
+    expect(settings.frameRate).toBe('unlimited');
+  });
+
+  it('Right on UNLIMITED wraps FRAME RATE back to 30', () => {
+    openSettings();
+    settings.frameRate = 'unlimited';
+    settingsUi.sel = SETTING_ROWS.indexOf('frameRate');
+    settingsKey('right');
+    expect(settings.frameRate).toBe('30');
   });
 
   it('Left turns the sound down, and saves it', () => {

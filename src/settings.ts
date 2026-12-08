@@ -18,6 +18,10 @@ import { DEFAULT_SMOOTHING, SETTINGS_KEY, SMOOTHING_LEVELS, toSmoothing, type Sm
    only; see settingsdraw.ts.
    ============================================================ */
 
+/** The FRAME RATE setting's draw modes (see loop.ts). */
+export type FrameRate = '30' | '60' | 'unlimited';
+export const FRAME_RATES: readonly FrameRate[] = ['30', '60', 'unlimited'];
+
 export interface Settings {
   /** Effects volume, 0 (muted) to VOLUME_MAX. */
   sound: number;
@@ -28,13 +32,13 @@ export interface Settings {
   /** OFF is crisp pixels; LOW upscales the frame 2x before bilinear-filtering
    *  it, HIGH bilinear-filters the 240×180 frame as it is (see viewsize.ts). */
   smoothing: Smoothing;
-  /** FRAME RATE: false steps the world at a fixed 30 Hz (drawn blended
-   *  every frame), true steps it once per frame, uncapped (see loop.ts). */
-  uncapped: boolean;
+  /** FRAME RATE: how the fixed 30 Hz world is drawn — 30 (each step as
+   *  it is), 60 or UNLIMITED (blended between steps; see loop.ts). */
+  frameRate: FrameRate;
 }
 
 export const VOLUME_MAX = 10;
-export const DEFAULT_SETTINGS: Settings = { sound: 8, music: 6, dmgNums: true, smoothing: DEFAULT_SMOOTHING, uncapped: false };
+export const DEFAULT_SETTINGS: Settings = { sound: 8, music: 6, dmgNums: true, smoothing: DEFAULT_SMOOTHING, frameRate: 'unlimited' };
 const STORE = SETTINGS_KEY;
 
 /** Validate stored settings: anything missing or malformed falls back to the default. */
@@ -49,7 +53,7 @@ export function cleanSettings(v: unknown): Settings {
     music: vol(o.music, DEFAULT_SETTINGS.music),
     dmgNums: typeof o.dmgNums === 'boolean' ? o.dmgNums : DEFAULT_SETTINGS.dmgNums,
     smoothing: toSmoothing(o.smoothing),
-    uncapped: typeof o.uncapped === 'boolean' ? o.uncapped : DEFAULT_SETTINGS.uncapped,
+    frameRate: FRAME_RATES.find((r) => r === o.frameRate) ?? DEFAULT_SETTINGS.frameRate,
   };
 }
 
@@ -82,14 +86,19 @@ const acts = (row: SettingRow): boolean => row === 'keys' || row === 'title';
 export const settingsUi = { open: false, sel: 0 };
 export function openSettings(): void { settingsUi.open = true; settingsUi.sel = 0; closeKeys(); }
 
+/** The value `d` steps along a looping list of choices. */
+function cycle<T>(list: readonly T[], now: T, d: number): T {
+  const n = list.length;
+  return list[(list.indexOf(now) + d + n) % n];
+}
+
 /** Change a row's value: d = -1 / +1 (toggles flip either way). */
 export function stepSetting(row: SettingRow, d: number): void {
   if (row === 'sound' || row === 'music') settings[row] = Math.max(0, Math.min(VOLUME_MAX, settings[row] + d));
   else if (row === 'dmgNums') settings.dmgNums = !settings.dmgNums;
-  else if (row === 'frameRate') settings.uncapped = !settings.uncapped;
+  else if (row === 'frameRate') settings.frameRate = cycle(FRAME_RATES, settings.frameRate, d); // 30 -> 60 -> UNLIMITED -> 30
   else if (row === 'smoothing') {
-    const n = SMOOTHING_LEVELS.length; // OFF -> LOW -> HIGH -> OFF
-    settings.smoothing = SMOOTHING_LEVELS[(SMOOTHING_LEVELS.indexOf(settings.smoothing) + d + n) % n];
+    settings.smoothing = cycle(SMOOTHING_LEVELS, settings.smoothing, d); // OFF -> LOW -> HIGH -> OFF
     applySmoothing(settings.smoothing); // and resizes the canvas for it
   }
   else return;

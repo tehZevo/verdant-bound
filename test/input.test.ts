@@ -16,7 +16,7 @@ import {
 import { KEYS_ROW, KEYS_SHOWN, KEYS_TOP, KEY_ROWS, keysBox, keysH, keysScroll, keysTap, keysUi } from '../src/keys';
 import { BASE_H } from '../src/viewsize';
 import { openSettings, settingsKey, settingsUi, SETTING_ROWS } from '../src/settings';
-import { advance, blend } from '../src/loop';
+import { advance, blend, drawDue } from '../src/loop';
 import { countFrame, meter } from '../src/fps';
 import { drawBlended, noteStep } from '../src/interp';
 import { P } from '../src/config';
@@ -258,26 +258,54 @@ describe('the game loop', () => {
     });
   });
 
-  describe('with the frame rate unlimited', () => {
-    beforeEach(() => arena(20));
-
-    it('a frame runs one step of its own length, carrying nothing over', () => {
-      const clock = { acc: 0.02 };
-      expect(advance(clock, 1 / 144, false, true)).toBe(1);
-      expect(clock.acc).toBe(0);
+  describe('the frame rate setting', () => {
+    it('a fast display frame runs no step, and carries its time to the next', () => {
+      arena(20);
+      const clock = { acc: 0 };
+      expect(advance(clock, 1 / 144, false)).toBe(0);
+      expect(clock.acc).toBe(1 / 144);
     });
 
-    it('a frame slower than 30 Hz is split into steps no longer than a 30 Hz step', () => {
-      expect(advance({ acc: 0 }, P.STEP * 2.5, false, true)).toBe(3);
+    it('at 30, a frame draws only when the world stepped', () => {
+      expect(drawDue({ acc: 0 }, 1 / 144, 0, false, '30')).toBe(false);
+      expect(drawDue({ acc: 0 }, 1 / 144, 1, false, '30')).toBe(true);
     });
 
-    it('every frame draws the world as it is, not blended', () => {
-      expect(blend({ acc: P.STEP / 2 }, false, true)).toBe(1);
+    it('at 30, the world is drawn as it is, not blended', () => {
+      expect(blend({ acc: P.STEP / 2 }, false, '30')).toBe(1);
+    });
+
+    it('at 60 and unlimited, the world is drawn blended between steps', () => {
+      expect(blend({ acc: P.STEP / 2 }, false, '60')).toBe(0.5);
+      expect(blend({ acc: P.STEP / 2 }, false, 'unlimited')).toBe(0.5);
+    });
+
+    it('at 60, a 144 Hz display draws 60 frames a second', () => {
+      const gate = { acc: 0 };
+      let draws = 0;
+      for (let i = 0; i < 144 * 10; i++) if (drawDue(gate, 1 / 144, 0, false, '60')) draws++;
+      expect(Math.round(draws / 10)).toBe(60); // averaged over ten seconds
+    });
+
+    it('at 60, a 60 Hz display draws every frame', () => {
+      const gate = { acc: 0 };
+      let draws = 0;
+      for (let i = 0; i < 60; i++) if (drawDue(gate, 1 / 60, 0, false, '60')) draws++;
+      expect(draws).toBe(60);
+    });
+
+    it('unlimited draws every display frame', () => {
+      expect(drawDue({ acc: 0 }, 1 / 240, 0, false, 'unlimited')).toBe(true);
     });
   });
 
   it('the dev counter reads the frames drawn per second', () => {
     for (let i = 0; i < 40; i++) countFrame(1 / 60); // past the half second it counts over
+    expect(meter.fps).toBe(60);
+  });
+
+  it('the dev counter leaves out frames that skipped their draw', () => {
+    for (let i = 0; i < 80; i++) countFrame(1 / 120, i % 2 === 0); // a 120 Hz display drawing every other frame
     expect(meter.fps).toBe(60);
   });
 

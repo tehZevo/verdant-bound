@@ -7,7 +7,7 @@ import { trackFor } from './musicmap';
 import { bossAlive } from './boss';
 import { bootReady, isBooted } from './loading';
 import { skillStats, spendSp } from './progress';
-import { advance, blend, MAX_DT } from './loop';
+import { advance, blend, drawDue, MAX_DT } from './loop';
 import { countFrame } from './fps';
 import { drawBlended } from './interp';
 import { render, resize } from './render';
@@ -46,20 +46,24 @@ addEventListener('keydown', (e) => {
   gotoPlace({ town: 'banneret' });
 });
 
+/** The 60 FRAME RATE's draw clock (see loop.ts's drawDue). */
+const drawGate = { acc: 0 };
+
 /** One display frame: advance the world on the fixed step (see loop.ts for
  *  the stepping and input contract), then draw. */
 function frame(now: number): void {
   const real = (now - game.last) / 1000, dt = Math.min(MAX_DT, real);
   game.last = now;
-  countFrame(real); // the dev FPS counter
   // the world stays frozen behind the main menu
-  advance(game, dt, menu.open, settings.uncapped);
+  const steps = advance(game, dt, menu.open);
   if (!menu.open) tickSave(dt); // autosave every few seconds while playing
   sync(); // publish our position to the current channel (once started)
   playMusic(trackFor({ place: game.floor.place, title: menu.open, boss: !!bossAlive() })); // see musicmap.ts
-  // every frame draws, the world blended between its last two steps (once
-  // the loading screen has handed the canvas over)
-  if (isBooted()) drawBlended(blend(game, menu.open, settings.uncapped), render);
+  // draw at the FRAME RATE setting's rate, the world blended between its last
+  // two steps or not (once the loading screen has handed the canvas over)
+  const draw = isBooted() && drawDue(drawGate, dt, steps, menu.open, settings.frameRate);
+  if (draw) drawBlended(blend(game, menu.open, settings.frameRate), render);
+  countFrame(real, draw); // the dev FPS counter
   requestAnimationFrame(frame);
 }
 

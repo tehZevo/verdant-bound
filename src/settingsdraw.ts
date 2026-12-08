@@ -12,7 +12,7 @@ export function settingValue(row: SettingRow): string {
   if (row === 'sound' || row === 'music') return settings[row] ? `${settings[row]}/${VOLUME_MAX}` : 'OFF';
   if (row === 'dmgNums') return settings.dmgNums ? 'ON' : 'OFF';
   if (row === 'smoothing') return SMOOTHING_NAMES[settings.smoothing];
-  if (row === 'frameRate') return settings.uncapped ? 'UNLIMITED' : '30';
+  if (row === 'frameRate') return settings.frameRate.toUpperCase();
   return '';
 }
 
