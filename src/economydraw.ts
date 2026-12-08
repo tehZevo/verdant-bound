@@ -17,6 +17,7 @@ import { benchHere, chair } from './chairs';
 import { DECOR_SIZE } from './towndecor';
 import { npcFrame, sageFor, sageName } from './npcart';
 import { advanceLabel, hereSage } from './sage';
+import { clamp } from './util';
 
 /* Coins, town NPCs and the shop window (drawing only; see economy.ts). */
 
@@ -295,35 +296,49 @@ export function drawShop(): void {
   drawShopCompare();
 }
 
+/** The compare panel's box (screen space): the screen's margins are too thin
+ *  for a panel beside the shop window (#1440), so it opens over the window —
+ *  centred on the screen, centred over the window vertically — and the clamps
+ *  keep it fully on screen whatever the window's height. */
+export function shopCompareBox(): { x: number; y: number; w: number; h: number } {
+  const { w, h } = game.view;
+  const { by, bh } = shopBox();
+  const pw = 232, ph = 96; // 232 leaves room for two full gear names side by side
+  return {
+    x: clamp(Math.round((w - pw) / 2), 2, w - pw - 2),
+    y: clamp(by + Math.round((bh - ph) / 2), 2, h - ph - 2),
+    w: pw, h: ph,
+  };
+}
+
 /** The compare panel (#1327): a gear row's piece beside the one you wear —
  *  names, levels and the stat each gives, side by side, so the stat diff is
- *  plain before you buy (or sell). It stands beside the shop window, and the
- *  better stat wears gold. It draws nothing when the cursor is off gear. */
+ *  plain before you buy (or sell). The screen is too narrow for a panel beside
+ *  the shop window, so it opens over the window (#1440), and the better stat
+ *  wears gold. It draws nothing when the cursor is off gear. */
 export function drawShopCompare(): void {
   const cmp = shopCompare();
   if (!cmp) return;
-  const { bx, by, bw } = shopBox();
+  const { x: px, y: py, w: pw, h: ph } = shopCompareBox();
   const stat = cmp.kind === 'weapon' ? 'WATT' : 'DEF';
   // a bare slot counts as its bare value: bare fists as WATT_BASE, bare skin as 0 (see beatsEquipped)
   const val = (g: GearItem | null): number =>
     cmp.kind === 'weapon' ? (g ? weaponWatt(g) : baseWatt()) : (g ? armorDef(g) : gearDef());
   const mine = Math.round(val(cmp.equipped)), theirs = Math.round(val(cmp.offered));
   const d = theirs - mine;
-  const pw = 250, ph = 96;
-  const px = bx + bw + 12 + pw <= game.view.w ? bx + bw + 12 : bx - 12 - pw;
-  ctx.fillStyle = '#101a2e'; ctx.fillRect(px, by, pw, ph);
-  ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, by + 0.5, pw - 1, ph - 1);
-  text(ctx, 'COMPARE', px + pw / 2, by + 6, 1, GOLD, 'center');
-  const colL = px + 10, colR = px + pw - 10;
-  text(ctx, 'YOU', colL, by + 22, 1, DIM, 'left');
-  text(ctx, shop.selling ? 'BAG' : 'SHOP', colR, by + 22, 1, DIM, 'right');
-  text(ctx, cmp.equipped ? cmp.equipped.name : 'NOTHING', colL, by + 36, 1, HI, 'left');
-  text(ctx, cmp.offered.name, colR, by + 36, 1, HI, 'right');
-  text(ctx, cmp.equipped ? `LV.${cmp.equipped.lvl}` : '', colL, by + 48, 1, DIM, 'left');
-  text(ctx, `LV.${cmp.offered.lvl}`, colR, by + 48, 1, DIM, 'right');
+  ctx.fillStyle = '#101a2e'; ctx.fillRect(px, py, pw, ph);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+  text(ctx, 'COMPARE', px + pw / 2, py + 6, 1, GOLD, 'center');
+  const colL = px + 8, colR = px + pw - 8;
+  text(ctx, 'YOU', colL, py + 22, 1, DIM, 'left');
+  text(ctx, shop.selling ? 'BAG' : 'SHOP', colR, py + 22, 1, DIM, 'right');
+  text(ctx, cmp.equipped ? cmp.equipped.name : 'NOTHING', colL, py + 36, 1, HI, 'left');
+  text(ctx, cmp.offered.name, colR, py + 36, 1, HI, 'right');
+  text(ctx, cmp.equipped ? `LV.${cmp.equipped.lvl}` : '', colL, py + 48, 1, DIM, 'left');
+  text(ctx, `LV.${cmp.offered.lvl}`, colR, py + 48, 1, DIM, 'right');
   const mineWins = d <= 0; // the worn piece stands at least level: it wears the gold
-  text(ctx, `${mine} ${stat}`, colL, by + 62, 1, mineWins ? GOLD : DIM, 'left');
-  text(ctx, `${theirs} ${stat}`, colR, by + 62, 1, mineWins ? DIM : GOLD, 'right');
-  text(ctx, `${d > 0 ? '+' : ''}${d} ${stat}`, px + pw / 2, by + 78, 1,
+  text(ctx, `${mine} ${stat}`, colL, py + 62, 1, mineWins ? GOLD : DIM, 'left');
+  text(ctx, `${theirs} ${stat}`, colR, py + 62, 1, mineWins ? DIM : GOLD, 'right');
+  text(ctx, `${d > 0 ? '+' : ''}${d} ${stat}`, px + pw / 2, py + 78, 1,
     d > 0 ? GOLD : d < 0 ? '#e07a8a' : DIM, 'center');
 }
