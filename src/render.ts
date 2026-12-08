@@ -5,7 +5,7 @@ import { applySmoothing, ctx, present, surfaceSmooth } from './canvas';
 import { cameraPixel, game, playerNudgeX } from './state';
 import { drawDecorGlow, drawDecorLive, drawTopsLive, floorLayers } from './floorlayer';
 import { quakes } from './boss';
-import { drawDayNight } from './daynight';
+import { DAY_NIGHT_ON, drawDayNight } from './daynight';
 import { drawHUD } from './hud';
 import { drawCoins, drawGearDrops, drawNpcs } from './economydraw';
 import { drawPet } from './petdraw';
@@ -64,8 +64,10 @@ export function render(): void {
   drawPlayerDeath(); // the tombstone and ghost sit above the action
   if (dev.hitboxes) drawBoxes();
   ctx.restore();
-  drawDayNight(ctx, w, h); // the world tints and dims toward night as one picture...
-  drawDecorGlow(ctx, t, cam); // ...and the lamps and fires stay lit over it
+  if (DAY_NIGHT_ON) {
+    drawDayNight(ctx, w, h); // the world tints and dims toward night as one picture...
+    drawDecorGlow(ctx, t, cam); // ...and the lamps and fires stay lit over it
+  }
   drawHUD();
   present(); // LOW: the finished 240×180 frame goes to the screen at 2x
 }

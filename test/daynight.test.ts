@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ART_GEN } from '../src/artsheets';
-import { clockLabel, dayHour, dayTintAt } from '../src/daynight';
+import { clockLabel, DAY_NIGHT_ON, dayHour, dayTintAt } from '../src/daynight';
 import { DECOR_FRAMES, DECOR_SIZE, decorEmKey, decorFrame, EMISSIVE } from '../src/towndecor';
 import type { DecorKind } from '../src/types';
 import type { Grid } from '../src/grid';
@@ -19,6 +19,10 @@ const samePixels = (a: Grid, b: Grid): boolean =>
   a.w === b.w && a.h === b.h && Buffer.compare(Buffer.from(a.px), Buffer.from(b.px)) === 0;
 
 describe('the day/night clock', () => {
+  it('the cycle is off for now, behind one switch', () => {
+    expect(DAY_NIGHT_ON).toBe(false);
+  });
+
   it('derives the hour from the wall clock: one real minute is one in-game hour', () => {
     const now = vi.spyOn(Date, 'now');
     now.mockReturnValue(0);
