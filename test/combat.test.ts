@@ -8,6 +8,7 @@ import { recalcStats } from '../src/progress';
 import { gotoPlace, LEVEL_SPAN, LV_1_DMG, LV_100_DMG, spawnMob } from '../src/state';
 import { START } from '../src/world';
 import { cast } from '../src/skills';
+import { applyStatus } from '../src/status';
 import { shotBox } from '../src/skillfx';
 import { useTime } from '../src/castrules';
 import { BLINK_STEP, HIT_ALPHA, invulnAlpha } from '../src/drawentities';
@@ -559,6 +560,39 @@ describe('the stun bonus (Crystal Tide and Electric Blitz, #1355)', () => {
     m.stun = 0;
     const plain = oneHit(m);
     const bonus = oneHit(m, { stunBonus: true });
+    expect(bonus).toBe(plain);
+  });
+});
+
+describe('the burn bonus (Bolt Flurry pays off Ember Rain, #1385)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** The damage one hit deals with every roll fixed, as the stun bonus's. */
+  const oneHit = (m: Mob, opts: DamageOpts = {}): number => {
+    m.hp = 1e6;
+    vi.spyOn(Math, 'random').mockReturnValue(0.2); // lands and does not crit
+    damage(m, 100, opts);
+    step(1); // the hit lands on its own beat
+    vi.restoreAllMocks();
+    return 1e6 - m.hp;
+  };
+
+  it('a burning enemy takes 30% more from a skill that carries the bonus', () => {
+    arena(10);
+    const m = dummy(140);
+    m.level = 10; // an even match: it never misses
+    applyStatus(m, 'burn', { dur: 5 });
+    const plain = oneHit(m);
+    const bonus = oneHit(m, { burnBonus: true });
+    expect(bonus / plain).toBeCloseTo(1.3, 1);
+  });
+
+  it('the bonus needs the burn: an unburnt enemy takes the same either way', () => {
+    arena(10);
+    const m = dummy(140);
+    m.level = 10;
+    const plain = oneHit(m);
+    const bonus = oneHit(m, { burnBonus: true });
     expect(bonus).toBe(plain);
   });
 });

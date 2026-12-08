@@ -533,6 +533,9 @@ export interface DamageOpts {
   /** +30% damage to a target that is already stunned (Crystal Tide and
    *  Electric Blitz only; other sources ignore the stun). */
   stunBonus?: boolean;
+  /** +30% damage to a target that is burning (Bolt Flurry only; it pays off
+   *  the burn Ember Rain sets — other sources ignore it). */
+  burnBonus?: boolean;
   launch?: boolean;
   /** How many hits this cast lands on the target (the skill's own count,
    *  doubled by Twin Echoes — see shotCount). They land one per NUM_GAP and
