@@ -194,20 +194,25 @@ export function drawSkillScreen(m: PauseMenu): void {
     y += 2;
     // the description gets the room the removed lines used to take
     for (const l of wrap(s.desc.replace(/[^A-Za-z0-9 .\/:+%,-]/g, ' ').replace(/ +/g, ' ').trim(), cols)) line(l, DIM);
-    // what it links into, as icons
+    // what it links into, as icons — Trefoil Tempest links from everything,
+    // so its ten-icon list just says "YES." (#1410)
     const links = s.linksInto ?? [];
     if (links.length) {
       y += 2;
       text(ctx, 'LINKS', dx, y + 1, 1, FAINT, 'left');
-      // the icons sit to the right of the label, wrapping to rows that stay
-      // inside the panel's right border
-      const ix = dx + 34, perRow = Math.max(1, Math.floor((w - 6 - ix) / (ICON + 1)));
-      links.forEach((t, i) => {
-        const x = ix + (i % perRow) * (ICON + 1), ry = y - 1 + Math.floor(i / perRow) * (ICON + 2);
-        ctx.globalAlpha = isLearned(t) ? 1 : 0.4; // dimmed = not yet acquired
-        ctx.drawImage(skillIcon(t), x, ry);
-        ctx.globalAlpha = 1;
-      });
+      if (k === 'trefoil-tempest') {
+        text(ctx, 'YES.', dx + 34, y + 1, 1, HI, 'left');
+      } else {
+        // the icons sit to the right of the label, wrapping to rows that stay
+        // inside the panel's right border
+        const ix = dx + 34, perRow = Math.max(1, Math.floor((w - 6 - ix) / (ICON + 1)));
+        links.forEach((t, i) => {
+          const x = ix + (i % perRow) * (ICON + 1), ry = y - 1 + Math.floor(i / perRow) * (ICON + 2);
+          ctx.globalAlpha = isLearned(t) ? 1 : 0.4; // dimmed = not yet acquired
+          ctx.drawImage(skillIcon(t), x, ry);
+          ctx.globalAlpha = 1;
+        });
+      }
     }
   }
   text(ctx, `SP ${player.sp}`, 6, h - 8, 1, player.sp ? GOLD : DIM, 'left');
