@@ -61,28 +61,59 @@ startingKit();
 export function resetWallet(): void { wallet.coins = 0; startingKit(); }
 
 /** A pile of coins on the floor. */
-export interface Coin { x: number; y: number; vy: number; vx?: number; v: number; t: number; landed: boolean }
+export interface Coin { x: number; y: number; vy: number; v: number; t: number; landed: boolean }
 export const drops: Coin[] = [];
 
 /** Something dropped on the floor (a coin pile, a piece of gear): it pops up,
- *  falls, and lands on the first surface under it, `lift` px above it. `vx` is
- *  the sideways scatter it drifts in while airborne, so loot spreads out
- *  instead of stacking in one column (see dropCoins and dropGear). */
-export interface Dropped { x: number; y: number; vy: number; vx?: number; landed: boolean }
+ *  falls, and lands on the first surface under it, `lift` px above it. The
+ *  drops of one kill spawn in evenly spaced slots about the mob (see
+ *  openDropSlots), so loot spreads out instead of stacking in one column. */
+export interface Dropped { x: number; y: number; vy: number; landed: boolean }
 export function fallDrop(o: Dropped, dt: number, lift = 0): void {
   if (o.landed) return;
   const prev = o.y + lift;
   o.vy = Math.min(o.vy + P.GRAVITY * dt, P.TERMINAL);
   o.y += o.vy * dt;
-  o.x += (o.vx ?? 0) * dt; // drift sideways while airborne: drops scatter, not stack
   const s = o.vy > 0 ? surfaceBetween(o.x, 6, prev - 2, o.y + lift + 2) : null;
   if (s) { o.y = surfaceYAt(s, o.x) - lift; o.vy = 0; o.landed = true; }
 }
 
-/** Horizontal scatter on spawn: a drop fans out around the mob instead of
- *  stacking in one column. A random speed in both directions, px/s (#1334). */
-const DROP_SCATTER = 40;
-export const scatterVx = (): number => (Math.random() * 2 - 1) * DROP_SCATTER;
+/** A kill's whole drop set — every coin pile (elite and boss bonuses
+ *  included), gear, potions and trophies — is collected and counted before
+ *  any of it spawns, then they leave together in evenly spaced slots about
+ *  the mob (#1389): symmetric about the centre, a single drop landing
+ *  square. The spacing is deterministic; which drop takes which slot is
+ *  shuffled per kill, so identical kills don't scatter in an identical
+ *  pattern. */
+let dropSlots: Array<(dx: number) => void> | null = null;
+
+/** The step between a kill's drop slots, px: coin piles (a dozen px wide)
+ *  and loot glyphs land beside each other without overlapping, and the
+ *  spread stays readable. */
+const SLOT_STEP = 16;
+
+/** Start collecting a kill's drops: they spawn spaced when it closes. */
+export function openDropSlots(): void { dropSlots = []; }
+
+/** Queue one of the kill's drops: it leaves from its slot when the batch
+ *  closes. With no batch open it spawns at once, square. */
+export function queueDrop(spawn: (dx: number) => void): void {
+  if (dropSlots) dropSlots.push(spawn); else spawn(0);
+}
+
+/** Close the batch: count its drops and send them all on their way, in
+ *  evenly spaced slots about the mob, the slot order shuffled per kill. */
+export function closeDropSlots(): void {
+  if (!dropSlots) return;
+  const order = dropSlots.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { // Fisher-Yates: the spacing is fixed, the slot order is not
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const n = dropSlots.length;
+  dropSlots.forEach((spawn, i) => spawn((order[i] - (n - 1) / 2) * SLOT_STEP));
+  dropSlots = null;
+}
 /** Piles just picked up, flying into the wallet's owner (already in the
  *  wallet): t counts up to FLY_T. `byPet` sends a pet-fetched pile to the pet
  *  instead of to the player (see economydraw). */
@@ -146,8 +177,10 @@ export const coinValue = (level: number, r = Math.random()): number =>
   Math.round(coinBase(level) * (0.8 + 0.2 * r));
 
 export function dropCoins(m: Mob): void {
-  sameFloor();
-  drops.push({ x: m.x, y: m.y + m.h - 6, vy: -150, vx: scatterVx(), v: coinValue(m.level), t: COIN_LIFE, landed: false });
+  queueDrop((dx) => {
+    sameFloor();
+    drops.push({ x: m.x + dx, y: m.y + m.h - 6, vy: -150, v: coinValue(m.level), t: COIN_LIFE, landed: false });
+  });
 }
 
 /** One cooldown per kind, so an MP potion doesn't lock out the HP one. */

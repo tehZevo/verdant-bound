@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sfx } from '../src/audio';
 import { arena, dummy, memoryStorage, release, step, tap } from './helpers';
-import { P } from '../src/config';
+import { ELITE, P } from '../src/config';
 import { JOBS, MAX_LEVEL } from '../src/progress';
 import { killMob } from '../src/combat';
 import {
-  buy, COIN_LIFE, coinBase, coinValue, drops, fallDrop, FLY_T, flying, gearPrice, NPC_R, POTION_HEAL, potionPrice, potionStock,
+  buy, closeDropSlots, COIN_LIFE, coinBase, coinValue, drops, fallDrop, FLY_T, flying, gearPrice, NPC_R, openDropSlots, POTION_HEAL, potionPrice, potionStock, queueDrop,
   RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
@@ -84,26 +84,62 @@ describe('coins', () => {
   });
 });
 
-describe('drops scatter (#1334)', () => {
+describe('drops land in evenly spaced slots (#1389)', () => {
   beforeEach(() => {
     release();
     arena(5);
     emptyWallet();
   });
 
-  it('a drop drifts sideways while it is airborne, so loot spreads instead of stacking', () => {
-    const o = { x: 100, y: 0, vy: -150, vx: 40, landed: false };
-    fallDrop(o, P.STEP); // rising: no landing check, just gravity and the drift
-    expect(o.x).toBeCloseTo(100 + 40 * P.STEP, 6);
+  it('a drop falls straight down: no drift, its slot is where it lands (#1389)', () => {
+    const o = { x: 100, y: 0, vy: -150, landed: false };
+    fallDrop(o, P.STEP); // rising: no landing check, just gravity
+    expect(o.x).toBe(100); // a drop leaves from its slot and stays there
     expect(o.landed).toBe(false);
   });
 
-  it('a dropped pile spawns with a sideways velocity within the scatter range', () => {
-    killMob(dummy(player.x + 40, 1));
+  it('a single drop lands square on the mob, with no scatter (#1389)', () => {
+    const m = dummy(player.x + 40, 1);
+    vi.spyOn(Math, 'random').mockReturnValue(0.99); // no trophy, gear or potion roll lands: coins only
+    killMob(m);
+    vi.restoreAllMocks();
     step(1);
     expect(drops.length).toBe(1);
-    expect(drops[0].vx!).toBeGreaterThanOrEqual(-40);
-    expect(drops[0].vx!).toBeLessThanOrEqual(40);
+    expect(drops[0].x).toBe(m.x); // one item: no horizontal offset
+  });
+
+  it('an elite\'s piles spawn in evenly spaced slots about it, symmetric (#1389)', () => {
+    const m = dummy(player.x + 40, 1);
+    m.elite = true;
+    vi.spyOn(Math, 'random').mockReturnValue(0.99); // coins only: the batch holds no other loot
+    killMob(m);
+    vi.restoreAllMocks();
+    step(1);
+    expect(drops.length).toBe(ELITE.COINS);
+    const xs = drops.map((d) => d.x).sort((a, b) => a - b);
+    xs.forEach((x, i) => expect(x).toBe(xs[0] + i * 16)); // evenly spaced, 16px apart
+    expect((xs[0] + xs[xs.length - 1]) / 2).toBe(m.x); // symmetric about the mob
+  });
+
+  it('which drop takes which slot is shuffled per kill (#1389)', () => {
+    const dxs: number[] = [];
+    openDropSlots();
+    for (let i = 0; i < 3; i++) queueDrop((dx) => dxs.push(dx));
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    closeDropSlots();
+    vi.restoreAllMocks();
+    // the roll pinned to 0 makes the shuffle a known permutation: the drops
+    // leave in slot order 1, 2, 0 — the spacing fixed, the assignment moved
+    expect(dxs).toEqual([0, 16, -16]);
+    const seen = new Set<string>();
+    for (let k = 0; k < 30; k++) {
+      const d: number[] = [];
+      openDropSlots();
+      for (let i = 0; i < 3; i++) queueDrop((dx) => d.push(dx));
+      closeDropSlots();
+      seen.add(d.join(','));
+    }
+    expect(seen.size).toBeGreaterThan(1); // identical kills don't scatter identically
   });
 });
 
