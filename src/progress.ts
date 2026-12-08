@@ -43,11 +43,8 @@ export const expBar = (): { text: string; pct: number } =>
 
 /* ---------------- job advancement ----------------
    Archer is created already wielding her 1st Job skills, so the tree opens
-   at Lv.1 and advances twice more before the Lv.100 cap.
-   Stormcaller (Lv.60) is the 4th rung. It is off the ladder the player climbs
-   (see LADDER) so the Sage offers nothing past the 3rd, but it stays a real
-   job: its skills, its tab and its +400 HP/MP all work, which is what makes it
-   the rung ?dev's max-out takes. */
+   at Lv.1 and advances three more times before the Lv.100 cap: the last,
+   Stormcaller, at Lv.60 from the expert in Banneret Keep. */
 export const JOBS: JobDef[] = [
   { job: 1, level: 1,  name: 'Arbalist',       title: '1st Job', hpmp: 0, sp: 2 },
   { job: 2, level: 10, name: 'Fleetfoot',      title: '2nd Job', hpmp: 100, sp: 4 },
@@ -55,16 +52,13 @@ export const JOBS: JobDef[] = [
   { job: 4, level: 60, name: 'Stormcaller',    title: '4th Job', hpmp: 400, sp: 8 },
 ];
 
-/** The rungs the Sage advances you through: the 4th is dev-only for now, so
- *  the ladder stops at Windrunner and the Lv.60 level-up banner names nothing. */
-export const LADDER = JOBS.slice(0, 3);
+/** The rungs the Sage advances you through: every job. */
+export const LADDER = JOBS;
 
 /** The top rung of the full list, 4th job included: what the \ key maxes to. */
 export const TOP_JOB = JOBS[JOBS.length - 1];
 
-/** The job a skill unlocks on. The 4th job's skills count as the 3rd for the
- *  row-level gate — but the skill screen only shows tabs up to your job (#964),
- *  so in play the 4th job's skills never appear at all; only dev sees them. */
+/** The job a skill unlocks on (the skill screen shows tabs up to your job, #964). */
 export const unlocksAt = (job: number): number => Math.min(job, LADDER.length);
 
 /* The Sage (each job's in its own town, see sage.ts) advances you: reaching a job's level only makes

@@ -933,7 +933,7 @@ describe('skills screen', () => {
   it('tabs are labelled by level, and every skill sits in exactly one', () => {
     expect(tabLabel(0)).toBe('1-10');
     expect(tabLabel(2)).toBe('30-60');
-    expect(tabLabel(3)).toBe('60-100'); // the dev-only 4th tab
+    expect(tabLabel(3)).toBe('60-100'); // the 4th job's tab
     const all = JOBS.flatMap((_, i) => tabSkills(i));
     // Quick Shot is hidden from the tabs (it is the Z key, not a listed skill)
     const listed = Object.keys(SKILLS).filter((k) => !SKILLS[k].hidden);
