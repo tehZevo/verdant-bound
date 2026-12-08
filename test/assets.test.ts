@@ -226,16 +226,31 @@ describe('item icons (#910)', () => {
     expect(GEAR_TILE).toBe(ICON);
   });
 
-  it('a gear tier\'s glyph is 10x10', () => {
+  it('a gear tier\'s glyph fits the 12x12 tile', () => {
     for (const tiers of Object.values(GEAR_ART)) {
       for (const [name, t] of Object.entries(tiers)) {
-        expect(t.rows.length, name).toBe(GLYPH);
-        for (const row of t.rows) expect(row.length, name).toBe(GLYPH);
+        expect(t.rows.length, name).toBeLessThanOrEqual(GEAR_TILE);
+        expect(t.rows[0].length, name).toBeLessThanOrEqual(GEAR_TILE);
+        for (const row of t.rows) expect(row.length, name).toBe(t.rows[0].length);
       }
     }
   });
 
-  it('on the floor a gear tier shows its bare glyph', () => {
+  it('a gear glyph is never smaller than the tier below it', () => {
+    for (const tiers of Object.values(GEAR_ART)) {
+      const sizes = Object.values(tiers).map((t) => t.rows.length); // listed lowest tier first
+      expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+    }
+  });
+
+  it('every gear tier has its own glyph, not a palette swap', () => {
+    for (const tiers of Object.values(GEAR_ART)) {
+      const shapes = Object.values(tiers).map((t) => t.rows.join('/'));
+      expect(new Set(shapes).size).toBe(shapes.length);
+    }
+  });
+
+  it('on the floor a gear tier shows its bare glyph on a 10x10 square', () => {
     expect(gearGrid('weapon', 'Repeaters', true).w).toBe(GLYPH);
   });
 });

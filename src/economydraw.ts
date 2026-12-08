@@ -66,9 +66,11 @@ function pile(px: number, py: number, v: number): void {
 }
 
 /** The tile a piece of loot is drawn as: the item's own glyph, unframed, with
- *  nothing behind it. */
+ *  nothing behind it, centred on x with its bottom 2px under y (a 10x10
+ *  glyph sits at x - 5, y - 8; a top-tier 12x12 one grows up and out). */
 function crate(x: number, y: number, item: FloorItem): void {
-  ctx.drawImage(floorTile(item), x - 5, y - 8);
+  const tile = floorTile(item) as HTMLCanvasElement;
+  ctx.drawImage(tile, x - tile.width / 2, y + 2 - tile.height);
 }
 
 /** Loot lying on the floor: the item's own icon, fading out the way a coin pile
