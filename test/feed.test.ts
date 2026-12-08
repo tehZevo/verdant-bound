@@ -50,7 +50,7 @@ describe('the message feed', () => {
 
   it('reports what a kill pays out, the gold you scoop up, and what you bag', () => {
     player.exp = 0; player.expNext = 1e9; // so the kill can't also level you up
-    const mob = dummy(120);
+    const mob = dummy(200); // far enough ahead that its pile can't be scooped up with the test's own
     killMob(mob);
     expect(feed.at(-1)!.text).toBe(`+${mob.exp} EXP`);
 

@@ -6,7 +6,7 @@ import { ELITE, P } from './config';
 import { dev } from './dev';
 import { localKill } from './boost';
 import { dropGear } from './gear';
-import { dropCoins } from './economy';
+import { dropCoins, openDropSlots, closeDropSlots } from './economy';
 import { game, gainExp, gotoPlace, later, player } from './state';
 import { FEED_GAIN, feedMsg } from './feed';
 import { lastTown } from './world';
@@ -266,10 +266,12 @@ export function killMob(m: Mob): void {
   const exp = Math.round(m.exp * expMult());
   feedMsg(`+${exp} EXP`, { col: FEED_GAIN }); // what the kill paid out, before any level-up it causes
   gainExp(exp);
+  openDropSlots(); // the kill's whole drop set collects first, then spawns in evenly spaced slots (#1389)
   dropCoins(m);
   dropGear(m); // a rare piece of gear, scaled to the enemy's level
-  if (m.elite) for (let i = 1; i < ELITE.COINS; i++) dropCoins({ ...m, x: m.x + (i % 2 ? 6 : -6) * Math.ceil(i / 2) });
+  if (m.elite) for (let i = 1; i < ELITE.COINS; i++) dropCoins(m);
   if (m.boss) bossDown(m, dropCoins);
+  closeDropSlots();
   questKill(m.name);
 }
 

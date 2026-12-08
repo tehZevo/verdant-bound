@@ -350,7 +350,11 @@ describe('equipment', () => {
     }
 
     it('an enemy can leave its own trophy where it fell', () => {
+      // pin the rolls so only the trophy chance lands: the first — and only —
+      // drop is the snail's trophy, whatever the seeded stream holds
+      vi.spyOn(Math, 'random').mockReturnValue(P.LOOT_RATES.trophy - 0.001);
       killUntilGearDrops();
+      vi.restoreAllMocks();
       expect(gearDrops.length).toBeGreaterThan(0);
       expect(gearDrops[0].item.what).toBe('trophy');
       expect(gearDrops[0].item.trophy).toBe('Blue Shell'); // the Garden Snail's (see MOB_TYPES)
@@ -418,7 +422,9 @@ describe('equipment', () => {
     });
 
     it('walking over it leaves it lying; X picks it up', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(P.LOOT_RATES.trophy - 0.001); // only the trophy lands (see above)
       killUntilGearDrops();
+      vi.restoreAllMocks();
       const drop = gearDrops[0];
       player.x = drop.x;
       player.y = drop.y - player.h;
