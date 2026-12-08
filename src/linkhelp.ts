@@ -4,7 +4,7 @@ import { fervorMax } from './progress';
 import type { SkillKey } from './types';
 import { game } from './state';
 import { keyName } from './input';
-import { text, textWidth } from './font';
+import { tinyText, tinyWidth } from './tinyfont';
 import { ICON, skillIcon } from './icons';
 import { wrap } from './util';
 import type { PauseMenu } from './types';
@@ -87,8 +87,8 @@ export const topicRect = (i: number, y0: number): { x: number; y: number; w: num
 /** Draw the page below the menu's strip (`top`). */
 export function drawHelp(m: PauseMenu, top: number): void {
   const { w, h } = game.view;
-  text(ctx, TOPICS[helpUi.tab], w / 2, top + 5, 1, GOLD, 'center');
-  text(ctx, 'Z NEXT TOPIC', w / 2, h - 9, 1, FAINT, 'center');
+  tinyText(ctx, TOPICS[helpUi.tab], w / 2, top + 5, GOLD, 'center');
+  tinyText(ctx, 'Z NEXT TOPIC', w / 2, h - 9, FAINT, 'center');
   drawColumn(top + 20, m);
   const x = COL_X + COL_W + 4, pw = w - x - 4;
   if (isList()) drawList(x, pw, top + 20);
@@ -106,7 +106,7 @@ function drawColumn(y0: number, m: PauseMenu): void {
       ctx.fillStyle = GOLD; ctx.fillRect(r.x, r.y + r.h - 1, r.w, 1);
       if (boxed) { ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
     }
-    text(ctx, t, r.x + r.w / 2, r.y + 2, 1, on ? GOLD : DIM, 'center');
+    tinyText(ctx, t, r.x + r.w / 2, r.y + 2, on ? GOLD : DIM, 'center');
   });
 }
 
@@ -114,7 +114,7 @@ function drawColumn(y0: number, m: PauseMenu): void {
 function drawLines(x: number, cols: number, y: number): void {
   const width = Math.floor(cols / 6);
   for (const para of topicLines()) {
-    for (const ln of wrap(para.toUpperCase(), width)) { text(ctx, ln, x, y, 1, DIM, 'left'); y += 9; }
+    for (const ln of wrap(para.toUpperCase(), width)) { tinyText(ctx, ln, x, y, DIM, 'left'); y += 9; }
     y += 4;
   }
 }
@@ -123,7 +123,7 @@ function drawLines(x: number, cols: number, y: number): void {
  *  plain slice, but textWidth keeps it honest if that changes). */
 const clip = (s: string, w: number): string => {
   let out = s;
-  while (out.length > 1 && textWidth(out) > w) out = out.slice(0, -1);
+  while (out.length > 1 && tinyWidth(out) > w) out = out.slice(0, -1);
   return out;
 };
 
@@ -147,7 +147,7 @@ function drawList(x: number, cols: number, y0: number): void {
     }
     // ...and the skill's own icon and name on the left, clipped to the room left
     ctx.drawImage(skillIcon(k), x, y - 4);
-    text(ctx, clip(SKILLS[k].name.toUpperCase(), cols - 13 - iw - 10), x + 13, y, 1, sel ? GOLD : DIM, 'left');
-    if (links.length) text(ctx, '>', x + cols - iw - 6, y, 1, GOLD, 'right');
+    tinyText(ctx, clip(SKILLS[k].name.toUpperCase(), cols - 13 - iw - 10), x + 13, y, sel ? GOLD : DIM, 'left');
+    if (links.length) tinyText(ctx, '>', x + cols - iw - 6, y, GOLD, 'right');
   });
 }

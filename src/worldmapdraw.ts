@@ -1,5 +1,5 @@
 import { ctx } from './canvas';
-import { text } from './font';
+import { tinyText } from './tinyfont';
 import { game } from './state';
 import { pathById, placeWithFloor, townById } from './world';
 import { FLOOR_H, hereOnMap, mapUi, shownStops, stopName, type MapStop } from './worldmap';
@@ -64,8 +64,8 @@ export function drawWorldMap(w: number, h: number, top: number): void {
   stops.forEach((s, i) => {
     const x = sx(s.x), y = sy((s.y0 + s.y1) / 2), sel = i === mapUi.sel;
     if (s.kind === 'town') dot(x, y, townById(s.id).rest ? 3 : 5, GOLD);
-    text(ctx, stopName(s), x + 7, y - 3, 1, sel ? GOLD : s.kind === 'town' ? HI : DIM, 'left');
-    if (sel) text(ctx, '>', x - 10, y - 3, 1, GOLD, 'left');
+    tinyText(ctx, stopName(s), x + 7, y - 3, sel ? GOLD : s.kind === 'town' ? HI : DIM, 'left');
+    if (sel) tinyText(ctx, '>', x - 10, y - 3, GOLD, 'left');
   });
   // you, blinking on your spot
   if (here && Math.floor(performance.now() / 300) % 2 === 0) dot(sx(here.x), sy(here.y), 3, YOU);
@@ -74,10 +74,10 @@ export function drawWorldMap(w: number, h: number, top: number): void {
   // the footer: the picked stop, or where you are
   ctx.fillStyle = FAINT; ctx.fillRect(8, bottom, w - 16, 1);
   if (picked) {
-    text(ctx, stopName(picked), w / 2, bottom + 4, 1, GOLD, 'center');
-    text(ctx, details(picked), w / 2, bottom + 13, 1, DIM, 'center');
+    tinyText(ctx, stopName(picked), w / 2, bottom + 4, GOLD, 'center');
+    tinyText(ctx, details(picked), w / 2, bottom + 13, DIM, 'center');
   } else {
-    text(ctx, 'YOU ARE HERE', w / 2, bottom + 4, 1, YOU, 'center');
-    text(ctx, placeWithFloor(place), w / 2, bottom + 13, 1, DIM, 'center');
+    tinyText(ctx, 'YOU ARE HERE', w / 2, bottom + 4, YOU, 'center');
+    tinyText(ctx, placeWithFloor(place), w / 2, bottom + 13, DIM, 'center');
   }
 }
