@@ -8,7 +8,7 @@ import { areaOf, isPathEnd } from './world';
 import { mobExp, passiveBonus } from './progress';
 import { gearDef } from './gear';
 import { feedMsg } from './feed';
-import { bubbleUp, missChance } from './combat';
+import { bubbleUp, evasion, missChance } from './combat';
 import { sfx } from './audio';
 import { setEmote } from './emotes';
 import { SELF } from './chat';
@@ -162,11 +162,13 @@ export const HIT_IFRAMES = 1.5;
 /** Hurt the player (unless they're still flashing from the last hit). True if it landed.
  *  Hit by something at `fromX`, they're bumped a little up and back, away from it (on top of their own momentum)
  *  (not while climbing, hovering in Skyward Assault, or in the middle of a Q). The attacker's level sets
- *  how often it misses (see missChance). `def` off (a fall, say) takes the hit
+ *  how often it misses (see missChance), and your DEX adds evasion on top
+ *  (see evasion) unless the hit declares itself unavoidable (`canEvade` off,
+ *  a fall's hard landing); `def` off (a fall, say) takes the hit
  *  at full strength, whatever armor you wear. */
-export function hurtPlayer(dmg: number, fromX?: number, attackerLvl = 0, def = true): boolean {
+export function hurtPlayer(dmg: number, fromX?: number, attackerLvl = 0, def = true, canEvade = true): boolean {
   if (player.invuln > 0 || player.hp <= 0) return false; // no hitting an archer who's down
-  if (Math.random() < missChance(attackerLvl, player.level)) {
+  if (Math.random() < missChance(attackerLvl, player.level) + (canEvade ? evasion(player.dex) : 0)) {
     // a missed attack shows "MISS" over the player, like the player's own misses
     game.dmgNums.push({ x: player.x, y: player.y - 14, v: 0, t: 1, crit: false, vy: -12, txt: 'MISS', col: '#ffffff' });
     // and it starts the same i-frame cooldown a hit would, so an enemy pressed

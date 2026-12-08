@@ -323,6 +323,7 @@ describe('equipment', () => {
     wear(0);
     expect(gearDef()).toBeCloseTo(21, 0); // 4 × 300 at Lv.30, not the 35% it used to be
     player.invuln = 0;
+    player.dex = 0; // no evasion: the hit must land for the DEF to show
     hurtPlayer(100, undefined, player.level);
     expect(player.hp).toBe(player.hpMax - 79);
   });
