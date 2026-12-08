@@ -321,7 +321,10 @@ function skyAssault(r: SkillRank): void {
 const FLURRY_STRIKES = 4;
 function shellBarrage(r: SkillRank): void {
   endHover();
-  pose('shoot', 'bolt-flurry');
+  // the flurry cast lasts the whole volley — its strikes' fixed spacing — so
+  // the one-two can restart on the third strike: its clock folds into pair
+  // windows, each compressed into the full cycle (see pairFold)
+  setPose('flurry', FLURRY_STRIKES * NUM_GAP);
   // the box starts at the player and reaches 128px out in front of her (no gap);
   // it keeps its bottom 3/4, so the top quarter is cut off
   const tg = flurryBox().slice(0, r.targets);
