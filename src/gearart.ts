@@ -118,16 +118,15 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
         '.......oo.',
         '......osSo',
         '......osSo',
-        '.o....osSo',
-        'omo...osSo',
+        '.o...osSo.',
+        'omo.osSo..',
         'oMmosSo...',
         '.oMsSo....',
         '.osMmo....',
         '..ooMmo...',
         '....oo....',
       ],
-      pal: { o: OUT, s: '#4a5a7a', S: '#2e3a54', m: '#c8d4e8', M: '#7a8aa8', a: '#8af0ff' },
-      marks: [[2, 0, 'a'], [1, 1, 'a'], [2, 1, 'a'], [1, 2, 'a'], [0, 4, 'a'], [3, 8, 'a']], // the bolt floats clear of the prod; the tips charge
+      pal: { o: OUT, s: '#4a5a7a', S: '#2e3a54', m: '#8af0ff', M: '#3ec8e8' }, // the prod is the charge
     },
     // Lv.30: dark steel with a needle-thin prod; only the tips glint.
     'Needleworks': {
