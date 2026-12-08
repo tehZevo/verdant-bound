@@ -105,6 +105,8 @@ export const PET = {
   TROT: 90,
   /** ... how long a hop to another platform takes (s), and how high it arcs (px) */
   HOP_T: 0.4, HOP_H: 14,
+  /** ... how far forward it leaps when you're up in the air above it (px) */
+  HOP_FWD: 16,
 };
 
 /** A pet passes over loot when it comes within this many px of it: a flyer
@@ -316,7 +318,8 @@ function arrive(): void {
    it trots along the one it's on until you're back in reach (or to the pile
    it fetches); where you stand on another platform (or the way runs off an
    edge), it jumps there. It never walks off a ledge. While you're in the air
-   it keeps to its own platform, hopping along when you're up above it. */
+   it keeps to its own platform, leaping forward the way it faces when you're
+   up above it. */
 
 type Spot = { x: number; y: number };
 
@@ -357,7 +360,7 @@ function walk(dt: number): void {
   if (Math.abs(goal.y - pet.y) > STICK) { hopTo(goal); return; }
   if (pet.target) { pet.target = null; return; } // on it: passOver grabs it
   pet.face = player.face;
-  if (youreAbove()) hopTo({ x: pet.x, y: pet.y });
+  if (youreAbove()) hopTo({ x: pet.x + pet.face * PET.HOP_FWD, y: pet.y }); // a leap forward, if there's ground there
 }
 
 /** Trot toward the goal along the surface underfoot; true once at its x.

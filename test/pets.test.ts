@@ -573,6 +573,16 @@ describe('the Fox Kit walks on the ground', () => {
     expect(pet.motion).toBe('jump');
   });
 
+  it('leaps forward the way it faces when you are in the air above it', () => {
+    player.face = 1;
+    player.y -= 2 * TILE;
+    player.vy = -300;
+    player.onGround = false;
+    const x = pet.x;
+    step(1);
+    expect(pet.hop!.x1).toBe(x + PET.HOP_FWD);
+  });
+
   it('comes back down to its own ground after jumping along', () => {
     player.y -= 2 * TILE;
     player.vy = -300;
