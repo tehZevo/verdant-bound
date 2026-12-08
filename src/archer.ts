@@ -53,6 +53,14 @@ export const GALE_FRAME_SCALE = 4 * SHOT_FRAME_S * P.GALE_RATE;
 export const galeStretch = (cast: CastName | null, since: number): number =>
   cast === 'gale' ? since * GALE_FRAME_SCALE : since;
 
+/** Bolt Flurry's one-two fold (#1379): its four strikes read as two volleys
+ *  of two — the one-two restarts on the third strike, each pair's window
+ *  (`pair` seconds of cast clock) compressed into the full four-frame cycle.
+ *  Past the last pair the clock passes through untouched, holding the final
+ *  frame to the end. */
+export const pairFold = (since: number, pair: number): number =>
+  since < 2 * pair ? (since % pair) * (4 * SHOT_FRAME_S) / pair : since;
+
 /** Which frame of a pose's `n` shows at cycle time t (seconds); a shot (aimed
  *  level or up) plays its one-two by time since it began instead. */
 export function archerFrameIndex(pose: ArcherPose, n: number, t: number, since?: number): number {

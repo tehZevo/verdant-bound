@@ -10,8 +10,9 @@ import { cast } from '../src/skills';
 import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { surfaceYAt } from '../src/surface';
 import { hasStatus } from '../src/status';
-import { echoPose } from '../src/drawentities';
+import { echoPose, castSince } from '../src/drawentities';
 import { localPose } from '../src/net';
+import { archerFrameIndex, pairFold } from '../src/archer';
 import { BAKED_FX } from '../src/baked';
 import { windArrows } from '../src/windarrows';
 import { LAYER_W } from '../src/layered';
@@ -483,6 +484,48 @@ describe('Bolt Flurry (the Z upgrade)', () => {
     const [bolt] = game.shots;
     const tail = bolt.x - BAKED_FX.stunBolt.x; // she faces right; the trail runs back from the tip
     expect(tail).toBeGreaterThanOrEqual(player.x + LAYER_W / 2);
+  });
+
+  it('the cast carries the flurry name, drawn as the shoot pose (#1379)', () => {
+    learn(70, 'bolt-flurry');
+    dummy(150);
+    tap('z');
+    step(1);
+    expect(player.cast).toBe('flurry');
+    expect(localPose()).toBe('shoot');
+  });
+
+  it('the one-two restarts on the third strike: it plays once per pair (#1379)', () => {
+    learn(70, 'bolt-flurry');
+    dummy(150);
+    setKey('z', true); // the cast starts on this tick: sample it from its first
+    step(1);
+    setKey('z', false);
+    const frames: number[] = [archerFrameIndex('shoot', 4, 0, castSince())];
+    for (let i = 0; i < Math.ceil(0.5 / P.STEP); i++) {
+      step(1);
+      if (player.cast === 'flurry') frames.push(archerFrameIndex('shoot', 4, 0, castSince()));
+    }
+    expect(frames[0]).toBe(0); // the first one-two starts raised
+    const restart = frames.indexOf(0, 1);
+    expect(restart).toBeGreaterThan(0); // the third strike starts it over...
+    expect(frames.slice(1, restart).some((f) => f > 0)).toBe(true); // ...after the first played out
+    expect(Math.max(...frames.slice(restart))).toBeGreaterThanOrEqual(2); // ...and the second plays too
+  });
+
+  it('the fold compresses each pair window into the full one-two (#1379)', () => {
+    const pair = 0.25;
+    const frames: number[] = [];
+    for (let i = 0; i < 16; i++) {
+      frames.push(archerFrameIndex('shoot', 4, 0, pairFold((i * pair) / 16, pair)));
+    }
+    expect(frames[0]).toBe(0);
+    expect([...new Set(frames)].sort()).toEqual([0, 1, 2, 3]); // the whole cycle per pair
+    for (let i = 1; i < frames.length; i++) {
+      expect(frames[i]).toBeGreaterThanOrEqual(frames[i - 1]); // raise, fire, lower: no jitter
+    }
+    expect(pairFold(pair, pair)).toBe(0); // the third strike restarts it
+    expect(pairFold(2 * pair + 0.1, pair)).toBe(2 * pair + 0.1); // past the volley: held to the end
   });
 });
 
