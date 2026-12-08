@@ -328,11 +328,11 @@ describe('the map of towns and paths', () => {
     }
   });
 
-  it('a town has room for its one way up and one way down', () => {
+  it('a town has a way up per area starting there, and one way down', () => {
     for (const t of TOWNS) {
       gotoPlace({ town: t.id });
       const doors = ways(game.floor);
-      expect(doors.filter((p) => !p.down).length).toBeLessThanOrEqual(1);
+      expect(doors.filter((p) => !p.down).length, t.name).toBe(pathsFrom(t.id).filter((p) => !p.next).length);
       expect(doors.filter((p) => p.down).length).toBeLessThanOrEqual(1);
     }
   });
@@ -411,9 +411,9 @@ describe('places (a town, or a path and a floor)', () => {
     }
   });
 
-  it('only the hub tops out with no way up', () => {
+  it('only the ends of the two branches top out with no way up', () => {
     const leafless = TOWNS.filter((t) => pathsFrom(t.id).length === 0).map((t) => t.id);
-    expect(leafless).toEqual(['banneret']);
+    expect(leafless).toEqual(['hollowmere', 'bellcourt']);
   });
 
   it('the last floor of a path is its end (the boss floor)', () => {
@@ -434,12 +434,12 @@ describe('places (a town, or a path and a floor)', () => {
 
   it('a town at the end of a branch has only its way down, and nothing lies past it', () => {
     release();
-    gotoPlace({ town: 'banneret' });
+    gotoPlace({ town: 'hollowmere' });
     expect(ways(game.floor).length).toBe(1);
     expect(game.floor.portals.find((p) => p.down)!.down).toBe(true);
     gotoPlace(nextPlace(game.floor.place)); // a warp past it stays in the town
     expect(game.floor.town).toBeTruthy();
-    expect(placeName(game.floor.place)).toBe('Banneret Keep');
+    expect(placeName(game.floor.place)).toBe('Hollowmere Town');
   });
 });
 
