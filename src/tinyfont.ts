@@ -52,6 +52,9 @@ const GLYPHS: Record<string, string[]> = {
   '!': ['..#..', '..#..', '..#..', '.....', '..#..'],
   ',': ['.....', '.....', '.....', '..#..', '.#...'],
   '+': ['.....', '..#..', '.###.', '..#..', '.....'],
+  '/': ['....#', '...#.', '..#..', '.#...', '#....'],
+  '<': ['...#.', '..#..', '.#...', '..#..', '...#.'],
+  '>': ['.#...', '..#..', '...#.', '..#..', '.#...'],
   '(': ['..##.', '.#...', '.#...', '.#...', '..##.'],
   ')': ['.##..', '...#.', '...#.', '...#.', '.##..'],
   '.': ['.', '.', '.', '.', '#'],
@@ -71,8 +74,9 @@ export function tinyWidth(s: string): number {
 }
 
 /** Draw a string in the tiny font with its top at y (characters it lacks are skipped). */
-export function tinyText(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, color: string, align: 'left' | 'right' = 'left'): void {
-  let ox = Math.round(align === 'right' ? x - tinyWidth(s) : x);
+export function tinyText(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, color: string, align: 'left' | 'center' | 'right' = 'left'): void {
+  const total = tinyWidth(s);
+  let ox = Math.round(align === 'right' ? x - total : align === 'center' ? x - total / 2 : x);
   y = Math.round(y);
   ctx.fillStyle = color;
   for (const ch of s.toUpperCase()) {

@@ -20,7 +20,7 @@ import { drawWorldMap } from './worldmapdraw';
 import { closeKeys, keysUi } from './keys';
 import { drawSkillScreen, resetSkillScreen, skillRowAt, skillScreen, skillScreenKey, skillTabAt, tabSkills, visibleTabs } from './skillscreen';
 import { drawHelp, helpUi, isList, linkable, resetHelp, TOPICS } from './linkhelp';
-import { text, textWidth } from './font';
+import { tinyText, tinyWidth } from './tinyfont';
 import { fmtNum } from './util';
 import { navDown, navTab, navUp, type Layer, type Nav } from './nav';
 import { potionTap, shop, shopTap } from './economy';
@@ -272,31 +272,31 @@ function rowNote(r: StatRow | undefined): string {
 
 function drawStats(m: PauseMenu): void {
   const { w, h } = game.view;
-  text(ctx, `LV ${player.level}  HP ${fmtNum(player.hp)}/${fmtNum(player.hpMax)}  MP ${fmtNum(player.mp)}/${fmtNum(player.mpMax)}`, w / 2, STRIP_H + 5, 1, HI, 'center');
+  tinyText(ctx, `LV ${player.level}  HP ${fmtNum(player.hp)}/${fmtNum(player.hpMax)}  MP ${fmtNum(player.mp)}/${fmtNum(player.mpMax)}`, w / 2, STRIP_H + 5, HI, 'center');
   // past the 100% cap, LUK's overflow shows as the crit damage it converts to
   const crit = `${Math.round(critChance() * 100)}%${critOverflow() ? ` x${critMult().toFixed(2)}` : ''}`;
-  text(ctx, `ATT ${Math.round(player.war)}  CRIT ${crit}  EXP ${fmtNum(player.exp)}/${fmtNum(player.expNext)}`, w / 2, STRIP_H + 14, 1, HI, 'center');
+  tinyText(ctx, `ATT ${Math.round(player.war)}  CRIT ${crit}  EXP ${fmtNum(player.exp)}/${fmtNum(player.expNext)}`, w / 2, STRIP_H + 14, HI, 'center');
 
-  text(ctx, 'STATS', LIST.x + 2, TOP - 11, 1, GOLD, 'left');
+  tinyText(ctx, 'STATS', LIST.x + 2, TOP - 11, GOLD, 'left');
   const left = apLeft(m);
-  text(ctx, `AP ${left}`, LIST.x + LIST.w - 2, TOP - 11, 1, left ? GOLD : DIM, 'right');
+  tinyText(ctx, `AP ${left}`, LIST.x + LIST.w - 2, TOP - 11, left ? GOLD : DIM, 'right');
   statRows().forEach((r, i) => {
     const y = rowY(i), { label, col, value } = rowLabel(m, r);
     if (m.row === i) { ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(LIST.x + 0.5, y - 1.5, LIST.w - 1, ROW); }
-    text(ctx, label, LIST.x + 2, y, 1, col, 'left');
-    if (value) text(ctx, value, LIST.x + 30, y, 1, HI, 'left');
+    tinyText(ctx, label, LIST.x + 2, y, col, 'left');
+    if (value) tinyText(ctx, value, LIST.x + 30, y, HI, 'left');
     if (r.kind !== 'stat') return;
     const n = queuedOn(m, STAT_KEYS[r.i]);
-    if (n) text(ctx, `(+${n})`, LIST.x + 54, y, 1, GOLD, 'left');
-    if (left) text(ctx, '+', LIST.x + LIST.w - 3, y, 1, GOLD, 'right');
+    if (n) tinyText(ctx, `(+${n})`, LIST.x + 54, y, GOLD, 'left');
+    if (left) tinyText(ctx, '+', LIST.x + LIST.w - 3, y, GOLD, 'right');
   });
 
   // the selected row's notes, in a panel beside the list
   ctx.strokeStyle = '#4a5c7a'; ctx.lineWidth = 1;
   ctx.strokeRect(NOTE.x + 0.5, TOP - 3.5, NOTE.w - 1, h - TOP - 14);
   const note = rowNote(statRows()[m.row]).replace(/[^A-Za-z0-9 .\/:+%-]/g, ' ').replace(/ +/g, ' ').trim();
-  wrap(note.toUpperCase(), Math.floor((NOTE.w - 8) / 6)).forEach((ln, i) => text(ctx, ln, NOTE.x + 4, TOP + i * ROW, 1, DIM, 'left'));
-  text(ctx, 'ESC RESUME', w / 2, h - 9, 1, FAINT, 'center');
+  wrap(note.toUpperCase(), Math.floor((NOTE.w - 8) / 6)).forEach((ln, i) => tinyText(ctx, ln, NOTE.x + 4, TOP + i * ROW, DIM, 'left'));
+  tinyText(ctx, 'ESC RESUME', w / 2, h - 9, FAINT, 'center');
 }
 
 /** Greedy word wrap to lines of at most n characters. */
@@ -407,9 +407,9 @@ function drawRow(m: PauseMenu, i: number, r: number): void {
   ctx.strokeStyle = on ? GOLD : '#2e3d57'; ctx.lineWidth = 1;
   ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
   itemIcon(b.x + 1, b.y + 1, item);
-  text(ctx, rowName(item), b.x + 18, b.y + 4, 1, on ? HI : DIM, 'left');
+  tinyText(ctx, rowName(item), b.x + 18, b.y + 4, on ? HI : DIM, 'left');
   const n = rowCount(item);
-  if (n) text(ctx, n, b.x + b.w - 3, b.y + 4, 1, on ? HI : DIM, 'right');
+  if (n) tinyText(ctx, n, b.x + b.w - 3, b.y + 4, on ? HI : DIM, 'right');
 }
 
 /** The pane: what you wear at the top, the selected row's numbers below. */
@@ -421,28 +421,28 @@ function drawInfo(m: PauseMenu): void {
   // the pair you wear: icon and name only, their numbers are on their rows
   WORN.forEach((kind, i) => {
     const y = y0 + i * 24, worn = gear[kind];
-    text(ctx, kind.toUpperCase(), p.x + 4, y, 1, DIM, 'left');
-    if (!worn) { text(ctx, 'NOTHING', p.x + 4, y + 9, 1, FAINT, 'left'); return; }
+    tinyText(ctx, kind.toUpperCase(), p.x + 4, y, DIM, 'left');
+    if (!worn) { tinyText(ctx, 'NOTHING', p.x + 4, y + 9, FAINT, 'left'); return; }
     itemIcon(p.x + 4, y + 7, { what: 'gear', gear: worn });
-    text(ctx, worn.name, p.x + 21, y + 9, 1, HI, 'left');
+    tinyText(ctx, worn.name, p.x + 21, y + 9, HI, 'left');
   });
   // the selected row: its name, its own number, and the change it makes
   const sel = rowItem(m.row), y = y0 + 52;
   ctx.fillStyle = '#2e3d57'; ctx.fillRect(p.x + 2, y - 5, p.w - 4, 1);
-  if (!sel) { text(ctx, 'NOTHING SELECTED', p.x + 4, y + 2, 1, FAINT, 'left'); return; }
-  text(ctx, rowName(sel), p.x + 4, y + 2, 1, HI, 'left');
-  text(ctx, itemNumber(sel), p.x + 4, y + 12, 1, HI, 'left');
+  if (!sel) { tinyText(ctx, 'NOTHING SELECTED', p.x + 4, y + 2, FAINT, 'left'); return; }
+  tinyText(ctx, rowName(sel), p.x + 4, y + 2, HI, 'left');
+  tinyText(ctx, itemNumber(sel), p.x + 4, y + 12, HI, 'left');
   if (sel.what === 'gear') {
     // its number, then the change against what you wear in its colour
     const stat = gearStat(sel.gear) + ' ', d = itemDelta(sel);
-    text(ctx, stat, p.x + 4, y + 22, 1, HI, 'left');
-    text(ctx, deltaText(d), p.x + 4 + textWidth(stat), y + 22, 1, d >= 0 ? BETTER : WORSE, 'left');
+    tinyText(ctx, stat, p.x + 4, y + 22, HI, 'left');
+    tinyText(ctx, deltaText(d), p.x + 4 + tinyWidth(stat), y + 22, d >= 0 ? BETTER : WORSE, 'left');
     // a weapon's DEX and VIT requirements, a line each, in the warning
     // colour while you fall short of that one
     if (sel.gear.kind === 'weapon') {
       const short = shortOf(sel.gear);
       REQ_STATS.forEach((k, i) =>
-        text(ctx, needText(sel.gear, k), p.x + 4, y + 32 + i * 10, 1, short.includes(k) ? WORSE : HI, 'left'));
+        tinyText(ctx, needText(sel.gear, k), p.x + 4, y + 32 + i * 10, short.includes(k) ? WORSE : HI, 'left'));
     }
   }
 }
@@ -450,12 +450,12 @@ function drawInfo(m: PauseMenu): void {
 function drawBag(m: PauseMenu): void {
   const { w, h } = game.view;
   // the 30-slot cap reads as a count over the list, not as blank rows
-  text(ctx, `INVENTORY ${inventory.length}/${SLOTS}`, BAG_LIST.x + BAG_LIST.w / 2, STRIP_H + 5, 1, GOLD, 'center');
+  tinyText(ctx, `INVENTORY ${inventory.length}/${SLOTS}`, BAG_LIST.x + BAG_LIST.w / 2, STRIP_H + 5, GOLD, 'center');
   const top = listTop(m.row);
   for (let r = 0; r < VISIBLE && top + r < bagRows(); r++) drawRow(m, top + r, r);
   drawInfo(m);
-  if (m.warn) text(ctx, m.warn, w / 2, h - 9, 1, WORSE, 'center');
-  else text(ctx, m.menu ? 'ESC CLOSES' : 'ESC RESUME', w / 2, h - 9, 1, FAINT, 'center');
+  if (m.warn) tinyText(ctx, m.warn, w / 2, h - 9, WORSE, 'center');
+  else tinyText(ctx, m.menu ? 'ESC CLOSES' : 'ESC RESUME', w / 2, h - 9, FAINT, 'center');
   if (m.menu) drawItemMenu(m);
 }
 
@@ -467,7 +467,7 @@ function drawItemMenu(m: PauseMenu): void {
   opts.forEach((o, i) => {
     const y = b.y + 2 + i * MENU_ROW, on = m.menu!.sel === i;
     if (on) { ctx.fillStyle = '#16223a'; ctx.fillRect(b.x + 1, y - 2, b.w - 2, MENU_ROW - 1); }
-    text(ctx, o, b.x + b.w / 2, y, 1, on ? GOLD : DIM, 'center');
+    tinyText(ctx, o, b.x + b.w / 2, y, on ? GOLD : DIM, 'center');
   });
 }
 
@@ -541,7 +541,7 @@ export function menuInput(m: PauseMenu): void {
 /** Each page's tab on the strip (screen space): as wide as its name, with
  *  the strip's spare width shared out evenly. */
 function tabRect(i: number): { x: number; y: number; w: number; h: number } {
-  const names = PAGES.map((p) => textWidth(PAGE_NAMES[p]));
+  const names = PAGES.map((p) => tinyWidth(PAGE_NAMES[p]));
   const pad = Math.floor((game.view.w - 2 * ARROW_W - names.reduce((a, b) => a + b, 0)) / PAGES.length);
   let x = ARROW_W;
   for (let j = 0; j < i; j++) x += names[j] + pad;
@@ -571,10 +571,10 @@ function drawStrip(m: PauseMenu): void {
       ctx.fillStyle = GOLD; ctx.fillRect(r.x + 2, r.y + r.h - 1, r.w - 4, 1);
       if (boxed) { ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
     }
-    text(ctx, PAGE_NAMES[p], r.x + r.w / 2, r.y + 3, 1, on ? GOLD : DIM, 'center');
+    tinyText(ctx, PAGE_NAMES[p], r.x + r.w / 2, r.y + 3, on ? GOLD : DIM, 'center');
   });
-  text(ctx, '<', ARROW_W / 2, 5, 1, HI, 'center');
-  text(ctx, '>', w - ARROW_W / 2, 5, 1, HI, 'center');
+  tinyText(ctx, '<', ARROW_W / 2, 5, HI, 'center');
+  tinyText(ctx, '>', w - ARROW_W / 2, 5, HI, 'center');
 }
 
 export function drawPause(): void {

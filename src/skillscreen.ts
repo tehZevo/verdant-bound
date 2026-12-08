@@ -2,7 +2,7 @@ import { ctx } from './canvas';
 import { sfx } from './audio';
 import { SKILLS } from './config';
 import { game, player } from './state';
-import { text } from './font';
+import { tinyText } from './tinyfont';
 import { wrap } from './util';
 import { dev } from './dev';
 import { ICON, skillIcon } from './icons';
@@ -165,7 +165,7 @@ export function drawSkillScreen(m: PauseMenu): void {
     ctx.fillStyle = on ? '#16223a' : '#0d1526'; ctx.fillRect(x, box.y, box.w, box.h);
     if (boxed && on) { ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, TAB_Y - 2.5, tw - 3, 11); }
     if (on) { ctx.fillStyle = GOLD; ctx.fillRect(x + 2, TAB_Y + 7, tw - 6, 1); }
-    text(ctx, `LV ${tabLabel(i)}`, x + (tw - 2) / 2, TAB_Y, 1, on ? GOLD : DIM, 'center');
+    tinyText(ctx, `LV ${tabLabel(i)}`, x + (tw - 2) / 2, TAB_Y, on ? GOLD : DIM, 'center');
   });
   // the tier's skills, left
   const keys = tabSkills(skillScreen.tab);
@@ -176,10 +176,10 @@ export function drawSkillScreen(m: PauseMenu): void {
     ctx.drawImage(skillIcon(k), 8, y - 2);
     // a learned skill's icon is ringed in green (in place of a "LEARNED" line)
     if (learned) { ctx.strokeStyle = LEARNED; ctx.strokeRect(7.5, y - 2.5, ICON + 1, ICON + 1); }
-    text(ctx, SKILLS[k].name.toUpperCase(), 21, y, 1, sel ? GOLD : learned ? HI : DIM, 'left');
+    tinyText(ctx, SKILLS[k].name.toUpperCase(), 21, y, sel ? GOLD : learned ? HI : DIM, 'left');
     if (k === skillScreen.learned) drawLearnBurst(y);
   });
-  if (!keys.length) text(ctx, 'NO SKILLS', 8, LIST_TOP, 1, FAINT, 'left');
+  if (!keys.length) tinyText(ctx, 'NO SKILLS', 8, LIST_TOP, FAINT, 'left');
   // the highlighted skill's details, right
   const k = keys[skillScreen.sel];
   const dx = 6 + LIST_W + 6, cols = Math.floor((w - dx - 6) / 6);
@@ -187,9 +187,9 @@ export function drawSkillScreen(m: PauseMenu): void {
   if (k) {
     const s = SKILLS[k], st = skillStatus(k);
     let y = LIST_TOP;
-    const line = (str: string, col: string): void => { text(ctx, str.toUpperCase(), dx, y, 1, col, 'left'); y += 9; };
+    const line = (str: string, col: string): void => { tinyText(ctx, str.toUpperCase(), dx, y, col, 'left'); y += 9; };
     ctx.drawImage(skillIcon(k), dx, y - 2);
-    text(ctx, s.name.toUpperCase(), dx + ICON + 3, y, 1, GOLD, 'left');
+    tinyText(ctx, s.name.toUpperCase(), dx + ICON + 3, y, GOLD, 'left');
     y += 13;
     // what you can do with it now; a learned skill says so on its list row
     if (!isLearned(k)) for (const l of wrap(st.label, cols)) line(l, st.col);
@@ -203,9 +203,9 @@ export function drawSkillScreen(m: PauseMenu): void {
     const links = s.linksInto ?? [];
     if (links.length) {
       y += 2;
-      text(ctx, 'LINKS', dx, y + 1, 1, FAINT, 'left');
+      tinyText(ctx, 'LINKS', dx, y + 1, FAINT, 'left');
       if (k === 'trefoil-tempest') {
-        text(ctx, 'YES.', dx + 34, y + 1, 1, HI, 'left');
+        tinyText(ctx, 'YES.', dx + 34, y + 1, HI, 'left');
       } else {
         // the icons sit to the right of the label, wrapping to rows that stay
         // inside the panel's right border
@@ -219,5 +219,5 @@ export function drawSkillScreen(m: PauseMenu): void {
       }
     }
   }
-  text(ctx, `SP ${player.sp}`, 6, h - 8, 1, player.sp ? GOLD : DIM, 'left');
+  tinyText(ctx, `SP ${player.sp}`, 6, h - 8, player.sp ? GOLD : DIM, 'left');
 }

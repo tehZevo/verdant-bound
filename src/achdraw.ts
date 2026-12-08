@@ -1,5 +1,5 @@
 import { ctx } from './canvas';
-import { text } from './font';
+import { tinyText } from './tinyfont';
 import { ACH_ROWS, achScroll, achUi, ACHIEVEMENTS, isDone, progress, rewardText } from './achievements';
 import { fmtNum } from './util';
 
@@ -19,17 +19,17 @@ export function drawAchievements(w: number, h: number, top = 0): void {
   ctx.fillStyle = '#101a2e'; ctx.fillRect(b.x, b.y, ACH_W, H);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, ACH_W - 1, H - 1);
   const got = ACHIEVEMENTS.filter((a) => isDone(a.id)).length;
-  text(ctx, `ACHIEVEMENTS ${got}/${ACHIEVEMENTS.length}`, b.x + ACH_W / 2, b.y + 5, 1, GOLD, 'center');
+  tinyText(ctx, `ACHIEVEMENTS ${got}/${ACHIEVEMENTS.length}`, b.x + ACH_W / 2, b.y + 5, GOLD, 'center');
   const first = achScroll();
   ACHIEVEMENTS.slice(first, first + ACH_ROWS).forEach((a, vi) => {
     const i = first + vi, y = b.y + ACH_TOP + vi * ACH_ROW, sel = achUi.sel === i, done = isDone(a.id);
     if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(b.x + 4.5, y - 2.5, ACH_W - 9, ACH_ROW); }
-    text(ctx, a.name, b.x + 9, y, 1, done ? DONE : HI, 'left');
-    text(ctx, done ? 'DONE' : `${fmtNum(progress(a))}/${fmtNum(a.goal)}`, b.x + ACH_W - 9, y, 1, done ? DONE : DIM, 'right');
+    tinyText(ctx, a.name, b.x + 9, y, done ? DONE : HI, 'left');
+    tinyText(ctx, done ? 'DONE' : `${fmtNum(progress(a))}/${fmtNum(a.goal)}`, b.x + ACH_W - 9, y, done ? DONE : DIM, 'right');
   });
   const a = ACHIEVEMENTS[achUi.sel];
   if (!a) return; // no row picked (the cursor is up in the page strip)
   const fy = b.y + ACH_TOP + ACH_ROWS * ACH_ROW + 2;
-  text(ctx, a.desc.toUpperCase(), b.x + ACH_W / 2, fy, 1, DIM, 'center');
-  text(ctx, rewardText(a.reward) || 'NO REWARD', b.x + ACH_W / 2, fy + 10, 1, a.reward ? GOLD : '#5d708f', 'center');
+  tinyText(ctx, a.desc.toUpperCase(), b.x + ACH_W / 2, fy, DIM, 'center');
+  tinyText(ctx, rewardText(a.reward) || 'NO REWARD', b.x + ACH_W / 2, fy + 10, a.reward ? GOLD : '#5d708f', 'center');
 }
