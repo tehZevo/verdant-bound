@@ -662,10 +662,10 @@ describe('the map', () => {
     expect(mobLevel({ path: 'tidepools', floor: 5 })).toBe(55);
   });
 
-  it('the world runs from Lv.1 to Lv.60', () => {
+  it('the world runs from Lv.1 to Lv.70', () => {
     const ends = PATHS.flatMap((p) => [mobLevel({ path: p.id, floor: 1 }), mobLevel({ path: p.id, floor: p.floors })]);
     expect(Math.min(...ends)).toBe(1); // Sunlit Shore 1
-    expect(Math.max(...ends)).toBe(60); // Clockwork Spire 5
+    expect(Math.max(...ends)).toBe(70); // the Haunted Mansion's and Sky Reef's last floors
   });
 
   it('every path\'s levels start above the paths leading into its town', () => {
@@ -681,9 +681,10 @@ describe('the map', () => {
     const counts: Record<string, number> = {
       shore: 2, woods: 2, meadows: 2, caves: 3, riverbank: 3, crags: 4,
       grotto: 4, ruins: 4, dreamwood: 5, caverns: 5, tidepools: 5, clockwork: 5,
+      oldkeep: 5, mansion: 5, chapel: 5, skyreef: 5,
     };
     for (const p of PATHS) expect(p.floors, p.name).toBe(counts[p.id]);
-    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(44); // the 1-60 in 44 floors
+    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(64); // the 1-60 in 44 floors, and 20 more over the two 61-70 branches
   });
 
   it('a place from untrusted data clamps a floor past the path to its last', () => {

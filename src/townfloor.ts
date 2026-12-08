@@ -59,7 +59,10 @@ interface TownKit {
 
 /** Lay out one town plan's decks, climbs, NPCs and decor, returning where its
  *  way down to the town below sits. */
-function buildPlan(plan: TownPlan, k: TownKit): { x: number; y: number } {
+/** Where a plan puts its way down, and its ways up if not along the ground. */
+type PlanDoors = { x: number; y: number; ups?: { x: number; y: number }[] };
+
+function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
   if (plan === 'rest') return buildRest(k);
   if (plan.startsWith('castle-')) return buildCastle(plan as CastlePlan, k);
   const { G, T, level, at, ladder, rope, npc, deco } = k;
@@ -137,7 +140,7 @@ function buildPlan(plan: TownPlan, k: TownKit): { x: number; y: number } {
  *  Blocks are 1 or 2 tiles tall, never 3, and stack straight onto one another
  *  as steps and tiers; some are shaped (a ramp, a humped bridge).
  *  None has a way up or down: the town is reached by warp (and the dev menu). */
-function buildCastle(plan: CastlePlan, k: TownKit): { x: number; y: number } {
+function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
   const { G, T, at, ladder, rope, npc, deco, gate, shaped } = k;
   const WEST = 2 * T, EAST = WORLD.w - 6 * T;
   // the wards loop: each one's east portal leads on to the next, its west one
@@ -153,23 +156,25 @@ function buildCastle(plan: CastlePlan, k: TownKit): { x: number; y: number } {
     // west: two steps up from the square, a long guard deck over them with a
     // lookout stacked on it
     shaped(4, '111' + '2'.repeat(4) + '111', up(1), 10); // cols 4-13: long steps, one block
-    const deck = slab(4, 10, up(6), 2), look = slab(5, 5, up(7), 1);
-    ladder(12, deck.top, up(1));
+    const deck = slab(4, 10, up(6), 2), look = slab(5, 4, up(7), 1);
+    ladder(13, deck.top, up(1));
     // the middle is the square (the warp pedestal finds its clear ground there);
     // east: a deck ramping down to a hop at its east end (written out, so the
     // slope stays there: cols 23-28 flat, 29-30 the slope, 31 the hop), the
     // house standing straight on it, a long walkway high over it
-    const east = shaped(23, '222222D1', up(3), 9), walk = slab(23, 9, up(9), 1);
+    const east = shaped(23, '222222D1', up(3), 9), walk = slab(23, 10, up(9), 1);
     ladder(31, east.topAt(31), G); ladder(28, walk.top, east.topAt(28));
-    npc('stylist', at(9) + 4, up(2)); npc('board', at(24), east.topAt(24)); npc('sage', at(26) + 4, east.topAt(26));
-    deco('banner', at(8), up(2)); deco('flowers', at(5), up(1));
-    deco('brazier', at(9) - 4, look.top); deco('banner', at(11), deck.top);
+    npc('stylist', at(14) + 4, G); npc('board', at(24), east.topAt(24)); npc('sage', at(26) + 4, east.topAt(26));
+    deco('banner', at(8), up(2)); deco('flowers', at(11), up(1));
+    deco('brazier', at(8) - 2, look.top);
     deco('house', at(25) + 8, east.topAt(25));
-    deco('brazier', at(26), walk.top); deco('banner', at(28), walk.top); deco('brazier', at(30), walk.top);
-    deco('fountain', at(15), G); deco('hedge', at(13), up(1));
-    deco('statue', at(22), G); deco('lamp', at(17), G); deco('bench', at(27), G);
-    // the way down stands up on the lookout, between its braziers
-    return { x: at(6) + 8, y: look.top };
+    deco('brazier', at(24), walk.top); deco('banner', at(26), walk.top);
+    deco('fountain', at(16) + 8, G); deco('hedge', at(5), up(1));
+    deco('statue', at(22), G); deco('bench', at(27), G);
+    // the gates hold the ground's ends, so the ways up stand up high: out
+    // through the walls from the guard deck, up toward the sky from the
+    // walkway; the way down stands on the lookout
+    return { x: at(6) + 8, y: look.top, ups: [{ x: at(10) + 4, y: deck.top }, { x: at(30) + 6, y: walk.top }] };
   }
   if (plan === 'castle-market') {
     // Room to breathe: the shop's terrace on the west, the chair merchant's on
@@ -250,15 +255,7 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   const ground = groundSlab(), G = ground.y, T = TILE;
   const plan = townPlanFor(town, ward), castle = plan.startsWith('castle-');
   const P = (x: number, y: number, to: Place, label: string): Portal => ({ x, y, w: 40, h: 56, to, label });
-  // ways up along the ground, one per area that starts here (see doorX), each
-  // labelled with where it leads and the level of the enemies on the first floor.
-  // An area entered at a no-stop seam (`next`) is reached by climbing through the
-  // area below it, not by a door of its own, so it gets no way up here.
   const main = !ward; // a castle town's other wards have no ways up or down
-  const ups = (main ? pathsFrom(town) : []).filter((p) => !p.next).map((p, i) => {
-    const to: Place = { path: p.id, floor: 1 };
-    return { ...P(doorX(i), G, to, placeName(to)), lvl: p.lvl[0] };
-  });
   const platforms: Platform[] = [ground], ladders: Climbable[] = [], ropes: Climbable[] = [];
   let blockId = 0;
   const npcs: Npc[] = [], decor: Decor[] = [];
@@ -310,6 +307,15 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
 
   // The plan's decks, climbs, NPCs and decor, and where its way down sits.
   const downAt = buildPlan(plan, { G, T, level, at, ladder, rope, npc, deco, gate, shaped });
+  // ways up, one per area that starts here, each labelled with where it leads
+  // and the level of the enemies on the first floor: along the ground (see
+  // doorX), or where the plan puts them (a castle's gates hold its ground).
+  // An area entered at a no-stop seam (`next`) is reached by climbing through the
+  // area below it, not by a door of its own, so it gets no way up here.
+  const ups = (main ? pathsFrom(town) : []).filter((p) => !p.next).map((p, i) => {
+    const to: Place = { path: p.id, floor: 1 }, spot = downAt.ups?.[i] ?? { x: doorX(i), y: G };
+    return { ...P(spot.x, spot.y, to, placeName(to)), lvl: p.lvl[0] };
+  });
   // a way down to the town below, once per distinct town: the two areas of a gap
   // both climb down to the same start town, so a second way down would be a
   // duplicate door (the start town is the bottom of the world: none). A full

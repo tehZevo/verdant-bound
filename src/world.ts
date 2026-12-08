@@ -87,6 +87,10 @@ export const TOWNS: readonly Town[] = [
   { id: 'banneret', name: 'Banneret Keep', look: 'Old Keep', sky: 'Castle Sky', pal: 1, sage: 4, wards: [
     { id: 'market', name: 'Market Row' }, { id: 'keep', name: 'Royal Court' },
   ] },
+  // past the keep the climb forks: out through the old walls to a manor town,
+  // or up the chapel tower and the sky reef to an abbey
+  { id: 'hollowmere', name: 'Hollowmere Town', look: 'Haunted Mansion' }, // a manor town, past the mansion
+  { id: 'bellcourt', name: 'Bellcourt Abbey' },
 ];
 
 // The straight 1-60: twelve areas of two to five floors each (the shortest at
@@ -112,6 +116,11 @@ export const PATHS: readonly Path[] = [
   { id: 'caverns', name: 'Crystal Caverns', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [46, 50], layouts: { stack: 3, open: 4 }, next: 'dreamwood' },
   { id: 'tidepools', name: 'Tide Pools', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [51, 55], layouts: { stack: 2, open: 5 } },
   { id: 'clockwork', name: 'Clockwork Spire', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [56, 60], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'tidepools' },
+  // Banneret Keep's two ways up: the first fork in the climb
+  { id: 'oldkeep', name: 'Old Keep', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [61, 65], layouts: { stack: 4, zigzag: 3, open: 1 } },
+  { id: 'mansion', name: 'Haunted Mansion', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [66, 70], layouts: { stack: 3, zigzag: 2, open: 2 }, next: 'oldkeep' },
+  { id: 'chapel', name: 'Chapel Spire', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [61, 65], layouts: { stack: 5, zigzag: 3 } },
+  { id: 'skyreef', name: 'Sky Reef', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [66, 70], layouts: { stack: 2, open: 5 }, next: 'chapel' },
 ];
 
 const TOWN_BY_ID = new Map(TOWNS.map((t) => [t.id, t]));
