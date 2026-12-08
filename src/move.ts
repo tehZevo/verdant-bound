@@ -73,9 +73,10 @@ function fallDamage(): void {
   const scale = Math.min(1, (drop - P.FALL_TILES) / (P.FALL_TILES_FULL - P.FALL_TILES));
   const dmg = Math.round(P.FALL_DMG_MIN + scale * (P.FALL_DMG_MAX - P.FALL_DMG_MIN));
   // the usual knockback, off the floor and backward; the attacker's level is
-  // your own, so the level gap never turns a long fall into a "miss", and
-  // armor takes none of it off (a hard landing hurts the same in any kit)
-  hurtPlayer(dmg, player.x + player.face, player.level, false);
+  // your own, so the level gap never turns a long fall into a "miss" — and a
+  // hard landing is no one's attack to dodge, so it takes no evasion either —
+  // and armor takes none of it off (a hard landing hurts the same in any kit)
+  hurtPlayer(dmg, player.x + player.face, player.level, false, false);
 }
 
 /** On a rope / ladder (v83 rules: see catchClimbable): Up/Down climbs, and

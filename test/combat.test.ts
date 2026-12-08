@@ -3,7 +3,7 @@ import { arena, CRAB, dummy, ground, release, SNAIL, step } from './helpers';
 import { MOB_TYPES, P } from '../src/config';
 import { capAdd, HIT_IFRAMES, hurtPlayer } from '../src/boss';
 import { clearGear, equip, gearFor, wear } from '../src/gear';
-import { critChance, critMult, critOverflow, damage, HIT_FLOAT_VY, KNOCKBACK, KNOCK_DUR, MISS_IFRAMES, missChance } from '../src/combat';
+import { critChance, critMult, critOverflow, damage, evasion, HIT_FLOAT_VY, KNOCKBACK, KNOCK_DUR, MISS_IFRAMES, missChance } from '../src/combat';
 import { recalcStats } from '../src/progress';
 import { gotoPlace, LEVEL_SPAN, LV_1_DMG, LV_100_DMG, spawnMob } from '../src/state';
 import { START } from '../src/world';
@@ -119,7 +119,7 @@ describe('misses', () => {
     arena(20);
     player.invuln = 0;
     rollsAre(0.05);
-    expect(hurtPlayer(10, 0, 18)).toBe(false); // two levels below you: a 10% miss
+    expect(hurtPlayer(10, 0, 18)).toBe(false); // two levels below you (10%) plus your evasion (10%)
     expect(player.hp).toBe(player.hpMax);
     expect(player.invuln).toBeGreaterThan(0.9);
     expect(player.invulnQuiet).toBe(true); // no flashing
@@ -130,9 +130,26 @@ describe('misses', () => {
   it('never happen when the enemy is above your level', () => {
     arena(20);
     player.invuln = 0;
-    rollsAre(0.01);
+    rollsAre(0.15);
     expect(hurtPlayer(10, 0, 22)).toBe(true);
     expect(player.hp).toBe(player.hpMax - 6); // the starting tabard takes 4 off the hit
+  });
+
+  it('evasion is 1% per point of DEX, capped at 70% (#1301)', () => {
+    expect(evasion(10)).toBeCloseTo(0.1);
+    expect(evasion(70)).toBeCloseTo(0.7);
+    expect(evasion(100)).toBeCloseTo(0.7);
+  });
+
+  it('mobs miss you more the higher your DEX, on top of the level gap (#1301)', () => {
+    arena(10);
+    player.invuln = 0;
+    player.dex = 70; // 70% evasion
+    rollsAre(0.5);
+    expect(hurtPlayer(10, 0, 10)).toBe(false); // an even match, but 70% beats the roll
+    player.invuln = 0;
+    player.dex = 10; // back to the starting 10%
+    expect(hurtPlayer(10, 0, 10)).toBe(true); // 10% loses to the roll: it lands
   });
 });
 
@@ -155,6 +172,7 @@ describe('knockback', () => {
     arena(30);
     clearGear();
     player.invuln = 0;
+    player.dex = 0; // no evasion: the dodge is not what's under test
     player.vx = 300;
     player.vy = 0;
     hurtPlayer(1, player.x - 20, 200);
@@ -408,6 +426,7 @@ describe('getting hit (bumps you up and back, away from the enemy)', () => {
   it('hit from behind, you are pushed the other way', () => {
     arena(1, 120);
     player.invuln = 0;
+    player.dex = 0; // no evasion: the dodge is not what's under test
     hurtPlayer(1, player.x - 10, player.level);
     expect(player.vx).toBeGreaterThan(0);
   });

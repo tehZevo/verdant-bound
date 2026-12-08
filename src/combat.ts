@@ -62,6 +62,12 @@ export const appliedDamage = (mult: number): number => baseAttack() * damageModi
 export const missChance = (attackerLvl: number, targetLvl: number): number =>
   Math.max(0, Math.min(1, 0.05 * (targetLvl - attackerLvl)));
 
+/** Evasion from DEX (#1301): 1% per point of total DEX, capped at 70% (the
+ *  cap lands at DEX 70; everyone starts at 10% with DEX 10). It only rides the
+ *  mob-misses-you roll and stacks with the level gap above; the archer's own
+ *  shots keep the level-gap rules alone. */
+export const evasion = (dex: number): number => Math.min(0.7, 0.01 * dex);
+
 /** Seconds the enemy HP bar stays up after a hit. */
 export const BAR_SHOW = 4;
 
