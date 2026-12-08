@@ -1,6 +1,6 @@
 import { fx, fxSized } from './fxsheets';
 import type { FxAnim } from './fxlight';
-import { FX_DUR } from './config';
+import { FX_DUR, P } from './config';
 import { ctx } from './canvas';
 import { clamp } from './util';
 import { BOSS, QUAKE_T } from './boss';
@@ -25,6 +25,8 @@ export function drawShot(s: Shot): void {
   if (s.delay && s.delay > 0) return; // not launched yet
   const A = fx(s.sprite ?? 'arrow');
   ctx.save();
+  // a fading arrow (the wind arrow's fade-in) starts invisible and ramps up
+  if (s.fade && s.fade > 0) ctx.globalAlpha = clamp(1 - s.fade / P.WIND_FADE, 0, 1);
   ctx.globalCompositeOperation = 'lighter';
   // never rotated: arrows fly horizontally, mirrored when going left;
   // a looping sheet (the flurry's volley) steps a frame every 1/20s of flight

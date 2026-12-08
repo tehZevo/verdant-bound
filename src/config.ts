@@ -58,7 +58,8 @@ export const P = {
   BOLT_V: 420,         // Bolt Flurry bolt speed (px/s)
   FLURRY_W: 128,       // px ahead of you Bolt Flurry's box reaches (Wind Arrows shares it)
   FLURRY_H: 54,        // px tall Bolt Flurry's box is
-  WIND_V: 360,         // Wind Arrows arrow speed (px/s)
+  WIND_V: 240,         // Wind Arrows arrow speed (px/s)
+  WIND_FADE: 0.25,     // Wind Arrows arrow fade-in (s): alpha 0 to 1 from spawn
   Z_WINDUP: 0.10,      // s Double Shot draws the bow before the arrows fly
   GALE_RATE: 8,        // Gale Stream shots per second (Haste speeds it up)
   GALE_RANGE: 176,     // px ahead of you Gale Stream reaches
@@ -199,10 +200,10 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
        desc: 'Mid-air E: rain burning bolts down onto enemies beneath you, setting them alight' },
   // Passives: no key; their effect is `bonus` (0 until learned).
   // Rides on the Z slot (Quick Shot, Double Shot, Bolt Flurry, Gale Stream):
-  // every shot that lands summons a wind arrow into a random enemy (#706).
-  'wind-arrows': { id: 'wind-arrows', name: 'Wind Arrows', job: 3, passive: true,
-        cd: 0, mp: 0, dmg: 220, hits: 1, targets: 1,
-        desc: 'Every Z shot that lands summons a wind arrow at a random enemy in range for 220% damage' },
+  // every shot that lands summons a wind arrow into an enemy (#706).
+  'wind-arrows': { id: 'wind-arrows', name: 'Wind Arrows', job: 2, passive: true,
+        cd: 0, mp: 0, dmg: 120, hits: 1, targets: 1,
+        desc: 'Every Z shot that lands summons a wind arrow at a random enemy in range for 120% damage' },
   // A defensive passive: a shell of water that blunts every hit. It only
   // raises a shield while Fervor is high, so it asks for the Fleetfoot skill.
   'aqua-barrier': { id: 'aqua-barrier', name: 'Aqua Barrier', job: 3, passive: true,

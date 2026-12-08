@@ -476,6 +476,11 @@ export interface Shot {
   sprite?: ShotSprite;
   /** Seconds before it launches (hidden and still until then). */
   delay?: number;
+  /** Drifts vertically toward this y while in flight (the wind arrow's
+   *  vertical homing, #1401); the sprite keeps its horizontal angle. */
+  homeY?: () => number;
+  /** Seconds of fade-in left (alpha 0 to 1 over it, from spawn; #1401). */
+  fade?: number;
 }
 
 /** Effects are all baked animations (see fxsprites.ts). */
