@@ -28,21 +28,22 @@ export interface GearTier { rows: string[]; pal: Record<string, string>; marks?:
 /** Every tier's icon, by name (gear.ts GEAR_LADDER). */
 export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
   weapon: {
-    // Lv.1: a crude repeater — one iron limb, no proper prod.
+    // Lv.1: a crude repeater — a worn, chipped iron prod.
     'Repeaters': {
       rows: [
         '.......oo.',
         '......osSo',
         '......osSo',
-        '.o....osSo',
-        'm.....osSo',
-        '.m....osSo',
-        '..m...osSo',
-        '...m..oso.',
-        '....mmo...',
-        '.....o....',
+        '.o...osSo.',
+        'omo.osSo..',
+        'oMmosSo...',
+        '.oMsSo....',
+        '.osMmo....',
+        '..ooMmo...',
+        '....oo....',
       ],
-      pal: { o: OUT, s: '#c8944a', S: '#8a5f2a', m: '#9aa6b8', M: '#5a6474' },
+      pal: { o: OUT, s: '#c8944a', S: '#8a5f2a', m: '#8a94a4', M: '#5a6474' },
+      marks: [[0, 5, '.'], [4, 8, '.']],
     },
     // Lv.5: a proper humble crossbow, plus its spanning crank in brass.
     'Spanners': {
@@ -133,16 +134,16 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
         '.......oo.',
         '......osSo',
         '......osSo',
-        '.o....osSo',
-        'omm...osSo',
-        '.omm..osSo',
-        '..omm.oso.',
-        '...omm.oo.',
-        '....omm...',
-        '.....o....',
+        '.o...osSo.',
+        'omo.osSo..',
+        'oMmosSo...',
+        '.oMsSo....',
+        '.osMmo....',
+        '..ooMmo...',
+        '....oo....',
       ],
-      pal: { o: OUT, s: '#3a3a4a', S: '#22222e', m: '#9aa4b8', a: '#f0c040' },
-      marks: [[0, 4, 'a'], [4, 8, 'a']],
+      pal: { o: OUT, s: '#3a3a4a', S: '#22222e', m: '#c8d4e8', M: '#8a94a8', a: '#f0c040' },
+      marks: [[0, 4, 'a'], [4, 9, 'a']],
     },
     // Lv.35: a long stock and a long prod, inlaid with gold.
     'Longshots': {
