@@ -13,6 +13,12 @@
    floorlayer.ts's drawDecorGlow).
    ============================================================ */
 
+/** The cycle is off for now: the night read too dark. The machinery stays
+ *  behind this switch — the tint pass, the emissive lights and the HUD's
+ *  clock — until the cycle returns lighter, a slight darkening and tint;
+ *  while it is off the world carries no tint and the HUD shows no time. */
+export const DAY_NIGHT_ON: boolean = false;
+
 /** One in-game hour: one real minute. */
 const HOUR_MS = 60_000;
 /** One full cycle: 24 in-game hours of real time. */
