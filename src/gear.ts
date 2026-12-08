@@ -38,11 +38,17 @@ export const GEAR_LADDER: Record<GearKind, { lvl: number; name: string }[]> = {
     { lvl: 1, name: 'Repeaters' }, { lvl: 5, name: 'Spanners' }, { lvl: 10, name: 'Twinstaves' },
     { lvl: 15, name: 'Windlaces' }, { lvl: 20, name: 'Bolters' }, { lvl: 25, name: 'Storm Repeaters' },
     { lvl: 30, name: 'Needleworks' }, { lvl: 35, name: 'Longshots' },
+    { lvl: 40, name: 'Zephyrs' }, { lvl: 45, name: 'Gale Repeaters' },
+    { lvl: 50, name: 'Tempests' }, { lvl: 55, name: 'Starfalls' },
+    { lvl: 60, name: 'Auroras' },
   ],
   armor: [
     { lvl: 1, name: 'Linen Tabard' }, { lvl: 5, name: 'Court Surcoat' }, { lvl: 10, name: 'Woven Mantle' },
     { lvl: 15, name: 'Runed Tabard' }, { lvl: 20, name: 'Gilded Raiment' }, { lvl: 25, name: 'Sovereign Surcoat' },
     { lvl: 30, name: 'Crown Regalia' },
+    { lvl: 35, name: 'Heraldic Surcoat' }, { lvl: 40, name: 'Ermine Mantle' },
+    { lvl: 45, name: 'Imperial Robe' }, { lvl: 50, name: 'Ceremonial Raiment' },
+    { lvl: 55, name: 'Celestial Mantle' }, { lvl: 60, name: 'Radiant Surcoat' },
   ],
 };
 

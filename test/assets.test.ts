@@ -226,17 +226,20 @@ describe('item icons (#910)', () => {
     expect(GEAR_TILE).toBe(ICON);
   });
 
-  it('a gear tier\'s glyph is 10x10', () => {
+  it('a gear tier\'s glyph is square and fits the tile', () => {
     for (const tiers of Object.values(GEAR_ART)) {
       for (const [name, t] of Object.entries(tiers)) {
-        expect(t.rows.length, name).toBe(GLYPH);
-        for (const row of t.rows) expect(row.length, name).toBe(GLYPH);
+        const w = t.rows[0].length;
+        expect(t.rows.every((r) => r.length === w), name).toBe(true);
+        expect(w, name).toBeGreaterThanOrEqual(8);
+        expect(w, name).toBeLessThanOrEqual(GEAR_TILE);
       }
     }
   });
 
   it('on the floor a gear tier shows its bare glyph', () => {
-    expect(gearGrid('weapon', 'Repeaters', true).w).toBe(GLYPH);
+    expect(gearGrid('weapon', 'Repeaters', true).w).toBe(8);   // the low tiers draw small
+    expect(gearGrid('weapon', 'Auroras', true).w).toBe(GLYPH); // the magic tiers fill the tile
   });
 });
 

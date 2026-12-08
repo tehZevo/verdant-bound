@@ -3,16 +3,19 @@ import type { GearKind } from './gear';
 
 /* ============================================================
    GEAR ART
-   Each gear tier's icon (#791): a 10x10 glyph on the 12x12 tile every
-   item icon shares (#910), or bare on the floor (#1065). The slot sets
-   the silhouette and the tier its colours and one detail:
-   - weapons are a single crossbow on the diagonal (#1143), though the
-     archer herself still carries a pair;
-   - armour is a light courtly tabard, its trim and emblem richer with
-     every tier.
+   Each gear tier's icon (#791): a glyph on the 12x12 tile every
+   item icon shares (#910), or bare on the floor (#1065). Every tier
+   wears its own glyph — not a palette swap of one shared shape —
+   and the glyphs grow with the level: the low tiers draw small
+   (an 8x8 glyph inside the tile), the mid tiers fill the 10x10,
+   and the magic tiers (Lv.50 and up) carry effects on their pixels.
+   The slot sets the silhouette family: a weapon is a single
+   crossbow on the diagonal (#1143), though the archer herself still
+   carries a pair; armour is a light courtly tabard. The tier sets
+   its own geometry, its colours and its detail (#1390).
    Baked to PNG with the rest of the scenery (artsheets.ts: gear/<name>).
-     o outline   s stock   S stock shade   m prod (metal)   M prod shade
-     t tunic     T tunic shade   y trim   a an accent (the tier's detail)
+   Shared characters: o outline, s/S stock or cloth and its shade,
+   m/M metal or prod and its shade, y trim, a the tier's accent.
    ============================================================ */
 
 /** The tile an icon sits in, frame included. */
@@ -20,76 +23,450 @@ export const GEAR_TILE = 12;
 
 const OUT = '#0d1424';
 
-/** One crossbow, seen from above, on the diagonal (#1143): the stock running
- *  from its butt at the top right down to the prod across the bottom left. */
-const CROSSBOW = [
-  '.......oo.',
-  '......osSo',
-  '......osSo',
-  '.o...osSo.',
-  'omo.osSo..',
-  'oMmosSo...',
-  '.oMsSo....',
-  '.osMmo....',
-  '..ooMmo...',
-  '....oo....',
-];
-
-/** The tabard: square shoulders, short sleeves, a collar and a hem in its trim. */
-const TABARD = [
-  '..oo..oo..',
-  '.oyyooyyo.',
-  'otttyytttT',
-  'ottttttTTo',
-  'oTotttTToT',
-  '..ottTTo..',
-  '..ottaTo..',
-  '..otttTo..',
-  '..oyyyyo..',
-  '..oooooo..',
-].map((r) => r.replace(/T$/, 'o').replace(/^(.{8})T(.)$/, '$1o$2'));
-
 export interface GearTier { rows: string[]; pal: Record<string, string>; marks?: [number, number, string][] }
 
-/** A weapon tier: its stock, its prod, and any marks (its detail). */
-const bows = (s: string, S: string, m: string, M: string, marks: [number, number, string][] = []): GearTier =>
-  ({ rows: CROSSBOW, pal: { o: OUT, s, S, m, M, a: '#f0c040' }, marks });
-/** An armour tier: its cloth, its trim, its accent, and any marks. */
-const tabard = (t: string, T: string, y: string, a: string, marks: [number, number, string][] = []): GearTier =>
-  ({ rows: TABARD, pal: { o: OUT, t, T, y, a }, marks });
-
-/** Every tier's icon, by name (gear.ts NAMES). */
+/** Every tier's icon, by name (gear.ts GEAR_LADDER). */
 export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
   weapon: {
-    'Repeaters': bows('#c8944a', '#8a5f2a', '#9aa6b8', '#5a6474'),
-    'Spanners': bows('#a87a40', '#6a4a24', '#9aa6b8', '#5a6474', [[8, 3, 'a']]), // the spanning crank
-    'Twinstaves': bows('#e0c890', '#a8905a', '#7a5a3a', '#4a3424'), // all wood, staves for limbs
-    'Windlaces': bows('#c8944a', '#8a5f2a', '#6ad8c0', '#2a9a88'),
-    'Bolters': bows('#5a3a24', '#3a2414', '#7a8494', '#4a5262'),
-    'Storm Repeaters': bows('#4a5a7a', '#2e3a54', '#c8d4e8', '#7a8aa8', [[4, 5, 'a'], [6, 3, 'a']]), // a lightning streak
-    'Needleworks': bows('#3a3a4a', '#22222e', '#f0c040', '#a8782a'),
-    'Longshots': bows('#2e1c14', '#1a100a', '#f0c040', '#a8782a', [[3, 6, 'a'], [7, 2, 'a']]), // gilt inlay
+    // Lv.1: a crude wood-and-iron repeater, drawn small.
+    'Repeaters': {
+      rows: [
+        '......oo',
+        '.....oso',
+        '.o...oso',
+        'oSo.oso.',
+        '.oMoSo..',
+        '..oMo...',
+        '...oo...',
+        '........',
+      ],
+      pal: { o: OUT, s: '#c8944a', S: '#8a5f2a', m: '#9aa6b8', M: '#5a6474' },
+    },
+    // Lv.5: the same humble frame, plus its spanning crank in brass.
+    'Spanners': {
+      rows: [
+        '......oo',
+        '.....oso',
+        '.o...oso',
+        'oSo.oso.',
+        '.oMoSo..',
+        '..oMo...',
+        '...oo...',
+        '........',
+      ],
+      pal: { o: OUT, s: '#a87a40', S: '#6a4a24', m: '#9aa6b8', M: '#5a6474', a: '#f0c040' },
+      marks: [[6, 4, 'a'], [6, 5, 'a']],
+    },
+    // Lv.10: all wood — stave limbs instead of metal, no iron at all.
+    'Twinstaves': {
+      rows: [
+        '.......oo',
+        '......oso',
+        '.o....oso',
+        'oWo...oso',
+        '.oWo.oso.',
+        '..oWoSo..',
+        '...oWo...',
+        '....o....',
+        '.........',
+      ],
+      pal: { o: OUT, s: '#e0c890', S: '#a8905a', W: '#7a5a3a' },
+    },
+    // Lv.15: wood bound with wind-teal lace; the knots are the tell.
+    'Windlaces': {
+      rows: [
+        '.......oo',
+        '......oso',
+        '.o....oso',
+        'oMo...oso',
+        '.oMo.oso.',
+        '..oMoSo..',
+        '...oMo...',
+        '....o....',
+        '.........',
+      ],
+      pal: { o: OUT, s: '#c8944a', S: '#8a5f2a', m: '#6ad8c0', M: '#2a9a88', a: '#aef4e4' },
+      marks: [[7, 2, 'a'], [7, 3, 'a'], [6, 5, 'a']],
+    },
+    // Lv.20: a heavy steel prod and a bolt rail laid along the stock.
+    'Bolters': {
+      rows: [
+        '.......oo.',
+        '......oaSo',
+        '......oaSo',
+        '.o...osSo.',
+        'oMmo.osSo.',
+        'oMMmosSo..',
+        '.oMMsSo...',
+        '.osMMo....',
+        '..ooMo....',
+        '....oo....',
+      ],
+      pal: { o: OUT, s: '#5a3a24', S: '#3a2414', m: '#7a8494', M: '#4a5262', a: '#dfe8f4' },
+    },
+    // Lv.25: gunmetal and a charged prod; the streak is lightning.
+    'Storm Repeaters': {
+      rows: [
+        '.......oo.',
+        '......osSo',
+        '......osSo',
+        '.o....osSo',
+        'omo...osSo',
+        'oMmosSo...',
+        '.oMsSo....',
+        '.osMmo....',
+        '..ooMmo...',
+        '....oo....',
+      ],
+      pal: { o: OUT, s: '#4a5a7a', S: '#2e3a54', m: '#c8d4e8', M: '#7a8aa8', a: '#8af0ff' },
+      marks: [[3, 5, 'a'], [4, 4, 'a'], [5, 3, 'a'], [0, 4, 'a']],
+    },
+    // Lv.30: dark steel with a needle-thin prod; only the tips glint.
+    'Needleworks': {
+      rows: [
+        '.......oo.',
+        '......osSo',
+        '......osSo',
+        '.o....osSo',
+        'omm...osSo',
+        '.omm..osSo',
+        '..omm.oso.',
+        '...omm.oo.',
+        '....omm...',
+        '.....o....',
+      ],
+      pal: { o: OUT, s: '#3a3a4a', S: '#22222e', m: '#9aa4b8', a: '#f0c040' },
+      marks: [[0, 4, 'a'], [4, 8, 'a']],
+    },
+    // Lv.35: a long stock and a long prod, inlaid with gold.
+    'Longshots': {
+      rows: [
+        '.......oo.',
+        '......osSo',
+        '.....oosSo',
+        '.o...osSo.',
+        'omo..osSo.',
+        'oMMmosSo..',
+        '.oMMsSo...',
+        '.osMMo....',
+        '..ooMo....',
+        '....oo....',
+      ],
+      pal: { o: OUT, s: '#2e1c14', S: '#1a100a', m: '#f0c040', M: '#a8782a', a: '#ffe98a' },
+      marks: [[5, 2, 'a'], [6, 7, 'a']],
+    },
+    // Lv.40: pale silver; the air curls around it.
+    'Zephyrs': {
+      rows: [
+        '.......oo.',
+        '......osSo',
+        '......osSo',
+        '.o...osSo.',
+        'omo.osSo..',
+        'oMmosSo...',
+        '.oMsSo....',
+        '.osMmo....',
+        '..ooMmo...',
+        '....oo....',
+      ],
+      pal: { o: OUT, s: '#b8c8dc', S: '#8098b4', m: '#bfe8f4', M: '#8ec8dc', a: '#eaf8ff' },
+      marks: [[1, 2, 'a'], [2, 1, 'a'], [8, 1, 'a'], [0, 6, 'a']],
+    },
+    // Lv.45: silver and gale; the curls double.
+    'Gale Repeaters': {
+      rows: [
+        '.......oo.',
+        '......osSo',
+        '......osSo',
+        '.o...osSo.',
+        'omo.osSo..',
+        'oMmosSo...',
+        '.oMsSo....',
+        '.osMmo....',
+        '..ooMmo...',
+        '....oo....',
+      ],
+      pal: { o: OUT, s: '#a8bcd4', S: '#7088a8', m: '#9fe0f0', M: '#5aa8c0', a: '#d8f6ff' },
+      marks: [[1, 1, 'a'], [2, 0, 'a'], [0, 2, 'a'], [8, 0, 'a'], [7, 1, 'a'], [0, 6, 'a'], [1, 7, 'a']],
+    },
+    // Lv.50: storm-forged; the charge crackles off the prod.
+    'Tempests': {
+      rows: [
+        '.......oo.',
+        '......osSo',
+        '......osSo',
+        '.o...osSo.',
+        'omo.osSo..',
+        'oMmosSo...',
+        '.oMsSo....',
+        '.osMmo....',
+        '..ooMmo...',
+        '....oo....',
+      ],
+      pal: { o: OUT, s: '#2e3a5e', S: '#1a2440', m: '#9fb4d8', M: '#5a7aa8', a: '#8af0ff' },
+      marks: [[3, 5, 'a'], [4, 4, 'a'], [5, 3, 'a'], [0, 4, 'a'], [3, 8, 'a'], [1, 6, 'a']],
+    },
+    // Lv.55: night-forged; stars trail off the prod like a fall.
+    'Starfalls': {
+      rows: [
+        '.......oo.',
+        '......osSo',
+        '......osSo',
+        '.o...osSo.',
+        'omo.osSo..',
+        'oMmosSo...',
+        '.oMsSo....',
+        '.osMmo....',
+        '..ooMmo...',
+        '....oo....',
+      ],
+      pal: { o: OUT, s: '#2a3a6a', S: '#1a2450', m: '#8a9ad8', M: '#4a5a9a', a: '#ffe98a' },
+      marks: [[0, 7, 'a'], [1, 6, 'a'], [2, 5, 'a'], [0, 5, 'a'], [2, 7, 'a'], [1, 8, 'a']],
+    },
+    // Lv.60: dawn-forged. Aurora ribbons wind round the stock.
+    'Auroras': {
+      rows: [
+        '.......oo.',
+        '......osSo',
+        '......osSo',
+        '.o...osSo.',
+        'omo.osSo..',
+        'oMmosSo...',
+        '.oMsSo....',
+        '.osMmo....',
+        '..ooMmo...',
+        '....oo....',
+      ],
+      pal: { o: OUT, s: '#2a3a4a', S: '#1a2a38', m: '#bfe8d8', M: '#7ac0a8', a: '#7cf0b0', k: '#f08ae0' },
+      marks: [[6, 1, 'k'], [6, 2, 'a'], [6, 3, 'k'], [5, 4, 'a'], [5, 5, 'k'], [4, 6, 'a'], [4, 7, 'k'], [3, 8, 'a']],
+    },
   },
   armor: {
-    'Linen Tabard': tabard('#e8e0cc', '#b8ac90', '#b8ac90', '#b8ac90'),
-    'Court Surcoat': tabard('#3a6ab8', '#24467e', '#e8e0cc', '#e8e0cc'),
-    'Woven Mantle': tabard('#5a8a4a', '#3a6230', '#c8944a', '#c8944a', [[4, 3, 'y'], [5, 3, 'y']]), // a woven band
-    'Runed Tabard': tabard('#4a3a7a', '#2e2454', '#9aa6b8', '#6ad8c0'), // a glowing rune
-    'Gilded Raiment': tabard('#e8e0cc', '#b8ac90', '#f0c040', '#f0c040'),
-    'Sovereign Surcoat': tabard('#a8283a', '#701824', '#f0c040', '#f0c040', [[5, 5, 'a'], [5, 7, 'a']]), // a gold sash
-    'Crown Regalia': tabard('#6a2a8a', '#461a5e', '#f0c040', '#ffffff', [[4, 5, 'a'], [5, 5, 'a']]), // an ermine star
+    // Lv.1: plain linen, drawn small.
+    'Linen Tabard': {
+      rows: [
+        '.o....o.',
+        '.oyyooy.',
+        '.otttto.',
+        '.otttto.',
+        '..otto..',
+        '..otto..',
+        '..otto..',
+        '..oooo..',
+      ],
+      pal: { o: OUT, t: '#e8e0cc', T: '#b8ac90', y: '#b8ac90' },
+    },
+    // Lv.5: court blue with cream trim.
+    'Court Surcoat': {
+      rows: [
+        '.o....o.',
+        '.oyyooy.',
+        '.otttto.',
+        '.otttto.',
+        '..otto..',
+        '..otto..',
+        '..otto..',
+        '..oooo..',
+      ],
+      pal: { o: OUT, t: '#3a6ab8', T: '#24467e', y: '#e8e0cc' },
+    },
+    // Lv.10: a woven band across the chest, sleeves flared.
+    'Woven Mantle': {
+      rows: [
+        '.o.....o.',
+        '.oyyooyo.',
+        '.ottttto.',
+        '.oTtttTo.',
+        '..ottto..',
+        '..ottaTo.',
+        '..ottto..',
+        '..oyyyo..',
+        '..ooooo..',
+      ],
+      pal: { o: OUT, t: '#5a8a4a', T: '#3a6230', y: '#c8944a' },
+      marks: [[3, 4, 'y'], [4, 4, 'y'], [5, 4, 'y']],
+    },
+    // Lv.15: violet, with one glowing rune on the chest.
+    'Runed Tabard': {
+      rows: [
+        '..oo..oo..',
+        '.oyyooyyo.',
+        'otttyyttTo',
+        'ottttttTto',
+        'oTttttTtTo',
+        '..otttTo..',
+        '..ottaTo..',
+        '..otttTo..',
+        '..oyyyyo..',
+        '..oooooo..',
+      ],
+      pal: { o: OUT, t: '#4a3a7a', T: '#2e2454', y: '#9aa6b8', a: '#6ad8c0' },
+      marks: [[4, 4, 'a'], [5, 5, 'a'], [4, 6, 'a']],
+    },
+    // Lv.20: cream and gold, trimmed top to hem.
+    'Gilded Raiment': {
+      rows: [
+        '..oo..oo..',
+        '.oyyooyyo.',
+        'otttyyttTo',
+        'ottttttTto',
+        'oTttttTtTo',
+        '..otttTo..',
+        '..ottaTo..',
+        '..otttTo..',
+        '..oyyyyo..',
+        '..oooooo..',
+      ],
+      pal: { o: OUT, t: '#e8e0cc', T: '#b8ac90', y: '#f0c040' },
+    },
+    // Lv.25: sovereign red, a gold sash over the shoulder.
+    'Sovereign Surcoat': {
+      rows: [
+        '..oo..oo..',
+        '.oyyooyyo.',
+        'otttyyttTo',
+        'ottttttTto',
+        'oTttttTtTo',
+        '..otttTo..',
+        '..ottaTo..',
+        '..otttTo..',
+        '..oyyyyo..',
+        '..oooooo..',
+      ],
+      pal: { o: OUT, t: '#a8283a', T: '#701824', y: '#f0c040', a: '#ffe98a' },
+      marks: [[3, 3, 'a'], [4, 4, 'a'], [5, 5, 'a'], [6, 6, 'a']],
+    },
+    // Lv.30: royal purple, a crown worked in gold on the chest.
+    'Crown Regalia': {
+      rows: [
+        '..oo..oo..',
+        '.oyyooyyo.',
+        'otttyyttTo',
+        'ottttttTto',
+        'oTttttTtTo',
+        '..otttTo..',
+        '..ottaTo..',
+        '..otttTo..',
+        '..oyyyyo..',
+        '..oooooo..',
+      ],
+      pal: { o: OUT, t: '#6a2a8a', T: '#461a5e', y: '#f0c040', a: '#ffe98a' },
+      marks: [[4, 4, 'a'], [5, 3, 'a'], [6, 4, 'a']],
+    },
+    // Lv.35: herald blue, a chevron of gold across the chest.
+    'Heraldic Surcoat': {
+      rows: [
+        '..oo..oo..',
+        '.oyyooyyo.',
+        'otttyyttTo',
+        'ottttttTto',
+        'oTttttTtTo',
+        '..otttTo..',
+        '..ottaTo..',
+        '..otttTo..',
+        '..oyyyyo..',
+        '..oooooo..',
+      ],
+      pal: { o: OUT, t: '#2a4a8a', T: '#1a3260', y: '#c8d4e8', a: '#f0c040' },
+      marks: [[3, 5, 'a'], [4, 4, 'a'], [5, 5, 'a'], [6, 4, 'a'], [7, 5, 'a']],
+    },
+    // Lv.40: ermine — white fur with its tails, a grey hood.
+    'Ermine Mantle': {
+      rows: [
+        '..oo..oo..',
+        '.oyyooyyo.',
+        'otttyyttTo',
+        'ottttttTto',
+        'oTttttTtTo',
+        '..otttTo..',
+        '..ottaTo..',
+        '..otttTo..',
+        '..oyyyyo..',
+        '..oooooo..',
+      ],
+      pal: { o: OUT, t: '#f4f2ea', T: '#c8c4b8', y: '#8a8a94' },
+      marks: [[3, 5, 'o'], [6, 5, 'o'], [4, 7, 'o'], [6, 7, 'o']],
+    },
+    // Lv.45: imperial purple, an orb and its highlight on the chest.
+    'Imperial Robe': {
+      rows: [
+        '..oo..oo..',
+        '.oyyooyyo.',
+        'otttyyttTo',
+        'ottttttTto',
+        'oTttttTtTo',
+        '..otttTo..',
+        '..ottaTo..',
+        '..otttTo..',
+        '..oyyyyo..',
+        '..oooooo..',
+      ],
+      pal: { o: OUT, t: '#5a2a8a', T: '#3a1a5e', y: '#f0c040', a: '#ffd84a' },
+      marks: [[5, 4, 'a'], [5, 5, 'a'], [4, 5, 'a']],
+    },
+    // Lv.50: ceremonial red, braid worked in gold over the hem.
+    'Ceremonial Raiment': {
+      rows: [
+        '..oo..oo..',
+        '.oyyooyyo.',
+        'otttyyttTo',
+        'ottttttTto',
+        'oTttttTtTo',
+        '..otttTo..',
+        '..ottaTo..',
+        '..otttTo..',
+        '..oyyyyo..',
+        '..oooooo..',
+      ],
+      pal: { o: OUT, t: '#8a1a2a', T: '#5a1018', y: '#f0c040', a: '#ffe98a' },
+      marks: [[3, 6, 'a'], [4, 6, 'y'], [5, 6, 'a'], [3, 7, 'a'], [4, 7, 'y'], [5, 7, 'a']],
+    },
+    // Lv.55: a night sky, worn; stars pinned across the cloth.
+    'Celestial Mantle': {
+      rows: [
+        '..oo..oo..',
+        '.oyyooyyo.',
+        'otttyyttTo',
+        'ottttttTto',
+        'oTttttTtTo',
+        '..otttTo..',
+        '..ottaTo..',
+        '..otttTo..',
+        '..oyyyyo..',
+        '..oooooo..',
+      ],
+      pal: { o: OUT, t: '#1a2a5a', T: '#101a3a', y: '#c8d4e8', a: '#ffe98a' },
+      marks: [[3, 3, 'a'], [6, 3, 'a'], [4, 5, 'a'], [6, 6, 'a'], [3, 7, 'a'], [5, 4, 'a']],
+    },
+    // Lv.60: radiant — white and gold, and the light spills past the frame.
+    'Radiant Surcoat': {
+      rows: [
+        '..oo..oo..',
+        '.oyyooyyo.',
+        'otttyyttTo',
+        'ottttttTto',
+        'oTttttTtTo',
+        '..otttTo..',
+        '..ottaTo..',
+        '..otttTo..',
+        '..oyyyyo..',
+        '..oooooo..',
+      ],
+      pal: { o: OUT, t: '#fff6d8', T: '#e8d8a0', y: '#ffd84a', a: '#ffe98a' },
+      marks: [[2, 0, 'a'], [5, 0, 'a'], [8, 0, 'a'], [0, 3, 'a'], [9, 3, 'a'], [0, 6, 'a'], [9, 6, 'a'], [5, 4, 'a']],
+    },
   },
 };
 
 /** A tier's glyph with its detail marked in. */
 const tierRows = (t: GearTier): string[] => {
   const g = t.rows.map((r) => [...r]);
-  for (const [x, y, ch] of t.marks ?? []) g[y][x] = ch;
+  for (const [x, y, ch] of t.marks ?? []) if (g[y]) g[y][x] = ch;
   return g.map((r) => r.join(''));
 };
 
 /** A gear tier's icon as pixels: centred on the shared 12x12 frame, or the
- *  bare 10x10 glyph when `bare` (loot on the floor). */
+ *  bare glyph when `bare` (loot on the floor). */
 export function gearGrid(kind: GearKind, name: string, bare = false): Grid {
   const t = GEAR_ART[kind][name], rows = tierRows(t);
   const size = bare ? rows[0].length : GEAR_TILE;
