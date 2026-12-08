@@ -13,7 +13,7 @@ import { FONT_CHARS } from '../src/font';
 import { bubbleable, bubbleText, bubbleWidth, dmgLabel, DMG_H } from '../src/dmgfont';
 import { NUM_LINE } from '../src/combat';
 import { GLYPH, ICON } from '../src/icons';
-import { ITEM_GLYPHS, ITEM_TILE } from '../src/itemicons';
+import { ITEM_GLYPHS } from '../src/itemicons';
 import { TROPHIES, TROPHY_TILE, trophyGrid } from '../src/trophyart';
 import { MOB_TYPES } from '../src/config';
 import { GEAR_ART, GEAR_TILE, gearGrid } from '../src/gearart';
@@ -197,10 +197,6 @@ describe('item icons (#910)', () => {
       expect(glyph.length, kind).toBe(GLYPH);
       for (const row of glyph) expect(row.length, `${kind}: ${row}`).toBe(GLYPH);
     }
-  });
-
-  it('the glyph wears the shared 12x12 tile', () => {
-    expect(ITEM_TILE).toBe(ICON);
   });
 
   it('every mob drop has its own icon (#751)', () => {

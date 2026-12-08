@@ -7,7 +7,7 @@ import { CARRY_T, carrying, gearDrops } from './gear';
 import { ICON, iconFrame, shadeIcon } from './icons';
 import { TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { miniRect } from './minimap';
-import { floorTile, itemTile } from './itemicons';
+import { drawItemIcon, itemTile } from './itemicons';
 import { inventory, strongestPotion, type FloorItem, type Item, type PotionKind } from './inventory';
 import { drops, FLY_T, flying, npcNear, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopRows, stockCount, trainer, wallet, type ShopRow } from './economy';
 import { board, boardRows, isDone, QUEST_MAX, questTarget, quests } from './quests';
@@ -69,7 +69,7 @@ function pile(px: number, py: number, v: number): void {
  *  nothing behind it, centred on x with its bottom 2px under y (a 10x10
  *  glyph sits at x - 5, y - 8; a top-tier 12x12 one grows up and out). */
 function crate(x: number, y: number, item: FloorItem): void {
-  const tile = floorTile(item) as HTMLCanvasElement;
+  const tile = itemTile(item);
   ctx.drawImage(tile, x - tile.width / 2, y + 2 - tile.height);
 }
 
@@ -276,9 +276,9 @@ export function drawShop(): void {
   rows.slice(top, top + shown).forEach((r, i) => {
     const y = by + head + i * ROW_H, sel = shop.sel === top + i;
     if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 3.5, bw - 9, 13); }
-    // the item's own icon leads the row, the same tile the bag's rows wear
+    // the item's own bare icon leads the row, as the bag's rows wear it
     const item = rowItem(r);
-    if (item) ctx.drawImage(itemTile(item), bx + 6, y - 3);
+    if (item) drawItemIcon(ctx, item, bx + 6, y - 3);
     const name = buying && r.key ? `${r.name} - ${keyName(r.key)}` : r.name;
     text(ctx, name, bx + (item ? 20 : 9), y, 1, HI, 'left');
     text(ctx, `x${r.count ?? stockCount(r)}`, bx + 140, y, 1, DIM, 'left');
