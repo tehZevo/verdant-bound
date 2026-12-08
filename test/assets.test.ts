@@ -241,13 +241,16 @@ describe('item icons (#910)', () => {
 
   it('every gear tier has its own glyph, not a palette swap', () => {
     for (const tiers of Object.values(GEAR_ART)) {
-      const shapes = Object.values(tiers).map((t) => t.rows.join('/'));
+      // a shared frame with its own colours and marks still reads as its own glyph
+      const shapes = Object.values(tiers).map((t) => t.rows.join('/') + JSON.stringify(t.pal) + JSON.stringify(t.marks ?? []));
       expect(new Set(shapes).size).toBe(shapes.length);
     }
   });
 
   it('on the floor a gear tier shows its bare glyph on a 10x10 square', () => {
     expect(gearGrid('weapon', 'Repeaters', true).w).toBe(GLYPH);
+    expect(gearGrid('weapon', 'Auroras', true).w).toBe(GLYPH); // the magic tiers fill the tile
+    expect(gearGrid('armor', 'Linen Tabard', true).w).toBe(GLYPH); // bare glyphs pad to the shared square
   });
 });
 

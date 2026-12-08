@@ -683,14 +683,14 @@ describe('an item\'s name', () => {
 
 describe('gear tier icons (#791)', () => {
   it('every weapon tier has its own icon (#791)', () => {
-    for (let lvl = 1; lvl <= 40; lvl++) {
+    for (let lvl = 1; lvl <= 60; lvl++) {
       const name = gearFor('weapon', lvl).name;
       expect(GEAR_ART.weapon[name], name).toBeDefined();
     }
   });
 
   it('every armour tier has its own icon (#791)', () => {
-    for (let lvl = 1; lvl <= 40; lvl++) {
+    for (let lvl = 1; lvl <= 60; lvl++) {
       const name = gearFor('armor', lvl).name;
       expect(GEAR_ART.armor[name], name).toBeDefined();
     }
