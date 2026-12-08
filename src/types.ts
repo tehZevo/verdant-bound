@@ -457,7 +457,7 @@ export interface Player extends Body {
 }
 
 export type CastName =
-  | 'shoot' | 'jump' | 'rush' | 'barrage' | 'tornado' | 'dive' | 'moon';
+  | 'shoot' | 'jump' | 'rush' | 'barrage' | 'tornado' | 'dive' | 'moon' | 'gale';
 
 /** The baked sheets a flying shot can draw: Quick Shot's arrow streak, Double
  *  Shot's pair of bolts, Bolt Flurry's volley, or a Wind Arrows gust (see

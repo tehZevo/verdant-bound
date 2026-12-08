@@ -5,6 +5,9 @@
    rate, how a frame is picked from the clock, and the player's box.
    ============================================================ */
 
+import { P } from './config';
+import type { CastName } from './types';
+
 export type ArcherPose = 'idle' | 'walk' | 'jump' | 'climb' | 'shoot' | 'shootUp' | 'rush' | 'prone' | 'spin' | 'dive' | 'fall' | 'roll' | 'sit';
 
 /** Frames per second of each pose's cycle. */
@@ -29,12 +32,26 @@ export const climbPhase = (feet: number): number => Math.floor(feet / CLIMB_STEP
 
 /** Seconds each frame of the shot's one-two holds (#1182; held twice as long,
  *  50% speed, per #1247): the four fill 0.6s, so a 0.3s shot shows the first
- *  two and a Gale Stream shot (1/GALE_RATE) only the first. */
+ *  two frames. A Gale Stream shot plays all four on every shot instead, by
+ *  stretching its cast clock (see galeStretch). */
 export const SHOT_FRAME_S = 0.15;
 
 /** Shoot frame for seconds since the shot began: the first crossbow raised,
  *  both, the first lowered, then both lowered (held to the end). */
 export const shootFrame = (since: number): number => Math.floor(since / SHOT_FRAME_S);
+
+/** The stretch on a Gale Stream shot's cast clock (#1383): every shot plays
+ *  the full four-frame one-two, compressed into the shot. A shot runs for
+ *  1/(GALE_RATE x Haste) real seconds and its cast clock runs at Haste, so a
+ *  shot always covers 1/GALE_RATE of clock time — stretched to span exactly
+ *  the four-frame cycle, at any Haste. The frames then step off SHOT_FRAME_S
+ *  as usual, and Haste, shortening the shot, compresses the cycle with it. */
+export const GALE_FRAME_SCALE = 4 * SHOT_FRAME_S * P.GALE_RATE;
+
+/** Apply that stretch to a cast's clock: the Gale cast's is stretched to its
+ *  per-shot cycle; every other cast's one-two keeps the plain timing. */
+export const galeStretch = (cast: CastName | null, since: number): number =>
+  cast === 'gale' ? since * GALE_FRAME_SCALE : since;
 
 /** Which frame of a pose's `n` shows at cycle time t (seconds); a shot (aimed
  *  level or up) plays its one-two by time since it began instead. */

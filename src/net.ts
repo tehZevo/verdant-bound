@@ -411,8 +411,9 @@ export function localPose(): ArcherPose {
   if (player.cast === 'rush') return 'rush';
   // Rising Arrows' volley aims the shot up at the sky
   if (player.cast === 'shoot' && player.skillPose === 'aimUp') return 'shootUp';
-  // the Crystal Tide / Ember Rain / Skyward Assault casts show the shoot pose too
-  if (player.cast === 'shoot' || player.cast === 'barrage') return 'shoot';
+  // the Crystal Tide / Ember Rain / Skyward Assault casts show the shoot pose
+  // too, and so does the Gale Stream's per-shot cast
+  if (player.cast === 'shoot' || player.cast === 'barrage' || player.cast === 'gale') return 'shoot';
   return player.animState;
 }
 

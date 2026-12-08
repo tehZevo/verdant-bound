@@ -82,7 +82,9 @@ const twinShot = (sprite: ShotSprite, n: number): Cast => (r) => {
  *  the way the stream faces, not the way you walk. */
 function galeShot(r: SkillRank): void {
   const face = player.rapid.face;
-  setPose('shoot', 1 / P.GALE_RATE);
+  // the gale cast: its shot plays the full one-two on itself, stretched to
+  // the shot's own duration (see GALE_FRAME_SCALE in archer.ts)
+  setPose('gale', 1 / P.GALE_RATE);
   const [m] = alive(nearest(player.x + face * P.GALE_RANGE / 2, player.y + player.h / 2, P.GALE_RANGE, 56, 1));
   const mx = player.x + face * MUZZLE_X, my = player.y + MUZZLE_Y;
   sfx.gale();
