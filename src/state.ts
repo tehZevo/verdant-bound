@@ -1,7 +1,7 @@
 import { CAM, ELITE, FX_DUR, MOB_TYPES, P, SKILLS, SKILL_ORDER, startsLearned, TILE, WORLD } from './config';
-import { areaOf, isIcy, isTown, samePlace, START, type Place } from './world';
+import { areaOf, isIcy, isTown, samePlace, sageTown, START, type Place } from './world';
 import { generateFloor } from './floor';
-import { expToNext, jobForLevel, mobExp, recalcStats, SKILL_PICK_EVERY, statsForLevel } from './progress';
+import { expToNext, jobForLevel, mobExp, nextJob, recalcStats, SKILL_PICK_EVERY, statsForLevel } from './progress';
 import { baseWatt } from './gear';
 import { FEED_ITEM, feedMsg } from './feed';
 import { spawnBoss } from './boss';
@@ -369,6 +369,11 @@ function levelUp(): void {
   sfx.levelUp();
   bannerMsg(`LEVEL ${player.level}`, `+1 AP${pick ? ' +1 SP' : ''} - ESC TO SPEND`);
   feedMsg(`Leveled up to ${player.level}!`, { col: FEED_ITEM });
+  // reaching the next job's level makes you eligible for it: the feed names the
+  // job and the town its Sage stands in (#1238)
+  const next = nextJob();
+  if (next && player.level === next.level)
+    feedMsg(`${next.name.toUpperCase()} AWAITS - THE SAGE IN ${sageTown(next.job)?.name.split(' ')[0].toUpperCase() ?? ''}`);
 }
 
 /** Run `fn` after `delay` seconds of game time. */

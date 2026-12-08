@@ -703,6 +703,24 @@ describe('jobs and the Sage', () => {
     expect(skillStatus('acrobatics').label).toBe('SEE THE SAGE');
   });
 
+  it('reaching a job level posts a feed line naming the job and its Sage town (#1238)', () => {
+    archerAt(9);
+    feed.length = 0;
+    player.exp = player.expNext - 1;
+    gainExp(1);
+    expect(player.level).toBe(10);
+    expect(feed.some((l) => l.text === 'FLEETFOOT AWAITS - THE SAGE IN REEDMOUTH')).toBe(true);
+  });
+
+  it('a level that is not a job level posts no job line (#1238)', () => {
+    archerAt(11);
+    feed.length = 0;
+    player.exp = player.expNext - 1;
+    gainExp(1);
+    expect(player.level).toBe(12);
+    expect(feed.some((l) => l.text.includes('AWAITS'))).toBe(false);
+  });
+
   it('at Lv.10, 2nd job skills say to see the Sage, and he offers the 2nd job', () => {
     archerAt(10);
     player.ranks['acrobatics'] = false;
