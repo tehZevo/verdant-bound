@@ -571,7 +571,7 @@ describe('the shelved Canopy Climb slimes (#714)', () => {
 });
 
 describe('the leapers (#1178)', () => {
-  const LEAPERS = ['Brown Hare', 'Slime', 'Bog Slime', 'Goat', 'Ram', 'Ghost Fox', 'Cinder Hound',
+  const LEAPERS = ['Brown Hare', 'Slime', 'Bog Slime', 'Goooat', 'Raaaam', 'Ghost Fox', 'Cinder Hound',
     'Magma Hound', 'Frost Wolf', 'Windup Mouse', 'Otter'];
 
   it('jump', () => {
