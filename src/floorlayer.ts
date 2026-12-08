@@ -5,7 +5,7 @@ import { BLOCK_VARIANTS, TOP_Y, variantAt, type Tileset } from './tileset';
 import { lastTown, townArea, townById, townIndex } from './world';
 import { PROPS, propAt, propsFor } from './props';
 import { art } from './artsheets';
-import { AREA_STYLE, BACK_DECOR, decorKey, DECOR_FRAMES, DECOR_FPS, DECOR_SIZE, SMOKE, TOWN_PALS, type TownStyle } from './towndecor';
+import { AREA_STYLE, BACK_DECOR, decorEmKey, decorFrame, decorKey, DECOR_FRAMES, DECOR_SIZE, EMISSIVE, SMOKE, TOWN_PALS, type TownStyle } from './towndecor';
 import { NB } from './nb';
 import type { Sprite } from './sprites';
 import type { Climbable, Floor } from './types';
@@ -168,7 +168,21 @@ export function drawDecorLive(ctx: Ctx, t: number): void {
       if (!smokeHidden(sx, sy)) ctx.drawImage(art(`decor/smoke/${f}`, d.flip), sx, sy);
     }
     const n = DECOR_FRAMES[d.kind];
-    if (n > 1) ctx.drawImage(art(decorKey(d.kind, pal, style, (Math.floor(t * DECOR_FPS) + phase) % n), d.flip), x0, y0);
+    if (n > 1) ctx.drawImage(art(decorKey(d.kind, pal, style, decorFrame(d.kind, d.x, t)), d.flip), x0, y0);
+  }
+}
+
+/** The glowing decor over the night's tint (screen space): each lamp's and
+ *  fire's emissive pixels — the same frame as its live art above, so the two
+ *  stay in step — drawn back on top of the tint so the lights stay bright
+ *  while the world dims (see daynight.ts). Draws nothing where nothing glows. */
+export function drawDecorGlow(ctx: Ctx, t: number, cam: { x: number; y: number }): void {
+  for (const d of game.floor.decor ?? []) {
+    if (!EMISSIVE[d.kind]) continue;
+    const { w, h } = DECOR_SIZE[d.kind];
+    const x0 = Math.round(d.x - w / 2) - cam.x, y0 = Math.round(d.y - h) - cam.y;
+    if (x0 > game.view.w || y0 > game.view.h || x0 + w < 0 || y0 + h < 0) continue; // off screen
+    ctx.drawImage(art(decorEmKey(d.kind, decorFrame(d.kind, d.x, t)), d.flip), x0, y0);
   }
 }
 

@@ -3,8 +3,9 @@ import { BASE_H, BASE_W } from './viewsize';
 import { corpses } from './deaths';
 import { applySmoothing, ctx, present, surfaceSmooth } from './canvas';
 import { cameraPixel, game, playerNudgeX } from './state';
-import { drawDecorLive, drawTopsLive, floorLayers } from './floorlayer';
+import { drawDecorGlow, drawDecorLive, drawTopsLive, floorLayers } from './floorlayer';
 import { quakes } from './boss';
+import { drawDayNight } from './daynight';
 import { drawHUD } from './hud';
 import { drawCoins, drawGearDrops, drawNpcs } from './economydraw';
 import { drawPet } from './petdraw';
@@ -22,20 +23,22 @@ export function resize(): void {
   WORLD.h = Math.max(BASE_H, WORLD.h);
 }
 
-/** Draw one frame: the backdrop, then the world in camera space, back to front, then the HUD. */
+/** Draw one frame: the backdrop, then the world in camera space, back to front, then the day/night
+ *  tint over it with the emissive lights redrawn on top, then the HUD. */
 export function render(): void {
   const { w, h } = game.view;
   ctx.imageSmoothingEnabled = surfaceSmooth(settings.smoothing);
   ctx.clearRect(0, 0, w, h);
   const ts = tileset();
   const cam = cameraPixel();
+  const t = performance.now() / 1000; // one clock for the frame's live art, so it stays in step
   drawBackground(ts, cam);
   ctx.save();
   ctx.translate(-cam.x, -cam.y);
   const layers = floorLayers(ts); // the static scenery, tiles and rigging, baked once per floor
   ctx.drawImage(layers.scenery, 0, 0);
-  drawDecorLive(ctx, performance.now() / 1000); // ...and the town decor that moves
-  drawTopsLive(ctx, ts, performance.now() / 1000, cam.x, cam.y, cam.x + game.view.w, cam.y + game.view.h); // ...and swaying plants
+  drawDecorLive(ctx, t); // ...and the town decor that moves
+  drawTopsLive(ctx, ts, t, cam.x, cam.y, cam.x + game.view.w, cam.y + game.view.h); // ...and swaying plants
   game.floor.portals.forEach(drawPortal);
   drawNpcs();
   corpses.forEach(drawCorpse);
@@ -61,6 +64,8 @@ export function render(): void {
   drawPlayerDeath(); // the tombstone and ghost sit above the action
   if (dev.hitboxes) drawBoxes();
   ctx.restore();
+  drawDayNight(ctx, w, h); // the world tints and dims toward night as one picture...
+  drawDecorGlow(ctx, t, cam); // ...and the lamps and fires stay lit over it
   drawHUD();
   present(); // LOW: the finished 240×180 frame goes to the screen at 2x
 }

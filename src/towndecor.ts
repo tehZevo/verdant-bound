@@ -107,6 +107,16 @@ const paintLamp: Decor = (p, _c, f) => {
   halo.forEach(([hx, hy], i) => { if ((i + f) % 3 === 0) p(x + hx, top + hy, GLASS, 1, 1); });
 };
 
+/** The lamp's glowing pixels alone — its glass, flame core and halo, nothing
+ *  else — as the night's emissive layer (see EMISSIVE below). */
+const paintLampEm: (p: DecorPaint, f: number) => void = (p, f) => {
+  const x = 3, top = 2;
+  const core = [4, 3, 4, 2][f], halo = [[-2, 2], [9, 4], [-1, 6], [8, 1], [4, -2], [10, 6], [-2, 4], [3, -2]];
+  p(x + 1, top + 1, GLASS, 6, 6);
+  p(x + 4 - Math.ceil(core / 2), top + 4 - Math.ceil(core / 2), GLOW, core, core);
+  halo.forEach(([hx, hy], i) => { if ((i + f) % 3 === 0) p(x + hx, top + hy, GLASS, 1, 1); });
+};
+
 /** A park bench you can sit on: a slatted back on two posts, a plank seat
  *  whose top edge is BENCH_SEAT (8px) above the ground, and two legs. */
 const paintBench: Decor = (p) => {
@@ -265,6 +275,16 @@ const paintBrazier: Decor = (p, _c, f) => {
   if (f % 2) p(5, 1, '#ffb040'); else p(3, 2, '#ffb040'); // a spark
 };
 
+/** The brazier's fire alone — body, tongues, core and spark, but not its iron
+ *  stand and bowl — as the night's emissive layer (see EMISSIVE below). */
+const paintBrazierEm: (p: DecorPaint, f: number) => void = (p, f) => {
+  const tongues = [[2, 5, 7], [4, 7, 3], [3, 6, 5], [5, 4, 6]][f];
+  p(1, 6, '#e85a14', 8, 3);
+  tongues.forEach((t, i) => { const x = 2 + i * 2; p(x, t, '#ff8a2a', 2, 9 - t); });
+  p(3, 7 - (f % 2), '#ffd040', 4, 2 + (f % 2)); p(4, 8, '#fff4c0', 2, 1);
+  if (f % 2) p(5, 1, '#ffb040'); else p(3, 2, '#ffb040'); // a spark
+};
+
 /** A clipped topiary ball in a terracotta pot. */
 const paintHedge: Decor = (p) => {
   const { h } = DECOR_SIZE.hedge, G1 = '#2e5e24', G2 = '#4a8a3a', G3 = '#6ab04a';
@@ -304,6 +324,25 @@ export const DECOR: Record<DecorKind, Decor> = {
   banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
   cypress: paintCypress,
 };
+
+/* ---- Emissive pixels: the day/night cycle's light mask ----
+   A piece that glows in the dark (a lamp, a fire) also has a painter that
+   draws only its glowing pixels; those bake as `decor/em/<kind>/<frame>`
+   (artsheets.ts's ART_GEN, via `npm run bake`). At night render draws them
+   back over the world's tint so the lights stay bright while everything
+   else dims (see daynight.ts). The glow colours are fixed rather than the
+   town's palette, so one set serves every town. */
+export const EMISSIVE: Partial<Record<DecorKind, (p: DecorPaint, f: number) => void>> = {
+  lamp: paintLampEm, brazier: paintBrazierEm,
+};
+
+/** The art key of a piece's emissive frame (see above). */
+export const decorEmKey = (kind: DecorKind, f: number): string => `decor/em/${kind}/${f}`;
+
+/** Which frame of a piece's ambient animation it is at time `t` (seconds):
+ *  each piece flickers on its own phase, keyed to where it stands. */
+export const decorFrame = (kind: DecorKind, x: number, t: number): number =>
+  (Math.floor(t * DECOR_FPS) + Math.abs(Math.round(x * 0.13))) % DECOR_FRAMES[kind];
 
 /* ---- The toy town's pieces (#693): a town whose look is Toy Block Towers
    builds its houses, tower and stalls from the area's plastic bricks, in the
