@@ -110,6 +110,7 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
         '....oo....',
       ],
       pal: { o: OUT, s: '#5a3a24', S: '#3a2414', m: '#7a8494', M: '#4a5262', a: '#dfe8f4' },
+      marks: [[3, 4, '.'], [2, 7, '.']], // the prod is worn and notched, not a solid bar
     },
     // Lv.25: gunmetal and a charged prod; the streak is lightning.
     'Storm Repeaters': {
@@ -145,22 +146,22 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
       pal: { o: OUT, s: '#3a3a4a', S: '#22222e', m: '#c8d4e8', M: '#8a94a8', a: '#f0c040' },
       marks: [[0, 4, 'a'], [4, 9, 'a']],
     },
-    // Lv.35: a long stock and a long prod, inlaid with gold.
+    // Lv.35: a long prod on a long stock, inlaid with gold.
     'Longshots': {
       rows: [
         '.......oo.',
         '......osSo',
-        '.....oosSo',
-        '.o...osSo.',
-        'omo..osSo.',
-        'oMMmosSo..',
-        '.oMMsSo...',
-        '.osMMo....',
-        '..ooMo....',
+        '......osSo',
+        'o.....osSo',
+        'oMo...osSo',
+        '.oMo..osSo',
+        '..oMo.oso.',
+        '...oMoo...',
         '....oo....',
+        '..........',
       ],
-      pal: { o: OUT, s: '#2e1c14', S: '#1a100a', m: '#f0c040', M: '#a8782a', a: '#ffe98a' },
-      marks: [[5, 2, 'a'], [6, 7, 'a']],
+      pal: { o: OUT, s: '#2e1c14', S: '#1a100a', m: '#9aa6b8', M: '#5a6474', a: '#f0c040' },
+      marks: [[1, 4, 'a'], [3, 6, 'a'], [6, 2, 'a']],
     },
     // Lv.40: pale silver; the air curls around it.
     'Zephyrs': {
@@ -176,7 +177,7 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
         '..ooMmo...',
         '....oo....',
       ],
-      pal: { o: OUT, s: '#b8c8dc', S: '#8098b4', m: '#bfe8f4', M: '#8ec8dc', a: '#eaf8ff' },
+      pal: { o: OUT, s: '#dfe8f2', S: '#b8c8dc', m: '#bfe8f4', M: '#8ec8dc', a: '#f4fcff' },
       marks: [[1, 2, 'a'], [2, 1, 'a'], [8, 1, 'a'], [0, 6, 'a']],
     },
     // Lv.45: silver and gale; the curls double.
@@ -193,7 +194,7 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
         '..ooMmo...',
         '....oo....',
       ],
-      pal: { o: OUT, s: '#a8bcd4', S: '#7088a8', m: '#9fe0f0', M: '#5aa8c0', a: '#d8f6ff' },
+      pal: { o: OUT, s: '#4a5c78', S: '#2e3c54', m: '#dfe8f4', M: '#a8c0d8', a: '#f4fcff' },
       marks: [[1, 1, 'a'], [2, 0, 'a'], [0, 2, 'a'], [8, 0, 'a'], [7, 1, 'a'], [0, 6, 'a'], [1, 7, 'a']],
     },
     // Lv.50: storm-forged; the charge crackles off the prod.
