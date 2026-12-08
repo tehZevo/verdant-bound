@@ -42,7 +42,7 @@ Keep the suite minimal and high-value; aim to shrink it as the game stabilizes.
 
 Work is tracked in GitHub issues (https://github.com/tehZevo/verdant-bound/issues), not a TODO file. Three labels call out items that need a human touch:
 
-- **art** — best done by an art-capable model or a human eye (sprite, effect, animation work).
+- **art** — best done by an art-capable model or a human eye: only when a sprite has to be edited (tiles, enemies, players, icons, skills, text, etc). Movement or timing of existing animations is not art.
 - **design** — needs human validation of a naming/feel call before implementation.
 - **sound** — needs sound design work.
 
