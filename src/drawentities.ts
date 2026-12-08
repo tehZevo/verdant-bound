@@ -19,7 +19,7 @@ import { DEFAULT_LOOK, myLook, type Look } from './look';
 import { deathAge, dueShots, ghostFx, tagFor, tintFor } from './presence';
 import { isLearned } from './progress';
 import { view } from './ghost';
-import { ARCHER_H, ARCHER_W, poseCycle, type ArcherPose } from './archer';
+import { ARCHER_H, ARCHER_W, galeStretch, poseCycle, type ArcherPose } from './archer';
 import { drawLayered } from './layered';
 import { clamp, fmtNum } from './util';
 import { BOSS, windingUp } from './boss';
@@ -345,8 +345,9 @@ export function echoPose(): ArcherPose | null {
 }
 
 /** Seconds into the current cast, sped up by Haste (see atkSpeed), so the
- *  shoot animation's one-two fits a hasted attack. */
-const castSince = (): number => (player.castTotal - player.castT) * atkSpeed();
+ *  shoot animation's one-two fits a hasted attack; a Gale shot's clock is
+ *  stretched so each of its shots plays the full one-two (galeStretch). */
+export const castSince = (): number => galeStretch(player.cast, (player.castTotal - player.castT) * atkSpeed());
 
 /** A missed attack's i-frames are invisible (see combat's MISS_IFRAMES).
  *  A real hit blinks: she swaps between see-through and opaque every

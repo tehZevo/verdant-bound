@@ -4,6 +4,8 @@ import { P } from '../src/config';
 import { setKey } from '../src/input';
 import { game, player } from '../src/state';
 import { localPose } from '../src/net';
+import { archerFrameIndex, galeStretch } from '../src/archer';
+import { castSince } from '../src/drawentities';
 
 // Gale Stream: holding Z after a Double Shot streams arrows into the closest enemy.
 
@@ -90,6 +92,57 @@ describe('Gale Stream', () => {
     player.mp = 0;
     step(3);
     expect(player.rapid.on).toBe(false);
+  });
+});
+
+describe('the one-two on every Gale shot (#1383)', () => {
+  it('the stream carries the gale cast, drawn as the shoot pose', () => {
+    startStream();
+    dummy(150);
+    step(2);
+    expect(player.cast).toBe('gale');
+    expect(localPose()).toBe('shoot');
+  });
+
+  it('each shot\'s clock is stretched to the full cycle and resets on the next', () => {
+    startStream();
+    dummy(150);
+    let resets = 0, sawLastFrame = false, prev = -1;
+    for (let i = 0; i < Math.round(0.5 / P.STEP); i++) {
+      step(1);
+      const since = castSince();
+      if (since < prev) resets += 1; // the next shot's clock starts over
+      prev = since;
+      if (archerFrameIndex('shoot', 4, 0, since) === 3) sawLastFrame = true;
+    }
+    expect(resets).toBeGreaterThanOrEqual(2); // several shots went off...
+    expect(sawLastFrame).toBe(true); // ...and one ran the whole one-two to its last frame
+  });
+
+  it('a shot covers exactly the four-frame cycle, at any Haste', () => {
+    // A shot runs for 1/(GALE_RATE x Haste) real seconds and its cast clock
+    // runs at Haste, so a shot always covers 1/GALE_RATE of clock time —
+    // stretched to exactly the cycle, the frames stepping in order (#1383).
+    // Sampled finer than the sim tick: four samples per frame hold.
+    for (const haste of [1, 1.25, 1.5]) {
+      const interval = 1 / (P.GALE_RATE * haste);
+      const frames: number[] = [];
+      for (let i = 0; i < 16; i++) {
+        const t = (i * interval) / 16;
+        frames.push(archerFrameIndex('shoot', 4, 0, galeStretch('gale', t * haste)));
+      }
+      expect(frames[0]).toBe(0);
+      expect([...new Set(frames)].sort()).toEqual([0, 1, 2, 3]);
+      for (let i = 1; i < frames.length; i++) {
+        expect(frames[i]).toBeGreaterThanOrEqual(frames[i - 1]); // raise, fire, lower: no jitter
+      }
+    }
+  });
+
+  it('every other cast keeps the plain one-two clock', () => {
+    expect(galeStretch('shoot', 0.2)).toBe(0.2);
+    expect(galeStretch('barrage', 0.25)).toBe(0.25);
+    expect(galeStretch(null, 0.3)).toBe(0.3);
   });
 });
 
