@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, climb, dummy, ground, memoryStorage, SNAIL, step, tap } from './helpers';
-import { GEAR_POOL, MOB_TYPES, P, startsLearned } from '../src/config';
+import { ELITE, GEAR_POOL, MOB_TYPES, P, startsLearned } from '../src/config';
 import { confirmUi } from '../src/confirm';
 import { advanceLabel, visitSage } from '../src/sage';
 import { feed } from '../src/feed';
@@ -652,13 +652,28 @@ describe('enemy levels and EXP', () => {
     expect(Math.abs(mobExp(5, 10) - mobExp(5) * 10)).toBeLessThanOrEqual(10);
   });
 
+  it('a species\'s HP share scales its EXP, and an elite\'s rides on top (#1449)', () => {
+    const expOf = (name: string, elite = false): number => {
+      arena(1);
+      game.mobs = [];
+      spawnMob({ x: 100, y: ground().y, types: [name] } as never, MOB_TYPES.find((t) => t.n === name)!, elite);
+      return game.mobs[0].exp;
+    };
+    // a Lv.18 pair: the Borer Beetle (hp 150) and the Bat (hp 80)
+    const beetle = expOf('Borer Beetle'), bat = expOf('Bat');
+    expect(beetle).toBe(Math.round(mobExp(18) * 1.5));
+    expect(bat).toBe(Math.round(mobExp(18) * 0.8));
+    expect(beetle / bat).toBeCloseTo(1.875, 1);
+    expect(expOf('Borer Beetle', true)).toBe(beetle * ELITE.EXP);
+  });
+
   it('a spawned enemy has its own level and HP, whatever your level', () => {
     arena(1);
     gotoPlace(climb(3)); // Beach 2
     spawnMob(game.floor.spawns[0], SNAIL);
     const first = game.mobs[game.mobs.length - 1];
     expect(first.level).toBe(SNAIL.lvl);
-    expect(first.exp).toBe(mobExp(SNAIL.lvl));
+    expect(first.exp).toBe(Math.round(mobExp(SNAIL.lvl) * SNAIL.hp / 100)); // its species' HP share scales its EXP (#1449)
 
     player.level = 40;
     spawnMob(game.floor.spawns[0], SNAIL);
