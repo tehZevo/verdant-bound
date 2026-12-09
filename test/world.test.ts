@@ -412,6 +412,19 @@ describe('slopes', () => {
     expect(Math.sign(player.vx)).toBe(downhill);
   });
 
+  it('the slide a hard fall adds is capped at walking speed', () => {
+    arena();
+    const ramp = game.floor.platforms.find((p) => p.slope && !p.inner && (p.run ?? 2) === 2)!;
+    player.x = ramp.x + ramp.w / 2;
+    player.y = surfaceYAt(ramp, player.x) - player.h - 40;
+    player.onGround = false;
+    player.vx = 0;
+    player.vy = P.FALL_MAX; // a fall at top speed: uncapped, the kick would add ~153 px/s
+    for (let i = 0; i < 60 && !player.onGround; i++) step(1);
+    expect(Math.sign(player.vx)).toBe(-ramp.dir!);
+    expect(Math.abs(player.vx)).toBeLessThanOrEqual(P.WALK);
+  });
+
   it('falling onto flat ground leaves you standing still', () => {
     arena();
     player.y -= 40;
