@@ -481,6 +481,13 @@ describe('the shop', () => {
         .toMatch(/^WATT \d+ \(-\d+\)$/);
       expect(compareLine({ kind: 'weapon', equipped: low, offered: low }).s).toBe('No difference');
     });
+
+    it('colours the difference by its sign: blue for a raise, red for a lowering (#1457)', () => {
+      const low = gearFor('weapon', 10), high = gearFor('weapon', 30);
+      expect(compareLine({ kind: 'weapon', equipped: low, offered: high }).col).toBe('#5fb8f0');
+      expect(compareLine({ kind: 'weapon', equipped: high, offered: low }).col).toBe('#e07a8a');
+      expect(compareLine({ kind: 'weapon', equipped: low, offered: low }).col).toBe('#8ea3c2');
+    });
   });
 
   it('X sells one of the highlighted thing; a stack peels one at a time', () => {

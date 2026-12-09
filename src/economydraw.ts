@@ -21,7 +21,7 @@ import { clamp } from './util';
 
 /* Coins, town NPCs and the shop window (drawing only; see economy.ts). */
 
-const GOLD = '#ffd166', DARK_GOLD = '#c9952f', HI = '#eaf2ff', DIM = '#8ea3c2';
+const GOLD = '#ffd166', DARK_GOLD = '#c9952f', HI = '#eaf2ff', DIM = '#8ea3c2', BLUE = '#5fb8f0';
 /** The dark plate behind a number that sits over a sprite, so light digits
  *  don't lose themselves in the potion's liquid (see hud.ts's bars). */
 const PLATE = '#0a112090', PLATE_PAD = 2;
@@ -298,7 +298,7 @@ export function drawShop(): void {
 
 /** The compare readout's one line: the stat the row's piece changes and by how
  *  much — e.g. "WATT 14 (+2)" — or "No difference" when the two pieces tie
- *  (#1445). Gold when the piece raises the stat, red when it lowers it. */
+ *  (#1445). Blue when the piece raises the stat, red when it lowers it. */
 export function compareLine(cmp: ShopCompare): { s: string; col: string } {
   const stat = cmp.kind === 'weapon' ? 'WATT' : 'DEF';
   // a bare slot counts as its bare value: bare fists as WATT_BASE, bare skin as 0 (see beatsEquipped)
@@ -307,7 +307,7 @@ export function compareLine(cmp: ShopCompare): { s: string; col: string } {
   const mine = Math.round(val(cmp.equipped)), theirs = Math.round(val(cmp.offered));
   const d = theirs - mine;
   if (d === 0) return { s: 'No difference', col: DIM };
-  return { s: `${stat} ${theirs} (${d > 0 ? '+' : ''}${d})`, col: d > 0 ? GOLD : '#e07a8a' };
+  return { s: `${stat} ${theirs} (${d > 0 ? '+' : ''}${d})`, col: d > 0 ? BLUE : '#e07a8a' };
 }
 
 /** The compare readout's box (screen space): a chip sized to its one line,
