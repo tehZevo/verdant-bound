@@ -42,7 +42,7 @@ Keep the suite minimal and high-value; aim to shrink it as the game stabilizes.
 
 Work is tracked in GitHub issues (https://github.com/tehZevo/verdant-bound/issues), not a TODO file. Three labels call out items that need a human touch:
 
-- **art** — best done by an art-capable model or a human eye: only when a sprite has to be edited (tiles, enemies, players, icons, skills, text, etc). Movement or timing of existing animations is not art.
+- **art** — best done by an art-capable model or a human eye: only when a sprite has to be edited (tiles, enemies, players, icons, skills, text, etc). Movement or timing of existing animations is not art. **If an issue requires sprite work, it MUST be tagged `art`** — and a missing sprite is sprite work: when an issue needs art that does not exist yet (a new sprite, tile, building interior, or icon), that issue requires sprite work and is tagged `art`.
 - **design** — needs human validation of a naming/feel call before implementation.
 - **sound** — needs sound design work.
 
