@@ -678,12 +678,16 @@ describe('Toy Block Towers (#693)', () => {
   });
 });
 
-describe('the gulls, parked out of the roster (#1126, #1465)', () => {
+describe('the gulls, shelved under a dummy area (#1126, #1465)', () => {
   it('leave Tide Pools to its two jellies', () => {
     expect(areaMobs('Tide Pools').map((m) => m.n)).toEqual(['Jellyfish', 'Blue Jelly']);
+  });
+
+  it('stay in the roster, tagged to the off-map Shelved area', () => {
     for (const n of ['Gull', 'Cool Gull', 'Storm Gull']) {
-      expect(MOB_TYPES.some((m) => m.n === n), n).toBe(false);
+      expect(MOB_TYPES.find((m) => m.n === n)?.areas, n).toEqual(['Shelved']);
     }
+    expect(PATHS.some((p) => p.name === 'Shelved')).toBe(false); // no place fields them
   });
 
   it('keep their art, unused but harmless', () => {
