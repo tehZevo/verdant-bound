@@ -32,5 +32,8 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     setupFiles: ['test/setup.ts'],
+    // no single test may hold the suite longer than this: one that spins past
+    // it fails on a timeout instead of stalling the whole run
+    testTimeout: 10_000,
   },
 });

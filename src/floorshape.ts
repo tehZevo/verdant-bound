@@ -1,10 +1,11 @@
 import { TILE } from './config';
-import { pick, type Rng } from './rng';
+import { chance, intIn, pick, type Rng } from './rng';
 import { NB } from './nb';
 import type { Platform, SlopeRun } from './types';
 
 /* Platform shapes: the per-column profile DSL a floor's blocks are built
-   from, and the autotile mask each tile is drawn by. */
+   from, the varied ground line a climb floor's slab carries (groundRun),
+   and the autotile mask each tile is drawn by. */
 
 /** A slope tile's place in its slope: rising right (dir 1) or left (-1),
  *  over `run` tiles, `part` counted from the low end. */
@@ -163,4 +164,53 @@ export function makeShape(kind: string, x: number, baseY: number, width: number,
   const tiles = columnTiles(cols, x, baseY);
   autotile(tiles);
   return { tiles, w: cols.length * TILE, baseY, baseX: x };
+}
+
+/* ---- the varied ground line of a climb floor ---- */
+
+/** The varied ground line of a climb floor: the slab keeps its full width
+ *  underneath, and this lays the floor's varied ground over its middle —
+ *  flat stretches joined by the engine's own slopes, built exactly the way
+ *  blocks are. Every slope keeps a flat column on either side, and no two
+ *  slopes are chained — a flat run separates them. A plain floor is one flat
+ *  stretch one to three tiles over the slab; a hump rises over a two-tile
+ *  plateau; a dip falls back to the slab between two one-tile stretches. A
+ *  hump or a dip starts and ends a tile over the slab, so its ends are
+ *  one-tile steps, never walls (a plain stretch above one tile ends square).
+ *  `baseY` is the top of the bottom row (one tile over the slab's top; see
+ *  floor.ts). The tiles carry no `ground` flag — the caller sets it. */
+export function groundRun(x: number, width: number, baseY: number, rng: Rng): Shape {
+  const cols = groundCols(width, rng);
+  const tiles = columnTiles(cols, x, baseY);
+  autotile(tiles);
+  return { tiles, w: cols.length * TILE, baseY, baseX: x };
+}
+
+/** One floor's ground run as columns (see groundRun for the rules). Levels
+ *  are tiles over the slab; a level-0 column is the slab itself. */
+function groundCols(width: number, rng: Rng): Col[] {
+  for (;;) {
+    const cols: Col[] = [];
+    let level = 1; // the run always starts and ends a tile over the slab
+    const flat = (n: number): void => { for (let i = 0; i < n; i++) cols.push({ level, top: 'flat' }); };
+    const slope = (up: boolean, run: SlopeRun): void => {
+      if (!up) level--;
+      cols.push(...slopeCols(up ? 1 : -1, run, level));
+      if (up) level++;
+    };
+    if (chance(rng, 0.4)) {
+      level = intIn(rng, 1, 3); // a plain flat run
+      flat(width);
+    } else {
+      const r1 = chance(rng, 0.5) ? 2 : 4, r2 = chance(rng, 0.5) ? 2 : 4;
+      const f0 = intIn(rng, 3, 6), f2 = intIn(rng, 3, 6);
+      const f1 = width - r1 - r2 - f0 - f2;
+      if (f1 < 3) continue; // the flats keep their room; roll again
+      flat(f0);
+      if (chance(rng, 0.5)) { slope(true, r1); flat(f1); slope(false, r2); } // a hump
+      else { slope(false, r1); flat(f1); slope(true, r2); }                  // a dip
+      flat(f2);
+    }
+    return cols;
+  }
 }

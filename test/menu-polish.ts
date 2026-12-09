@@ -287,7 +287,11 @@ import { AREA_MOB_CAP, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMOTES, emoteF
       stand(below); step(2);
       boss.boss = { act: 'windSlam', t: 0.01, cd: 9, air: false };
       for (let i = 0; i < 300 && boss.boss.act !== 'walk'; i++) { player.invuln = 1; game.mobs.splice(0, game.mobs.length, boss); stand(below); step(1); }
-      check('a slam from a platform jumps down to the player below', Math.abs(boss.y + boss.h - ground.y) < 1 && boss.boss.act === 'walk' && !boss.boss.dropTo, `feet ${(boss.y + boss.h).toFixed(1)} vs ground ${ground.y}, act ${boss.boss.act}`);
+      // the varied ground line can leave a slope under the landing, so the
+      // feet meet that ground surface rather than the flat slab
+      const onGround = game.floor.platforms.some((p) => p.ground && boss.x >= p.x && boss.x < p.x + p.w
+        && Math.abs(boss.y + boss.h - surfaceYAt(p, boss.x)) < 1);
+      check('a slam from a platform jumps down to the player below', onGround && boss.boss.act === 'walk' && !boss.boss.dropTo, `feet ${(boss.y + boss.h).toFixed(1)} on the ground, act ${boss.boss.act}`);
     }
   }
   game.floor.platforms.splice(game.floor.platforms.indexOf(deck), 1);

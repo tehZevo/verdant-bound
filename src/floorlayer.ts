@@ -62,13 +62,15 @@ export function floorLayers(ts: Tileset): FloorLayers {
 
 const TS = 16;
 /** Every block tile on the floor as (x, y, neighbours): the ground slab is
- *  split into its tiles so it gets the same variants and decorations. */
+ *  split into its tiles so it gets the same variants and decorations. The
+ *  varied ground run's tiles (#1077) are tiles already, autotiled like the
+ *  blocks, and carry their own mask. */
 function eachTile(f: (x: number, y: number, nb: number) => void): void {
   for (const p of game.floor.platforms) {
     if (p.slope) continue;
     if (!p.ground) { f(p.x, p.y, p.nb ?? 0); continue; }
     for (let y = p.y; y < p.y + p.h; y += TS) for (let x = p.x; x < p.x + p.w; x += TS) {
-      f(x, y, y === p.y ? NB.E | NB.W | NB.S | NB.SE | NB.SW : 255);
+      f(x, y, p.nb ?? (y === p.y ? NB.E | NB.W | NB.S | NB.SE | NB.SW : 255));
     }
   }
 }

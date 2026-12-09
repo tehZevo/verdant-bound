@@ -1167,3 +1167,85 @@ describe('the safe platform', () => {
     expect(groundBackX({ x: 0, w: 96 }, (x) => x === start)).toBe(start + TILE);
   });
 });
+
+describe('the varied ground line', () => {
+  const pathFloors = Array.from({ length: 32 }, (_, i) => i + 1).filter((n) => !isTown(climb(n)));
+
+  /** The floor's ground: the slab plus the varied run's tiles (ground, no
+   *  block). The safe platform and the blocks are not ground. */
+  const grounds = (): Platform[] => game.floor.platforms.filter((p) => p.ground);
+
+  /** The topmost ground platform over world column x (smallest y), or null. */
+  const topAt = (gs: Platform[], x: number): Platform | null => {
+    let best: Platform | null = null;
+    for (const p of gs) if (x >= p.x && x < p.x + p.w && (!best || p.y < best.y)) best = p;
+    return best;
+  };
+
+  /** The ground line as one number per column — tiles of raised ground over
+   *  the slab. Measured off the slab's own y, so the trim's shift cancels and
+   *  one floor's line compares with another's. */
+  const groundLine = (): number[] => {
+    const gs = grounds(), s = game.floor.platforms[0].y;
+    return Array.from({ length: WORLD.w / TILE }, (_, i) => {
+      const t = topAt(gs, i * TILE);
+      return t ? Math.round((s - t.y) / TILE) : 0;
+    });
+  };
+
+  it('the ground line changes from floor to floor', () => {
+    const seen = new Set(pathFloors.map((n) => { gotoPlace(climb(n)); return groundLine().join(','); }));
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it('the varied ground rises over the slab and uses the engine\'s slopes', () => {
+    const bad: string[] = [];
+    let raised = 0, sloped = 0;
+    for (const n of pathFloors) {
+      gotoPlace(climb(n));
+      const gs = grounds(), s = game.floor.platforms[0].y;
+      if (gs.some((p) => p !== game.floor.platforms[0] && p.y < s)) raised++;
+      if (gs.some((p) => p.slope)) sloped++;
+    }
+    if (raised !== pathFloors.length) bad.push(`${pathFloors.length - raised} floors with flat ground only`);
+    if (sloped === 0) bad.push('no floor\'s ground uses a slope');
+    expect(bad).toEqual([]);
+  });
+
+  it('every ground slope keeps flat ground on either side, at the surface it meets', () => {
+    const bad: string[] = [];
+    for (const n of pathFloors) {
+      gotoPlace(climb(n));
+      const gs = grounds();
+      const slopes = gs.filter((p) => p.slope).sort((a, b) => a.x - b.x);
+      const onSlope = new Set(slopes.map((p) => p.x));
+      for (const t of slopes) {
+        // only the ends of a slope run meet flat ground; the inner tiles border
+        // other slope tiles
+        for (const [edge, nbX] of [[t.x, t.x - TILE], [t.x + TILE, t.x + TILE]] as const) {
+          if (onSlope.has(nbX)) continue;
+          const nb = topAt(gs, nbX);
+          if (!nb || nb.slope || nb.y !== surfaceYAt(t, edge)) bad.push(`floor ${n}: slope at ${t.x}, ${edge < t.x ? 'left' : 'right'} end`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('the ground\'s enemies only stand on flat ground with flat neighbours', () => {
+    const bad: string[] = [];
+    for (const n of pathFloors) {
+      gotoPlace(climb(n));
+      const gs = grounds();
+      const zone = game.floor.spawns.find((s) => s.block === undefined)!;
+      if (!zone.spots!.length) { bad.push(`floor ${n}: the ground has no spots`); continue; }
+      for (const spot of zone.spots!) {
+        const top = topAt(gs, spot.x);
+        const l = topAt(gs, spot.x - TILE), r = topAt(gs, spot.x + TILE);
+        const flat = (p: Platform | null): boolean => !!p && !p.slope && p.y === top?.y;
+        if (!top || top.slope || spot.y !== top.y || !flat(l) || !flat(r)) bad.push(`floor ${n}: spot at ${spot.x}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});

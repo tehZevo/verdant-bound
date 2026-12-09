@@ -31,6 +31,7 @@ export { addChat, bubbleFor, bubbleMs, chat, CHAT_MAX, cleanChat, clearBubbles, 
 export { view } from "../src/ghost";
 export { cleanSettings, DEFAULT_SETTINGS, openSettings, settings, settingsBox, settingsKey, settingsTap, settingsUi, SET_ROW, SET_TOP, SET_W, SETTING_ROWS, VOLUME_MAX } from "../src/settings";
 export { closeKeys, keysKey, keysUi, KEY_ROWS } from "../src/keys";
+export { surfaceYAt } from "../src/surface";
 export { type Platform } from "../src/types";
 
 let failures = 0;
