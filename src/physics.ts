@@ -146,12 +146,16 @@ function land(o: Body, { surf, x }: Landing): void {
 
 /** The player fell onto a slope: the part of the fall's speed that runs
  *  along the ramp carries on as a slide down it (a 2:1 ramp turns 40% of the
- *  fall into sideways speed, a gentler 4:1 ramp about a quarter). */
+ *  fall into sideways speed, a gentler 4:1 ramp about a quarter). The slide
+ *  the kick adds is capped at walking speed: a hard fall carries you out at
+ *  no more than you could walk, and a dash or slide already moving faster is
+ *  not slowed by landing — it just gains nothing more from the kick. */
 function slopeKick(surf: Platform): void {
   if (player.vy <= 0) return;
   const grade = 1 / (surf.run ?? 2); // rise per px across
   const downhill = -(surf.dir ?? 1);
-  player.vx += downhill * player.vy * P.SLOPE_LAND * grade / (1 + grade * grade);
+  const kick = downhill * player.vy * P.SLOPE_LAND * grade / (1 + grade * grade);
+  player.vx += Math.max(-P.WALK, Math.min(P.WALK, kick));
 }
 
 /**
