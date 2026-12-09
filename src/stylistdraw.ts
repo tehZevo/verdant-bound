@@ -1,5 +1,5 @@
 import { ctx } from './canvas';
-import { text } from './font';
+import { tinyText } from './tinyfont';
 import { ARCHER_H } from './archer';
 import { drawLayered } from './layered';
 import { blinking } from './emotes';
@@ -21,28 +21,28 @@ function value(l: Look, k: keyof Look): { label: string; col?: string } {
 }
 
 /** The stylist's window (screen space, over a dimmed view): the rows on the
- *  left, your archer, big, on the right. */
+ *  left, your archer, big, on the right. Tiny font (#1461). */
 export function drawStylist(w: number, h: number): void {
   const l = shownLook(), b = stylistBox(w, h);
   ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = '#101a2e'; ctx.fillRect(b.x, b.y, ST_W, ST_H);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, ST_W - 1, ST_H - 1);
-  text(ctx, stylist.town ? 'STYLIST' : 'NEW ARCHER', b.x + ST_ROWS_W / 2, b.y + 6, 1, GOLD, 'center');
+  tinyText(ctx, stylist.town ? 'STYLIST' : 'NEW ARCHER', b.x + ST_ROWS_W / 2, b.y + 5, GOLD, 'center');
   // why DONE didn't go through
-  if (stylist.note) text(ctx, stylist.note, b.x + ST_ROWS_W / 2, b.y + 14, 1, '#ff6b6b', 'center');
+  if (stylist.note) tinyText(ctx, stylist.note, b.x + ST_ROWS_W / 2, b.y + 13, '#ff6b6b', 'center');
   stylistRows().forEach((row, i) => {
-    const y = b.y + ST_TOP + i * ST_ROW, sel = stylist.sel === i, k = rowKey(i);
+    const y = b.y + ST_TOP + i * ST_ROW + 1, sel = stylist.sel === i, k = rowKey(i);
     // in town, keeping a changed look costs the fee (and a new hat's price)
     const name = !k && styleCost() ? `DONE  ${styleCost()} G` : row;
-    if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(b.x + 4.5, y - 3.5, ST_ROWS_W - 8, 13); }
-    if (!k) { text(ctx, name, b.x + ST_ROWS_W / 2, y, 1, sel ? GOLD : HI, 'center'); return; }
-    text(ctx, name, b.x + 9, y, 1, DIM, 'left');
+    if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(b.x + 4.5, y - 4.5, ST_ROWS_W - 8, 13); }
+    if (!k) { tinyText(ctx, name, b.x + ST_ROWS_W / 2, y, sel ? GOLD : HI, 'center'); return; }
+    tinyText(ctx, name, b.x + 9, y, DIM, 'left');
     const v = value(l, k), R = b.x + ST_ROWS_W - 9;
-    text(ctx, '<', R - 44, y, 1, sel ? GOLD : DIM, 'left');
-    text(ctx, '>', R, y, 1, sel ? GOLD : DIM, 'right');
-    if (v.col) { ctx.fillStyle = '#000'; ctx.fillRect(R - 28, y - 1, 16, 9); ctx.fillStyle = v.col; ctx.fillRect(R - 27, y, 14, 7); }
-    else text(ctx, v.label, R - 20, y, 1, HI, 'center');
-    if (k !== 'body' && !isBasic(k, l[k])) text(ctx, '*', R - 50, y, 1, GOLD, 'left'); // a town stylist's extra
+    tinyText(ctx, '<', R - 44, y, sel ? GOLD : DIM, 'left');
+    tinyText(ctx, '>', R, y, sel ? GOLD : DIM, 'right');
+    if (v.col) { ctx.fillStyle = '#000'; ctx.fillRect(R - 28, y - 1, 16, 7); ctx.fillStyle = v.col; ctx.fillRect(R - 27, y, 14, 5); }
+    else tinyText(ctx, v.label, R - 20, y, HI, 'center');
+    if (k !== 'body' && !isBasic(k, l[k])) tinyText(ctx, '*', R - 50, y, GOLD, 'left'); // a town stylist's extra
   });
   drawPreview(l, b.x + ST_ROWS_W + (ST_W - ST_ROWS_W) / 2, Math.round(b.y + (ST_H - ARCHER_H * 3) / 2) + 6 + ARCHER_H * 3);
 }

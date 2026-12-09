@@ -1,6 +1,6 @@
 import { ctx } from './canvas';
 import { game } from './state';
-import { text } from './font';
+import { tinyText } from './tinyfont';
 import { art } from './artsheets';
 import { wallet } from './economy';
 import { isGround, PET_WALK_FRAMES, petHatSpot, petWalkFps, type PetMotion } from './petart';
@@ -89,54 +89,55 @@ function hatStatus(n: number): [string, string] {
 
 /** The pet keeper's window (screen space): one scrollable list — the license, every pet
  *  (sprite, price/owned) then the global customizations — navigated with
- *  up/down; Z acts on the highlighted row. */
+ *  up/down; Z acts on the highlighted row. Tiny font (#1461); the rows keep
+ *  their sprite-driven pitch and the text centres inside each. */
 export function drawPetShop(): void {
   const { w, h } = game.view;
   ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
   const row = SHOP_ROWS[petShop.sel];
-  const ROW = 18, bw = 196, bh = 40 + PET_SHOP_ROWS * ROW;
+  const ROW = 18, bw = 196, bh = 36 + PET_SHOP_ROWS * ROW;
   const bx = Math.round((w - bw) / 2), by = Math.round((h - bh) / 2);
   ctx.fillStyle = '#101a2e'; ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-  text(ctx, 'PET KEEPER', w / 2, by + 6, 1, GOLD, 'center');
-  text(ctx, `${wallet.coins}G`, bx + bw - 6, by + 6, 1, GOLD, 'right');
+  tinyText(ctx, 'PET KEEPER', w / 2, by + 5, GOLD, 'center');
+  tinyText(ctx, `${wallet.coins}G`, bx + bw - 6, by + 5, GOLD, 'right');
   const now = performance.now() / 1000, c = petCustoms();
   const top = petShopScroll();
   SHOP_ROWS.slice(top, top + PET_SHOP_ROWS).forEach((r, vi) => {
-    const i = top + vi, y = by + 22 + vi * ROW, sel = petShop.sel === i;
+    const i = top + vi, y = by + 20 + vi * ROW, sel = petShop.sel === i;
     if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 1.5, bw - 9, ROW - 1); }
     if (r.type === 'license') {
-      text(ctx, 'PET LICENSE', bx + 14, y + 4, 1, HI, 'left');
-      if (pet.licensed) text(ctx, 'LICENSED', bx + bw - 9, y + 4, 1, MINE, 'right');
-      else text(ctx, `${LICENSE_PRICE}G`, bx + bw - 9, y + 4, 1, wallet.coins >= LICENSE_PRICE ? GOLD : POOR, 'right');
+      tinyText(ctx, 'PET LICENSE', bx + 14, y + 6, HI, 'left');
+      if (pet.licensed) tinyText(ctx, 'LICENSED', bx + bw - 9, y + 6, MINE, 'right');
+      else tinyText(ctx, `${LICENSE_PRICE}G`, bx + bw - 9, y + 6, wallet.coins >= LICENSE_PRICE ? GOLD : POOR, 'right');
     } else if (r.type === 'pet') {
       // the selected pet flaps; the rest hold still
       const s = petSprite(r.kind, sel ? now : 0);
       ctx.drawImage(s, Math.round(bx + 16 - s.width / 2), Math.round(y + (ROW - 2 - s.height) / 2));
-      text(ctx, PET_KINDS[r.kind].name, bx + 30, y + 4, 1, HI, 'left');
+      tinyText(ctx, PET_KINDS[r.kind].name, bx + 30, y + 6, HI, 'left');
       const [label, col] = status(r.kind);
-      text(ctx, label, bx + bw - 9, y + 4, 1, col, 'right');
+      tinyText(ctx, label, bx + bw - 9, y + 6, col, 'right');
     } else if (r.type === 'food') {
       const s = art('misc/petfood');
       ctx.drawImage(s, Math.round(bx + 16 - s.width / 2), Math.round(y + (ROW - 2 - s.height) / 2));
-      text(ctx, `PET FOOD x${foodCount()}`, bx + 30, y + 4, 1, HI, 'left');
-      text(ctx, `${FOOD_PRICE}G`, bx + bw - 9, y + 4, 1, wallet.coins >= FOOD_PRICE ? GOLD : POOR, 'right');
+      tinyText(ctx, `PET FOOD x${foodCount()}`, bx + 30, y + 6, HI, 'left');
+      tinyText(ctx, `${FOOD_PRICE}G`, bx + bw - 9, y + 6, wallet.coins >= FOOD_PRICE ? GOLD : POOR, 'right');
     } else if (r.type === 'hat') {
       const s = art(`pethat/${r.n}`);
       ctx.drawImage(s, Math.round(bx + 16 - s.width / 2), Math.round(y + (ROW - 2 - s.height) / 2));
-      text(ctx, PET_HATS[r.n - 1].name, bx + 30, y + 4, 1, HI, 'left');
+      tinyText(ctx, PET_HATS[r.n - 1].name, bx + 30, y + 6, HI, 'left');
       const [label, col] = hatStatus(r.n);
-      text(ctx, label, bx + bw - 9, y + 4, 1, col, 'right');
+      tinyText(ctx, label, bx + bw - 9, y + 6, col, 'right');
     } else {
       const on = c[r.key], price = CUSTOM_PRICE[r.key];
-      text(ctx, r.label, bx + 14, y + 4, 1, on ? MINE : DIM, 'left');
-      if (pet.bought.includes(r.key)) text(ctx, on ? 'ON' : 'OFF', bx + bw - 12, y + 4, 1, on ? MINE : POOR, 'right');
-      else text(ctx, `${price}G`, bx + bw - 12, y + 4, 1, wallet.coins >= price ? GOLD : POOR, 'right');
+      tinyText(ctx, r.label, bx + 14, y + 6, on ? MINE : DIM, 'left');
+      if (pet.bought.includes(r.key)) tinyText(ctx, on ? 'ON' : 'OFF', bx + bw - 12, y + 6, on ? MINE : POOR, 'right');
+      else tinyText(ctx, `${price}G`, bx + bw - 12, y + 6, wallet.coins >= price ? GOLD : POOR, 'right');
     }
   });
   // little arrows show there are more rows above / below the list
   ctx.fillStyle = DIM;
-  if (top > 0) for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw - 7 - k, by + 20 - k, 2 * k + 1, 1);
-  if (top + PET_SHOP_ROWS < SHOP_ROWS.length) for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw - 7 - k, by + 22 + PET_SHOP_ROWS * ROW - 2 + k, 2 * k + 1, 1);
-  text(ctx, caption(row), w / 2, by + bh - 12, 1, '#5d708f', 'center');
+  if (top > 0) for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw - 7 - k, by + 18 - k, 2 * k + 1, 1);
+  if (top + PET_SHOP_ROWS < SHOP_ROWS.length) for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw - 7 - k, by + 20 + PET_SHOP_ROWS * ROW - 2 + k, 2 * k + 1, 1);
+  tinyText(ctx, caption(row), w / 2, by + bh - 10, '#5d708f', 'center');
 }
