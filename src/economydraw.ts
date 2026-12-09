@@ -219,10 +219,11 @@ export function drawPotions(): void {
 }
 
 /** The shop window's list: how many rows fit at once, and how tall each is.
- *  Eight is more than the stock's four, so a full bag scrolls. The rows run
- *  two pixels taller than the 12px icon each leads with (#1106), so the
+ *  Seven is more than the stock's four, so a full bag scrolls; eight rows
+ *  would grow the window to 182px, past the 180px screen (#1459). The rows
+ *  run two pixels taller than the 12px icon each leads with (#1106), so the
  *  icons breathe instead of touching. */
-const LIST_ROWS = 8, ROW_H = 14;
+const LIST_ROWS = 7, ROW_H = 14;
 
 /** The shop window's box (screen space), shared by the drawing and the
  *  click hit-test so a click lands where the window is drawn. */

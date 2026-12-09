@@ -10,8 +10,9 @@ import {
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
 import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, inventory } from '../src/inventory';
-import { FADE_CYCLE, FADE_T, compareLine, fadeAlpha, potionSlot, potionSlotCount, shopCompareBox, walletLine } from '../src/economydraw';
+import { FADE_CYCLE, FADE_T, compareLine, fadeAlpha, potionSlot, potionSlotCount, shopBox, shopCompareBox, walletLine } from '../src/economydraw';
 import { miniRect } from '../src/minimap';
+import { BASE_H } from '../src/viewsize';
 import { ICON } from '../src/icons';
 import { GEAR_ART } from '../src/gearart';
 import { apply, clearSave, load, save, snapshot } from '../src/save';
@@ -453,6 +454,17 @@ describe('the shop', () => {
     // the stack and the bow, in the grid's order, each at half its own value
     expect(sellList().map((r) => r.name)).toEqual(['TINY HP POTION', bow.name]);
     expect(sellList().map((r) => r.price)).toEqual([Math.round(potionPrice('hp', 'tiny') / 2), gearPrice(20, 'weapon') / 2]);
+  });
+
+  it('the window fits the screen even with a full bag (#1459)', () => {
+    clearGear();
+    for (let i = 0; i < SLOTS; i++) inventory.push({ what: 'gear', gear: gearFor('weapon', 20) });
+    standAt(keeper());
+    tap('up');
+    tap('right');
+    expect(shop.selling).toBe(true);
+    expect(sellList().length).toBe(SLOTS); // the whole bag lists, past the visible rows
+    expect(shopBox().bh).toBeLessThanOrEqual(BASE_H); // 182px would clip a 180px screen
   });
 
   it('a gear row compares against the piece you wear; a potion row compares nothing (#1327)', () => {
