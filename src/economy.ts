@@ -61,16 +61,44 @@ startingKit();
 export function resetWallet(): void { wallet.coins = 0; startingKit(); }
 
 /** A pile of coins on the floor. */
-export interface Coin { x: number; y: number; vy: number; v: number; t: number; landed: boolean }
+export interface Coin { x: number; y: number; vy: number; v: number; t: number; landed: boolean; fly?: DropFlight }
 export const drops: Coin[] = [];
 
-/** Something dropped on the floor (a coin pile, a piece of gear): it pops up,
- *  falls, and lands on the first surface under it, `lift` px above it. The
- *  drops of one kill spawn in evenly spaced slots about the mob (see
- *  openDropSlots), so loot spreads out instead of stacking in one column. */
-export interface Dropped { x: number; y: number; vy: number; landed: boolean }
+/** Something dropped on the floor (a coin pile, a piece of gear): it flies
+ *  out of the enemy it fell from on an arc (#1439), then lands on the first
+ *  surface under it, `lift` px above it. The drops of one kill leave in evenly
+ *  spaced slots about the mob (see openDropSlots), so loot spreads out instead
+ *  of stacking in one column. */
+export interface Dropped { x: number; y: number; vy: number; landed: boolean; fly?: DropFlight }
+
+/** One drop's flight out of the enemy it fell from (#1439): it rides a
+ *  quadratic arc from the corpse up over an apex and down into its landing
+ *  slot, instead of materialising at the slot. t counts up to dur; when it
+ *  reaches the slot the drop falls the last few px onto the surface below
+ *  (the landing and pickup are unchanged). */
+export interface DropFlight { t: number; dur: number; x0: number; y0: number; x1: number; y1: number; apex: number }
+
+/** The feel of the toss (#1439): the s a drop's flight takes, and the px its
+ *  arc peaks above the line between corpse and slot — a lob, not a rocket. */
+export const DROP_FLY_T = 0.4, DROP_FLY_APEX = 26;
+
+/** Start one drop's flight from (x0, y0) — the enemy — to its slot (x1, y1). */
+export const flight = (x0: number, y0: number, x1: number, y1: number): DropFlight =>
+  ({ t: 0, dur: DROP_FLY_T, x0, y0, x1, y1, apex: DROP_FLY_APEX });
+
 export function fallDrop(o: Dropped, dt: number, lift = 0): void {
   if (o.landed) return;
+  if (o.fly) {
+    const f = o.fly;
+    f.t += dt;
+    const u = Math.min(1, f.t / f.dur), v = 1 - u;
+    // the quadratic bezier: out of the corpse, up over the apex, down to the slot
+    o.x = v * v * f.x0 + 2 * v * u * ((f.x0 + f.x1) / 2) + u * u * f.x1;
+    o.y = v * v * f.y0 + 2 * v * u * (Math.min(f.y0, f.y1) - f.apex) + u * u * f.y1;
+    if (u < 1) return;
+    o.fly = undefined;
+    o.vy = 30; // at its slot: gravity takes over and settles it onto the surface
+  }
   const prev = o.y + lift;
   o.vy = Math.min(o.vy + P.GRAVITY * dt, P.TERMINAL);
   o.y += o.vy * dt;
@@ -80,11 +108,11 @@ export function fallDrop(o: Dropped, dt: number, lift = 0): void {
 
 /** A kill's whole drop set — every coin pile (elite and boss bonuses
  *  included), gear, potions and trophies — is collected and counted before
- *  any of it spawns, then they leave together in evenly spaced slots about
- *  the mob (#1389): symmetric about the centre, a single drop landing
- *  square. The spacing is deterministic; which drop takes which slot is
- *  shuffled per kill, so identical kills don't scatter in an identical
- *  pattern. */
+ *  any of it spawns, then they leave together from the mob, arcing out to
+ *  evenly spaced slots about it (#1389, #1439): symmetric about the centre, a
+ *  single drop landing square. The spacing is deterministic; which drop takes
+ *  which slot is shuffled per kill, so identical kills don't scatter in an
+ *  identical pattern. */
 let dropSlots: Array<(dx: number) => void> | null = null;
 
 /** The step between a kill's drop slots, px: coin piles (a dozen px wide)
@@ -179,7 +207,9 @@ export const coinValue = (level: number, r = Math.random()): number =>
 export function dropCoins(m: Mob): void {
   queueDrop((dx) => {
     sameFloor();
-    drops.push({ x: m.x + dx, y: m.y + m.h - 6, vy: -150, v: coinValue(m.level), t: COIN_LIFE, landed: false });
+    const y = m.y + m.h - 6;
+    // it leaves the enemy and arcs out to its slot (#1439)
+    drops.push({ x: m.x, y, vy: 0, v: coinValue(m.level), t: COIN_LIFE, landed: false, fly: flight(m.x, y, m.x + dx, y) });
   });
 }
 

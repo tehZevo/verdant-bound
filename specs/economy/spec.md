@@ -1,6 +1,6 @@
 # Economy
 
-Coins are the currency. A defeated enemy drops a pile of coins that pops up and falls onto the platform beneath it; a pile is worth more on higher floors (by the enemy's level: between level + 1 and 2 × level + 2 coins) and shows as one to three stacked coins by its value. Stand beside a pile and press **X** to pick it up (piles within about a body-width of you, at your feet). Uncollected piles blink in their last 5 seconds and vanish after 30; leaving the floor leaves them behind. Coins and drops are local to each player, like enemies.
+Coins are the currency. A defeated enemy drops a pile of coins that flies out of it on an arc — up, then down — and lands on the platform beneath it, in an evenly spaced slot about where it fell; a pile is worth more on higher floors (by the enemy's level: between level + 1 and 2 × level + 2 coins) and shows as one to three stacked coins by its value. Stand beside a pile and press **X** to pick it up (piles within about a body-width of you, at your feet). Uncollected piles blink in their last 5 seconds and vanish after 30; leaving the floor leaves them behind. Coins and drops are local to each player, like enemies.
 
 ## Potions
 

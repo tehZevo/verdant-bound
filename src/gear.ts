@@ -1,6 +1,6 @@
 import { GEAR_POOL, P, POTION_POOL } from './config';
 import { MAX_LEVEL, recalcStats, statTotal } from './progress';
-import { COIN_LIFE, coinOnce, fallDrop, potionStock, queueDrop } from './economy';
+import { COIN_LIFE, coinOnce, fallDrop, flight, potionStock, queueDrop, type DropFlight } from './economy';
 import { addGear, addPotion, addTrophy, CARRY_MAX, clearInventory, invFull, inventory, itemLabel, potionCount, type FloorItem } from './inventory';
 import { game, player } from './state';
 import { FEED_ITEM, feedMsg } from './feed';
@@ -149,8 +149,10 @@ export function clearGear(): void {
 export interface GearDrop {
   item: FloorItem;
   x: number; y: number;
-  /** It pops up and falls like a coin pile until it lands. */
+  /** It flies out of the enemy on an arc like a coin pile, then falls the
+   *  last few px until it lands (#1439). */
   vy: number; landed: boolean;
+  fly?: DropFlight;
   /** s left before it fades (same lifetime as a coin pile). */
   t: number;
   /** The enemy that dropped it, for collect quests (see quests.ts). */
@@ -190,7 +192,8 @@ export function dropGear(m: Mob): void {
   const t = dropTable(m), y = m.y + m.h - GEAR_LIFT;
   const drop = (item: FloorItem): void => {
     queueDrop((dx) => {
-      gearDrops.push({ item, x: m.x + dx, y, vy: -150, landed: false, t: COIN_LIFE, from: m.name });
+      // it leaves the enemy and arcs out to its slot (#1439)
+      gearDrops.push({ item, x: m.x, y, vy: 0, landed: false, t: COIN_LIFE, from: m.name, fly: flight(m.x, y, m.x + dx, y) });
     });
   };
   // Each trophy on the mob's list rolls on its own, at the game's trophy rate.
