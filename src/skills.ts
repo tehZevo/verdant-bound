@@ -149,7 +149,9 @@ function pay(key: SkillKey, kind: SkillKey, airborne: boolean, r: SkillRank, lin
   player.casting.useT = castTime(kind);
   player.casting.recoverT = delayTime(kind);
   player.casting.freeze = FREEZE_CAST.has(kind);
-  player.combatT = P.COMBAT_TIME;
+  // A pure move (no damage at all — Feather Step) does not start combat:
+  // the combat timer stays down so HP regen and sitting still are unaffected.
+  if (SKILLS[kind].dmg > 0) player.combatT = P.COMBAT_TIME;
   player.skillPose = null; // the spin / vanish of the last cast is over
   startLinks(kind); // presses now link off this cast (so one link ends the last one's combo)
   armRapid(kind); // a Z shot with Z still held streams on (see rapid.ts)

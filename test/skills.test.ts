@@ -1243,6 +1243,18 @@ describe('Glide and Acrobatics (bought with SP, not given)', () => {
     expect(player.onGround).toBe(false);
   });
 
+  it('a Feather Step is a pure move: it does not start combat (#1434)', () => {
+    learn(20, 'feather-step');
+    tap('c');
+    step(8);
+    tap('d');
+    expect(player.casting.key).toBe('feather-step');
+    expect(player.combatT).toBe(0); // the combat timer stays down: no regen block, no sitting block
+    while (player.casting.useT > 0 || player.casting.recoverT > 0) step(1);
+    tap('z'); // a damaging skill still starts combat
+    expect(player.combatT).toBeGreaterThan(0);
+  });
+
   it('a rope you fly past on the way up takes over from the Glide', () => {
     learn(1, 'feather-step');
     const g = ground();
