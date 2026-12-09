@@ -193,7 +193,7 @@ function hangClimb(rng: () => number, c: Climb, tops: Platform[], roomy?: (t: Pl
   const from = spacious.length ? spacious : tops;
   const flatLanding = from.filter((t) => !landing(t).p.slope);
   const top = pick(rng, flatLanding.length ? flatLanding : from);
-  // a rope's foot hangs a seeded 1-2 tiles above the surface it reaches, but
+  // a rope's foot hangs a seeded 0-1 tiles above the surface it reaches, but
   // never shorter than a tile of rope
   const rope = chance(rng, 0.5);
   const foot = landing(top).y;
