@@ -7,6 +7,7 @@ import { wrap } from './util';
 import { dev } from './dev';
 import { ICON, skillIcon } from './icons';
 import { branchLocked, canSpendSp, isLearned, JOBS, skillCd, skillRows, spendSkill, taken, upgradesOf } from './progress';
+import { openConfirm } from './confirm';
 import type { PauseMenu, SkillKey } from './types';
 
 /* ============================================================
@@ -33,6 +34,16 @@ function learn(key: SkillKey): void {
   sfx.skillLearn();
   skillScreen.learned = key;
   skillScreen.learnedAt = performance.now();
+}
+
+/** Z on a listed skill: one that would spend an SP asks first, on the safe
+ *  answer (#1471) — a mis-press costs nothing unless the player confirms.
+ *  Nothing to spend (or dev mode, where the key toggles a skill freely) goes
+ *  straight through, as before. */
+function askLearn(key: SkillKey): void {
+  const row = skillRows().find((r) => r.key === key);
+  if (dev.on || !row?.action || !canSpendSp()) { learn(key); return; }
+  openConfirm(`Learn ${SKILLS[key].name}?`, () => learn(key), false);
 }
 
 /** Show the skills of the tier you're on (it's opened as a page of the Esc
@@ -80,8 +91,8 @@ export function atTabEdge(k: 'left' | 'right'): boolean {
   return skillScreen.tab === (k === 'left' ? tabs[0] : tabs[tabs.length - 1]);
 }
 
-/** Left/Right change tier, Up/Down pick a skill, Z learns it (the Esc menu
- *  handles closing, see windows.ts). */
+/** Left/Right change tier, Up/Down pick a skill, Z asks to learn it (the Esc
+ *  menu handles closing, see windows.ts). */
 export function skillScreenKey(k: 'up' | 'down' | 'left' | 'right' | 'enter'): void {
   const n = tabSkills(skillScreen.tab).length;
   if (k === 'left' || k === 'right') {
@@ -91,7 +102,7 @@ export function skillScreenKey(k: 'up' | 'down' | 'left' | 'right' | 'enter'): v
   }
   if (k === 'up' && n) skillScreen.sel = (skillScreen.sel + n - 1) % n;
   if (k === 'down' && n) skillScreen.sel = (skillScreen.sel + 1) % n;
-  if (k === 'enter') { const key = tabSkills(skillScreen.tab)[skillScreen.sel]; if (key) learn(key); }
+  if (k === 'enter') { const key = tabSkills(skillScreen.tab)[skillScreen.sel]; if (key) askLearn(key); }
 }
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', FAINT = '#5d708f', LEARNED = '#9be89b';
