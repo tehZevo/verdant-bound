@@ -10,7 +10,7 @@ import {
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
 import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, inventory } from '../src/inventory';
-import { FADE_CYCLE, FADE_T, fadeAlpha, potionSlot, potionSlotCount, shopBox, shopCompareBox, walletLine } from '../src/economydraw';
+import { FADE_CYCLE, FADE_T, compareLine, fadeAlpha, potionSlot, potionSlotCount, shopCompareBox, walletLine } from '../src/economydraw';
 import { miniRect } from '../src/minimap';
 import { ICON } from '../src/icons';
 import { GEAR_ART } from '../src/gearart';
@@ -449,9 +449,9 @@ describe('the shop', () => {
     expect(cmp.offered).toEqual(spare);
   });
 
-  describe('the compare panel\'s bounds', () => {
+  describe('the compare readout', () => {
     beforeEach(() => {
-      game.view.w = 240; // the real screen: the panel must fit inside it
+      game.view.w = 240; // the real screen: the readout must fit inside it
       game.view.h = 180;
     });
     afterEach(() => {
@@ -459,20 +459,27 @@ describe('the shop', () => {
       game.view.h = 720;
     });
 
-    it('fits on screen, over the shop window (#1440)', () => {
+    it('docks in the top-right corner, held 8px off the edges (#1445)', () => {
       clearGear();
       standAt(keeper());
       tap('up');
+      shop.sel = shopStock().findIndex((r) => r.kind === 'weapon');
       const box = shopCompareBox();
-      const { bx, by, bw, bh } = shopBox();
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.w).toBeLessThanOrEqual(240);
       expect(box.y).toBeGreaterThanOrEqual(0);
       expect(box.y + box.h).toBeLessThanOrEqual(180);
-      // centred on the screen like the window, and inside it vertically
-      expect(box.x).toBe(bx + Math.round((bw - box.w) / 2));
-      expect(box.y).toBeGreaterThanOrEqual(by);
-      expect(box.y + box.h).toBeLessThanOrEqual(by + bh);
+      expect(box.x + box.w).toBe(240 - 8);
+      expect(box.y).toBe(8);
+    });
+
+    it('reads the changed stat and its difference, or "No difference" (#1445)', () => {
+      const low = gearFor('weapon', 10), high = gearFor('weapon', 30);
+      expect(compareLine({ kind: 'weapon', equipped: low, offered: high }).s)
+        .toMatch(/^WATT \d+ \(\+\d+\)$/);
+      expect(compareLine({ kind: 'weapon', equipped: high, offered: low }).s)
+        .toMatch(/^WATT \d+ \(-\d+\)$/);
+      expect(compareLine({ kind: 'weapon', equipped: low, offered: low }).s).toBe('No difference');
     });
   });
 
