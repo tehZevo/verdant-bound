@@ -78,7 +78,7 @@ export const TOWNS: readonly Town[] = [
   { id: 'driftwood', name: 'Driftwood Rest', look: 'Sunlit Shore' },
   { id: 'saltwick', name: 'Saltwick Port', look: 'Harbor' },
   { id: 'reedmouth', name: 'Reedmouth Village', sage: 2 },
-  { id: 'fernwick', name: 'Fernwick Hamlet', rest: true },
+  { id: 'fernwick', name: 'Bower Hamlet', rest: true },
   { id: 'mossgate', name: 'Mossgate Village', sage: 3 },
   { id: 'sporehollow', name: 'Sporehollow Camp', rest: true },
   { id: 'glimmerdeep', name: 'Glimmerdeep Town', rest: true },
