@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arena, BEE, climb, dummy, ground, release, step } from './helpers';
 import { BAR_SHOW, damage, DYING_MAX, killMob, NUM_GAP, STUN_MIN } from '../src/combat';
-import { AREA_MOB_CAP, ELITE, MOB_BODIES, MOB_TIERS, MOB_TYPES, NIGHT_TABLES, P } from '../src/config';
+import { AREA_MOB_CAP, AREA_MOBS, ELITE, MOB_BODIES, MOB_TIERS, MOB_TYPES, NIGHT_TABLES, P } from '../src/config';
 import { drops } from '../src/economy';
 import { DRAWN, hasMobArt, paintsIdle, paintsJump } from '../src/mobart';
 import { areaMobs, floorMobs } from '../src/floor';
@@ -193,9 +193,10 @@ describe('enemy types', () => {
     expect(lvl).toBeLessThanOrEqual(60);
   });
 
-  it('every enemy has at least one area to spawn in', () => {
-    const orphaned = MOB_TYPES.filter((m) => !m.areas?.length).map((m) => m.n);
-    expect(orphaned).toEqual([]);
+  it('every enemy is fielded by an area, or is one of the shelved gulls', () => {
+    const fielded = new Set(Object.values(AREA_MOBS).flat());
+    const orphaned = MOB_TYPES.filter((m) => !fielded.has(m.n)).map((m) => m.n);
+    expect(orphaned).toEqual(['Gull', 'Cool Gull', 'Storm Gull']); // shelved, #1490
   });
 
   it('every floor, the border ones too, fields only its own area\'s mobs', () => {
@@ -403,28 +404,34 @@ describe('chasing', () => {
 });
 
 describe('the roster (every enemy stands on its own, with no variants)', () => {
-  const areas = [...new Set(MOB_TYPES.flatMap((m) => m.areas ?? []))].filter((a) => a !== '*');
+  const areas = Object.keys(AREA_MOBS);
 
-  it('every enemy names the areas it lives in', () => {
-    for (const m of MOB_TYPES) expect(m.areas?.length ?? 0).toBeGreaterThan(0);
+  it('every enemy is named by an area, or is one of the shelved gulls', () => {
+    // membership lives on the area now (#1490): every AREA_MOBS name resolves,
+    // and the only enemy no area names is a shelved gull
+    for (const names of Object.values(AREA_MOBS))
+      for (const n of names) expect(MOB_TYPES.some((m) => m.n === n), n).toBe(true);
+    const fielded = new Set(Object.values(AREA_MOBS).flat());
+    expect(MOB_TYPES.filter((m) => !fielded.has(m.n)).map((m) => m.n))
+      .toEqual(['Gull', 'Cool Gull', 'Storm Gull']);
   });
 
   it('an area fields at most AREA_MOB_CAP of the enemies that live there', () => {
     for (const area of areas) {
       const fielded = areaMobs(area);
       expect(fielded.length).toBeLessThanOrEqual(AREA_MOB_CAP);
-      for (const m of fielded) expect(m.areas).toContain(area);
+      for (const m of fielded) expect(AREA_MOBS[area]).toContain(m.n);
     }
   });
 
   it('the Bat fields in Echoing Caves at Lv.18, between the crawlers (#1161)', () => {
+    expect(AREA_MOBS['Echoing Caves']).toContain('Bat');
     const bat = MOB_TYPES.find((m) => m.n === 'Bat')!;
-    expect(bat.areas).toEqual(['Echoing Caves']);
     expect(bat.lvl).toBe(18); // the middle mob: it fields on every cave floor
-    const cave = MOB_TYPES.filter((m) => m.areas?.includes('Echoing Caves')).map((m) => m.lvl);
+    const cave = AREA_MOBS['Echoing Caves'].map((n) => MOB_TYPES.find((m) => m.n === n)!.lvl);
     expect(cave).toEqual([16, 18, 20]);
     const hawk = MOB_TYPES.find((m) => m.n === 'Hawk')!;
-    expect(hawk.areas).toEqual(['Craggy Mountains']); // the Hawk stays parked
+    expect(AREA_MOBS['Craggy Mountains']).toContain('Hawk'); // the Hawk stays parked
     expect(hawk.lvl).toBe(36);
   });
 
@@ -678,16 +685,18 @@ describe('Toy Block Towers (#693)', () => {
   });
 });
 
-describe('the gulls, shelved under a dummy area (#1126, #1465)', () => {
+describe('the gulls, shelved with no area at all (#1126, #1465, #1490)', () => {
   it('leave Tide Pools to its two jellies', () => {
     expect(areaMobs('Tide Pools').map((m) => m.n)).toEqual(['Jellyfish', 'Blue Jelly']);
   });
 
-  it('stay in the roster, tagged to the off-map Shelved area', () => {
+  it('stay in the registry, named by no area', () => {
+    const fielded = new Set(Object.values(AREA_MOBS).flat());
     for (const n of ['Gull', 'Cool Gull', 'Storm Gull']) {
-      expect(MOB_TYPES.find((m) => m.n === n)?.areas, n).toEqual(['Shelved']);
+      expect(MOB_TYPES.some((m) => m.n === n), n).toBe(true); // still in the registry
+      expect(fielded.has(n), n).toBe(false); // no area names them
     }
-    expect(PATHS.some((p) => p.name === 'Shelved')).toBe(false); // no place fields them
+    expect(areaMobs('Tide Pools').map((m) => m.n)).not.toContain('Gull');
   });
 
   it('keep their art, unused but harmless', () => {

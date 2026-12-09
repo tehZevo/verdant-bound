@@ -171,8 +171,6 @@ export interface MobType {
   /** The element this kind's touch inflicts on you (see status.ts). Roughly a
    *  third of the roster has one; the rest hit for plain damage. */
   status?: StatusKind;
-  /** Areas this enemy lives in (see world.ts); none = the fallback pool for areas without their own set. */
-  areas?: string[];
   /** The trophies this kind carries, e.g. ['Green Shell'] (see #750 and #953).
    *  Each one rolls on its own at the game's trophy rate. */
   drops?: string[];

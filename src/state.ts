@@ -1,4 +1,4 @@
-import { CAM, ELITE, FX_DUR, MOB_TYPES, P, SKILLS, SKILL_ORDER, startsLearned, TILE, WORLD } from './config';
+import { CAM, ELITE, FX_DUR, MOB_BY_NAME, MOB_TYPES, P, SKILLS, SKILL_ORDER, startsLearned, TILE, WORLD } from './config';
 import { areaOf, isIcy, isTown, samePlace, sageTown, START, type Place } from './world';
 import { generateFloor } from './floor';
 import { expToNext, jobForLevel, mobExp, nextJob, recalcStats, SKILL_PICK_EVERY, statsForLevel } from './progress';
@@ -11,9 +11,6 @@ import { sfx } from './audio';
 import type {
   Banner, DmgNum, Fx, Mob, PauseMenu, MobType, Player, Shot, SkillKey, Spawn,
 } from './types';
-
-// Index MobTypes by name so spawn zones (which store names) resolve a type.
-const MOB_TYPES_BY_NAME: Record<string, MobType> = Object.fromEntries(MOB_TYPES.map((m) => [m.n, m]));
 
 /** Cooldown slots: every key, plus the air forms of Q, W and E. */
 const SLOTS = [...SKILL_ORDER, 'rush-toss.air', 'rising-arrows.air', 'crystal-tide.air'];
@@ -346,7 +343,7 @@ export function playerNudgeX(): number {
 
 /** Map a spawn's stored mob level back to its MobType. */
 function mobTypeFor(name: string | undefined): MobType {
-  return MOB_TYPES_BY_NAME[name ?? ''] ?? MOB_TYPES[0];
+  return MOB_BY_NAME[name ?? ''] ?? MOB_TYPES[0];
 }
 
 /** Award experience, cascading through as many levels as it covers. */
