@@ -173,7 +173,7 @@ function fireBuffered(): void {
 }
 
 /** Up beside a town NPC talks to them; standing on a portal, Up warps to
- *  where it leads (the next floor; a town's also lead down, and its up
+ *  where it leads (the next floor; a rest's way down, and the towns' up
  *  portals into the areas above). True if the player left the floor. */
 function usePortal(): boolean {
   const feet = player.y + player.h;

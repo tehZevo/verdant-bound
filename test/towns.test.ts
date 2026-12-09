@@ -45,13 +45,13 @@ describe('Saltwick Port', () => {
     expect(JSON.stringify(game.floor.platforms)).toBe(layout);
   });
 
-  it('has one way up and one down, and only training dummies', () => {
-    const [up, down] = ways(game.floor);
-    expect(ways(game.floor).length).toBe(2);
+  it('has one way up, no way down, and only training dummies', () => {
+    const [up] = ways(game.floor);
+    expect(ways(game.floor).length).toBe(1);
     expect(placeKey(up.to)).toBe('woods-1');
     expect(up.down).toBeFalsy();
-    expect(down.down).toBe(true);
-    expect(placeKey(down.to)).toBe('driftwood');
+    // a full town's way back is its warp pedestal, not a free-standing door (#1476)
+    expect(game.floor.portals.some((p) => p.warp)).toBe(true);
     for (const m of game.mobs) expect(m.training).toBe(true);
   });
 
@@ -63,16 +63,13 @@ describe('Saltwick Port', () => {
     expect(game.floor.ropes[0].y1).toBe(deckTop);
   });
 
-  it('a loft over the deck holds the way down, up a ladder, with headroom under it', () => {
+  it('a loft over the deck has headroom under it', () => {
     const f = game.floor;
     const deck = f.platforms.filter((p) => p.block === 1), loft = f.platforms.filter((p) => p.block === 2);
     const deckTop = Math.min(...deck.map((p) => p.y));
     const loftTop = Math.min(...loft.map((p) => p.y)), loftBottom = Math.max(...loft.map((p) => p.y + p.h));
-    const wayDown = f.portals.find((q) => q.down)!;
     const ladder = f.ladders[1];
     expect(f.layout).toBe('loft');
-    expect(wayDown.y).toBe(loftTop);
-    expect(loft.some((p) => !p.inner && p.y === loftTop && wayDown.x >= p.x && wayDown.x <= p.x + p.w)).toBe(true);
     expect(ladder.y1).toBe(loftTop);
     expect(ladder.y2).toBe(deckTop);
     expect(deckTop - loftBottom).toBeGreaterThanOrEqual(player.h + 4);
@@ -107,11 +104,11 @@ describe('Saltwick Port', () => {
 describe('other towns', () => {
   beforeEach(() => release());
 
-  it('a town\'s way down goes to the town its path started from, not the floor below', () => {
-    gotoPlace({ town: 'mossgate' });
-    standAt(game.floor.portals[game.floor.portals.length - 1]);
+  it('a rest\'s way down goes to the town its path started from, not the floor below', () => {
+    gotoPlace({ town: 'fernwick' });
+    standAt(game.floor.portals.find((q) => q.down)!);
     tap('up');
-    expect(here()).toBe('fernwick');
+    expect(here()).toBe('reedmouth');
     expect(game.floor.town).toBeTruthy();
   });
 });
@@ -332,12 +329,13 @@ describe('the map of towns and paths', () => {
     }
   });
 
-  it('a town has a way up per area starting there, and one way down', () => {
+  it('a town has a way up per area starting there; only a rest keeps a way down', () => {
     for (const t of TOWNS) {
       gotoPlace({ town: t.id });
       const doors = ways(game.floor);
       expect(doors.filter((p) => !p.down).length, t.name).toBe(pathsFrom(t.id).filter((p) => !p.next).length);
-      expect(doors.filter((p) => p.down).length).toBeLessThanOrEqual(1);
+      // a full town's way back is its warp pedestal (#1476), so it keeps no free-standing door
+      expect(doors.filter((p) => p.down).length, t.name).toBe(t.rest ? 1 : 0);
     }
   });
 
@@ -396,15 +394,17 @@ describe('places (a town, or a path and a floor)', () => {
     for (const p of PATHS) expect(townDepth(p.to[0])).toBeGreaterThan(townDepth(p.from[0]));
   });
 
-  it('a path ending at several towns gives each one a way down', () => {
+  it('a path ending at several towns gives each rest a way down; a full town keeps none (#1476)', () => {
     const p = PATHS.find((x) => x.id === 'caves')!;
     expect(pathsInto('fernwick').map((x) => x.id)).toEqual(['meadows', 'caves']);
     p.to.push('mossgate'); // the Caves now end at Mossgate as well as Bower
-    gotoPlace({ town: 'mossgate' });
-    expect(pathsInto('mossgate').map((x) => x.id)).toEqual(['caves', 'riverbank', 'crags']);
+    gotoPlace({ town: 'fernwick' });
     const downs = game.floor.portals.filter((q) => q.down);
-    expect(downs.map((q) => placeKey(q.to))).toEqual(['reedmouth', 'fernwick']);
-    expect(downs.every((q) => q.x > 0 && q.x < WORLD.w)).toBe(true); // both stand on the ground
+    expect(downs.map((q) => placeKey(q.to))).toEqual(['reedmouth']);
+    expect(downs.every((q) => q.x > 0 && q.x < WORLD.w)).toBe(true); // it stands on the ground
+    gotoPlace({ town: 'mossgate' }); // a full town: its warp pedestal is the way back
+    expect(game.floor.portals.filter((q) => q.down).length).toBe(0);
+    expect(game.floor.portals.some((q) => q.warp)).toBe(true);
     p.to.pop();
   });
 
@@ -436,11 +436,13 @@ describe('places (a town, or a path and a floor)', () => {
   });
 
 
-  it('a town at the end of a branch has only its way down, and nothing lies past it', () => {
+  it('a town at the end of a branch has only its warp, and nothing lies past it', () => {
     release();
     gotoPlace({ town: 'hollowmere' });
-    expect(ways(game.floor).length).toBe(1);
-    expect(game.floor.portals.find((p) => p.down)!.down).toBe(true);
+    // no way up (nothing leads on) and no free-standing way down: the warp
+    // pedestal is its only door (#1476)
+    expect(ways(game.floor).length).toBe(0);
+    expect(game.floor.portals.some((p) => p.warp)).toBe(true);
     gotoPlace(nextPlace(game.floor.place)); // a warp past it stays in the town
     expect(game.floor.town).toBeTruthy();
     expect(placeName(game.floor.place)).toBe('Hollowmere Town');
