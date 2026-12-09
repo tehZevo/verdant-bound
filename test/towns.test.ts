@@ -399,7 +399,7 @@ describe('places (a town, or a path and a floor)', () => {
   it('a path ending at several towns gives each one a way down', () => {
     const p = PATHS.find((x) => x.id === 'caves')!;
     expect(pathsInto('fernwick').map((x) => x.id)).toEqual(['meadows', 'caves']);
-    p.to.push('mossgate'); // the Caves now end at Mossgate as well as Fernwick
+    p.to.push('mossgate'); // the Caves now end at Mossgate as well as Bower
     gotoPlace({ town: 'mossgate' });
     expect(pathsInto('mossgate').map((x) => x.id)).toEqual(['caves', 'riverbank', 'crags']);
     const downs = game.floor.portals.filter((q) => q.down);

@@ -25,7 +25,7 @@ export const TOWN_LOOKS: Record<string, Extra[]> = {
   'Saltwick Port': [hair(0), SPIKY, ...eyes(BLUE, HAZEL)], // auburn
   'Driftwood Rest': [hair(13), ...eyes(BROWN, HAZEL)],    // sand
   'Mossgate Village': [hair(7), ...eyes(GREEN, HAZEL)],   // moss
-  'Fernwick Hamlet': [TWIN_TAILS, ...eyes(GREEN, BROWN)],
+  'Bower Hamlet': [TWIN_TAILS, ...eyes(GREEN, BROWN)],
   'Sporehollow Camp': [hair(3), ...eyes(VIOLET, RED)],    // lavender
   'Glimmerdeep Town': [hair(12), ...eyes(BLUE, VIOLET)],  // violet
   'Treetop Rest': [...eyes(GREEN, HAZEL)],                // every hair colour is spoken for: leaf-green eyes

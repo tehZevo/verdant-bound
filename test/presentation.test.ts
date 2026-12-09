@@ -237,12 +237,12 @@ describe('town extras (each town\'s stylist sells its own, which buying unlocks 
   describe('a hair style is bought for one body only', () => {
     beforeEach(() => clearUnlocks());
 
-    it('Fernwick Hamlet sells her Twin Tails', () => {
-      expect(offeredAt('Fernwick Hamlet')('style', 2, 0)).toBe(true);
+    it('Bower Hamlet sells her Twin Tails', () => {
+      expect(offeredAt('Bower Hamlet')('style', 2, 0)).toBe(true);
     });
 
-    it('Fernwick Hamlet does not sell his Spiky', () => {
-      expect(offeredAt('Fernwick Hamlet')('style', 2, 1)).toBe(false);
+    it('Bower Hamlet does not sell his Spiky', () => {
+      expect(offeredAt('Bower Hamlet')('style', 2, 1)).toBe(false);
     });
 
     it('Saltwick Port sells his Spiky', () => {
@@ -254,12 +254,12 @@ describe('town extras (each town\'s stylist sells its own, which buying unlocks 
     });
 
     it('buying her Twin Tails unlocks them for her', () => {
-      unlockExtras([TOWN_LOOKS['Fernwick Hamlet'][0]], 0);
+      unlockExtras([TOWN_LOOKS['Bower Hamlet'][0]], 0);
       expect(isUnlocked('style', 2, 0)).toBe(true);
     });
 
     it('buying her Twin Tails does not unlock his Spiky', () => {
-      unlockExtras([TOWN_LOOKS['Fernwick Hamlet'][0]], 0);
+      unlockExtras([TOWN_LOOKS['Bower Hamlet'][0]], 0);
       expect(isUnlocked('style', 2, 1)).toBe(false);
     });
   });
