@@ -8,7 +8,7 @@ An entry in the roster fixes all of the following:
 
 - **name** — unique across the roster; no two mobs are a "Garden Snail".
 - **level** — the mob's own, and the single source of its HP, damage, EXP, the coins it pays and the gear it drops.
-- **species** — its share of the level curve: HP and damage multipliers, giving each area a light and a heavy creature.
+- **species** — its share of the level curve: HP and damage multipliers, giving each area a light and a heavy creature. Its HP share also scales its EXP: an enemy with 1.3x HP pays 1.3x EXP.
 - **build** — size, speed, colour, and whether it flies.
 - **areas** — where it lives. A variant (a Green Snail, a Ram) belongs to its base's areas and wears its base's art.
 

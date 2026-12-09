@@ -162,7 +162,9 @@ export function spawnMob(s: Spawn, type: MobType, elite = false, instant = false
     type, name: type.n, hp, hpMax: hp, spd: Math.round(type.spd * P.MOB_SPEED * e.SPD),
     dmg: Math.round(dmgMax * (0.5 + Math.random() * 0.5)), // ...and hits you far harder per level
     fly: !!type.fly, col: type.col,
-    level, exp: mobExp(level) * e.EXP,
+    // its species' HP share scales its EXP (an hp-130 species pays 1.3x an
+    // hp-100 one's), and an elite's multiplier rides on top of that (#1449)
+    level, exp: Math.round(mobExp(level) * (type.hp / 100)) * e.EXP,
     stun: 0, atkCd: 0, airTime: 0, aggro: false, hitFlash: 0, barT: 0, anim: Math.random() * 6, idleT: 0,
     ...(instant ? {} : { fadeIn: P.SPAWN_FADE }),
     spawn: s,
