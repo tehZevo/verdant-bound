@@ -32,10 +32,10 @@ export const townPlanFor = (town: string, ward?: string): TownPlan =>
  *  - loft: the two decks, plus a loft over the west deck's right side holding the way down;
  *  - market: two stall decks either side, a bridge between them up top;
  *  - terrace: two terraces stepping up to the right, and a ledge off to the right;
- *  - rest: a deck, a terrace and a bridge, and a shopkeeper (see buildRest).
- * Every town has at least two decks just over the ground with its people
- * spread across them, at heights a tile apart. Every level has two or three
- * tiles of headroom under the next one up. Houses,
+ *  - rest: the ground and one deck holding its shopkeeper (see buildRest).
+ * Every town but a rest has at least two decks just over the ground with its
+ * people spread across them, at heights a tile apart. Every level has two or
+ * three tiles of headroom under the next one up. Houses,
  * lamps, benches and the like (decor) are drawn behind; they never collide
  * (benches can be sat on: see benchAt in chairs.ts).
  */
@@ -218,25 +218,21 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
   return { x: 0, y: G };
 }
 
-/** A rest: half the art of a town. A deck with a ladder and the shopkeeper, a
- *  terrace to its right, and a bridge between them up top. It keeps two
- *  services, the shop and the quest board: no sage, stylist or chair
- *  merchant. The ways up stand on the ground below, and so does the town's
- *  one way down, on the clear ground where a full town's warp pedestal
- *  would stand (#1310 — the rest has no pedestal, no warp). */
+/** A rest: a town at its smallest (#1462). The ground, one deck holding its
+ *  shopkeeper, and nothing else to climb — a stop to buy and sit, not a place
+ *  to tour. The shop is its one service: no quest board (quests live in the
+ *  full towns), no sage, stylist or chair merchant. The ways up stand on the
+ *  ground below, and so does the town's one way down, on the clear ground
+ *  where a full town's warp pedestal would stand (#1310 — the rest has no
+ *  pedestal, no warp). */
 function buildRest(k: TownKit): { x: number; y: number } {
-  const { G, T, level, at, ladder, rope, npc, deco } = k;
+  const { G, T, level, at, ladder, npc, deco } = k;
   const deck = level(7, 8, 1);
   ladder(7, deck.top, G);
   npc('shop', at(11) + 4, deck.top);
-  npc('board', at(11), G);
-  const terrace = level(21, 8, 1);
-  rope(28, terrace.top, G);
-  const bridge = level(13, 7, 2);
-  ladder(13, bridge.top, deck.top); rope(19, bridge.top, G);
-  deco('house', at(10) + T / 2, deck.top); deco('lamp', at(24), terrace.top);
-  deco('flowers', at(15) - 2, bridge.top); deco('bench', at(17), G);
-  return { x: at(16) + T / 2, y: bridge.top };
+  deco('house', at(10) + T / 2, deck.top);
+  deco('lamp', at(4), G); deco('flowers', at(20), G); deco('bench', at(24), G);
+  return { x: at(16) + T / 2, y: G };
 }
 
 /** The ground x a town's *i*th way up stands on: the first at the left end of

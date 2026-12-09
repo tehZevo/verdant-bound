@@ -185,12 +185,12 @@ describe('every town', () => {
     expect(TOWN_PLANS).toContain('rest');
   });
 
-  it('a rest keeps the shop and the quest board and drops the rest of the town', () => {
+  it('a rest keeps the shop and drops the rest of the town, the quest board included (#1462)', () => {
     const t = TOWNS.find((x) => x.id === 'saltwick')!;
     t.rest = true;
     gotoPlace({ town: 'saltwick' });
     expect(game.floor.layout).toBe('rest');
-    expect(game.floor.npcs?.map((n) => n.kind)).toEqual(['shop', 'board']);
+    expect(game.floor.npcs?.map((n) => n.kind)).toEqual(['shop']);
     t.rest = false;
   });
 
