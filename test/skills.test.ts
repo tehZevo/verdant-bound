@@ -9,7 +9,7 @@ import { activeSkill, skillStats, shotCount } from '../src/progress';
 import { cast } from '../src/skills';
 import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { surfaceYAt } from '../src/surface';
-import { hasStatus } from '../src/status';
+import { applyStatus, hasStatus } from '../src/status';
 import { echoPose, castSince } from '../src/drawentities';
 import { localPose } from '../src/net';
 import { archerFrameIndex, pairFold } from '../src/archer';
@@ -66,6 +66,33 @@ describe('Double Shot (Z)', () => {
     learn(1);
     player.ranks['double-shot'] = false;
     expect(firstShot()).toBe('arrow');
+  });
+
+  it('pays the 1.3x burn bonus against a burning enemy, like Bolt Flurry (#1446)', () => {
+    learn(SNAIL.lvl);
+    /** Step until no cast, queued press or arrow is still in flight. */
+    const settle = (): void => {
+      for (let i = 0; i < 240
+        && (player.casting.useT > 0 || player.casting.recoverT > 0 || player.casting.queued || game.shots.length > 0); i++) step(1);
+    };
+    // the cast's damage with every roll fixed, burning or not (the burn's own
+    // ticks stay out: it expires before the last beat and never reaches one)
+    const castDamage = (burn: boolean): number => {
+      settle(); // the previous cast is fully done: nothing of it leaks into this one
+      const m = dummy(160);
+      if (burn) applyStatus(m, 'burn', { dur: 0.9 });
+      vi.spyOn(Math, 'random').mockReturnValue(0.2); // lands and does not crit
+      tap('z');
+      step(Math.ceil((P.Z_WINDUP + 0.2) / P.STEP) + 4); // the draw and the flight
+      vi.restoreAllMocks();
+      const dealt = 1e6 - m.hp;
+      settle(); // the cast's recovery ends inside this test, not the next one's
+      return dealt;
+    };
+    const plain = castDamage(false);
+    const bonus = castDamage(true);
+    expect(plain).toBeGreaterThan(0);
+    expect(bonus / plain).toBeCloseTo(1.3, 1);
   });
 
   it('looses its 2 strikes one after another, not side by side', () => {

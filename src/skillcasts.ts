@@ -46,8 +46,9 @@ function strikes(n: number, fire: (i: number) => void): void {
 /** Quick Shot / Double Shot: draw the bow (a short windup), then release
  *  `n` strikes (Quick Shot's lone arrow, Double Shot's two bolts one after the
  *  other), each sending one arrow at each of the closest enemies, flying out
- *  at ARROW_V. Off a Skyward Assault hover it's a ground link, so it drops you
- *  (see links.ts). */
+ *  at ARROW_V. Their hits carry the 1.3x bonus against burning enemies, like
+ *  Bolt Flurry's (see burnBonus). Off a Skyward Assault hover it's a ground
+ *  link, so it drops you (see links.ts). */
 const twinShot = (sprite: ShotSprite, n: number): Cast => (r) => {
   endHover();
   pose('shoot', 'double-shot');
@@ -70,7 +71,7 @@ const twinShot = (sprite: ShotSprite, n: number): Cast => (r) => {
     strikes(n, (k) => {
       sfx.shoot();
       ends.forEach((m, i) => {
-        const onHit = m && k === 0 ? (): void => { damage(m, r.dmg, { hits: shots }); if (i === 0) windArrows(face); } : undefined;
+        const onHit = m && k === 0 ? (): void => { damage(m, r.dmg, { hits: shots, burnBonus: true }); if (i === 0) windArrows(face); } : undefined;
         spawnArrow(mx, my, m ? m.x : mx + face * reach, onHit, { speed: P.ARROW_V, sprite, dir: face, lead: shotLead(sprite) });
       });
     });
