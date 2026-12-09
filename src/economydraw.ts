@@ -1,7 +1,7 @@
 import { ctx } from './canvas';
 import { game, player } from './state';
 import { pet } from './pets';
-import { labelShadow, text, textWidth } from './font';
+import { labelShadow, text } from './font';
 import { keyName } from './input';
 import { CARRY_T, carrying, gearDrops, weaponWatt, armorDef, baseWatt, gearDef, type GearItem } from './gear';
 import { ICON, iconFrame, shadeIcon } from './icons';
@@ -124,44 +124,48 @@ function drawBowl(n: Npc): void {
   ctx.drawImage(bowl, Math.round(n.x - 5 - bowl.width), Math.round(n.y - bowl.height + 1));
 }
 
-/** The sage's window (screen space): the job on offer, and the reset below it. */
+/** The sage's window (screen space): the job on offer, and the reset below it.
+ *  Tiny font, so the rows run tight (#1461). */
 export function drawTrainer(): void {
   const { w, h } = game.view;
   ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
-  const bw = 208, bh = 52 + SAGE_ITEMS.length * 14, bx = Math.round((w - bw) / 2), by = Math.round((h - bh) / 2);
+  const ROW = 12, head = 16, foot = 8;
+  const bw = 208, bh = head + SAGE_ITEMS.length * ROW + foot, bx = Math.round((w - bw) / 2), by = Math.round((h - bh) / 2);
   ctx.fillStyle = '#101a2e'; ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
   const job = hereSage()!;
-  text(ctx, sageName(job), w / 2, by + 6, 1, GOLD, 'center');
-  text(ctx, `${wallet.coins}G`, bx + bw - 6, by + 6, 1, GOLD, 'right');
+  tinyText(ctx, sageName(job), w / 2, by + 5, GOLD, 'center');
+  tinyText(ctx, `${wallet.coins}G`, bx + bw - 6, by + 5, GOLD, 'right');
   SAGE_ITEMS.forEach((label, i) => {
-    const y = by + 24 + i * 14, sel = trainer.sel === i;
+    const y = by + head + i * ROW, sel = trainer.sel === i;
     const cost = label === 'ADVANCE' ? 0 : RESPEC_PRICE; // both resets cost the same
     const now = label === 'ADVANCE' ? advanceLabel(job) : label === 'RESKILL' ? `${player.sp} SP` : `${player.ap} AP`;
-    if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 3.5, bw - 9, 13); }
-    text(ctx, `${label}  > ${now}`, bx + 9, y, 1, HI, 'left');
-    text(ctx, cost ? `${cost}G` : '', bx + bw - 9, y, 1, wallet.coins >= cost ? GOLD : '#e07a8a', 'right');
+    if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 3.5, bw - 9, ROW - 1); }
+    tinyText(ctx, `${label}  > ${now}`, bx + 9, y, HI, 'left');
+    tinyText(ctx, cost ? `${cost}G` : '', bx + bw - 9, y, wallet.coins >= cost ? GOLD : '#e07a8a', 'right');
   });
 }
 
-/** The quest board's window: your quests (with progress), then postings. */
+/** The quest board's window: your quests (with progress), then postings.
+ *  Tiny font, so the rows run tight (#1461). */
 export function drawBoard(): void {
   const { w, h } = game.view;
   ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
   const rows = boardRows();
-  const bw = 232, bh = 52 + Math.max(1, rows.length) * 14, bx = Math.round((w - bw) / 2), by = Math.round((h - bh) / 2);
+  const ROW = 12, head = 16, foot = 8;
+  const bw = 232, bh = head + Math.max(1, rows.length) * ROW + foot, bx = Math.round((w - bw) / 2), by = Math.round((h - bh) / 2);
   ctx.fillStyle = '#101a2e'; ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-  text(ctx, 'QUEST BOARD', w / 2, by + 6, 1, GOLD, 'center');
-  text(ctx, `${quests.length}/${QUEST_MAX}`, bx + bw - 6, by + 6, 1, DIM, 'right');
-  if (!rows.length) text(ctx, 'NO POSTINGS HERE', w / 2, by + 24, 1, DIM, 'center');
+  tinyText(ctx, 'QUEST BOARD', w / 2, by + 5, GOLD, 'center');
+  tinyText(ctx, `${quests.length}/${QUEST_MAX}`, bx + bw - 6, by + 5, DIM, 'right');
+  if (!rows.length) tinyText(ctx, 'NO POSTINGS HERE', w / 2, by + head + 3, DIM, 'center');
   rows.forEach(({ q, active }, i) => {
-    const y = by + 24 + i * 14;
-    if (board.sel === i) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 3.5, bw - 9, 13); }
+    const y = by + head + i * ROW;
+    if (board.sel === i) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 3.5, bw - 9, ROW - 1); }
     const tag = active === null ? 'NEW' : isDone(q) ? 'DONE' : `${q.have}/${q.need}`;
     const col = active === null ? DIM : isDone(q) ? '#9be89b' : HI;
-    text(ctx, `${tag}  ${active === null ? `${q.need} ` : ''}${questTarget(q)}`, bx + 9, y, 1, col, 'left');
-    text(ctx, `${q.exp}XP ${q.coins}G`, bx + bw - 9, y, 1, GOLD, 'right');
+    tinyText(ctx, `${tag}  ${active === null ? `${q.need} ` : ''}${questTarget(q)}`, bx + 9, y, col, 'left');
+    tinyText(ctx, `${q.exp}XP ${q.coins}G`, bx + bw - 9, y, GOLD, 'right');
   });
 }
 
@@ -245,20 +249,24 @@ export function drawPotions(): void {
 const LIST_ROWS = 7, ROW_H = 14;
 
 /** The shop window's box (screen space), shared by the drawing and the
- *  click hit-test so a click lands where the window is drawn. */
+ *  click hit-test so a click lands where the window is drawn. Tiny font (#1461):
+ *  the head holds the title and the tab bar, the foot one caption line. */
 export function shopBox(): { bx: number; by: number; bw: number; bh: number } {
   const { w, h } = game.view;
   const shown = Math.max(4, Math.min(LIST_ROWS, shopRows().length));
-  const head = 40, foot = 30;
+  const head = 30, foot = 24;
   const bw = 208, bh = head + shown * ROW_H + foot;
   return { bx: Math.round((w - bw) / 2), by: Math.round((h - bh) / 2), bw, bh };
 }
+
+/** Where a tab's label sits: BUY at the left, SELL a word-width past it. */
+const shopTabX = (bx: number, selling: boolean): number => bx + 8 + (selling ? tinyWidth('BUY') + 12 : 0);
 
 /** The BUY / SELL tab's rectangle: the tab bar is clickable. */
 export function shopTabBox(selling: boolean): { x: number; y: number; w: number; h: number } {
   const { bx, by } = shopBox();
   const label = selling ? 'SELL' : 'BUY';
-  return { x: (selling ? bx + 44 : bx + 8) - 3, y: by + 22 - 4, w: textWidth(label) + 6, h: 12 };
+  return { x: shopTabX(bx, selling) - 3, y: by + 15 - 4, w: tinyWidth(label) + 6, h: 12 };
 }
 
 /** The item a row's icon wears (#1106): a sell row's own bag piece, or the
@@ -273,26 +281,26 @@ function rowItem(r: ShopRow): Item | undefined {
 /** The shop window (screen space). One list, which is the shopkeeper's stock
  *  when buying and your whole bag when selling; Left/Right flip between them.
  *  Both sides read the same way: the item's icon, its name, how many you
- *  carry, and the price. */
+ *  carry, and the price. Tiny font (#1461); the rows keep their 14px pitch
+ *  because the 12px icons set it, the text centres inside it. */
 export function drawShop(): void {
   const { w, h } = game.view;
   ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
   const rows = shopRows(), shown = Math.max(4, Math.min(LIST_ROWS, rows.length));
   const { bx, by, bw, bh } = shopBox();
-  const head = 40;
+  const head = 30;
   const buying = !shop.selling;
   ctx.fillStyle = '#101a2e'; ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-  text(ctx, 'SHOP', w / 2, by + 6, 1, GOLD, 'center');
-  text(ctx, `${wallet.coins}G`, bx + bw - 6, by + 6, 1, GOLD, 'right');
+  tinyText(ctx, 'SHOP', w / 2, by + 5, GOLD, 'center');
+  tinyText(ctx, `${wallet.coins}G`, bx + bw - 6, by + 5, GOLD, 'right');
 
   // the two lists, shown as a tab bar under the title: the one showing wears
   // an underline, the same as the Esc menu's strip
-  const ty = by + 22, tab = buying ? 'BUY' : 'SELL';
-  const tx = buying ? bx + 8 : bx + 44;
-  text(ctx, 'BUY', bx + 8, ty, 1, buying ? GOLD : DIM, 'left');
-  text(ctx, 'SELL', bx + 44, ty, 1, buying ? DIM : GOLD, 'left');
-  ctx.fillStyle = GOLD; ctx.fillRect(tx - 3, ty + 8, textWidth(tab) + 6, 1);
+  const ty = by + 15, tab = buying ? 'BUY' : 'SELL';
+  tinyText(ctx, 'BUY', shopTabX(bx, false), ty, buying ? GOLD : DIM, 'left');
+  tinyText(ctx, 'SELL', shopTabX(bx, true), ty, buying ? DIM : GOLD, 'left');
+  ctx.fillStyle = GOLD; ctx.fillRect(shopTabX(bx, !buying) - 3, ty + 7, tinyWidth(tab) + 6, 1);
 
   // the list, scrolled to keep the cursor in view
   const top = Math.max(0, Math.min(shop.sel - shown + 1, rows.length - shown));
@@ -303,15 +311,15 @@ export function drawShop(): void {
     const item = rowItem(r);
     if (item) drawItemIcon(ctx, item, bx + 6, y - 3);
     const name = buying && r.key ? `${r.name} - ${keyName(r.key)}` : r.name;
-    text(ctx, name, bx + (item ? 20 : 9), y, 1, HI, 'left');
-    text(ctx, `x${r.count ?? stockCount(r)}`, bx + 140, y, 1, DIM, 'left');
-    text(ctx, `${r.price}G`, bx + bw - 9, y, 1, buying && wallet.coins < r.price ? '#e07a8a' : GOLD, 'right');
+    tinyText(ctx, name, bx + (item ? 20 : 9), y + 1, HI, 'left');
+    tinyText(ctx, `x${r.count ?? stockCount(r)}`, bx + 140, y + 1, DIM, 'left');
+    tinyText(ctx, `${r.price}G`, bx + bw - 9, y + 1, buying && wallet.coins < r.price ? '#e07a8a' : GOLD, 'right');
   });
-  if (!rows.length) text(ctx, 'YOUR BAG IS EMPTY', w / 2, by + head + 6, 1, DIM, 'center');
+  if (!rows.length) tinyText(ctx, 'YOUR BAG IS EMPTY', w / 2, by + head + 6, DIM, 'center');
 
   const row = rows[Math.min(shop.sel, rows.length - 1)];
-  text(ctx, row ? row.desc : 'NOTHING TO SELL',
-    w / 2, by + bh - 12, 1, '#5d708f', 'center');
+  tinyText(ctx, row ? row.desc : 'NOTHING TO SELL',
+    w / 2, by + bh - 11, '#5d708f', 'center');
 
   drawShopCompare();
 }
@@ -336,7 +344,7 @@ export function shopCompareBox(): { x: number; y: number; w: number; h: number }
   const cmp = shopCompare();
   const line = cmp ? compareLine(cmp).s : '';
   const { w, h } = game.view;
-  const pw = textWidth(line) + 10, ph = 13;
+  const pw = tinyWidth(line) + 10, ph = 11;
   return {
     x: clamp(w - 8 - pw, 2, w - pw - 2),
     y: clamp(8, 2, h - ph - 2),
@@ -355,5 +363,5 @@ export function drawShopCompare(): void {
   const { s, col } = compareLine(cmp);
   ctx.fillStyle = '#101a2e'; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  text(ctx, s, x + w / 2, y + 3, 1, col, 'center');
+  tinyText(ctx, s, x + w / 2, y + 3, col, 'center');
 }

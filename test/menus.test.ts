@@ -28,6 +28,10 @@ import type { SkillKey } from '../src/types';
 import { START } from '../src/world';
 import { barIcons } from '../src/hud';
 import { sfx } from '../src/audio';
+import { SAGE_ITEMS, sellList, shopStock } from '../src/economy';
+import { GEAR_LADDER } from '../src/gear';
+import { PET_KINDS } from '../src/pets';
+import { CHAIR_KINDS } from '../src/chairs';
 import { editableSkills, linkTargets, openSkillEditor, resetSkill, skillEditor, skillEditorInput } from '../src/skilleditor';
 
 // The dev skill editor (?dev, then T). The left pane lists skills; Enter picks
@@ -316,6 +320,30 @@ describe('HUD numbers', () => {
 
   it('a tiny "1.5K" is 19px wide (5px glyphs, a 1px dot, 1px gaps)', () => {
     expect(tinyWidth('1.5K')).toBe(19);
+  });
+
+  it('every NPC window\'s strings are tinyable (#1461)', () => {
+    // the windows' own copy: shop stock and bag rows, the sage's menu, the
+    // board's quests, the pet keeper's and chair merchant's stock, the
+    // stylist's rows and values — plus the compare chip's lines
+    const strings: string[] = [
+      ...shopStock().flatMap((r) => [r.name, r.desc]),
+      ...sellList().flatMap((r) => [r.name, r.desc]),
+      'SHOP', 'BUY', 'SELL', 'NOTHING TO SELL', 'YOUR BAG IS EMPTY', 'WATT 14 (+2)', 'DEF 5 (-1)', 'No difference',
+      ...SAGE_ITEMS, 'ADVANCE  > FLEETFOOT', 'RESKILL  > 1 SP', 'RESTAT  > 3 AP', 'AT THE TOP',
+      'QUEST BOARD', 'NO POSTINGS HERE', 'NEW  5 BLUE SNAIL', 'DONE', '3/5', '120XP 50G',
+      'PET KEEPER', 'PET LICENSE', 'LICENSED', 'PET FOOD x3', 'ON', 'OFF', 'WEARING',
+      'CHAIRS', 'F TO SIT', 'YOURS', 'OWNED',
+      'STYLIST', 'NEW ARCHER', 'HAIR', 'HAIR COLOUR', 'SKIN', 'EYES', 'OUTFIT', 'HAT', 'DONE  500 G', '*', '<', '>',
+    ];
+    for (const s of strings) expect(tinyable(s), s).toBe(true);
+    // and the data behind them: every gear, potion, pet, hat, chair and quest name
+    const data = [
+      ...Object.values(GEAR_LADDER).flat().map((g) => g.name),
+      ...Object.values(PET_KINDS).map((p) => `${p.name} ${p.desc}`),
+      ...Object.values(CHAIR_KINDS).map((c) => `${c.name} ${c.desc}`),
+    ];
+    for (const s of data) expect(tinyable(s), s).toBe(true);
   });
 });
 
