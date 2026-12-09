@@ -49,4 +49,6 @@ The world runs on a purely visual day/night cycle: one real minute is one in-gam
 
 The cycle is off for now — the night read too dark — until it returns lighter, a slight darkening and tint. While it is off the world carries no tint and the HUD shows no time; the whole system sits behind one switch.
 
+An area may define a night table: when the clock says night — 20:00 until 05:00 — its floors field that roster instead of their own, and the area's boss and its summons follow the same table. An area without one fields its own roster at every hour, and there is no global night rule: the change is local to opted-in areas, and which areas get a table is a per-area content call. The swap follows the clock itself, whether or not the tint cycle is on.
+
 Lamps and fires are the exception: the art pipeline marks a glowing piece's glowing pixels as emissive — a second baked image of only those pixels — and they are drawn back over the tint, so the lights stay bright while the world dims. Nothing about the cycle affects gameplay.

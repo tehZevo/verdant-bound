@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arena, BEE, climb, dummy, ground, release, step } from './helpers';
 import { BAR_SHOW, damage, DYING_MAX, killMob, NUM_GAP, STUN_MIN } from '../src/combat';
-import { AREA_MOB_CAP, ELITE, MOB_BODIES, MOB_TIERS, MOB_TYPES, P } from '../src/config';
+import { AREA_MOB_CAP, ELITE, MOB_BODIES, MOB_TIERS, MOB_TYPES, NIGHT_TABLES, P } from '../src/config';
 import { drops } from '../src/economy';
 import { DRAWN, hasMobArt, paintsIdle, paintsJump } from '../src/mobart';
 import { areaMobs, floorMobs } from '../src/floor';
@@ -253,6 +253,43 @@ describe('enemy types', () => {
     const first = lvl(1), last = lvl(2); // the area's bottom and top floors
     expect(first[0]).toBeLessThan(last[0]); // the top fields a stronger mob than the bottom
     expect(first[1]).toBeGreaterThanOrEqual(first[0]); // the pair straddles upward
+  });
+});
+
+describe("an area's night table (#1298)", () => {
+  afterEach(() => { delete NIGHT_TABLES['Echoing Caves']; });
+
+  /** The wall clock at `h` hours into the cycle. */
+  const atHour = (h: number): void => { vi.spyOn(Date, 'now').mockReturnValue(h * 60_000); };
+
+  it('an area with a night table fields it at night and its own roster by day', () => {
+    NIGHT_TABLES['Echoing Caves'] = ['Bat', 'Glowmoth']; // the caves' own are Rock Crawler, Bat, Ember Crawler
+    atHour(22);
+    expect(areaMobs('Echoing Caves').map((m) => m.n)).toEqual(['Bat', 'Glowmoth']);
+    atHour(12);
+    const day = areaMobs('Echoing Caves').map((m) => m.n);
+    expect(day).toContain('Bat');
+    expect(day).not.toContain('Glowmoth'); // its own roster stands by day
+    vi.restoreAllMocks();
+  });
+
+  it('an area without a night table is unchanged at any hour', () => {
+    atHour(22);
+    const night = areaMobs('Echoing Caves').map((m) => m.n);
+    atHour(12);
+    expect(areaMobs('Echoing Caves').map((m) => m.n)).toEqual(night);
+    expect(night).toContain('Bat');
+    vi.restoreAllMocks();
+  });
+
+  it('a table that does not resolve to a fieldable pair leaves the roster standing', () => {
+    atHour(22);
+    const own = areaMobs('Echoing Caves').map((m) => m.n);
+    NIGHT_TABLES['Echoing Caves'] = ['Bat']; // one name: not a pair
+    expect(areaMobs('Echoing Caves').map((m) => m.n)).toEqual(own);
+    NIGHT_TABLES['Echoing Caves'] = ['Not A Mob']; // names nothing
+    expect(areaMobs('Echoing Caves').map((m) => m.n)).toEqual(own);
+    vi.restoreAllMocks();
   });
 });
 

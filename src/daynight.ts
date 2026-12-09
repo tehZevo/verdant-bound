@@ -36,6 +36,14 @@ export function clockLabel(): string {
   return `${String(hh).padStart(2, '0')}:${String(Math.floor((h - hh) * 60)).padStart(2, '0')}`;
 }
 
+/** Whether the clock says night at hour `h` (wrapped to 0..24): the hours the
+ *  world's tint is fully night — 20:00 until 05:00. The ramps either side of
+ *  them (dawn and dusk) are not night. Defaults to right now. */
+export const isNight = (h: number = dayHour()): boolean => {
+  const hour = ((h % 24) + 24) % 24;
+  return hour >= 20 || hour < 5;
+};
+
 /* The tint's keyframes: an hour and the multiply colour it carries. Day is
    white (a white multiply changes nothing); night is a deep moonlit blue that
    both dims and cools the world; dusk and dawn pass through warm oranges.
