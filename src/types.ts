@@ -143,6 +143,10 @@ export interface Climbable {
   x: number;
   y1: number;
   y2: number;
+  /** The block this climb was hung for (1-based; see floor.ts). Used to tell a
+   *  block's own climb from one an earlier block hung that a later block's
+   *  buryAndLift lifted onto this block's surface (#1464). */
+  blk?: number;
 }
 
 export interface MobType {
