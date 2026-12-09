@@ -1,4 +1,4 @@
-import { AREA_MOB_CAP, MOB_TYPES, NIGHT_TABLES, P, WORLD, TILE } from './config';
+import { AREA_MOB_CAP, AREA_MOBS, GENERAL_MOBS, MOB_BY_NAME, MOB_TYPES, NIGHT_TABLES, P, WORLD, TILE } from './config';
 import { isNight } from './daynight';
 import { enterHour, net, roomId } from './net';
 import { areaOf, isTown, mobLevel, nextPlace, pathById, placeKey, placeName, placeWithFloor, START_TOWN, type LayoutMix, type Place } from './world';
@@ -15,19 +15,21 @@ import type { Climbable, Floor, MobType, Platform, Portal, Spawn } from './types
    climb of blocks, ropes and ladders (towns: townfloor.ts; block shapes:
    floorshape.ts; the shared frame and trim: floorframe.ts). */
 
-/** The enemies an area can field (at most AREA_MOB_CAP of them), or the general
- *  pool for areas without one yet. An area with a night table fields that
- *  roster when the clock says night (#1298); a table that does not resolve to
- *  a fieldable pair leaves the area's own roster standing. */
+/** The enemies an area can field (at most AREA_MOB_CAP of them): the roster its
+ *  name keys in AREA_MOBS, or the general pool (GENERAL_MOBS) for areas without
+ *  one yet. An area with a night table fields that roster when the clock says
+ *  night (#1298); a table that does not resolve to a fieldable pair leaves the
+ *  area's own roster standing. */
 export function areaMobs(area: string): MobType[] {
   const night = isNight() ? NIGHT_TABLES[area] : undefined;
   if (night) {
     const nocturnal = MOB_TYPES.filter((m) => night.includes(m.n));
     if (nocturnal.length >= 2) return nocturnal.slice(0, AREA_MOB_CAP);
   }
-  const own = MOB_TYPES.filter((m) => m.areas?.includes(area));
-  return (own.length >= 2 ? own : MOB_TYPES.filter((m) => (!m.areas || m.areas.includes('*'))))
-    .slice(0, AREA_MOB_CAP);
+  const resolve = (names: string[]): MobType[] =>
+    names.map((n) => MOB_BY_NAME[n]).filter((m): m is MobType => m !== undefined);
+  const own = resolve(AREA_MOBS[area] ?? []);
+  return (own.length >= 2 ? own : resolve(GENERAL_MOBS)).slice(0, AREA_MOB_CAP);
 }
 
 /** A floor's enemy types: a straddling pair, plus a third on about half of

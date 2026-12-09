@@ -7,7 +7,7 @@ import { TILESETS, TOP_W, TOP_Y } from '../src/tileset';
 import { ART_GEN } from '../src/artsheets';
 import { DEFAULT_LOOK, LOOK_COUNTS, lookPalette, type Look } from '../src/look';
 import { hexRgb } from '../src/grid';
-import { P, MOB_TYPES, SKILL_BAR } from '../src/config';
+import { P, MOB_TYPES, SKILL_BAR, AREA_MOBS, MOB_BY_NAME } from '../src/config';
 import { BAKED_ART, BAKED_DEATHS, BAKED_FX, BAKED_MOBS, BAKED_TILES } from '../src/baked';
 import { FX_GEN } from '../src/fxsprites';
 import { packStrip } from '../src/grid';
@@ -281,7 +281,7 @@ check('town portal leads on to the next area', placeKey(game.floor.place) === 's
   });
   check(`every scenery PNG matches its painter${staleArt.length ? ' (stale: ' + staleArt.slice(0, 5).join(', ') + ')' : ''}`, staleArt.length === 0);
   check('every base enemy is baked', Object.keys(MOB_GEN).every((n) => BAKED_MOBS[n]));
-  const liveWalkers = PATHS.flatMap((p) => MOB_TYPES.filter((t) => !t.fly && t.areas?.includes(p.name))).map((t) => t.n);
+  const liveWalkers = PATHS.flatMap((p) => (AREA_MOBS[p.name] ?? []).map((n) => MOB_BY_NAME[n]).filter((t) => t && !t.fly)).map((t) => t!.n);
   const noIdle = liveWalkers.filter((n) => mobAnim(n)?.idle.length !== 4);
   const noJump = MOB_TYPES.filter((t) => t.jump && !mobAnim(t.n)?.jump).map((t) => t.n);
   check(`every jumper has a jump frame${noJump.length ? ' (missing: ' + noJump.join(', ') + ')' : ''}`, noJump.length === 0);

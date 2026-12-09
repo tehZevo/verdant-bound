@@ -3,7 +3,7 @@
 export * from "./helpers";
 export { NPC_R, drops, flying, wallet } from "../src/economy";
 export { areaOf, isPathEnd, MAP_AREAS, nextPlace, PATHS, pathsFrom, placeKey, placeName, samePlace, START, TOWNS } from "../src/world";
-export { AREA_MOB_CAP, MOB_TYPES, P, WORLD } from "../src/config";
+export { AREA_MOB_CAP, AREA_MOBS, MOB_TYPES, P, WORLD } from "../src/config";
 export { game, gotoPlace, player, spawnMob, mobBounds, mobHp } from "../src/state";
 export { textWidth } from "../src/font";
 export { clearPressed, keyName, normalize, REPEAT_DELAY, REPEAT_RATE, setKey, setLayout } from "../src/input";

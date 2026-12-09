@@ -330,107 +330,150 @@ export type MobBody = keyof typeof MOB_BODIES;
 
 export const MOB_TYPES: MobType[] = [
   // Sunlit Shore (the crabs, Lv.1-5)
-  { n: 'Blue Crab', lvl: 1, hp: 90, w: 20, h: 12, tier: 'S', body: 'wide', spd: 92, dmg: 2.7, col: '#4a8ae8', areas: ['Sunlit Shore'], drops: ['Blue Shell'] },
-  { n: 'Hermit Crab', lvl: 3, hp: 150, w: 18, h: 12, tier: 'S', body: 'wide', spd: 40, dmg: 4.5, col: '#e8b48a', areas: ['Sunlit Shore'], drops: ['Hermit Shell'] },
-  { n: 'Enemy Crab', lvl: 5, hp: 125, w: 20, h: 12, tier: 'S', body: 'wide', spd: 70, dmg: 3.8, col: '#e8643c', areas: ['Sunlit Shore'], drops: ['Crab Claw'] },
+  { n: 'Blue Crab', lvl: 1, hp: 90, w: 20, h: 12, tier: 'S', body: 'wide', spd: 92, dmg: 2.7, col: '#4a8ae8', drops: ['Blue Shell'] },
+  { n: 'Hermit Crab', lvl: 3, hp: 150, w: 18, h: 12, tier: 'S', body: 'wide', spd: 40, dmg: 4.5, col: '#e8b48a', drops: ['Hermit Shell'] },
+  { n: 'Enemy Crab', lvl: 5, hp: 125, w: 20, h: 12, tier: 'S', body: 'wide', spd: 70, dmg: 3.8, col: '#e8643c', drops: ['Crab Claw'] },
   // Whispering Woods (the snails, Lv.6-10)
-  { n: 'Green Snail', lvl: 6, hp: 80, w: 12, h: 12, tier: 'S', body: 'round', spd: 58, dmg: 2.4, col: '#4aa84a', areas: ['Whispering Woods'], drops: ['Green Shell'] },
-  { n: 'Garden Snail', lvl: 8, hp: 90, w: 15, h: 12, tier: 'S', body: 'round', spd: 52, dmg: 2.8, col: '#5fb8f0', areas: ['Whispering Woods'], drops: ['Blue Shell'] },
-  { n: 'Red Snail', lvl: 10, hp: 115, w: 15, h: 12, tier: 'S', body: 'round', spd: 44, dmg: 3.4, col: '#f07a5a', areas: ['Whispering Woods'], drops: ['Red Shell'] },
+  { n: 'Green Snail', lvl: 6, hp: 80, w: 12, h: 12, tier: 'S', body: 'round', spd: 58, dmg: 2.4, col: '#4aa84a', drops: ['Green Shell'] },
+  { n: 'Garden Snail', lvl: 8, hp: 90, w: 15, h: 12, tier: 'S', body: 'round', spd: 52, dmg: 2.8, col: '#5fb8f0', drops: ['Blue Shell'] },
+  { n: 'Red Snail', lvl: 10, hp: 115, w: 15, h: 12, tier: 'S', body: 'round', spd: 44, dmg: 3.4, col: '#f07a5a', drops: ['Red Shell'] },
   // Sunny Meadows (the rabbit and bee, Lv.11-15)
-  { n: 'Rabbit', lvl: 11, hp: 150, ...mobSize('Rabbit'), tier: 'S', body: 'round', spd: 95, dmg: 4.5, col: '#f4eee4', areas: ['Sunny Meadows'], drops: ['Rabbit\'s Foot'], jump: true },
-  { n: 'Bee', lvl: 13, hp: 80, ...mobSize('Bee'), tier: 'S', body: 'wide', spd: 100, dmg: 2.4, col: '#f0c030', fly: true, areas: ['Sunny Meadows'], drops: ['Bee Stinger'] },
-  { n: 'Brown Hare', lvl: 15, hp: 115, ...mobSize('Brown Hare'), tier: 'S', body: 'round', spd: 115, dmg: 3.4, col: '#a8784a', areas: ['Sunny Meadows'], drops: ['Hare\'s Foot'], jump: true },
+  { n: 'Rabbit', lvl: 11, hp: 150, ...mobSize('Rabbit'), tier: 'S', body: 'round', spd: 95, dmg: 4.5, col: '#f4eee4', drops: ['Rabbit\'s Foot'], jump: true },
+  { n: 'Bee', lvl: 13, hp: 80, ...mobSize('Bee'), tier: 'S', body: 'wide', spd: 100, dmg: 2.4, col: '#f0c030', fly: true, drops: ['Bee Stinger'] },
+  { n: 'Brown Hare', lvl: 15, hp: 115, ...mobSize('Brown Hare'), tier: 'S', body: 'round', spd: 115, dmg: 3.4, col: '#a8784a', drops: ['Hare\'s Foot'], jump: true },
   // Echoing Caves (the crawlers and the bat, Lv.16-20)
-  { n: 'Rock Crawler', lvl: 16, hp: 115, ...mobSize('Rock Crawler'), tier: 'S', body: 'wide', spd: 45, dmg: 3.4, col: '#6a6878', areas: ['Echoing Caves'], drops: ['Rock Shard'] },
-  { n: 'Bat', lvl: 18, hp: 80, ...mobSize('Bat'), tier: 'S', body: 'wide', spd: 105, dmg: 2.4, col: '#5a3a6a', fly: true, areas: ['Echoing Caves'], drops: ['Bat Wing'] },
-  { n: 'Ember Crawler', lvl: 20, hp: 150, ...mobSize('Ember Crawler'), tier: 'S', body: 'wide', spd: 55, dmg: 4.5, col: '#8a2a1a', areas: ['Echoing Caves'], drops: ['Ember Shard'] },
+  { n: 'Rock Crawler', lvl: 16, hp: 115, ...mobSize('Rock Crawler'), tier: 'S', body: 'wide', spd: 45, dmg: 3.4, col: '#6a6878', drops: ['Rock Shard'] },
+  { n: 'Bat', lvl: 18, hp: 80, ...mobSize('Bat'), tier: 'S', body: 'wide', spd: 105, dmg: 2.4, col: '#5a3a6a', fly: true, drops: ['Bat Wing'] },
+  { n: 'Ember Crawler', lvl: 20, hp: 150, ...mobSize('Ember Crawler'), tier: 'S', body: 'wide', spd: 55, dmg: 4.5, col: '#8a2a1a', drops: ['Ember Shard'] },
   // Canopy Climb (the bouncing slimes, Lv.11-20; #714) — shelved: the 11-20
   // areas are the Meadows and the Caves; the slimes stay tagged to their theme
   // until the map widens
-  { n: 'Canopy Slime', lvl: 11, hp: 115, ...mobSize('Canopy Slime'), tier: 'S', body: 'round', spd: 70, dmg: 3.4, col: '#6ae08a', areas: ['Canopy Climb'], drops: ['Canopy Gel'], jump: true },
-  { n: 'Vine Slime', lvl: 17, hp: 150, ...mobSize('Vine Slime'), tier: 'S', body: 'round', spd: 60, dmg: 4.5, col: '#3aa868', areas: ['Canopy Climb'], drops: ['Vine Tendril'], jump: true },
+  { n: 'Canopy Slime', lvl: 11, hp: 115, ...mobSize('Canopy Slime'), tier: 'S', body: 'round', spd: 70, dmg: 3.4, col: '#6ae08a', drops: ['Canopy Gel'], jump: true },
+  { n: 'Vine Slime', lvl: 17, hp: 150, ...mobSize('Vine Slime'), tier: 'S', body: 'round', spd: 60, dmg: 4.5, col: '#3aa868', drops: ['Vine Tendril'], jump: true },
   // Heartwood Hollow (inside the great tree, past the canopy, Lv.16-20; #715):
   // its assets only, not on the map yet
-  { n: 'Sap Slime', lvl: 16, hp: 115, ...mobSize('Sap Slime'), tier: 'S', body: 'round', spd: 65, dmg: 3.4, col: '#4ae0d0', areas: ['Heartwood Hollow'], drops: ['Glowing Sap'], jump: true },
-  { n: 'Borer Beetle', lvl: 18, hp: 150, ...mobSize('Borer Beetle'), tier: 'S', body: 'wide', spd: 50, dmg: 4.5, col: '#3a5a58', areas: ['Heartwood Hollow'], drops: ['Borer Shell'] },
-  { n: 'Glowmoth', lvl: 20, hp: 80, ...mobSize('Glowmoth'), tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#7af0e0', fly: true, areas: ['Heartwood Hollow'], drops: ['Glowmoth Dust'] },
+  { n: 'Sap Slime', lvl: 16, hp: 115, ...mobSize('Sap Slime'), tier: 'S', body: 'round', spd: 65, dmg: 3.4, col: '#4ae0d0', drops: ['Glowing Sap'], jump: true },
+  { n: 'Borer Beetle', lvl: 18, hp: 150, ...mobSize('Borer Beetle'), tier: 'S', body: 'wide', spd: 50, dmg: 4.5, col: '#3a5a58', drops: ['Borer Shell'] },
+  { n: 'Glowmoth', lvl: 20, hp: 80, ...mobSize('Glowmoth'), tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#7af0e0', fly: true, drops: ['Glowmoth Dust'] },
   // Misty Riverbank (the frogs and otter, Lv.21-25)
-  { n: 'Frog', lvl: 21, hp: 115, ...mobSize('Frog'), tier: 'S', body: 'wide', spd: 80, dmg: 3.4, col: '#5aa84a', areas: ['Misty Riverbank'], drops: ['Frog Leg'], jump: true },
-  { n: 'Otter', lvl: 23, hp: 150, ...mobSize('Otter'), tier: 'S', body: 'wide', spd: 85, dmg: 4.5, col: '#8a5a34', areas: ['Misty Riverbank'], drops: ['Otter Pelt'], jump: true },
-  { n: 'Poison Frog', lvl: 25, hp: 80, ...mobSize('Poison Frog'), tier: 'S', body: 'wide', spd: 85, dmg: 2.4, status: 'poison', col: '#3a6ae0', areas: ['Misty Riverbank'], drops: ['Poison Gland'], jump: true },
+  { n: 'Frog', lvl: 21, hp: 115, ...mobSize('Frog'), tier: 'S', body: 'wide', spd: 80, dmg: 3.4, col: '#5aa84a', drops: ['Frog Leg'], jump: true },
+  { n: 'Otter', lvl: 23, hp: 150, ...mobSize('Otter'), tier: 'S', body: 'wide', spd: 85, dmg: 4.5, col: '#8a5a34', drops: ['Otter Pelt'], jump: true },
+  { n: 'Poison Frog', lvl: 25, hp: 80, ...mobSize('Poison Frog'), tier: 'S', body: 'wide', spd: 85, dmg: 2.4, status: 'poison', col: '#3a6ae0', drops: ['Poison Gland'], jump: true },
   // Craggy Mountains (the goats, Lv.26-30)
-  { n: 'Goooat', lvl: 26, hp: 115, ...mobSize('Goooat'), tier: 'M', body: 'wide', spd: 75, dmg: 3.4, col: '#e8e4dc', areas: ['Craggy Mountains'], drops: ['Goooat Horn'], jump: true },
-  { n: 'Raaaam', lvl: 30, hp: 125, ...mobSize('Raaaam'), tier: 'M', body: 'wide', spd: 68, dmg: 3.8, col: '#8a8478', areas: ['Craggy Mountains'], drops: ['Raaaam Horn'], jump: true },
+  { n: 'Goooat', lvl: 26, hp: 115, ...mobSize('Goooat'), tier: 'M', body: 'wide', spd: 75, dmg: 3.4, col: '#e8e4dc', drops: ['Goooat Horn'], jump: true },
+  { n: 'Raaaam', lvl: 30, hp: 125, ...mobSize('Raaaam'), tier: 'M', body: 'wide', spd: 68, dmg: 3.8, col: '#8a8478', drops: ['Raaaam Horn'], jump: true },
   // Parked for Phase 2 (#1023): the themes the straight 1-60 does not field
-  { n: 'Slime', lvl: 26, hp: 115, ...mobSize('Slime'), tier: 'S', body: 'round', spd: 50, dmg: 3.4, status: 'poison', col: '#7ac04a', areas: ['Murky Swamp'], drops: ['Slime Goo'], jump: true },
-  { n: 'Bog Slime', lvl: 30, hp: 150, ...mobSize('Bog Slime'), tier: 'S', body: 'round', spd: 42, dmg: 4.5, status: 'poison', col: '#7a5a8a', areas: ['Murky Swamp'], drops: ['Bog Goo'], jump: true },
+  { n: 'Slime', lvl: 26, hp: 115, ...mobSize('Slime'), tier: 'S', body: 'round', spd: 50, dmg: 3.4, status: 'poison', col: '#7ac04a', drops: ['Slime Goo'], jump: true },
+  { n: 'Bog Slime', lvl: 30, hp: 150, ...mobSize('Bog Slime'), tier: 'S', body: 'round', spd: 42, dmg: 4.5, status: 'poison', col: '#7a5a8a', drops: ['Bog Goo'], jump: true },
   // Mushroom Grotto (the mushrooms, Lv.31-35)
-  { n: 'Mushling', lvl: 31, hp: 115, ...mobSize('Mushling'), tier: 'S', body: 'round', spd: 55, dmg: 3.4, col: '#b4508a', areas: ['Mushroom Grotto'], drops: ['Mushroom Cap'] },
-  { n: 'Spore Puff', lvl: 33, hp: 80, ...mobSize('Spore Puff'), tier: 'S', body: 'round', spd: 60, dmg: 2.4, status: 'poison', col: '#c8a8f0', fly: true, areas: ['Mushroom Grotto'], drops: ['Spore Dust'] },
-  { n: 'Toadstool', lvl: 35, hp: 150, ...mobSize('Toadstool'), tier: 'M', body: 'round', spd: 45, dmg: 4.5, status: 'poison', col: '#d83a3a', areas: ['Mushroom Grotto'], drops: ['Toadstool Cap'] },
+  { n: 'Mushling', lvl: 31, hp: 115, ...mobSize('Mushling'), tier: 'S', body: 'round', spd: 55, dmg: 3.4, col: '#b4508a', drops: ['Mushroom Cap'] },
+  { n: 'Spore Puff', lvl: 33, hp: 80, ...mobSize('Spore Puff'), tier: 'S', body: 'round', spd: 60, dmg: 2.4, status: 'poison', col: '#c8a8f0', fly: true, drops: ['Spore Dust'] },
+  { n: 'Toadstool', lvl: 35, hp: 150, ...mobSize('Toadstool'), tier: 'M', body: 'round', spd: 45, dmg: 4.5, status: 'poison', col: '#d83a3a', drops: ['Toadstool Cap'] },
   // Sunken Ruins (the ruins, Lv.36-40)
-  { n: 'Ruin Guardian', lvl: 36, hp: 125, ...mobSize('Ruin Guardian'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#5a7a7a', areas: ['Sunken Ruins'], drops: ['Ruin Brick'] },
-  { n: 'Ruin Sentinel', lvl: 40, hp: 150, ...mobSize('Ruin Sentinel'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#8a7a4a', areas: ['Sunken Ruins'], drops: ['Sentinel Sigil'] },
+  { n: 'Ruin Guardian', lvl: 36, hp: 125, ...mobSize('Ruin Guardian'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#5a7a7a', drops: ['Ruin Brick'] },
+  { n: 'Ruin Sentinel', lvl: 40, hp: 150, ...mobSize('Ruin Sentinel'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#8a7a4a', drops: ['Sentinel Sigil'] },
   // Craggy Mountains
-  { n: 'Hawk', lvl: 36, hp: 90, ...mobSize('Hawk'), tier: 'S', body: 'wide', spd: 110, dmg: 2.8, col: '#8a5a34', fly: true, areas: ['Craggy Mountains'], drops: ['Hawk Feather'] },
+  { n: 'Hawk', lvl: 36, hp: 90, ...mobSize('Hawk'), tier: 'S', body: 'wide', spd: 110, dmg: 2.8, col: '#8a5a34', fly: true, drops: ['Hawk Feather'] },
   // Dreamwood (the moth and fox, Lv.41-45)
-  { n: 'Dream Moth', lvl: 41, hp: 80, ...mobSize('Dream Moth'), tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#c8b0e8', fly: true, areas: ['Dreamwood'], drops: ['Dream Dust'] },
-  { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), tier: 'S', body: 'wide', spd: 125, dmg: 3.4, col: '#d8e4f0', areas: ['Dreamwood'], drops: ['Spectral Pelt'], jump: true },
+  { n: 'Dream Moth', lvl: 41, hp: 80, ...mobSize('Dream Moth'), tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#c8b0e8', fly: true, drops: ['Dream Dust'] },
+  { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), tier: 'S', body: 'wide', spd: 125, dmg: 3.4, col: '#d8e4f0', drops: ['Spectral Pelt'], jump: true },
   // Crystal Caverns (the golems, Lv.46-50)
-  { n: 'Crystal Golem', lvl: 46, hp: 150, ...mobSize('Crystal Golem'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, status: 'chill', col: '#7a6ac8', areas: ['Crystal Caverns'], drops: ['Crystal Shard'] },
-  { n: 'Quartz Golem', lvl: 50, hp: 115, ...mobSize('Quartz Golem'), tier: 'M', body: 'biped', spd: 50, dmg: 3.4, col: '#e8dce8', areas: ['Crystal Caverns'], drops: ['Quartz Chunk'] },
+  { n: 'Crystal Golem', lvl: 46, hp: 150, ...mobSize('Crystal Golem'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, status: 'chill', col: '#7a6ac8', drops: ['Crystal Shard'] },
+  { n: 'Quartz Golem', lvl: 50, hp: 115, ...mobSize('Quartz Golem'), tier: 'M', body: 'biped', spd: 50, dmg: 3.4, col: '#e8dce8', drops: ['Quartz Chunk'] },
   // Tide Pools (the jellies, Lv.51-55)
-  { n: 'Jellyfish', lvl: 51, hp: 125, ...mobSize('Jellyfish'), tier: 'S', body: 'round', spd: 50, dmg: 3.8, col: '#e8a0d8', fly: true, areas: ['Tide Pools'], drops: ['Jelly Stinger'] },
-  { n: 'Blue Jelly', lvl: 55, hp: 90, ...mobSize('Blue Jelly'), tier: 'S', body: 'round', spd: 65, dmg: 2.7, col: '#70a8f0', fly: true, areas: ['Tide Pools'], drops: ['Blue Glob'] },
-  // The gulls (Gull, Cool Gull, Storm Gull) are shelved under 'Shelved', a dummy
-  // area off the map: Tide Pools was their only area and the 56-60 home went to
-  // the clockwork family (#1465), so they field nowhere until they get one.
-  // TODO: remove the 'Shelved' dummy area once mob data is decoupled from area
-  // membership (#1490) — shelved mobs should carry no area, not a placeholder.
-  { n: 'Gull', lvl: 56, hp: 80, w: 18, h: 12, tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#f4f7fc', fly: true, areas: ['Shelved'], drops: ['Gull Feather'] },
-  { n: 'Cool Gull', lvl: 58, hp: 110, w: 18, h: 12, tier: 'S', body: 'wide', spd: 95, dmg: 3.4, col: '#f4f7fc', fly: true, areas: ['Shelved'], drops: ['Gull Feather'] },
-  { n: 'Storm Gull', lvl: 60, hp: 150, w: 18, h: 12, tier: 'S', body: 'wide', spd: 105, dmg: 4.5, col: '#8a94a8', fly: true, areas: ['Shelved'], drops: ['Storm Feather'] },
+  { n: 'Jellyfish', lvl: 51, hp: 125, ...mobSize('Jellyfish'), tier: 'S', body: 'round', spd: 50, dmg: 3.8, col: '#e8a0d8', fly: true, drops: ['Jelly Stinger'] },
+  { n: 'Blue Jelly', lvl: 55, hp: 90, ...mobSize('Blue Jelly'), tier: 'S', body: 'round', spd: 65, dmg: 2.7, col: '#70a8f0', fly: true, drops: ['Blue Glob'] },
+  // The gulls (Gull, Cool Gull, Storm Gull) are shelved: Tide Pools was their
+  // only area and the 56-60 home went to the clockwork family (#1465). They
+  // stay in the registry — stats, drops and art intact — but no area names them
+  // (AREA_MOBS below), so they field nowhere until an area takes them (#1490).
+  { n: 'Gull', lvl: 56, hp: 80, w: 18, h: 12, tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#f4f7fc', fly: true, drops: ['Gull Feather'] },
+  { n: 'Cool Gull', lvl: 58, hp: 110, w: 18, h: 12, tier: 'S', body: 'wide', spd: 95, dmg: 3.4, col: '#f4f7fc', fly: true, drops: ['Gull Feather'] },
+  { n: 'Storm Gull', lvl: 60, hp: 150, w: 18, h: 12, tier: 'S', body: 'wide', spd: 105, dmg: 4.5, col: '#8a94a8', fly: true, drops: ['Storm Feather'] },
   // Void Garden
-  { n: 'Void Blossom', lvl: 56, hp: 115, ...mobSize('Void Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 3.4, status: 'poison', col: '#8a4ad8', areas: ['Void Garden'], drops: ['Void Petal'] },
-  { n: 'Thorn Blossom', lvl: 60, hp: 150, ...mobSize('Thorn Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 4.5, col: '#d83a5a', areas: ['Void Garden'], drops: ['Thorn Branch'] },
+  { n: 'Void Blossom', lvl: 56, hp: 115, ...mobSize('Void Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 3.4, status: 'poison', col: '#8a4ad8', drops: ['Void Petal'] },
+  { n: 'Thorn Blossom', lvl: 60, hp: 150, ...mobSize('Thorn Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 4.5, col: '#d83a5a', drops: ['Thorn Branch'] },
   // Clockwork Spire (the clockwork, Lv.56-60)
-  { n: 'Windup Soldier', lvl: 56, hp: 115, ...mobSize('Windup Soldier'), tier: 'M', body: 'biped', spd: 70, dmg: 3.4, col: '#a83a3a', areas: ['Clockwork Spire'], drops: ['Clockwork Cog'] },
-  { n: 'Clockwork Bird', lvl: 58, hp: 80, ...mobSize('Clockwork Bird'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8803a', fly: true, areas: ['Clockwork Spire'], drops: ['Windup Key'] },
-  { n: 'Black Snail', lvl: 59, hp: 125, w: 15, h: 12, tier: 'S', body: 'round', spd: 40, dmg: 3.8, col: '#3a3a4e', areas: ['Clockwork Spire'], drops: ['Black Shell'] },
-  { n: 'Windup Captain', lvl: 60, hp: 150, ...mobSize('Windup Captain'), tier: 'M', body: 'biped', spd: 62, dmg: 4.5, status: 'burn', col: '#3a5aa8', areas: ['Clockwork Spire'], drops: ['Brass Cog'] },
+  { n: 'Windup Soldier', lvl: 56, hp: 115, ...mobSize('Windup Soldier'), tier: 'M', body: 'biped', spd: 70, dmg: 3.4, col: '#a83a3a', drops: ['Clockwork Cog'] },
+  { n: 'Clockwork Bird', lvl: 58, hp: 80, ...mobSize('Clockwork Bird'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8803a', fly: true, drops: ['Windup Key'] },
+  { n: 'Black Snail', lvl: 59, hp: 125, w: 15, h: 12, tier: 'S', body: 'round', spd: 40, dmg: 3.8, col: '#3a3a4e', drops: ['Black Shell'] },
+  { n: 'Windup Captain', lvl: 60, hp: 150, ...mobSize('Windup Captain'), tier: 'M', body: 'biped', spd: 62, dmg: 4.5, status: 'burn', col: '#3a5aa8', drops: ['Brass Cog'] },
   // Toy Block Towers (wind-up toys, plush and bricks; #693): its assets
   // only, not on the map yet. The Brick Golem, its strongest walker, is its boss
-  { n: 'Windup Mouse', lvl: 61, hp: 80, ...mobSize('Windup Mouse'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8a8b8', areas: ['Toy Block Towers'], drops: ['Tin Gear'], jump: true },
-  { n: 'Teddy Bear', lvl: 63, hp: 115, ...mobSize('Teddy Bear'), tier: 'M', body: 'biped', spd: 55, dmg: 3.4, col: '#b87a4a', areas: ['Toy Block Towers'], drops: ['Plush Stuffing'] },
-  { n: 'Brick Golem', lvl: 65, hp: 150, ...mobSize('Brick Golem'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#e0402e', areas: ['Toy Block Towers'], drops: ['Toy Brick'] },
+  { n: 'Windup Mouse', lvl: 61, hp: 80, ...mobSize('Windup Mouse'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8a8b8', drops: ['Tin Gear'], jump: true },
+  { n: 'Teddy Bear', lvl: 63, hp: 115, ...mobSize('Teddy Bear'), tier: 'M', body: 'biped', spd: 55, dmg: 3.4, col: '#b87a4a', drops: ['Plush Stuffing'] },
+  { n: 'Brick Golem', lvl: 65, hp: 150, ...mobSize('Brick Golem'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#e0402e', drops: ['Toy Brick'] },
   // Haunted Mansion (puppets and a floating candelabra, Lv.66-70; #803), past
   // the Old Keep. The Jointed Puppet, its strongest walker, is its boss
-  { n: 'Candelabra', lvl: 66, hp: 80, ...mobSize('Candelabra'), tier: 'M', body: 'biped', spd: 70, dmg: 2.4, col: '#c8a040', fly: true, areas: ['Haunted Mansion'], drops: ['Candle Stub'] },
-  { n: 'Marionette', lvl: 68, hp: 115, ...mobSize('Marionette'), tier: 'M', body: 'biped', spd: 80, dmg: 3.4, col: '#e8d8c0', areas: ['Haunted Mansion'], drops: ['Puppet Strings'] },
-  { n: 'Jointed Puppet', lvl: 70, hp: 150, ...mobSize('Jointed Puppet'), tier: 'M', body: 'biped', spd: 45, dmg: 4.5, col: '#a87a4a', areas: ['Haunted Mansion'], drops: ['Wooden Joint'] },
+  { n: 'Candelabra', lvl: 66, hp: 80, ...mobSize('Candelabra'), tier: 'M', body: 'biped', spd: 70, dmg: 2.4, col: '#c8a040', fly: true, drops: ['Candle Stub'] },
+  { n: 'Marionette', lvl: 68, hp: 115, ...mobSize('Marionette'), tier: 'M', body: 'biped', spd: 80, dmg: 3.4, col: '#e8d8c0', drops: ['Puppet Strings'] },
+  { n: 'Jointed Puppet', lvl: 70, hp: 150, ...mobSize('Jointed Puppet'), tier: 'M', body: 'biped', spd: 45, dmg: 4.5, col: '#a87a4a', drops: ['Wooden Joint'] },
   // Mirror Lake
-  { n: 'Reflection', lvl: 66, hp: 115, ...mobSize('Reflection'), tier: 'M', body: 'biped', spd: 85, dmg: 3.4, status: 'chill', col: '#a8c8e8', areas: ['Mirror Lake'], drops: ['Mirror Shard'] },
-  { n: 'Dark Reflection', lvl: 70, hp: 150, ...mobSize('Dark Reflection'), tier: 'M', body: 'biped', spd: 95, dmg: 4.5, status: 'chill', col: '#2a3a5a', areas: ['Mirror Lake'], drops: ['Shadow Shard'] },
+  { n: 'Reflection', lvl: 66, hp: 115, ...mobSize('Reflection'), tier: 'M', body: 'biped', spd: 85, dmg: 3.4, status: 'chill', col: '#a8c8e8', drops: ['Mirror Shard'] },
+  { n: 'Dark Reflection', lvl: 70, hp: 150, ...mobSize('Dark Reflection'), tier: 'M', body: 'biped', spd: 95, dmg: 4.5, status: 'chill', col: '#2a3a5a', drops: ['Shadow Shard'] },
   // Sky Reef (Lv.66-70, past the Chapel Spire)
-  { n: 'Reef Ray', lvl: 66, hp: 80, ...mobSize('Reef Ray'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#5ad8c8', fly: true, areas: ['Sky Reef'], drops: ['Ray Fin'] },
-  { n: 'Storm Ray', lvl: 70, hp: 115, ...mobSize('Storm Ray'), tier: 'S', body: 'wide', spd: 125, dmg: 3.4, col: '#3a4a7a', fly: true, areas: ['Sky Reef'], drops: ['Storm Fin'] },
+  { n: 'Reef Ray', lvl: 66, hp: 80, ...mobSize('Reef Ray'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#5ad8c8', fly: true, drops: ['Ray Fin'] },
+  { n: 'Storm Ray', lvl: 70, hp: 115, ...mobSize('Storm Ray'), tier: 'S', body: 'wide', spd: 125, dmg: 3.4, col: '#3a4a7a', fly: true, drops: ['Storm Fin'] },
   // Old Keep (Lv.61-65, Banneret Keep's left way up)
-  { n: 'Armor Knight', lvl: 61, hp: 125, ...mobSize('Armor Knight'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#8a8e9c', areas: ['Old Keep'], drops: ['Knight\'s Plate'] },
-  { n: 'Black Knight', lvl: 65, hp: 150, ...mobSize('Black Knight'), tier: 'M', body: 'biped', spd: 42, dmg: 4.5, col: '#2a2c34', areas: ['Old Keep'], drops: ['Blackened Plate'] },
+  { n: 'Armor Knight', lvl: 61, hp: 125, ...mobSize('Armor Knight'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#8a8e9c', drops: ['Knight\'s Plate'] },
+  { n: 'Black Knight', lvl: 65, hp: 150, ...mobSize('Black Knight'), tier: 'M', body: 'biped', spd: 42, dmg: 4.5, col: '#2a2c34', drops: ['Blackened Plate'] },
   // Ember Wastes
-  { n: 'Cinder Hound', lvl: 76, hp: 115, ...mobSize('Cinder Hound'), tier: 'S', body: 'wide', spd: 100, dmg: 3.4, status: 'burn', col: '#3a2a26', areas: ['Ember Wastes'], drops: ['Cinder Fang'], jump: true },
-  { n: 'Magma Hound', lvl: 80, hp: 150, ...mobSize('Magma Hound'), tier: 'S', body: 'wide', spd: 105, dmg: 4.5, status: 'burn', col: '#a8401a', areas: ['Ember Wastes'], drops: ['Magma Fang'], jump: true },
+  { n: 'Cinder Hound', lvl: 76, hp: 115, ...mobSize('Cinder Hound'), tier: 'S', body: 'wide', spd: 100, dmg: 3.4, status: 'burn', col: '#3a2a26', drops: ['Cinder Fang'], jump: true },
+  { n: 'Magma Hound', lvl: 80, hp: 150, ...mobSize('Magma Hound'), tier: 'S', body: 'wide', spd: 105, dmg: 4.5, status: 'burn', col: '#a8401a', drops: ['Magma Fang'], jump: true },
   // Starfall Observatory
-  { n: 'Star Sprite', lvl: 81, hp: 80, ...mobSize('Star Sprite'), tier: 'S', body: 'round', spd: 120, dmg: 2.4, status: 'burn', col: '#fff0a0', fly: true, areas: ['Starfall Observatory'], drops: ['Star Dust'] },
-  { n: 'Comet Golem', lvl: 85, hp: 115, ...mobSize('Comet Golem'), tier: 'M', body: 'biped', spd: 58, dmg: 3.4, status: 'burn', col: '#4a5a7a', areas: ['Starfall Observatory'], drops: ['Comet Shard'] },
+  { n: 'Star Sprite', lvl: 81, hp: 80, ...mobSize('Star Sprite'), tier: 'S', body: 'round', spd: 120, dmg: 2.4, status: 'burn', col: '#fff0a0', fly: true, drops: ['Star Dust'] },
+  { n: 'Comet Golem', lvl: 85, hp: 115, ...mobSize('Comet Golem'), tier: 'M', body: 'biped', spd: 58, dmg: 3.4, status: 'burn', col: '#4a5a7a', drops: ['Comet Shard'] },
   // Frozen Summit
-  { n: 'Frost Wolf', lvl: 86, hp: 80, ...mobSize('Frost Wolf'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, status: 'chill', col: '#c8dcf0', areas: ['Frozen Summit'], drops: ['Frost Fang'], jump: true },
-  { n: 'Ice Yeti', lvl: 90, hp: 150, ...mobSize('Ice Yeti'), tier: 'M', body: 'biped', spd: 50, dmg: 4.5, status: 'chill', col: '#7ab0e0', areas: ['Frozen Summit'], drops: ['Yeti Fur'] },
+  { n: 'Frost Wolf', lvl: 86, hp: 80, ...mobSize('Frost Wolf'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, status: 'chill', col: '#c8dcf0', drops: ['Frost Fang'], jump: true },
+  { n: 'Ice Yeti', lvl: 90, hp: 150, ...mobSize('Ice Yeti'), tier: 'M', body: 'biped', spd: 50, dmg: 4.5, status: 'chill', col: '#7ab0e0', drops: ['Yeti Fur'] },
   // Chapel Spire (Lv.61-65, Banneret Keep's right way up)
-  { n: 'Gargoyle', lvl: 61, hp: 115, ...mobSize('Gargoyle'), tier: 'S', body: 'wide', spd: 100, dmg: 3.4, col: '#7a7a84', fly: true, areas: ['Chapel Spire'], drops: ['Stone Wing'] },
-  { n: 'Bronze Gargoyle', lvl: 65, hp: 150, ...mobSize('Bronze Gargoyle'), tier: 'S', body: 'wide', spd: 95, dmg: 4.5, status: 'burn', col: '#a8803a', fly: true, areas: ['Chapel Spire'], drops: ['Bronze Wing'] },
+  { n: 'Gargoyle', lvl: 61, hp: 115, ...mobSize('Gargoyle'), tier: 'S', body: 'wide', spd: 100, dmg: 3.4, col: '#7a7a84', fly: true, drops: ['Stone Wing'] },
+  { n: 'Bronze Gargoyle', lvl: 65, hp: 150, ...mobSize('Bronze Gargoyle'), tier: 'S', body: 'wide', spd: 95, dmg: 4.5, status: 'burn', col: '#a8803a', fly: true, drops: ['Bronze Wing'] },
 ];
+
+/** The mob registry keyed by name: every MobType above, by its `n` (the array
+ *  is the ordered source of truth; this is the lookup). Area rosters (AREA_MOBS)
+ *  and night tables reference mobs by these names, so a mob's stats, drops and
+ *  art live on the mob and never move when an area hides it (#1490). */
+export const MOB_BY_NAME: Record<string, MobType> = Object.fromEntries(MOB_TYPES.map((m) => [m.n, m]));
+
+/** Each area's roster: the names of the mobs it fields (see areaMobs in
+ *  floor.ts). Membership lives on the area, not on the mob (#1490): hiding a
+ *  mob is dropping its name here, and its definition stays in MOB_TYPES. A mob
+ *  no area names is shelved — it fields nowhere and joins no pool (the gulls). */
+export const AREA_MOBS: Record<string, string[]> = {
+  'Sunlit Shore': ['Blue Crab', 'Hermit Crab', 'Enemy Crab'],
+  'Whispering Woods': ['Green Snail', 'Garden Snail', 'Red Snail'],
+  'Sunny Meadows': ['Rabbit', 'Bee', 'Brown Hare'],
+  'Echoing Caves': ['Rock Crawler', 'Bat', 'Ember Crawler'],
+  'Canopy Climb': ['Canopy Slime', 'Vine Slime'],
+  'Heartwood Hollow': ['Sap Slime', 'Borer Beetle', 'Glowmoth'],
+  'Misty Riverbank': ['Frog', 'Otter', 'Poison Frog'],
+  'Craggy Mountains': ['Goooat', 'Raaaam', 'Hawk'],
+  'Murky Swamp': ['Slime', 'Bog Slime'],
+  'Mushroom Grotto': ['Mushling', 'Spore Puff', 'Toadstool'],
+  'Sunken Ruins': ['Ruin Guardian', 'Ruin Sentinel'],
+  'Dreamwood': ['Dream Moth', 'Ghost Fox'],
+  'Crystal Caverns': ['Crystal Golem', 'Quartz Golem'],
+  'Tide Pools': ['Jellyfish', 'Blue Jelly'],
+  'Void Garden': ['Void Blossom', 'Thorn Blossom'],
+  'Clockwork Spire': ['Windup Soldier', 'Clockwork Bird', 'Black Snail', 'Windup Captain'],
+  'Toy Block Towers': ['Windup Mouse', 'Teddy Bear', 'Brick Golem'],
+  'Haunted Mansion': ['Candelabra', 'Marionette', 'Jointed Puppet'],
+  'Mirror Lake': ['Reflection', 'Dark Reflection'],
+  'Sky Reef': ['Reef Ray', 'Storm Ray'],
+  'Old Keep': ['Armor Knight', 'Black Knight'],
+  'Ember Wastes': ['Cinder Hound', 'Magma Hound'],
+  'Starfall Observatory': ['Star Sprite', 'Comet Golem'],
+  'Frozen Summit': ['Frost Wolf', 'Ice Yeti'],
+  'Chapel Spire': ['Gargoyle', 'Bronze Gargoyle'],
+};
+
+/** The general pool: the mobs that field in an area with no roster of its own
+ *  (the fallback in areaMobs). Empty today — every area fields its own family —
+ *  so a shelved mob (no area names it) never appears by falling through; to give
+ *  an area-less mob a home, name it here rather than leaving it unassigned. */
+export const GENERAL_MOBS: string[] = [];
 /** How many enemy types an area fields. Areas with fewer keep what they have. */
 export const AREA_MOB_CAP = 6;
 
