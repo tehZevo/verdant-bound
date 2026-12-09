@@ -121,10 +121,11 @@ export function drawDummyDps(m: Mob): void {
 }
 
 /** The HP bar under an enemy, for BAR_SHOW s after each hit: a 2px fill in a 1px black frame, corners cut.
+ *  Every non-boss bar is the same 32px wide whatever the mob's size (#1443).
  *  Drawn on its own layer over the world, so the floor's front edge never hides it (bosses' bars are in the HUD). */
 export function drawMobBar(m: Mob): void {
   if (m.barT <= 0 || m.boss || m.training) return;
-  const bw = Math.max(12, Math.round(m.w * 0.8)), pct = clamp(m.hp / m.hpMax, 0, 1);
+  const bw = 32, pct = clamp(m.hp / m.hpMax, 0, 1);
   const bx = Math.round(m.x - bw / 2), by = Math.round(m.y + m.h) + 2;
   const fill = pct > 0 ? Math.max(1, Math.round((bw - 2) * pct)) : 0;
   ctx.fillStyle = '#000';
