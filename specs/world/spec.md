@@ -11,14 +11,15 @@ A **path** is a run of combat floors climbed one way, from its start town up to 
 - **level band** — the enemy level on its first and last floor, spread evenly between
 - **layout mix** — the weights for the shared floor layouts (stack, zigzag, open); a layout left out never rolls
 
-Paths are grouped into the four job tiers by level band; the map spans Lv.1 to Lv.100 across seven bands.
+Paths are grouped into the four job tiers by level band. The shipped map spans Lv.1 to Lv.70: five-level areas climb straight to the hub at Lv.60, which forks into two branches; nothing exists above Lv.70 yet.
 
 ## Places and travel
 
 Where you are is a **Place**: a town on its own, or a path plus a floor number (from 1). The HUD shows "Whispering Woods 3", or a town's own name.
 
 - A floor is a single screen-wide level (see the platforms spec); you climb a path by taking the portal on top of each.
-- A path's last floor, right before its end town, is the **boss floor**.
+- A path's last floor is the **boss floor**; the floor after it is the next area's first at a **seam**, or the end town otherwise.
+- A **seam** joins two areas with no stop between: the climb flows from one area's last floor into the next's first. Seams are data on the graph, so border logic reads them like any other link. A town's ways up lead only into the first area of a run — a seam area is reached by flowing into it, never by a portal from town.
 - Every town keeps a **way down** to the town below it in the layout, so backtracking is one portal regardless of how deep you are.
 
 ## Doors

@@ -38,7 +38,7 @@ Using a skill doesn't announce its name on screen.
 
 Skills unlock in four job tiers, each covering a level range: **I Archer (1–10)**, **II Fleetfoot (10–30)**, **III Windrunner (30–60)**, **IV Stormcaller (60–100)**. A skill belongs to exactly one tier and becomes learnable at that tier's base level; you acquire it by spending SP on it in the pause menu.
 
-Reaching Lv.10, 30 or 60 only makes you eligible for the next job: you take it by visiting the **Sage** (an NPC in his own town: the Fleetfoot trainer in Reedmouth, the Windrunner sage in Mossgate, the Stormcaller expert in Gearholm; each gives only his own job, so a skipped advancement is taken back in its town, and RESKILL and RESTAT are offered by all three), which unlocks that job's skills and raises your max HP and MP: +5% at the 2nd job, +10% more at the 3rd, +15% more at the 4th (+30% in all). Until then the job's skills show "SEE THE SAGE".
+Reaching Lv.10, 30 or 60 only makes you eligible for the next job: you take it by visiting the **Sage** (an NPC in his own town: the Fleetfoot trainer in Reedmouth, the Windrunner sage in Mossgate, the Stormcaller expert in Banneret Keep; each gives only his own job, so a skipped advancement is taken back in its town, and RESKILL and RESTAT are offered by all three), which unlocks that job's skills and raises your max HP and MP: +5% at the 2nd job, +10% more at the 3rd, +15% more at the 4th (+30% in all). Until then the job's skills show "SEE THE SAGE".
 
 - **Job I — Archer (Lv.1–10):** the starter kit, available from character creation.
 - **Job II — Fleetfoot (Lv.10–30):** the second job's wave of skills.
