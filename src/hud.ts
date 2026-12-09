@@ -329,7 +329,7 @@ function drawHUDItems(): void {
   drawBossBar(w);
   drawSkillBar(pad);
   drawMinimap(); // under the skill bar
-  drawPotions(); // ...and the two potion slots to its left
+  drawPotions(); // ...and the potion bar (pet food, HP, MP) to its left
   drawChatLog(Math.min(drawBottomBars(), drawFeed()));
   if (dev.open || game.pause || shop.open || trainer.open || petShop.open || chairShop.open || stylist.open || board.open || confirmUi.open || warpUi.open) hudShadow(false); // full-screen panels have their own backdrops
   drawOverlays(w, h);

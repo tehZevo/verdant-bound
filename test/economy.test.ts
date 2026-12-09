@@ -9,8 +9,8 @@ import {
   RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopCompare, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
-import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, inventory } from '../src/inventory';
-import { FADE_CYCLE, FADE_T, compareLine, fadeAlpha, potionSlot, potionSlotCount, shopBox, shopCompareBox, walletLine } from '../src/economydraw';
+import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, addFood, inventory } from '../src/inventory';
+import { FADE_CYCLE, FADE_T, compareLine, fadeAlpha, foodSlot, foodSlotCount, potionSlot, potionSlotCount, shopBox, shopCompareBox, walletLine } from '../src/economydraw';
 import { miniRect } from '../src/minimap';
 import { BASE_H } from '../src/viewsize';
 import { ICON } from '../src/icons';
@@ -284,13 +284,21 @@ describe('the potion slots', () => {
     step(Math.ceil(POTION_CD / P.STEP) + 1);
   });
 
-  it('show both potions side by side, to the left of the minimap', () => {
+  it('show pet food, HP and MP in a row, to the left of the minimap', () => {
     wallet.hp = 3; wallet.mp = 2;
-    const hp = potionSlot('hp'), mp = potionSlot('mp'), mini = miniRect();
-    expect(hp.w).toBe(ICON); // each is a skill-sized icon
-    expect(hp.x + hp.w).toBeLessThan(mini.x); // the pair sits left of it
-    expect(mp.x).toBeGreaterThan(hp.x + hp.w); // ...HP first, then MP
-    expect(mp.y).toBe(hp.y); // ...level with each other
+    const food = foodSlot(), hp = potionSlot('hp'), mp = potionSlot('mp'), mini = miniRect();
+    expect(food.w).toBe(ICON); // each is a skill-sized icon
+    expect(food.x).toBeLessThan(hp.x); // ...pet food first, then HP, then MP
+    expect(hp.x).toBeLessThan(mp.x);
+    expect(mp.x + mp.w).toBeLessThan(mini.x); // the bar sits left of the minimap
+    expect(food.y).toBe(hp.y); // ...all level with each other
+    expect(hp.y).toBe(mp.y);
+  });
+
+  it('the pet-food slot reads out the food in your bag, 0 included (#1475)', () => {
+    expect(foodSlotCount()).toBe(0); // shown like the potions, at zero
+    addFood(4);
+    expect(foodSlotCount()).toBe(4);
   });
 
   it('the gold line keeps the gold, the slots take the counts', () => {
