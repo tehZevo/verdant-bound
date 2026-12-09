@@ -385,7 +385,9 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // town: a castle town's other wards have none)
   const hasDummy = !castle || plan === 'castle-gate';
   if (hasDummy) {
-    block('perch', PERCH_W, perchTop); block('step', 1, stepTop);
+    // the perch profile is three tiles thick and its base is the bottom row's
+    // top, so two tiles down for its walkable top to sit at `perchTop` (#1477)
+    block('perch', PERCH_W, perchTop + 2 * T); block('step', 1, stepTop);
     ladders.push(dummyLadder);
   }
   return {
