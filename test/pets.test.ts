@@ -749,7 +749,7 @@ describe('the keeper describes the pickup upgrades', () => {
   const desc = (key: string): string | undefined => PET_CUSTOMS.find((c) => c.key === key)?.desc;
 
   it('PICKUP grabs what it passes over', () => {
-    expect(desc('pickup')).toBe('GRAB COIN PILES AND GEAR IT PASSES OVER');
+    expect(desc('pickup')).toBe('GRAB COINS AND ITEMS IT PASSES OVER');
   });
 
   it('RANGE seeks out loot near you', () => {
