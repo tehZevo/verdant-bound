@@ -369,18 +369,20 @@ import { AREA_MOB_CAP, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMOTES, emoteF
   check('without the unlock the menu skips it', !offeredAt(null)(extra.k, extra.i, DEFAULT_LOOK.body) && offeredAt(town)(extra.k, extra.i, DEFAULT_LOOK.body));
   setMyLook(DEFAULT_LOOK);
   release();
-  // quests: every town has a board posting kill quests for the areas above it
+  // quests: every full town has a board posting kill quests for the areas above
+  // it; a rest keeps none (#1462)
   release(); loadQuests([]);
-  for (const a of TOWNS.map((t) => ({ id: t.id, town: t.name }))) {
+  for (const a of TOWNS.map((t) => ({ id: t.id, town: t.name, rest: !!t.rest }))) {
     gotoPlace({ town: a.id });
     const b = game.floor.npcs?.find((n) => n.kind === 'board');
+    if (a.rest) { check(`${a.town} keeps no quest board`, !b); continue; }
     const zones = game.floor.portals.map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]).concat(game.floor.ladders.map((l) => [l.x - 7, l.x + 7]), game.floor.ropes.map((l) => [l.x - 7, l.x + 7]));
     if (!b || !zones.every(([lo, hi]) => b.x + NPC_R <= lo || b.x - NPC_R >= hi)) { check(`${a.town} has a clear quest board`, false); break; }
     const offers = boardOffers(a.id), ups = pathsFrom(a.id);
     const want = new Set((ups.length ? ups.map((p) => p.name) : [areaOf({ town: a.id })]).flatMap((n) => areaMobs(n).map((m) => m.n)));
     if (!offers.length || !offers.every((o) => want.has(o.mob) && o.exp > 0 && o.coins > 0)) { check(`${a.town} posts quests for the areas above`, false, offers.map((o) => o.mob).join(',')); break; }
   }
-  check('every town has a quest board clear of portals, ladders and ropes', true);
+  check('every full town has a quest board clear of portals, ladders and ropes', true);
   gotoPlace(START);
   const boardNpc = game.floor.npcs!.find((n) => n.kind === 'board')!;
   player.x = boardNpc.x; player.y = boardNpc.y - player.h; player.vy = 0; player.onGround = true; player.climb = null;

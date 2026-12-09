@@ -48,10 +48,11 @@ afterEach(() => {
 });
 
 describe('quest boards', () => {
-  it('every town has one, standing clear of portals, ladders and ropes', () => {
+  it('every full town has a board, standing clear of portals, ladders and ropes; a rest keeps none (#1462)', () => {
     for (const t of TOWNS) {
       gotoPlace({ town: t.id });
       const f = game.floor, b = f.npcs?.find((n) => n.kind === 'board');
+      if (t.rest) { expect(b, t.name).toBeUndefined(); continue; }
       expect(b, t.name).toBeTruthy();
       const busy = [
         ...f.portals.map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]),
