@@ -430,6 +430,14 @@ export const MOB_TYPES: MobType[] = [
 /** How many enemy types an area fields. Areas with fewer keep what they have. */
 export const AREA_MOB_CAP = 6;
 
+/** An area's night table: the mob names its floors field in place of the
+ *  area's own roster when the clock says night (see isNight). An area without
+ *  one fields its own roster at every hour — there is no global night rule,
+ *  and which areas get a table is a per-area content call, decided as each
+ *  area ships. A table that does not resolve to at least two roster mobs
+ *  leaves the area's own roster standing (see areaMobs). */
+export const NIGHT_TABLES: Record<string, string[]> = {};
+
 /** Elites: now and then a floor enemy spawns bigger and tougher, with a gold
  *  outline, and is worth more. Multiples of the normal enemy's stats. */
 /** The training dummy's DPS meter (see dummydps.ts): a combo ends GAP s after

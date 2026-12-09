@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ART_GEN } from '../src/artsheets';
-import { clockLabel, DAY_NIGHT_ON, dayHour, dayTintAt } from '../src/daynight';
+import { clockLabel, DAY_NIGHT_ON, dayHour, dayTintAt, isNight } from '../src/daynight';
 import { DECOR_FRAMES, DECOR_SIZE, decorEmKey, decorFrame, EMISSIVE } from '../src/towndecor';
 import type { DecorKind } from '../src/types';
 import type { Grid } from '../src/grid';
@@ -60,6 +60,20 @@ describe('the day/night clock', () => {
     now.mockReturnValue(23 * 60_000 + 59_500);
     expect(clockLabel()).toBe('23:59');
     now.mockRestore();
+  });
+
+  it('says night for the hours the tint is fully night: 20:00 until 05:00', () => {
+    expect(isNight(22)).toBe(true);
+    expect(isNight(0)).toBe(true);
+    expect(isNight(4.5)).toBe(true);
+    expect(isNight(20)).toBe(true); // night begins at 20:00
+    expect(isNight(19.5)).toBe(false);
+    expect(isNight(12)).toBe(false);
+    expect(isNight(5)).toBe(false); // dawn has broken by 05:00
+    expect(isNight(8)).toBe(false);
+    // wrapped like every hour reading
+    expect(isNight(26)).toBe(true); // 02:00
+    expect(isNight(-2)).toBe(true); // 22:00
   });
 });
 
