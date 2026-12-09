@@ -665,6 +665,10 @@ describe('the Esc menu\'s page strip', () => {
     expect(SKILLS['trefoil-tempest'].requires).toBe('gale-stream');
   });
 
+  it('Cyclone Sweep requires Ember Rain (#1447)', () => {
+    expect(SKILLS['cyclone-sweep'].requires).toBe('ember-rain');
+  });
+
   it('the stats page opens with no stat picked, even after you picked one (#1036)', () => {
     arena(30);
     openPause();
