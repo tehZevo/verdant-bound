@@ -9,7 +9,7 @@ import { TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { miniRect } from './minimap';
 import { drawItemIcon, itemTile } from './itemicons';
 import { inventory, type FloorItem, type Item, type PotionKind } from './inventory';
-import { drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopCompare, shopRows, stockCount, trainer, wallet, type ShopRow } from './economy';
+import { drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopCompare, shopRows, stockCount, trainer, wallet, type ShopCompare, type ShopRow } from './economy';
 import { board, boardRows, isDone, QUEST_MAX, questTarget, quests } from './quests';
 import type { Npc } from './types';
 import { art } from './artsheets';
@@ -296,49 +296,44 @@ export function drawShop(): void {
   drawShopCompare();
 }
 
-/** The compare panel's box (screen space): the screen's margins are too thin
- *  for a panel beside the shop window (#1440), so it opens over the window —
- *  centred on the screen, centred over the window vertically — and the clamps
- *  keep it fully on screen whatever the window's height. */
-export function shopCompareBox(): { x: number; y: number; w: number; h: number } {
-  const { w, h } = game.view;
-  const { by, bh } = shopBox();
-  const pw = 232, ph = 96; // 232 leaves room for two full gear names side by side
-  return {
-    x: clamp(Math.round((w - pw) / 2), 2, w - pw - 2),
-    y: clamp(by + Math.round((bh - ph) / 2), 2, h - ph - 2),
-    w: pw, h: ph,
-  };
-}
-
-/** The compare panel (#1327): a gear row's piece beside the one you wear —
- *  names, levels and the stat each gives, side by side, so the stat diff is
- *  plain before you buy (or sell). The screen is too narrow for a panel beside
- *  the shop window, so it opens over the window (#1440), and the better stat
- *  wears gold. It draws nothing when the cursor is off gear. */
-export function drawShopCompare(): void {
-  const cmp = shopCompare();
-  if (!cmp) return;
-  const { x: px, y: py, w: pw, h: ph } = shopCompareBox();
+/** The compare readout's one line: the stat the row's piece changes and by how
+ *  much — e.g. "WATT 14 (+2)" — or "No difference" when the two pieces tie
+ *  (#1445). Gold when the piece raises the stat, red when it lowers it. */
+export function compareLine(cmp: ShopCompare): { s: string; col: string } {
   const stat = cmp.kind === 'weapon' ? 'WATT' : 'DEF';
   // a bare slot counts as its bare value: bare fists as WATT_BASE, bare skin as 0 (see beatsEquipped)
   const val = (g: GearItem | null): number =>
     cmp.kind === 'weapon' ? (g ? weaponWatt(g) : baseWatt()) : (g ? armorDef(g) : gearDef());
   const mine = Math.round(val(cmp.equipped)), theirs = Math.round(val(cmp.offered));
   const d = theirs - mine;
-  ctx.fillStyle = '#101a2e'; ctx.fillRect(px, py, pw, ph);
-  ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
-  text(ctx, 'COMPARE', px + pw / 2, py + 6, 1, GOLD, 'center');
-  const colL = px + 8, colR = px + pw - 8;
-  text(ctx, 'YOU', colL, py + 22, 1, DIM, 'left');
-  text(ctx, shop.selling ? 'BAG' : 'SHOP', colR, py + 22, 1, DIM, 'right');
-  text(ctx, cmp.equipped ? cmp.equipped.name : 'NOTHING', colL, py + 36, 1, HI, 'left');
-  text(ctx, cmp.offered.name, colR, py + 36, 1, HI, 'right');
-  text(ctx, cmp.equipped ? `LV.${cmp.equipped.lvl}` : '', colL, py + 48, 1, DIM, 'left');
-  text(ctx, `LV.${cmp.offered.lvl}`, colR, py + 48, 1, DIM, 'right');
-  const mineWins = d <= 0; // the worn piece stands at least level: it wears the gold
-  text(ctx, `${mine} ${stat}`, colL, py + 62, 1, mineWins ? GOLD : DIM, 'left');
-  text(ctx, `${theirs} ${stat}`, colR, py + 62, 1, mineWins ? DIM : GOLD, 'right');
-  text(ctx, `${d > 0 ? '+' : ''}${d} ${stat}`, px + pw / 2, py + 78, 1,
-    d > 0 ? GOLD : d < 0 ? '#e07a8a' : DIM, 'center');
+  if (d === 0) return { s: 'No difference', col: DIM };
+  return { s: `${stat} ${theirs} (${d > 0 ? '+' : ''}${d})`, col: d > 0 ? GOLD : '#e07a8a' };
+}
+
+/** The compare readout's box (screen space): a chip sized to its one line,
+ *  docked in the top-right corner and held 8px off the edges (#1445). */
+export function shopCompareBox(): { x: number; y: number; w: number; h: number } {
+  const cmp = shopCompare();
+  const line = cmp ? compareLine(cmp).s : '';
+  const { w, h } = game.view;
+  const pw = textWidth(line) + 10, ph = 13;
+  return {
+    x: clamp(w - 8 - pw, 2, w - pw - 2),
+    y: clamp(8, 2, h - ph - 2),
+    w: pw, h: ph,
+  };
+}
+
+/** The compare readout (#1327, docked #1445): a one-line stat diff in the
+ *  top-right corner — the stat the row's piece changes and by how much, or
+ *  "No difference" — so the shop list stays readable. It draws nothing when
+ *  the cursor is off gear. */
+export function drawShopCompare(): void {
+  const cmp = shopCompare();
+  if (!cmp) return;
+  const { x, y, w, h } = shopCompareBox();
+  const { s, col } = compareLine(cmp);
+  ctx.fillStyle = '#101a2e'; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  text(ctx, s, x + w / 2, y + 3, 1, col, 'center');
 }
