@@ -8,7 +8,7 @@ import { ICON, iconFrame, shadeIcon } from './icons';
 import { TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { miniRect } from './minimap';
 import { drawItemIcon, itemTile } from './itemicons';
-import { inventory, type FloorItem, type Item, type PotionKind } from './inventory';
+import { foodCount, inventory, type FloorItem, type Item, type PotionKind } from './inventory';
 import { drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopCompare, shopRows, stockCount, trainer, wallet, type ShopCompare, type ShopRow } from './economy';
 import { board, boardRows, isDone, QUEST_MAX, questTarget, quests } from './quests';
 import type { Npc } from './types';
@@ -172,49 +172,68 @@ export const questLines = (): [string, boolean][] =>
 /** The wallet line for the HUD: the gold. The potions have their own slots. */
 export const walletLine = (): string => `${wallet.coins}G`;
 
-/* The two potion slots in the top-right corner, left of the minimap (#975):
-   you can see what you're drinking and how many are left without opening the
-   bag. The layout is shared by the drawing and the click hit-test. */
+/* The pet food and potion slots in the top-right corner, left of the minimap
+   (#975): you can see what you're drinking, what your pet would eat, and how
+   many are left without opening the bag. The layout is shared by the drawing
+   and the click hit-test. */
 
 /** One slot: a skill's icon, wearing the potion you'd drink, with how many you
  *  carry in the tiny font over its bottom-right corner. */
 const SLOT = ICON, SLOT_GAP = 3;
 
-/** The pair's block, hugging the minimap's left edge and lined up with its top. */
+/** The bar's block, hugging the minimap's left edge and lined up with its top. */
 function potionBlock(): { x: number; y: number; w: number; h: number } {
-  const m = miniRect(), w = 2 * SLOT + SLOT_GAP;
+  const m = miniRect(), w = 3 * SLOT + 2 * SLOT_GAP;
   return { x: m.x - w - 5, y: m.y, w, h: SLOT };
 }
 
-/** One slot's rectangle (screen space), shared by the drawing and the tap. */
+/** The pet food slot's rectangle (screen space): the bar's first slot (#1475). */
+export function foodSlot(): { x: number; y: number; w: number; h: number } {
+  const b = potionBlock();
+  return { x: b.x, y: b.y, w: SLOT, h: SLOT };
+}
+
+/** A potion slot's rectangle (screen space), shared by the drawing and the tap. */
 export function potionSlot(kind: PotionKind): { x: number; y: number; w: number; h: number } {
   const b = potionBlock();
-  return { x: b.x + (kind === 'mp' ? SLOT + SLOT_GAP : 0), y: b.y, w: SLOT, h: SLOT };
+  return { x: b.x + (kind === 'hp' ? 1 : 2) * (SLOT + SLOT_GAP), y: b.y, w: SLOT, h: SLOT };
 }
 
 /** How many of the potion the slot shows (the tier its key would drink right
  *  now, the most efficient for your bar's gap, #1384) are left. */
 export const potionSlotCount = (kind: PotionKind): number => potionPick(kind)?.count ?? 0;
 
-/** The two potions you carry, side by side: each is a skill-style icon wearing
- *  the potion its key drinks right now (the most efficient tier for your
- *  bar's gap, #1384), its liquid saying which kind it is, and how many of
- *  that tier are left sitting below it. Drinking sweeps the icon dark over
- *  the lockout, as a skill slot does. */
+/** How much pet food the slot shows: what you carry, full stop. The slot is a
+ *  readout — the pet eats on its own, there is nothing here to drink (#1475). */
+export const foodSlotCount = (): number => foodCount();
+
+/** The count plate under a slot's icon: how many you carry, below the icon so
+ *  it clears the art entirely. The plate is sized to the digits, so a lone 3
+ *  and a 99 both sit snugly. */
+function slotCount(r: { x: number; y: number }, n: string): void {
+  const w = tinyWidth(n), x = r.x + SLOT - w + 1, y = r.y + SLOT + PLATE_PAD + 1;
+  ctx.fillStyle = PLATE;
+  ctx.fillRect(x - PLATE_PAD, y - PLATE_PAD, w + PLATE_PAD * 2, TINY_H + PLATE_PAD * 2);
+  tinyText(ctx, n, x, y, HI);
+}
+
+/** The bar you carry, side by side: pet food first — the biscuit icon and your
+ *  count, no sweep, as it is never drunk (#1475) — then the two potions, each
+ *  a skill-style icon wearing the potion its key drinks right now (the most
+ *  efficient tier for your bar's gap, #1384), its liquid saying which kind it
+ *  is, and how many of that tier are left sitting below it. Drinking sweeps
+ *  the icon dark over the lockout, as a skill slot does. */
 export function drawPotions(): void {
+  const food = foodSlot();
+  iconFrame(ctx, food.x, food.y);
+  ctx.drawImage(art('misc/petfood'), food.x, food.y);
+  slotCount(food, String(foodSlotCount()));
   for (const kind of ['hp', 'mp'] as PotionKind[]) {
     const r = potionSlot(kind), stack = potionPick(kind);
     iconFrame(ctx, r.x, r.y);
     ctx.drawImage(art(`potion/${kind}/${stack?.tier ?? 'tiny'}`), r.x, r.y);
     shadeIcon(ctx, r.x, r.y, potionSweep(kind));
-    // the count of the tier shown, below the icon so it clears the bottle
-    // entirely. The plate is sized to the digits, so a lone 3 and a 99 both sit
-    // snugly.
-    const n = String(potionSlotCount(kind));
-    const w = tinyWidth(n), x = r.x + SLOT - w + 1, y = r.y + SLOT + PLATE_PAD + 1;
-    ctx.fillStyle = PLATE;
-    ctx.fillRect(x - PLATE_PAD, y - PLATE_PAD, w + PLATE_PAD * 2, TINY_H + PLATE_PAD * 2);
-    tinyText(ctx, n, x, y, HI);
+    slotCount(r, String(potionSlotCount(kind)));
   }
 }
 
