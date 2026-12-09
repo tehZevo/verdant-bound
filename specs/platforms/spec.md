@@ -24,6 +24,16 @@ A slope must always rise from, and fall into, a flat horizontal tile:
 
 In profile terms: every slope has at least one flat column on both sides, and slopes never sit at a block's edge (e.g. stair: 2, up, 3, up, 4; hill: 2, up, 3, 3, down, 2; wedge: 2, gentle up, 3, gentle up, 4).
 
+## Ground
+
+The ground slab is full width and stays the base of the floor. On a combat floor the ground line above it varies from floor to floor: a run of flat stretches and slopes laid over the middle of the slab, built from the same per-column profiles and the same 2:1 and 4:1 slopes as any block, so the tower no longer reads the same from bottom to bottom. Towns keep the flat, wide ground described above.
+
+- A floor's ground is a run of shapes — a stretch of flat, a short slope up, flat again, a slope down — never one long ramp. A floor is a plain flat stretch one to three tiles over the slab, or it rises over a low plateau, or it falls back to the bare slab between two raised stretches.
+- The per-slope rule carries over to the ground: every slope has flat ground on either side, and no two slopes are chained — a flat stretch always separates them.
+- A rise or a fall starts and ends a tile over the slab, so its ends are one-tile steps you can hop onto; a plain stretch above one tile ends square.
+- The outermost columns at each wall stay flat slab, so arrivals and the raised block against the wall always have level ground.
+- Ground enemies stand only on flat ground with flat neighbours at the same level — room to stand and patrol — never on a slope or at the lip of a raised stretch, and the way down stands on ground flat across its whole footprint.
+
 ## Gaps
 
 An area floor never has a wide gap in it that is hard to reach. The open space between two consecutive platforms stays short in both directions — the climb is the rope or ladder's job, and the walk onto it is a step, not a leap.

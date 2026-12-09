@@ -15,6 +15,7 @@ import { clearPlayerDeath } from '../src/deaths';
 import { nextPlace, START, type Place } from '../src/world';
 import { clearRushStrike } from '../src/rush';
 import { resetSeed } from './seed';
+import { overBudget, TEST_BUDGET_MS } from './budget';
 import type { Mob, Platform, SkillKey } from '../src/types';
 
 /** The roster's first enemy, the one most tests spawn. Looking it up by name
@@ -27,9 +28,13 @@ export const BEE = MOB_TYPES.find((m) => m.n === 'Bee')!
 /** The Beach's Lv.1 enemy, for tests that care about an enemy's level. */
 export const CRAB = MOB_TYPES.find((m) => m.n === 'Enemy Crab')!;
 
-/** Run the game for `n` fixed steps (frames). */
+/** Run the game for `n` fixed steps (frames). A test spinning here past its
+ *  wall-clock budget fails instead of stalling the suite (see budget.ts). */
 export function step(n = 1): void {
-  for (let i = 0; i < n; i++) tick();
+  for (let i = 0; i < n; i++) {
+    tick();
+    if (overBudget()) throw new Error(`a test ran past its ${TEST_BUDGET_MS / 1000}s wall-clock budget`);
+  }
 }
 
 /** Step until the current cast lets links through (a rush's whole use time). */
@@ -88,9 +93,12 @@ export function arena(level = 1, x = 100): void {
   resetSeed(); // the floor's first wave shouldn't bias the test's own rolls
   game.mobs = [];
   game.floor.spawns = [];
-  // open ground: take away the safe platform (the only tiles that are neither
-  // the ground slab nor part of a numbered block)
-  game.floor.platforms = game.floor.platforms.filter((p) => p.ground || p.block !== undefined);
+  // open ground: the flat slab and the numbered blocks, nothing else. The safe
+  // platform comes out as before, and so does the varied ground line (#1077) —
+  // its slopes and raised stretches would leave the test floor anything but the
+  // flat ground these fights are written against.
+  const slab = ground();
+  game.floor.platforms = game.floor.platforms.filter((p) => p === slab || p.block !== undefined);
   game.pause = null;
 
   player.level = level;

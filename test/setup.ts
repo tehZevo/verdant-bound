@@ -3,6 +3,7 @@
 // depends on which tests ran before it.
 import { beforeEach } from 'vitest';
 import { resetSeed } from './seed';
+import { resetTestBudget } from './budget';
 
 // The tests run in plain node, so the drawing modules' module-level
 // document.createElement('canvas') needs somewhere to land. runtime.ts picks
@@ -17,4 +18,5 @@ if (typeof globalThis.document === 'undefined') {
 
 beforeEach(() => {
   resetSeed();
+  resetTestBudget();
 });

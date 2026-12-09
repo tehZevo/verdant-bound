@@ -5,7 +5,7 @@ import { areaOf, isTown, mobLevel, nextPlace, pathById, placeKey, placeName, pla
 import { chance, hashStr, intIn, pick, range, seeded } from './rng';
 import { surfaceYAt } from './surface';
 import { rollMods } from './floormods';
-import { makeShape, SHAPES, type Shape } from './floorshape';
+import { makeShape, groundRun, SHAPES, type Shape } from './floorshape';
 import { GEN_H, groundSlab, trim } from './floorframe';
 import { townFloor } from './townfloor';
 import { climbBox, overlaps, portalBox } from './overlap';
@@ -240,14 +240,37 @@ export const GROUND_CAP = 7;
 export const groundSize = (): number =>
   Math.min(GROUND_CAP, groupSize(Math.floor((WORLD.w - 48) / TILE)));
 
-/** The ground slab is one zone holding up to `cap` enemies of its one or two
+/* The varied ground line (#1077): the slab keeps its full width under it,
+   and a run of flat stretches and slopes covers its middle. The outermost
+   columns at each wall stay flat slab — the safe platform's footprint
+   reaches nine tiles in — and the run's ends are one-tile steps. */
+const GROUND_EDGE = 9 * TILE;
+
+/** The ground surface at a column: the topmost ground platform over it (the
+ *  slab or a stretch of the varied ground run), or null. */
+function groundTopAt(grounds: Platform[], col: number): Platform | null {
+  let best: Platform | null = null;
+  for (const p of grounds) if (col >= p.x && col < p.x + p.w && (!best || p.y < best.y)) best = p;
+  return best;
+}
+
+/** The ground is one zone holding up to `cap` enemies of its one or two
  *  types, between `lo` and `hi` (the whole width, or the stretch the safe
- *  platform leaves free). */
-function groundSpawn(ground: Platform, types: readonly string[], avoid?: { x: number; w: number }, cap = groundSize()): Spawn {
+ *  platform leaves free). Its spots read the varied ground line (#1077): a
+ *  spot is a column whose ground is flat with flat columns at the same level
+ *  either side of it — room for a body to stand and patrol on — so no mob
+ *  spawns on a slope or at the lip of a raised stretch. */
+function groundSpawn(ground: Platform, runs: Platform[], types: readonly string[], avoid?: { x: number; w: number }, cap = groundSize()): Spawn {
   const lo = 0, hi = WORLD.w;
+  const grounds = [ground, ...runs];
   const spots: { x: number; y: number }[] = [];
   for (let x = lo + 48; x <= hi - 48; x += TILE) {
-    if (!avoid || x < avoid.x || x > avoid.x + avoid.w) spots.push({ x, y: ground.y });
+    if (avoid && x >= avoid.x && x <= avoid.x + avoid.w) continue;
+    const top = groundTopAt(grounds, x);
+    if (!top || top.slope) continue;
+    const l = groundTopAt(grounds, x - TILE), r = groundTopAt(grounds, x + TILE);
+    if (!l || !r || l.slope || r.slope || l.y !== top.y || r.y !== top.y) continue;
+    spots.push({ x, y: top.y });
   }
   return { x: (lo + hi) / 2, y: ground.y, types: [...new Set(types)].slice(0, 2), spots, cap, minX: lo + 24, maxX: hi - 24 };
 }
@@ -282,10 +305,11 @@ export function groundBackX(safe: { x: number; w: number }, covered: (x: number)
  *  summit tiles; `top`, the tile its climb ends on), at a random spot along
  *  it (not always the middle) so the top of the climb varies; and the way
  *  back down to the town below, on the safe platform near its wall (or, if a
- *  climb lands everywhere there, on the ground at the far end). Neither
+ *  climb lands everywhere there, on the ground at the far end — on ground
+ *  flat across its whole footprint, since the ground line varies). Neither
  *  stands over a rope or ladder, and the exit portal stands fully on the
  *  platform's top (#1408). */
-function floorPortals(rng: () => number, place: { path: string; floor: number }, ground: Platform, tops: Platform[], top: Platform, climbs: Climbable[], safePlatform: SafePlatform): Portal[] {
+function floorPortals(rng: () => number, place: { path: string; floor: number }, ground: Platform, runs: Platform[], tops: Platform[], top: Platform, climbs: Climbable[], safePlatform: SafePlatform): Portal[] {
   const centre = (t: Platform): number => t.x + t.w / 2;
   const clear = tops.filter((t) => !coversClimb(centre(t), t.y, climbs));
   // the portal stands fully on the platform: on an end tile or a narrow summit
@@ -306,7 +330,25 @@ function floorPortals(rng: () => number, place: { path: string; floor: number },
   // (#1312). It asks before it sends you; failing a clear spot on the safe
   // platform, it stands on the ground beside its foot.
   const below = pathById(place.path)?.from[0] ?? START_TOWN;
-  let backX = groundBackX(safePlatform, (x) => coversClimb(x, ground.y, climbs)), backY = ground.y;
+  // Failing a clear spot on the safe platform, the way down stands on the
+  // ground beside its foot — on ground flat across the portal's whole
+  // footprint, standing on that surface: the ground line varies (#1077), so
+  // a raised stretch or a slope is not a spot for it.
+  const grounds = [ground, ...runs];
+  const flatGround = (x: number): number | null => {
+    let y: number | null = null;
+    for (const dx of [-PORTAL_W / 2 + 4, 0, PORTAL_W / 2 - 4]) {
+      const top = groundTopAt(grounds, Math.floor((x + dx) / TILE) * TILE);
+      if (!top || top.slope) return null;
+      if (y === null) y = top.y; else if (y !== top.y) return null;
+    }
+    return y;
+  };
+  let backX = groundBackX(safePlatform, (x) => {
+    const y = flatGround(x);
+    return y === null || coversClimb(x, y, climbs);
+  });
+  let backY = flatGround(backX) ?? ground.y;
   // on the safe platform: as near its wall as it stands clear of a climb landing there
   const wall = safePlatform.x === 0 ? 0 : WORLD.w;
   const spots = safePlatform.tops.map((t) => t.x + t.w / 2).filter((x) => x - PORTAL_W / 2 >= 0 && x + PORTAL_W / 2 <= WORLD.w);
@@ -339,6 +381,13 @@ export function generateFloor(place: Place): Floor {
   const pair = floorMobs(place, mrng);
   const c: Climb = { ground, platforms: [ground], ropes: [], ladders: [] };
   const spawns: Spawn[] = [];
+  // The ground line varies from floor to floor (#1077): a run of flat
+  // stretches and slopes over the slab's middle, on its own stream so it
+  // never changes the layout's rolls. The walls stay flat slab for the safe
+  // platform and arrivals.
+  const run = groundRun(GROUND_EDGE, (WORLD.w - 2 * GROUND_EDGE) / TILE, ground.y - TILE, seeded(hashStr(seedId + '-ground')));
+  for (const t of run.tiles) t.ground = true;
+  c.platforms.push(...run.tiles);
   const layout = pickLayout(seeded(hashStr(seedId + '-layout')), pathById(place.path)?.layouts);
 
   // The safe platform goes up first, on its own stream so it never changes the
@@ -382,8 +431,8 @@ export function generateFloor(place: Place): Floor {
   // the ground's enemies patrol the whole ground, past the safe platform's
   // foot, but never appear on its tiles (#1245); they can't climb onto it
   // (standsOn in mobai.ts), so its height keeps you safe up there
-  spawns.push(groundSpawn(ground, pair, safePlatform));
-  const portals = floorPortals(rng, place, ground, summitTops, summitTop, [...c.ropes, ...c.ladders], safePlatform);
+  spawns.push(groundSpawn(ground, run.tiles, pair, safePlatform));
+  const portals = floorPortals(rng, place, ground, run.tiles, summitTops, summitTop, [...c.ropes, ...c.ladders], safePlatform);
 
   // its own stream, so rolling a modifier never changes the layout
   const mods = rollMods(areaOf(place), seeded(hashStr(seedId + '-mods')));
