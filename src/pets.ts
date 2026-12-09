@@ -68,7 +68,7 @@ export const PET_KINDS: Record<PetKind, PetDef> = {
 
 /** The customizations, in the order the keeper lists them. */
 export const PET_CUSTOMS: { key: keyof PetCustoms; label: string; desc: string }[] = [
-  { key: 'pickup', label: 'PICKUP', desc: 'GRAB COIN PILES AND GEAR IT PASSES OVER' },
+  { key: 'pickup', label: 'PICKUP', desc: 'GRAB COINS AND ITEMS IT PASSES OVER' },
   { key: 'range', label: 'RANGE', desc: 'SEEK OUT LOOT WITHIN 4 TILES OF YOU' },
   { key: 'potions', label: 'POTIONS', desc: 'DRINK AN HP / MP POTION FOR YOU' },
 ];
