@@ -5,7 +5,7 @@ import { ELITE, P } from '../src/config';
 import { JOBS, MAX_LEVEL } from '../src/progress';
 import { killMob } from '../src/combat';
 import {
-  buy, closeDropSlots, COIN_LIFE, coinBase, coinValue, drops, fallDrop, FLY_T, flying, gearPrice, NPC_R, openDropSlots, POTION_HEAL, potionPrice, potionStock, queueDrop,
+  buy, closeDropSlots, COIN_LIFE, coinBase, coinValue, drops, DROP_FLY_T, DROP_FLY_APEX, fallDrop, FLY_T, flying, gearPrice, NPC_R, openDropSlots, POTION_HEAL, potionPrice, potionStock, queueDrop,
   RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopCompare, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
@@ -114,11 +114,49 @@ describe('drops land in evenly spaced slots (#1389)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99); // coins only: the batch holds no other loot
     killMob(m);
     vi.restoreAllMocks();
-    step(1);
+    step(Math.ceil(DROP_FLY_T / P.STEP) + 8); // the flight out of the enemy, and the settle
     expect(drops.length).toBe(ELITE.COINS);
     const xs = drops.map((d) => d.x).sort((a, b) => a - b);
     xs.forEach((x, i) => expect(x).toBe(xs[0] + i * 16)); // evenly spaced, 16px apart
     expect((xs[0] + xs[xs.length - 1]) / 2).toBe(m.x); // symmetric about the mob
+  });
+
+  it('drops fly out of the enemy on an arc into their slots (#1439)', () => {
+    const m = dummy(player.x + 40, 1);
+    m.elite = true;
+    vi.spyOn(Math, 'random').mockReturnValue(0.99); // coins only: the batch holds no other loot
+    killMob(m);
+    vi.restoreAllMocks();
+    expect(drops.length).toBe(ELITE.COINS);
+    // they leave from the corpse, not from their slots
+    for (const d of drops) {
+      expect(d.x).toBe(m.x);
+      expect(d.fly).toBeTruthy();
+      expect(d.landed).toBe(false);
+    }
+    // mid-flight the arc is above the line between corpse and slot
+    const y0 = drops[0].y;
+    step(Math.round(DROP_FLY_T / P.STEP / 2));
+    expect(Math.min(...drops.map((d) => d.y))).toBeLessThan(y0 - DROP_FLY_APEX / 4);
+    // and they land on their slots, symmetric about the mob
+    step(Math.ceil(DROP_FLY_T / P.STEP) + 8);
+    expect(drops.every((d) => d.landed)).toBe(true);
+    const xs = drops.map((d) => d.x).sort((a, b) => a - b);
+    xs.forEach((x, i) => expect(x).toBe(xs[0] + i * 16));
+    expect((xs[0] + xs[xs.length - 1]) / 2).toBe(m.x);
+  });
+
+  it('gear, potions and trophies fly out of the enemy too, not just coins (#1439)', () => {
+    const m = dummy(player.x + 40, 1);
+    vi.spyOn(Math, 'random').mockReturnValue(0.005); // every roll lands
+    killMob(m);
+    vi.restoreAllMocks();
+    // they spawn bunched at the corpse, each on its way to its slot
+    expect(gearDrops.length).toBeGreaterThan(0);
+    for (const d of gearDrops) {
+      expect(d.x).toBe(m.x);
+      expect(d.fly).toBeTruthy();
+    }
   });
 
   it('which drop takes which slot is shuffled per kill (#1389)', () => {
