@@ -190,7 +190,7 @@ function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): boole
   if (crit) dmg *= critMult(opts.fervor);
   if (opts.airborne && airborne(target)) dmg *= 1.30;  // Rush Toss airborne bonus
   if (opts.stunBonus && target.stun > 0) dmg *= 1.30;  // Crystal Tide / Electric Blitz stun bonus
-  if (opts.burnBonus && hasStatus(target, 'burn')) dmg *= 1.30;  // Bolt Flurry burn bonus
+  if (opts.burnBonus && hasStatus(target, 'burn')) dmg *= 1.30;  // burn bonus (Bolt Flurry, Gale Stream, Quick/Double Shot)
   // dev 1 damage mode (/): every hit collapses to a single point
   dmg = dev.oneDamage ? 1 : Math.round(dmg);
   target.hp -= dmg;
