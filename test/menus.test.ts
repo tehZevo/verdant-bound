@@ -15,7 +15,7 @@ import {
   cleanSettings, DEFAULT_SETTINGS, openSettings, SET_ROW, SET_TOP, SET_W, settingRows, settings, settingsBox, settingsKey,
   settingsTap, settingsUi, SETTING_ROWS, VOLUME_MAX,
 } from '../src/settings';
-import { confirmUi } from '../src/confirm';
+import { closeConfirm, confirmUi } from '../src/confirm';
 import { keysUi } from '../src/keys';
 import { dev } from '../src/dev';
 import { rowBox, skillScreen, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
@@ -637,7 +637,7 @@ describe('the Esc menu\'s page strip', () => {
     expect(game.pause!.layer).toBe(1);
   });
 
-  it('clicking a skill picks it, and clicking it again learns it', () => {
+  it('clicking a skill picks it, and clicking it again asks to learn it (#1471)', () => {
     arena(10);
     player.job = JOBS[1];
     player.sp = 1;
@@ -649,6 +649,12 @@ describe('the Esc menu\'s page strip', () => {
     expect(game.pause!.layer).toBe(0);
     expect(player.ranks['rush-toss']).toBe(false); // the first click only picks it
     clickOn(rowBox(row));
+    expect(confirmUi.open).toBe(true); // the second asks, as Z would
+    expect(confirmUi.yes).toBe(false);
+    expect(player.ranks['rush-toss']).toBe(false);
+    confirmUi.yes = true;
+    confirmUi.onYes();
+    closeConfirm();
     expect(player.ranks['rush-toss']).toBe(true);
   });
 
@@ -979,7 +985,7 @@ describe('skills screen', () => {
     expect(JOBS.flatMap((_, i) => tabSkills(i))).not.toContain('kindling');
   });
 
-  it('Z on a learnable skill spends the SP and learns it; Esc closes the screen', () => {
+  it('Z on a learnable skill asks first, on No; yes spends the SP and learns it (#1471)', () => {
     arena(10);
     player.job = JOBS[1];
     player.sp = 1;
@@ -988,6 +994,19 @@ describe('skills screen', () => {
     skillScreen.tab = 1;
     skillScreen.sel = tabSkills(1).indexOf('rush-toss');
     press('z');
+    expect(confirmUi.open).toBe(true);
+    expect(confirmUi.title).toBe('Learn Rush Toss?');
+    expect(confirmUi.yes).toBe(false); // the safe answer is the default
+    expect(player.ranks['rush-toss']).toBe(false);
+    expect(player.sp).toBe(1);
+    press('z'); // No: the dialog closes and the point stays
+    expect(confirmUi.open).toBe(false);
+    expect(player.sp).toBe(1);
+    press('z'); // ask again, flip to Yes, and take it
+    press('up');
+    expect(confirmUi.yes).toBe(true);
+    press('z');
+    expect(confirmUi.open).toBe(false);
     expect(player.ranks['rush-toss']).toBe(true);
     expect(player.sp).toBe(0);
     expect(skillStatus('rush-toss').label).toBe('LEARNED');
@@ -1005,6 +1024,8 @@ describe('skills screen', () => {
     openPause('skills');
     skillScreen.tab = 1;
     skillScreen.sel = tabSkills(1).indexOf('rush-toss');
+    press('z'); // the ask
+    press('up'); // Yes
     press('z');
     expect(jingle).toHaveBeenCalledTimes(1);
     expect(skillScreen.learned).toBe('rush-toss');

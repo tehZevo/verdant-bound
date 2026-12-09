@@ -21,10 +21,12 @@ export const confirmUi = {
   onYes: () => {},
 };
 
-/** Ask the player about `title`; `onYes` runs when they say yes. */
-export function openConfirm(title: string, onYes: () => void): void {
+/** Ask the player about `title`; `onYes` runs when they say yes. The dialog
+ *  opens on Yes unless `defaultYes` is false — a costly spend asks with the
+ *  safe answer picked (#1471). */
+export function openConfirm(title: string, onYes: () => void, defaultYes = true): void {
   confirmUi.open = true;
-  confirmUi.yes = true;
+  confirmUi.yes = defaultYes;
   confirmUi.title = title;
   confirmUi.onYes = onYes;
 }

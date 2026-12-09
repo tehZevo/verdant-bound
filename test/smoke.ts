@@ -161,11 +161,12 @@ tap('down'); tap('up'); // down into the list, and back up to the tiers
 tap('right'); // over to your job's tier
 check('Right moves to the next tier', skillScreen.tab === 1, `tab ${skillScreen.tab}`);
 // Rising Arrows is the airborne follow-up to Rush Toss, so the rush is bought first.
-tap('down'); tap('z'); // nothing is picked on a new tier: down into the list, Q: Rush Toss
+tap('down'); tap('z'); // nothing is picked on a new tier: down into the list, Q: Rush Toss — the ask opens on No (#1471)
+tap('up'); tap('z'); // flip to Yes and confirm
 check('the skills screen spends SP to learn Rush Toss', isLearned('rush-toss') && player.sp === 1);
 const wRow = tabSkills(1).indexOf('rising-arrows');
 for (let i = 0; i < wRow; i++) tap('down'); // from Rush Toss, the first row
-tap('z');
+tap('z'); tap('up'); tap('z'); // the ask, then Yes
 check('the skills screen spends SP to learn Rising Arrows', isLearned('rising-arrows') && player.sp === 0);
 tap('left'); tap('left'); tap('left'); // down the tiers, then back over the BAG page
 check('Left pages back to the stats page', game.pause?.page === 'stats');
