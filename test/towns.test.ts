@@ -234,10 +234,14 @@ describe('every town', () => {
     for (const id of towns) {
       gotoPlace({ town: id });
       const f = game.floor;
+      // the training dummy's ledge stands against the wall, up its own step and
+      // ladder; nothing walks under it, so it is exempt (#1477)
+      const perch = f.dummy && f.platforms.find((p) => p.block && !p.inner && p.y === f.dummy.y && f.dummy.x >= p.x && f.dummy.x < p.x + p.w);
       for (const upper of tops(f)) {
         for (const lower of tops(f)) {
           const overlaps = upper.x < lower.x + lower.w && lower.x < upper.x + upper.w;
           if (upper === lower || upper.block === lower.block || !overlaps || upper.y >= lower.y) continue;
+          if (perch && upper.block === perch.block) continue;
           const underside = Math.max(...f.platforms.filter((p) => p.block === upper.block && p.x === upper.x).map((p) => p.y + p.h));
           const restsOnIt = underside === lower.y; // a step resting on the level below is fine
           if (lower.y - underside < player.h + 4 && !restsOnIt) bad.push(`${id}: x ${lower.x}`);
@@ -455,6 +459,10 @@ describe('training dummy', () => {
     const d = dummyHere(), feet = d.y + d.h;
     const perch = game.floor.platforms.filter((p) => p.block && p.y === feet && d.x >= p.x - d.w && d.x <= p.x + p.w);
     expect(perch.length).toBeGreaterThan(0);
+    // the dummy stands on top of the ledge, not inside it: the perch's highest
+    // tile is exactly at its feet (#1477)
+    const blockTop = Math.min(...game.floor.platforms.filter((p) => p.block === perch[0].block).map((p) => p.y));
+    expect(blockTop).toBe(feet);
     const perchRight = Math.max(...game.floor.platforms.filter((p) => p.block === perch[0].block).map((p) => p.x + p.w));
     expect(perchRight).toBe(WORLD.w);
     const perchLeft = Math.min(...game.floor.platforms.filter((p) => p.block === perch[0].block).map((p) => p.x));
