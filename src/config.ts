@@ -226,7 +226,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
        cd: 0, use: 0.5, delay: 0.5, mp: 320, dmg: 380, hits: 2, targets: 10, rushHits: 2,
        desc: 'A charged rush that carries enemies with you (2 charges)' },
   'cyclone-sweep': { id: 'cyclone-sweep', key: 'w', linksInto: ['feather-step', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry'], name: 'Cyclone Sweep', job: 4,
-       cd: P.SPIN_CD, use: 0.6, delay: 0.4, mp: 280, dmg: 200, hits: 4, targets: 8, requires: 'skyward-assault',
+       cd: P.SPIN_CD, use: 0.6, delay: 0.4, mp: 280, dmg: 200, hits: 4, targets: 8, requires: 'ember-rain',
        desc: 'Mid-air W: a 360-degree sweep around you' },
   'crystal-tide': { id: 'crystal-tide', key: 'e', linksInto: ['rush-toss', 'electric-blitz', 'double-shot', 'bolt-flurry', 'trefoil-tempest'], keyed: true, bar: true, name: 'Crystal Tide', job: 4,
        cd: P.TIDE_CD, use: 0.4, delay: 0.6, mp: 300, dmg: 400, hits: 2, targets: 4,
