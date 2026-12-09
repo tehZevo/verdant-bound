@@ -619,7 +619,7 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('a rope\'s foot hangs 1-2 tiles above the surface it reaches', () => {
+  it('a rope\'s foot hangs 0-1 tiles above the surface it reaches', () => {
     const bad: string[] = [];
     for (const n of pathFloors) {
       gotoPlace(climb(n));
@@ -631,12 +631,12 @@ describe('floor layouts', () => {
           .filter((y) => y > c.y1)
           .reduce((best, y) => Math.min(best, y), ground().y);
         const gap = surface - c.y2;
-        if (gap < 16 || gap > 32) bad.push(`floor ${n}: foot ${c.y2}, surface ${surface}`);
+        if (gap < 0 || gap > 16) bad.push(`floor ${n}: foot ${c.y2}, surface ${surface}`);
       }
     }
     expect(bad).toEqual([]);
   });
-  it('a jump from the ground catches a rope whose foot hangs two tiles up', () => {
+  it('a jump from the ground catches a rope whose foot hangs one tile up', () => {
     arena();
     const g = ground();
     game.floor.ropes.length = 0;
