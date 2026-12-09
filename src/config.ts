@@ -383,10 +383,8 @@ export const MOB_TYPES: MobType[] = [
   // Tide Pools (the jellies, Lv.51-55)
   { n: 'Jellyfish', lvl: 51, hp: 125, ...mobSize('Jellyfish'), tier: 'S', body: 'round', spd: 50, dmg: 3.8, col: '#e8a0d8', fly: true, areas: ['Tide Pools'], drops: ['Jelly Stinger'] },
   { n: 'Blue Jelly', lvl: 55, hp: 90, ...mobSize('Blue Jelly'), tier: 'S', body: 'round', spd: 65, dmg: 2.7, col: '#70a8f0', fly: true, areas: ['Tide Pools'], drops: ['Blue Glob'] },
-  // Tide Pools (the gulls — parked: the 56-60 area is the clockwork family)
-  { n: 'Gull', lvl: 56, hp: 80, w: 18, h: 12, tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#f4f7fc', fly: true, areas: ['Tide Pools'], drops: ['Gull Feather'] },
-  { n: 'Cool Gull', lvl: 58, hp: 110, w: 18, h: 12, tier: 'S', body: 'wide', spd: 95, dmg: 3.4, col: '#f4f7fc', fly: true, areas: ['Tide Pools'], drops: ['Gull Feather'] },
-  { n: 'Storm Gull', lvl: 60, hp: 150, w: 18, h: 12, tier: 'S', body: 'wide', spd: 105, dmg: 4.5, col: '#8a94a8', fly: true, areas: ['Tide Pools'], drops: ['Storm Feather'] },
+  // The gulls (Gull, Cool Gull, Storm Gull) are parked out of the roster (#1465):
+  // Tide Pools was their only area, and the 56-60 home went to the clockwork family
   // Void Garden
   { n: 'Void Blossom', lvl: 56, hp: 115, ...mobSize('Void Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 3.4, status: 'poison', col: '#8a4ad8', areas: ['Void Garden'], drops: ['Void Petal'] },
   { n: 'Thorn Blossom', lvl: 60, hp: 150, ...mobSize('Thorn Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 4.5, col: '#d83a5a', areas: ['Void Garden'], drops: ['Thorn Branch'] },

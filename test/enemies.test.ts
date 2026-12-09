@@ -678,19 +678,18 @@ describe('Toy Block Towers (#693)', () => {
   });
 });
 
-describe('the Cool Gull (#1126)', () => {
-  const cool = MOB_TYPES.find((m) => m.n === 'Cool Gull');
-
-  it('flies over Tide Pools', () => {
-    expect(cool?.fly).toBe(true);
+describe('the gulls, parked out of the roster (#1126, #1465)', () => {
+  it('leave Tide Pools to its two jellies', () => {
+    expect(areaMobs('Tide Pools').map((m) => m.n)).toEqual(['Jellyfish', 'Blue Jelly']);
+    for (const n of ['Gull', 'Cool Gull', 'Storm Gull']) {
+      expect(MOB_TYPES.some((m) => m.n === n), n).toBe(false);
+    }
   });
 
-  it('is one of the Tide Pools gulls', () => {
-    expect(areaMobs('Tide Pools').map((m) => m.n)).toContain('Cool Gull');
-  });
-
-  it('is drawn as its own creature', () => {
-    expect(hasMobArt('Cool Gull')).toBe(true);
+  it('keep their art, unused but harmless', () => {
+    for (const n of ['Gull', 'Cool Gull', 'Storm Gull']) {
+      expect(hasMobArt(n), n).toBe(true);
+    }
   });
 });
 
