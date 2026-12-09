@@ -57,6 +57,8 @@ const PROFILES: Record<string, Profile> = {
   mound:  '3u4d3',     // gentle hill on a thick slab
   wedge:  '2u3u4',     // a long ramp rising two tiles
   brow:   '2u3U4',     // a gentle rise, then a steep one
+  butte:    '2u3U44D33', // a gentle rise, a steep one, a thick top, then a drop
+  terrace:  '2U3U44D33', // two rises to a thick top, then a drop
 };
 export const SHAPES = Object.keys(PROFILES);
 

@@ -61,11 +61,13 @@ export const groupSize = (tiles: number): number => Math.max(5, Math.min(10, 5 +
  *  - stack: 4 wide blocks, each placed near the one below (the classic climb);
  *  - zigzag: 4 blocks that switch sides, a switchback up the screen;
  *  - open: 3 long, low blocks spanning most of the map, with more enemies
- *    roaming the ground. */
+ *    roaming the ground.
+ *  Any block may be placed sunk into the one below it, so the two read as one
+ *  platform (see generateFloor, #1464). */
 export const LAYOUTS = {
-  stack:  { weight: 5, count: 4, minW: 12, maxW: 24, shapes: SHAPES },
-  zigzag: { weight: 3, count: 4, minW: 14, maxW: 18, shapes: ['flat', 'low', 'ledge', 'hill', 'shelf', 'dip', 'waves', 'ramp', 'brow'] },
-  open:   { weight: 2, count: 3, minW: 20, maxW: 24, shapes: ['low', 'flat', 'shelf', 'waves', 'dip', 'hill', 'ramp', 'swell'] },
+  stack:  { weight: 5, count: 4, minW: 14, maxW: 26, shapes: SHAPES },
+  zigzag: { weight: 3, count: 4, minW: 14, maxW: 20, shapes: ['flat', 'low', 'ledge', 'hill', 'shelf', 'dip', 'waves', 'ramp', 'brow', 'butte', 'terrace'] },
+  open:   { weight: 2, count: 3, minW: 20, maxW: 26, shapes: ['low', 'flat', 'shelf', 'waves', 'dip', 'hill', 'ramp', 'swell', 'butte', 'terrace'] },
 };
 export type Layout = keyof typeof LAYOUTS;
 
@@ -145,13 +147,15 @@ const portalFits = (summit: Platform[], s: Platform): boolean => {
  *  t.x + dx): the climb's tile must be one hangClimb can stand on — a
  *  same-row neighbour beside it, as the `beside` filter requires — and some
  *  on-screen summit tile the portal can stand on fully within the
- *  platform's top (#1408) without covering the climb. */
-const portalRoom = (summit: Platform[], t: Platform, dx = 0): boolean => {
+ *  platform's top (#1408) without covering the climb or one already hung
+ *  there — a lifted climb can top out on this block's summit row (#1464). */
+const portalRoom = (summit: Platform[], t: Platform, dx: number, climbs: Climbable[]): boolean => {
   const on = summit.filter((s) => s.x + dx >= 0 && s.x + dx + TILE <= WORLD.w)
     .map((s) => ({ ...s, x: s.x + dx }));
   const cx = t.x + dx;
   return on.some((n) => n.x !== cx && Math.abs(n.x - cx) === TILE)
-    && on.some((s) => portalFits(on, s) && Math.abs(s.x - cx) >= PORTAL_W / 2 + TILE / 2);
+    && on.some((s) => portalFits(on, s) && Math.abs(s.x - cx) >= PORTAL_W / 2 + TILE / 2
+      && !coversClimb(s.x + s.w / 2, s.y, climbs));
 };
 
 /** Pick a shape and place it at a reachable x near `prev`, at height `y`
@@ -160,7 +164,7 @@ function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y
   const L = LAYOUTS[layout];
   for (;;) {
     const kind = pick(rng, L.shapes);
-    const width = intIn(rng, L.minW, L.maxW); // stack: 12-24 tiles wide (the map is 20)
+    const width = intIn(rng, L.minW, L.maxW); // stack: 14-26 tiles wide (the map is 40)
     const shape = makeShape(kind, 0, y, width, chance(rng, 0.5), rng);
     // The walkable summit: flat tiles on the block's highest row (slope
     // tiles share that row's y but their surface is lower).
@@ -174,7 +178,7 @@ function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y
     const EDGE = width >= 12 ? 4 * TILE : 0;
     // the last block's summit also holds the exit portal, clear of its climb
     const last = i === L.count - 1;
-    const climbable = (cx: number): boolean => summit.some((t) => hangs(c, t, cx) && (!last || portalRoom(summit, t, cx)));
+    const climbable = (cx: number): boolean => summit.some((t) => hangs(c, t, cx) && (!last || portalRoom(summit, t, cx, [...c.ropes, ...c.ladders])));
     // zigzag: hug alternate sides of the map; otherwise near the last block
     const target = layout === 'zigzag'
       ? (i % 2 ? WORLD.w - shape.w - range(rng, 0, 2) * TILE : range(rng, 0, 2) * TILE)
@@ -189,13 +193,61 @@ function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y
   }
 }
 
+/** A block placed over the one below sinks into it (#1464): the two read as
+ *  one platform. Every tile of the block below that the new block covers
+ *  belongs to the merged mass — mark those inner, so physics, spawn spots and
+ *  the minimap read it as one platform (the covering block's own top tiles
+ *  are the walkable surface). A climb whose top tile was covered has its top
+ *  lifted to the mass's surface over that column, so the player still
+ *  dismounts onto a surface; spawn spots the mass swallowed are dropped (the
+ *  block above fields its own group on the merged surface). */
+function buryAndLift(c: Climb, spawns: Spawn[]): void {
+  // the latest block over each tile position
+  const lastAt = new Map<string, number>();
+  for (const t of c.platforms) if (t.block !== undefined) {
+    const k = `${t.x},${t.y}`;
+    lastAt.set(k, Math.max(lastAt.get(k) ?? 0, t.block));
+  }
+  for (const t of c.platforms) {
+    if (t.block === undefined || t.inner) continue;
+    if ((lastAt.get(`${t.x},${t.y}`) ?? 0) > t.block) t.inner = true;
+  }
+  // a climb whose top tile is now covered: lift its top to the covering
+  // mass's surface over that column — the nearest non-inner tile above the
+  // buried top, on the tile grid, where the player dismounts onto a real
+  // tile (a flush cover leaves the climb as it is: the covering tile sits at
+  // its top already)
+  for (const r of [...c.ropes, ...c.ladders]) {
+    if (!c.platforms.some((p) => p.block !== undefined && p.inner && p.x <= r.x && r.x < p.x + TILE && p.y === r.y1)) continue;
+    let best: number | null = null;
+    for (const p of c.platforms) {
+      if (p.inner || p.block === undefined || p.x > r.x || r.x >= p.x + TILE) continue;
+      if (p.y < r.y1 && (best === null || p.y > best)) best = p.y;
+    }
+    if (best !== null) r.y1 = best;
+  }
+  for (let i = spawns.length - 1; i >= 0; i--) {
+    const sp = spawns[i];
+    if (!sp.spots) continue; // the ground zone: no spots of its own
+    const spots = sp.spots;
+    const kept = spots.filter((s) =>
+      !c.platforms.some((t) => t.block === sp.block && t.inner && t.x === s.x - TILE / 2 && t.y === s.y));
+    if (!kept.length) { spawns.splice(i, 1); continue; }
+    if (kept.length === spots.length) continue;
+    sp.spots = kept;
+    sp.cap = groupSize(kept.length);
+    const xs = kept.map((s) => s.x);
+    sp.minX = Math.min(...xs); sp.maxX = Math.max(...xs);
+  }
+}
+
 /** Hang a rope/ladder from a summit tile of this block, down to the surface
  *  below (a ladder reaches it; a rope stops P.ROPE_GAP short, so you jump to
  *  grab it).
  *  Keep to the tiles `roomy` accepts (when given and any do), and
  *  among those prefer columns that land on a flat tile so the bottom is easy
  *  to catch. Returns the chosen summit tile (the block's "top"). */
-function hangClimb(rng: () => number, c: Climb, tops: Platform[], roomy?: (t: Platform) => boolean): Platform {
+function hangClimb(rng: () => number, c: Climb, tops: Platform[], blk: number, roomy?: (t: Platform) => boolean): Platform {
   const landing = (t: Platform) => landingAt(c, t.x + TILE / 2, t.y);
   const spacious = roomy ? tops.filter(roomy) : [];
   const from = spacious.length ? spacious : tops;
@@ -206,7 +258,7 @@ function hangClimb(rng: () => number, c: Climb, tops: Platform[], roomy?: (t: Pl
   const rope = chance(rng, 0.5);
   const foot = landing(top).y;
   const y2 = rope ? Math.max(top.y + TILE, foot - intIn(rng, P.ROPE_GAP[0], P.ROPE_GAP[1])) : foot;
-  const climb: Climbable = { x: top.x + TILE / 2, y1: top.y, y2 };
+  const climb: Climbable = { x: top.x + TILE / 2, y1: top.y, y2, blk };
   if (rope) c.ropes.push(climb); else c.ladders.push(climb);
   return top;
 }
@@ -358,6 +410,34 @@ function floorPortals(rng: () => number, place: { path: string; floor: number },
   return [portal, back];
 }
 
+/** The exit portal stands on the last block's summit beside that block's climb
+ *  (#1408). A climb an earlier block hung can be lifted onto this summit by
+ *  buryAndLift when the last block is sunk into the one below (#1464), and it
+ *  then crowds the portal's spot. The last block fields a climb of its own, so
+ *  a lifted climb topping out here is redundant for reaching the summit — drop
+ *  the lifted climbs that crowd a spot the portal fits into, until one is
+ *  clear (see floorPortals, which then stands the portal there). */
+function freePortalSpot(c: Climb, tops: Platform[], lastBlock: number): void {
+  if (!tops.length) return;
+  const centre = (t: Platform): number => t.x + t.w / 2;
+  const fits = tops.filter((t) => portalFits(tops, t));
+  const clear = (): boolean =>
+    fits.some((t) => !coversClimb(centre(t), t.y, [...c.ropes, ...c.ladders]));
+  if (clear()) return;
+  for (;;) {
+    // a climb hung for an earlier block (blk < lastBlock) that now tops out on
+    // this summit (y1 at the summit row) and covers a spot the portal fits
+    const crowding = [...c.ropes, ...c.ladders].find(
+      (r) => r.blk !== undefined && r.blk < lastBlock && r.y1 === tops[0].y
+        && fits.some((t) => coversClimb(centre(t), t.y, [r])));
+    if (!crowding) return;
+    const at = c.ropes.indexOf(crowding);
+    if (at >= 0) c.ropes.splice(at, 1);
+    else { const lad = c.ladders.indexOf(crowding); if (lad >= 0) c.ladders.splice(lad, 1); }
+    if (clear()) return;
+  }
+}
+
 /**
  * Build a single tile-based floor: a ground slab at the bottom and
  * a layout's platforms (see LAYOUTS) of varying shape/size/thickness scattered up the map, each
@@ -404,34 +484,52 @@ export function generateFloor(place: Place): Floor {
   for (let i = 0; i < count; i++) {
     const { shape, x, minY } = placePlatform(rng, c, layout, i, y, prev);
     shape.tiles.forEach((t) => { t.x += x; t.block = i + 1; c.platforms.push(t); });
+    // A block placed over the one below sank into it: merge the two (see
+    // buryAndLift) before anything reads the surfaces again.
+    if (i > 0) buryAndLift(c, spawns);
     // The walkable summit: flat tiles on the block's highest row (slope tiles
     // share that row's y but their surface is lower). A climb prefers a tile
     // with a flat neighbour beside it, so the top doesn't drop you on the
     // platform's end tile; a one-tile-wide top leaves the one tile as the only
     // choice.
-    const flat = shape.tiles.filter((t) => t.y === minY && !t.slope && hangs(c, t, 0));
+    const flat = shape.tiles.filter((t) => t.y === minY && !t.slope && !t.inner && hangs(c, t, 0));
     const beside = (t: Platform): boolean =>
-      shape.tiles.some((n) => n !== t && n.y === t.y && !n.slope && Math.abs(n.x - t.x) === TILE);
+      shape.tiles.some((n) => n !== t && n.y === t.y && !n.slope && !n.inner && Math.abs(n.x - t.x) === TILE);
     const sided = flat.filter(beside);
-    const tops = sided.length ? sided : flat;
-    const summit = shape.tiles.filter((t) => t.y === minY && !t.slope && t.x >= 0 && t.x + TILE <= WORLD.w);
-    // the summit's climb leaves room beside it for the exit portal
-    const roomy = i === count - 1 ? (t: Platform) => portalRoom(summit, t) : undefined;
-    const top = hangClimb(rng, c, tops, roomy);
-    const group = spawnGroup(rng, mrng, shape, top, i, pair);
-    if (group) spawns.push(group);
-    prev = top;
-    summitTop = top;
+    // A block sunk whole into the one below has every summit tile covered: it
+    // is part of that block's mass, and its climb is redundant — the next
+    // block's climb lands beneath the mass anyway. (The fallback is the
+    // should-never-happen case of a summit no climb can hang from.)
+    const summit = shape.tiles.filter((t) => t.y === minY && !t.slope && !t.inner && t.x >= 0 && t.x + TILE <= WORLD.w);
+    const tops = sided.length ? sided : flat.length ? flat : summit;
+    if (tops.length) {
+      // the summit's climb leaves room beside it for the exit portal
+      const roomy = i === count - 1 ? (t: Platform) => portalRoom(summit, t, 0, [...c.ropes, ...c.ladders]) : undefined;
+      const top = hangClimb(rng, c, tops, i + 1, roomy);
+      const group = spawnGroup(rng, mrng, shape, top, i, pair);
+      if (group) spawns.push(group);
+      prev = top;
+      summitTop = top;
+    } else {
+      prev = summit[0] ?? prev;
+    }
     summitTops = summit; // this block's walkable summit tiles (the last block's win)
-    // the next block sits a fixed gap above this one's summit (not its base), so
-    // a tall block doesn't squeeze the gap above it and every gap matches the
-    // ground-to-first one
-    y = minY - STEP - TILE * intIn(rng, 0, 1); // stays on the 16px grid
+    // The next block sits a fixed gap above this one's summit (not its base),
+    // so a tall block doesn't squeeze the gap above it and every gap matches
+    // the ground-to-first one — or it is placed as "tall": sunk one or two
+    // tiles into the block below, so the two read as one platform (#1464).
+    // Stays on the 16px grid.
+    y = chance(rng, 0.25)
+      ? minY + TILE * intIn(rng, 1, 2)
+      : minY - STEP - TILE * intIn(rng, 0, 1);
   }
   // the ground's enemies patrol the whole ground, past the safe platform's
   // foot, but never appear on its tiles (#1245); they can't climb onto it
   // (standsOn in mobai.ts), so its height keeps you safe up there
   spawns.push(groundSpawn(ground, run.tiles, pair, safePlatform));
+  // a climb lifted onto the last block's summit can crowd the exit portal's
+  // spot; drop the redundant ones so the portal has room (see freePortalSpot)
+  freePortalSpot(c, summitTops, count);
   const portals = floorPortals(rng, place, ground, run.tiles, summitTops, summitTop, [...c.ropes, ...c.ladders], safePlatform);
 
   // its own stream, so rolling a modifier never changes the layout

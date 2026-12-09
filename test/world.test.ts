@@ -533,8 +533,15 @@ describe('floor layouts', () => {
       gotoPlace(climb(n));
       const f = game.floor;
       for (const c of [...f.ropes, ...f.ladders]) {
-        const top = f.platforms.find((t) => t.block && t.y === c.y1 && c.x >= t.x && c.x < t.x + TILE);
+        // a covered tile is not the climb's top: the mass above it is (see
+        // floor.ts buryAndLift)
+        const top = f.platforms.find((t) => t.block && !t.inner && t.y === c.y1 && c.x >= t.x && c.x < t.x + TILE);
         expect(top, `floor ${n} climb at x=${c.x}`).toBeTruthy();
+        // a lifted climb can top out on the covering block's slope over the
+        // buried tile (only a lift lands there: hangs pick flat tops) — the
+        // dismount rides the ramp up to its plateau, so the beside-a-pair
+        // rule below is about flat summits only
+        if (top.slope) continue;
         // the block's on-screen flat summit row (what the generator picks from),
         // not just the tile the climb hangs from
         const row = f.platforms.filter((t) => t.block === top!.block && t.y === top!.y && !t.slope
@@ -605,7 +612,7 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('every gap between platforms is 2-3 tiles of headroom, the first one (above the safe platform) too', () => {
+  it('every gap between platforms is 2-3 tiles of headroom, or a block sunk into the one below (#1464)', () => {
     const bad: string[] = [];
     for (const n of [1, 2, 3, 4]) {
       gotoPlace(climb(n));
@@ -626,7 +633,10 @@ describe('floor layouts', () => {
       sorted.forEach((b, i) => {
         const below = i === 0 ? game.floor.arrive![0].y : sorted[i - 1].top;
         const tiles = (below - b.bot) / 16;
-        if (tiles < 2 || tiles > 3) bad.push(`floor ${n} gap ${i}: ${tiles}`);
+        // 2-3 tiles of headroom — or the block is placed as "tall": sunk up to
+        // 3 tiles into the block below, so the two read as one platform (#1464)
+        const sunk = tiles >= -3 && tiles <= -2;
+        if (!sunk && (tiles < 2 || tiles > 3)) bad.push(`floor ${n} gap ${i}: ${tiles}`);
       });
     }
     expect(bad).toEqual([]);
