@@ -9,7 +9,8 @@ import { drawBackdrop } from './backdropdraw';
 import { TOWN_SKIES } from './backdrop';
 import { clamp } from './util';
 import { portalOpen } from './boss';
-import { labelShadow, text, textWidth } from './font';
+import { labelShadow } from './font';
+import { tinyText, tinyWidth } from './tinyfont';
 import type { Portal } from './types';
 
 import { levelCol } from './drawentities';
@@ -77,19 +78,20 @@ export function drawPortal(p: Portal): void {
 }
 
 /** The portal's name (and the level a way up is meant for). Drawn after the
- *  foreground layers, so the tiles and rigging in front of it don't clip it. */
+ *  foreground layers, so the tiles and rigging in front of it don't clip it.
+ *  Tiny font (#1545). */
 export function drawPortalLabel(p: Portal): void {
   if (!p.label) return;
   const { s } = portalFrame(p);
   const down = !!p.down;
   // centred over the portal, but kept inside the world (town names are long)
-  const half = textWidth(p.label) / 2 + 2;
+  const half = tinyWidth(p.label) / 2 + 2;
   const lx = clamp(p.x, half, WORLD.w - half);
   // a way up from town also says the level it's meant for (under the name),
   // coloured by how you measure up
   const ly = Math.round(p.y - s.height - (p.lvl ? 18 : 9));
   labelShadow(ctx);
-  text(ctx, p.label, Math.round(lx), ly, 1, down ? '#8fe3c4' : '#e6d6ff', 'center');
-  if (p.lvl) text(ctx, `LV.${p.lvl}+`, Math.round(lx), ly + 9, 1, levelCol(p.lvl), 'center');
+  tinyText(ctx, p.label, Math.round(lx), ly, down ? '#8fe3c4' : '#e6d6ff', 'center');
+  if (p.lvl) tinyText(ctx, `LV.${p.lvl}+`, Math.round(lx), ly + 9, levelCol(p.lvl), 'center');
   labelShadow(ctx, false);
 }
