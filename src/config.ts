@@ -1,7 +1,7 @@
 import { mobSize } from './mobart';
 import type { GearKind } from './gear';
 import type { PotionKind } from './inventory';
-import type { Fx, LootRates, MobType, SkillDef, SkillKey } from './types';
+import type { Fx, LootRates, MobType, Powder, ScrollLine, ScrollTier, SkillDef, SkillKey } from './types';
 
 /* ============================================================
    MOVEMENT ENGINE
@@ -498,6 +498,68 @@ export const NIGHT_TABLES: Record<string, string[]> = {};
  *  as infinite; only combos of BEST_MIN s or more can set the BEST. */
 export const DUMMY_DPS = { GAP: 2, MIN_T: 1, BEST_MIN: 3 } as const;
 export const ELITE = { CHANCE: 1 / 25, SCALE: 1, SPD: 1.2, HP: 5, DMG: 1.5, EXP: 5, COINS: 5 } as const; // rarer, tougher, quicker, richer: 1/25, the same size, 20% faster, 5x HP, 1.5x damage, 5x EXP, 5 piles (#1022)
+
+/* ============================================================
+   POWDERS AND SCROLLS (#821)
+   The scrolling system's items. A trophy melts into the powder of its
+   mob's theme, and powders buy scrolls. Nothing hands them out yet: the
+   blacksmith (#1501) melts and sells, the upgrade screen (#1500) applies.
+   ============================================================ */
+
+export const POWDERS: Powder[] = ['might', 'ward', 'grace'];
+
+/** Which powder each mob's trophy melts into, by the mob's theme: fire and
+ *  heat give Might; frost, water and dark give Ward; nature, beasts and
+ *  machines give Grace. Ambiguous mobs (the void, the reflections) give Ward. */
+const POWDER_MOBS: Record<Powder, string[]> = {
+  might: [
+    'Ember Crawler', 'Windup Captain', 'Candelabra', 'Cinder Hound', 'Magma Hound',
+    'Star Sprite', 'Comet Golem', 'Bronze Gargoyle',
+  ],
+  ward: [
+    'Blue Crab', 'Hermit Crab', 'Enemy Crab', 'Bat', 'Frog', 'Otter', 'Poison Frog', 'Bog Slime',
+    'Ghost Fox', 'Crystal Golem', 'Jellyfish', 'Blue Jelly', 'Gull', 'Cool Gull', 'Storm Gull',
+    'Void Blossom', 'Black Snail', 'Marionette', 'Jointed Puppet', 'Reflection', 'Dark Reflection',
+    'Reef Ray', 'Storm Ray', 'Black Knight', 'Frost Wolf', 'Ice Yeti',
+  ],
+  grace: [
+    'Green Snail', 'Garden Snail', 'Red Snail', 'Rabbit', 'Bee', 'Brown Hare', 'Rock Crawler',
+    'Canopy Slime', 'Vine Slime', 'Sap Slime', 'Borer Beetle', 'Glowmoth', 'Goooat', 'Raaaam',
+    'Slime', 'Mushling', 'Spore Puff', 'Toadstool', 'Ruin Guardian', 'Ruin Sentinel', 'Hawk',
+    'Dream Moth', 'Quartz Golem', 'Thorn Blossom', 'Windup Soldier', 'Clockwork Bird',
+    'Windup Mouse', 'Teddy Bear', 'Brick Golem', 'Armor Knight', 'Gargoyle',
+  ],
+};
+
+/** The powder a mob's trophy melts into, by mob name. */
+export const MOB_POWDER: Record<string, Powder> = Object.fromEntries(
+  POWDERS.flatMap((p) => POWDER_MOBS[p].map((n) => [n, p])));
+
+/** The powders each scroll line costs: singles are the pure lines, pairs the
+ *  hybrids, all three the exotic enchant. */
+export const SCROLL_RECIPES: Record<ScrollLine, Powder[]> = {
+  attack: ['might'],
+  defense: ['ward'],
+  stats: ['grace'],
+  lifesteal: ['might', 'ward'],
+  crit: ['might', 'grace'],
+  evasion: ['ward', 'grace'],
+  status: ['might', 'ward', 'grace'],
+};
+export const SCROLL_LINES = Object.keys(SCROLL_RECIPES) as ScrollLine[];
+
+/** Each scroll tier's chance to succeed, and its gain relative to a 100%
+ *  scroll's: the rarer the success, the bigger the gain. The gains are
+ *  placeholders until the upgrade screen is tuned in play. The dark tiers
+ *  are reserved for dark scrolls, whose failure rule is not designed yet. */
+export const SCROLL_TIERS: Record<ScrollTier, { success: number; gain: number; dark?: true }> = {
+  '100': { success: 1, gain: 1 },
+  '60': { success: 0.6, gain: 2 },
+  '10': { success: 0.1, gain: 5 },
+  dark70: { success: 0.7, gain: 2, dark: true },
+  dark30: { success: 0.3, gain: 5, dark: true },
+};
+export const SCROLL_TIER_LIST = Object.keys(SCROLL_TIERS) as ScrollTier[];
 
 /** Animation length of each effect; an effect's lifetime t must not exceed it. */
 export const FX_DUR: Record<Fx['type'], number> = {

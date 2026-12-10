@@ -9,7 +9,7 @@ import { gear, gearFor } from './gear';
 import { CARRY_MAX, inventory, SLOTS } from './inventory';
 import type { GearSlot, Item } from './inventory';
 import type { GearItem, GearKind } from './gear';import { runBonus } from './achievements';
-import { LEGACY_KEYS, SKILLS } from './config';
+import { LEGACY_KEYS, POWDERS, SCROLL_LINES, SCROLL_TIER_LIST, SKILLS } from './config';
 import { game, player } from './state';
 import { expToNext, jobOf, MAX_LEVEL, recalcStats, STAT_KEYS, upgradesOf } from './progress';
 import type { SkillKey } from './types';
@@ -110,14 +110,18 @@ const cleanGear = (v: unknown, kind: GearKind): GearItem | null => {
   return gearFor(kind, int(i.lvl, 1, MAX_LEVEL, 1));
 };
 
-/** Rebuild one inventory slot (a piece of gear, or a stack of potions). An
+/** Rebuild one inventory slot (a piece of gear, or a stack). An
  *  empty stack is dropped, so the bag never loads one. */
 const cleanItem = (v: unknown): Item | null => {
   const i = v as Item | undefined;
-  if ((i?.what === 'potion' || i?.what === 'trophy' || i?.what === 'food') && !(int(i.count, 0, CARRY_MAX, 0) > 0)) return null;
+  if (i && i.what !== 'gear' && !(int(i.count, 0, CARRY_MAX, 0) > 0)) return null;
   if (i?.what === 'potion') return { what: 'potion', potion: i.potion === 'mp' ? 'mp' : 'hp', tier: i.tier ?? 'tiny', count: int(i.count, 0, CARRY_MAX, 0) };
   if (i?.what === 'food') return { what: 'food', count: int(i.count, 0, CARRY_MAX, 0) };
   if (i?.what === 'trophy' && i.trophy) return { what: 'trophy', trophy: String(i.trophy), count: int(i.count, 0, CARRY_MAX, 0) };
+  if (i?.what === 'powder' && POWDERS.includes(i.powder)) return { what: 'powder', powder: i.powder, count: int(i.count, 0, CARRY_MAX, 0) };
+  if (i?.what === 'scroll' && SCROLL_LINES.includes(i.line) && SCROLL_TIER_LIST.includes(i.tier)) {
+    return { what: 'scroll', line: i.line, tier: i.tier, count: int(i.count, 0, CARRY_MAX, 0) };
+  }
   const slot = i?.what === 'gear' ? i : undefined;
   const gear = cleanGear(slot?.gear, slot?.gear.kind === 'armor' ? 'armor' : 'weapon');
   return gear ? { what: 'gear', gear } : null;

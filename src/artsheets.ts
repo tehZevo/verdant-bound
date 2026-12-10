@@ -7,6 +7,9 @@ import { PORTAL_FRAMES, portalGrid, upPortalGrid } from './portalart';
 import { boardGrid, NPC_FRAMES, npcGrid, SAGE_LOOKS, type NpcLook } from './npcart';
 import { CHAIR_LIST, chairGrid } from './chairart';
 import { POTION_TIERS, potionGrid } from './potionart';
+import { powderGrid } from './powderart';
+import { scrollGrid } from './scrollart';
+import { POWDERS, SCROLL_LINES, SCROLL_TIER_LIST } from './config';
 import { HATS, hatGrid } from './hatart';
 import { isGround, PET_FRAMES, PET_LIST, PET_WALK_FRAMES, petGrid } from './petart';
 import { PET_HATS, petHatGrid } from './pethatart';
@@ -37,6 +40,8 @@ import type { DecorKind } from './types';
      hat/<n>/back             the hats seen from behind, for those that have a back view
      chair/<kind>             the chairs you sit on (chairart.ts)
      potion/<kind>/<tier>     the inventory's potion icons (potionart.ts)
+     powder/<kind>            the powders' icons (powderart.ts)
+     scroll/<line>/<tier>     the scrolls' icons (scrollart.ts)
      misc/bag                 the generic misc loot icon (miscart.ts)
      misc/petfood             the pet food icon (petfoodart.ts)
      misc/petbowl             the food bowl at the pet keeper's stall
@@ -72,6 +77,8 @@ export const ART_GEN: Record<string, () => Grid> = {
     Array.from({ length: NPC_FRAMES }, (_, f) => [`npc/${k}/${f}`, () => npcGrid(k, f)]))),
   ...Object.fromEntries(CHAIR_LIST.map((k) => [`chair/${k}`, () => chairGrid(k)])),
   ...Object.fromEntries((['hp', 'mp'] as const).flatMap((k) => POTION_TIERS.map((t) => [`potion/${k}/${t}`, () => potionGrid(k, t)]))),
+  ...Object.fromEntries(POWDERS.map((k) => [`powder/${k}`, () => powderGrid(k)])),
+  ...Object.fromEntries(SCROLL_LINES.flatMap((l) => SCROLL_TIER_LIST.map((t) => [`scroll/${l}/${t}`, () => scrollGrid(l, t)]))),
   ...Object.fromEntries(HATS.map((_, i) => [`hat/${i + 1}`, () => hatGrid(i + 1)])),
   ...Object.fromEntries(HATS.flatMap((h, i) => (h.back ? [[`hat/${i + 1}/back`, () => hatGrid(i + 1, true)]] : []))),
   ...Object.fromEntries(PET_LIST.flatMap((k) =>

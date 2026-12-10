@@ -4,6 +4,8 @@ import { fillRect, gridCanvas, newGrid, type Grid } from './grid';
 import { miscGrid } from './miscart';
 import { petFoodGrid } from './petfoodart';
 import { potionGrid } from './potionart';
+import { powderGrid } from './powderart';
+import { scrollGrid } from './scrollart';
 import { TROPHIES, trophyGrid } from './trophyart';
 import { GEAR_ART, gearGrid } from './gearart';
 import type { GearKind } from './gear';
@@ -13,8 +15,8 @@ import type { Item } from './inventory';
    ITEM ICONS
    Every item wears its bare glyph (#1316): a 10x10 with no frame or tile,
    in lists centred in the 12x12 cell the rows leave for it. Gear tiers
-   (gearart.ts, #791), potions, mob drops (trophyart.ts), pet food and the
-   misc bag draw their own art; a gear tier without art yet wears its
+   (gearart.ts, #791), potions, mob drops (trophyart.ts), pet food, powders,
+   scrolls and the misc bag draw their own art; a gear tier without art yet wears its
    slot's glyph below.
    ============================================================ */
 
@@ -73,12 +75,16 @@ export function itemTile(item: Item): HTMLCanvasElement {
   const gear = item.what === 'gear' && hasGearArt(item.gear) ? item.gear : null;
   const key = item.what === 'potion' ? `potion/${item.potion}/${item.tier}`
     : item.what === 'food' ? 'misc/petfood'
+    : item.what === 'powder' ? `powder/${item.powder}`
+    : item.what === 'scroll' ? `scroll/${item.line}/${item.tier}`
     : trophy ? `trophy/${trophy}` : item.what === 'trophy' ? 'misc/bag'
     : gear ? `gear/${gear.kind}/${gear.name}` : `gear/${item.gear.kind}`;
   let c = bareBaked.get(key);
   if (!c) {
     const g = item.what === 'potion' ? potionGrid(item.potion, item.tier, true)
       : item.what === 'food' ? petFoodGrid(true)
+      : item.what === 'powder' ? powderGrid(item.powder)
+      : item.what === 'scroll' ? scrollGrid(item.line, item.tier)
       : trophy ? trophyGrid(trophy, true)
       : item.what === 'trophy' ? miscGrid(true)
       : gear ? gearGrid(gear.kind, gear.name, true)
