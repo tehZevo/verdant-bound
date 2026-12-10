@@ -853,6 +853,10 @@ describe('the sage', () => {
     expect(trainer.open).toBe(false);
   });
 
+  it('both resets cost 10,000G (#1565)', () => {
+    expect(RESPEC_PRICE).toBe(10000);
+  });
+
   it('a reset zeroes the skills and restores the SP this level is worth', () => {
     gotoPlace({ town: 'mossgate' });
     standAt(coach());

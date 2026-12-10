@@ -452,9 +452,10 @@ export function shopStock(): ShopRow[] {
 /** The sage's window (open while browsing; the world waits). */
 export const trainer = { open: false, sel: 0 };
 
-/** What the reset costs. Cheap enough that changing your mind is not a tax
- *  on the run (a mob drops 10G at Lv.1 to 1000G at Lv.100). */
-export const RESPEC_PRICE = 5000;
+/** What the reset costs: a real sink on the run, not a token fee (a mob drops
+ *  10G at Lv.1 to 1000G at Lv.100), and one payment however many points come
+ *  back (see #848). */
+export const RESPEC_PRICE = 10000;
 
 /** Every skill point earned so far: one per level from 2, plus the current
  *  job's tier award (see JOBS). The reset restores to this. */
@@ -475,7 +476,7 @@ export function resetPoints(): boolean {
   return true;
 }
 
-/** Take back the stat points, keeping the skills: the same 5000G, one payment
+/** Take back the stat points, keeping the skills: the same price, one payment
  *  however many points come back (see #848). The points go in the AP pool. */
 export function resetStatPoints(): boolean {
   if (wallet.coins < RESPEC_PRICE) return false;
