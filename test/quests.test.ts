@@ -4,7 +4,7 @@ import { killMob } from '../src/combat';
 import { MOB_TYPES } from '../src/config';
 import { NPC_R, wallet } from '../src/economy';
 import { areaMobs } from '../src/floor';
-import { board, boardOffers, boardRows, loadQuests, questKill, quests, questTarget, questTrophy, type Quest } from '../src/quests';
+import { board, boardOffers, boardRows, loadQuests, questKill, quests, questTarget, questTrophy, REROLL_PRICE, type Quest } from '../src/quests';
 import { gearDrops, takeGear } from '../src/gear';
 import { inventory } from '../src/inventory';
 import { apply, snapshot } from '../src/save';
@@ -89,7 +89,7 @@ describe('quest boards', () => {
     tap('z');
     expect(quests.length).toBe(1);
     expect(quests[0].have).toBe(0);
-    const offers = boardRows().filter((r) => r.active === null);
+    const offers = boardRows().filter((r) => !('reroll' in r) && r.active === null);
     for (const r of offers) expect(r.q.mob === quests[0].mob && r.q.kind === quests[0].kind).toBe(false);
   });
 
@@ -131,6 +131,60 @@ describe('quest boards', () => {
   });
 });
 
+describe('board re-roll', () => {
+  /** The kinds of the board's postings, the re-roll row aside. */
+  const kinds = (): string[] => boardRows().filter((r) => !('reroll' in r)).map((r) => r.q.kind);
+  /** Put the cursor on the re-roll row (the last one). */
+  const selectReroll = (): void => { board.sel = boardRows().length - 1; };
+
+  it('paying re-rolls the postings into a fresh mix', () => {
+    openBoard();
+    wallet.coins = 20000;
+    const random = vi.spyOn(Math, 'random');
+    random.mockReturnValue(0);
+    selectReroll();
+    tap('z'); // pays and rolls every posting a kill
+    const killMix = kinds();
+    random.mockReturnValue(0.9);
+    selectReroll();
+    tap('z'); // pays and rolls every posting a collect
+    random.mockRestore();
+    const collectMix = kinds();
+    expect(killMix.length).toBeGreaterThan(0);
+    expect(killMix.every((k) => k === 'kill')).toBe(true);
+    expect(collectMix.every((k) => k === 'collect')).toBe(true);
+    expect(collectMix).not.toEqual(killMix);
+  });
+
+  it('the re-roll leaves active quests and their progress alone', () => {
+    loadQuests([{ kind: 'collect', mob: 'Garden Snail', need: 4, have: 2, exp: 5, coins: 5 }]);
+    openBoard();
+    wallet.coins = 10000;
+    selectReroll();
+    tap('z');
+    expect(quests.length).toBe(1);
+    expect(quests[0]).toEqual({ kind: 'collect', mob: 'Garden Snail', need: 4, have: 2, exp: 5, coins: 5 });
+  });
+
+  it('the re-roll costs its price', () => {
+    openBoard();
+    wallet.coins = REROLL_PRICE + 123;
+    selectReroll();
+    tap('z');
+    expect(wallet.coins).toBe(123);
+  });
+
+  it('being broke leaves the postings as they are', () => {
+    openBoard();
+    wallet.coins = 0;
+    const before = kinds();
+    selectReroll();
+    tap('z');
+    expect(wallet.coins).toBe(0);
+    expect(kinds()).toEqual(before);
+  });
+});
+
 describe('collect quests', () => {
   const kill = boardOffers(START.town, () => 0)[0];
   const collect = boardOffers(START.town, () => 0.9)[0];
@@ -156,7 +210,7 @@ describe('collect quests', () => {
     /** The kinds the board posts, with Math.random rolling `r`. */
     const kindsRolling = (r: number): string[] => {
       const random = vi.spyOn(Math, 'random').mockReturnValue(r);
-      const kinds = boardRows().map((row) => row.q.kind);
+      const kinds = boardRows().filter((r) => !('reroll' in r)).map((r) => r.q.kind);
       random.mockRestore();
       return kinds;
     };

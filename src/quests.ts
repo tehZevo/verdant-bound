@@ -15,8 +15,8 @@ import { sfx } from './audio';
    of the areas above it (at the end of a branch, the area the town tops):
    defeat N of one kind, or bring N of its trophies, then come back to any
    board for EXP and coins. Each visit to a town posts a fresh random mix
-   of the two kinds. Up to QUEST_MAX are active at once; progress counts
-   on any floor and is saved.
+   of the two kinds; a paid re-roll refreshes them on the spot. Up to
+   QUEST_MAX are active at once; progress counts on any floor and is saved.
    ============================================================ */
 
 /** A kill quest counts kills; a collect quest counts the mob's trophies picked up. */
@@ -25,6 +25,10 @@ export type QuestKind = 'kill' | 'collect';
 export interface Quest { kind: QuestKind; mob: string; need: number; have: number; exp: number; coins: number }
 
 export const QUEST_MAX = 3;
+
+/** What the board charges to re-roll its postings: the same in every town,
+ *  priced like the cheapest hat so a re-roll is a choice, not a habit. */
+export const REROLL_PRICE = 500;
 
 /** Your active quests (saved). */
 export const quests: Quest[] = [];
@@ -57,6 +61,15 @@ let posted: { floor: unknown; town: string; offers: Quest[] } | null = null;
 function postings(town: string): Quest[] {
   if (!posted || posted.floor !== game.floor || posted.town !== town) posted = { floor: game.floor, town, offers: boardOffers(town) };
   return posted.offers;
+}
+
+/** Pay REROLL_PRICE to roll this visit's postings into a fresh random mix.
+ *  Active quests and their progress are untouched. False when you can't pay. */
+export function rerollBoard(): boolean {
+  if (wallet.coins < REROLL_PRICE) return false;
+  wallet.coins -= REROLL_PRICE;
+  posted = { floor: game.floor, town: board.town, offers: boardOffers(board.town) };
+  return true;
 }
 
 /** Are these the same quest (one enemy, one kind)? */
@@ -113,10 +126,15 @@ export function abandon(i: number): boolean {
   return true;
 }
 
-/** The board's rows: your active quests first, then the postings you could take. */
-export function boardRows(): { q: Quest; active: number | null }[] {
+/** A row of the board: a quest — an active one (its index) or a posting you
+ *  could take — or the paid re-roll at the bottom. */
+export type BoardRow = { q: Quest; active: number | null } | { reroll: true };
+
+/** The board's rows: your active quests first, then the postings you could
+ *  take, then the re-roll. */
+export function boardRows(): BoardRow[] {
   const offers = postings(board.town).filter((o) => !quests.some((a) => sameQuest(a, o)));
-  return [...quests.map((q, i) => ({ q, active: i })), ...offers.map((q) => ({ q, active: null }))];
+  return [...quests.map((q, i) => ({ q, active: i })), ...offers.map((q) => ({ q, active: null })), { reroll: true }];
 }
 
 export function openBoard(town: string): void {
@@ -124,18 +142,21 @@ export function openBoard(town: string): void {
 }
 
 /** Board input: Up/Down picks, Z takes a posting, hands in a finished quest,
- *  or (the quest being unfinished) drops it. Esc closes. */
+ *  drops an unfinished one, or pays for a re-roll. Esc closes. */
 export function boardInput(): void {
   const rows = boardRows(), n = rows.length;
   if (n && pressed('up')) board.sel = (board.sel + n - 1) % n;
   if (n && pressed('down')) board.sel = (board.sel + 1) % n;
   const r = rows[board.sel];
   if (r && (confirmed() || pressed('x'))) {
-    // Z takes a posting, hands in a finished quest, and drops an unfinished one
-    if (r.active === null) { if (accept(r.q)) sfx.reward(); }
-    else if (turnIn(r.active)) sfx.reward();
-    else abandon(r.active);
-    board.sel = Math.min(board.sel, Math.max(0, boardRows().length - 1));
+    if ('reroll' in r) {
+      if (rerollBoard()) { sfx.coin(); board.sel = boardRows().length - 1; } // stay on the re-roll row
+    } else {
+      if (r.active === null) { if (accept(r.q)) sfx.reward(); }
+      else if (turnIn(r.active)) sfx.reward();
+      else abandon(r.active);
+      board.sel = Math.min(board.sel, Math.max(0, boardRows().length - 1));
+    }
   }
   if (pressed('escape')) board.open = false;
 }
