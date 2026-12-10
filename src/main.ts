@@ -18,6 +18,7 @@ import { buildTouch } from './touch';
 import * as net from './net';
 import * as boost from './boost';
 import { initMenu, menu } from './menu';
+import { inventory } from './inventory';
 import { shop } from './economy';
 import { bindMenu } from './menudom';
 import { bindChat } from './chatdom';
@@ -36,6 +37,7 @@ declare global {
     game: typeof game
     player: typeof player
     shop: typeof shop
+    inventory: typeof inventory
     archer: { gainExp: typeof gainExp; spendSp: typeof spendSp; skillStats: typeof skillStats; gotoPlace: typeof gotoPlace; net: typeof net; boost: typeof boost; netStatus: typeof net.netStatus; feedMsg: typeof feedMsg }
   }
 }
@@ -43,6 +45,7 @@ declare global {
 window.game = game;
 window.player = player;
 window.shop = shop;
+window.inventory = inventory;
 window.archer = { gainExp, spendSp, skillStats, gotoPlace, net, boost, netStatus: net.netStatus, feedMsg };
 
 // Dev hotkey: '=' warps to Banneret Keep's gate square.

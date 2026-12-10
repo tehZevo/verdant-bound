@@ -482,12 +482,14 @@ function drawBag(m: PauseMenu): void {
 function drawItemMenu(m: PauseMenu): void {
   const opts = menuOptions(m.menu!.slot), b = menuRect(m.menu!.slot, opts.length);
   ctx.fillStyle = '#101a2e'; ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
   opts.forEach((o, i) => {
     const y = b.y + 2 + i * MENU_ROW, on = m.menu!.sel === i;
     if (on) { ctx.fillStyle = '#16223a'; ctx.fillRect(b.x + 1, y - 2, b.w - 2, MENU_ROW - 1); }
     tinyText(ctx, o, b.x + b.w / 2, y, on ? GOLD : DIM, 'center');
   });
+  // the border last: the selected row's highlight reaches the box's top edge
+  // and would paint the top border away (#1531)
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
 }
 
 /** The cursor moving with the arrow keys, wrapping round the list. */
