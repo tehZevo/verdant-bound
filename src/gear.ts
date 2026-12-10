@@ -5,7 +5,6 @@ import { addGear, addPotion, addTrophy, CARRY_MAX, clearInventory, invFull, inve
 import { game, player } from './state';
 import { FEED_ITEM, feedMsg } from './feed';
 import { pressed } from './input';
-import { questTrophy } from './quests';
 import type { Floor, LootRates, Mob } from './types';
 
 /* ============================================================
@@ -155,8 +154,6 @@ export interface GearDrop {
   fly?: DropFlight;
   /** s left before it fades (same lifetime as a coin pile). */
   t: number;
-  /** The enemy that dropped it, for collect quests (see quests.ts). */
-  from?: string;
 }
 
 /** The table one kill rolls: the game's three rates, a boss's multiplied. */
@@ -193,7 +190,7 @@ export function dropGear(m: Mob): void {
   const drop = (item: FloorItem): void => {
     queueDrop((dx) => {
       // it leaves the enemy and arcs out to its slot (#1439)
-      gearDrops.push({ item, x: m.x, y, vy: 0, landed: false, t: COIN_LIFE, from: m.name, fly: flight(m.x, y, m.x + dx, y) });
+      gearDrops.push({ item, x: m.x, y, vy: 0, landed: false, t: COIN_LIFE, fly: flight(m.x, y, m.x + dx, y) });
     });
   };
   // Each trophy on the mob's list rolls on its own, at the game's trophy rate.
@@ -236,10 +233,7 @@ export function takeGear(d: GearDrop, byPet = false): boolean {
   if (!takeable(d.item)) return false;
   if (d.item.what === 'gear') equip(d.item.gear);
   else if (d.item.what === 'potion') addPotion(d.item.potion, d.item.count, d.item.tier);
-  else {
-    addTrophy(d.item.trophy, d.item.count);
-    if (d.from) questTrophy(d.from, d.item.count);
-  }
+  else addTrophy(d.item.trophy, d.item.count);
   gearDrops.splice(gearDrops.indexOf(d), 1);
   carrying.push({ x: d.x, y: d.y, item: d.item, t: 0, byPet });
   // the feed names what went in, the way it names the gold you scoop up
