@@ -53,6 +53,7 @@ export function closeWarp(): void { warpUi.open = false; warpUi.note = ''; }
 /** Pay and travel. A town you can't afford stays on the list. */
 function choose(row: WarpRow): void {
   if (row.price > wallet.coins) { warpUi.note = `NEED ${row.price}G`; return; }
+  sfx.confirm();
   wallet.coins -= row.price;
   closeWarp();
   if (!isTown(row.to) && !game.floor.town) bump('floors'); // climbed past a combat floor
@@ -63,8 +64,8 @@ function choose(row: WarpRow): void {
 /** The window's keys: Up/Down pick, Z goes, Esc (or X) cancels. */
 export function warpInput(): void {
   const n = warpRows().length;
-  if (pressed('up')) { warpUi.sel = (warpUi.sel + n - 1) % n; warpUi.note = ''; }
-  else if (pressed('down')) { warpUi.sel = (warpUi.sel + 1) % n; warpUi.note = ''; }
-  else if (pressed('escape') || pressed('pick-up')) closeWarp();
+  if (pressed('up')) { warpUi.sel = (warpUi.sel + n - 1) % n; warpUi.note = ''; sfx.nav(); }
+  else if (pressed('down')) { warpUi.sel = (warpUi.sel + 1) % n; warpUi.note = ''; sfx.nav(); }
+  else if (pressed('escape') || pressed('pick-up')) { closeWarp(); sfx.cancel(); }
   else if (confirmed()) choose(warpRows()[warpUi.sel]);
 }

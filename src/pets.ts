@@ -566,8 +566,8 @@ export function chooseRow(row: ShopRow): boolean {
 /** Up/Down move through the list, Z/Enter acts on the highlighted row, Esc/X closes. */
 export function petShopInput(): void {
   const n = SHOP_ROWS.length;
-  if (pressed('up')) petShop.sel = (petShop.sel + n - 1) % n;
-  if (pressed('down')) petShop.sel = (petShop.sel + 1) % n;
-  if (pressed('double-shot') || pressed('enter') || pressed(' ')) chooseRow(SHOP_ROWS[petShop.sel]);
-  if (pressed('escape') || pressed('pick-up')) petShop.open = false;
+  if (pressed('up')) { petShop.sel = (petShop.sel + n - 1) % n; sfx.nav(); }
+  if (pressed('down')) { petShop.sel = (petShop.sel + 1) % n; sfx.nav(); }
+  if (pressed('double-shot') || pressed('enter') || pressed(' ')) { sfx.confirm(); chooseRow(SHOP_ROWS[petShop.sel]); }
+  if (pressed('escape') || pressed('pick-up')) { petShop.open = false; sfx.cancel(); }
 }

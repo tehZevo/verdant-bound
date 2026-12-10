@@ -1,3 +1,4 @@
+import { sfx } from './audio';
 import { lookKey, myLook, setMyLook, stepLook, type Look } from './look';
 import { offeredAt, unboughtExtras, unlockExtras } from './townlooks';
 import { wallet } from './economy';
@@ -73,14 +74,15 @@ function done(): void {
 /** A navigation key: up, down, left, right, enter, escape. */
 export function stylistKey(k: string): void {
   const n = stylistRows().length, key = rowKey(stylist.sel);
-  if (k === 'up') stylist.sel = (stylist.sel + n - 1) % n;
-  else if (k === 'down') stylist.sel = (stylist.sel + 1) % n;
+  if (k === 'up') { stylist.sel = (stylist.sel + n - 1) % n; sfx.nav(); }
+  else if (k === 'down') { stylist.sel = (stylist.sel + 1) % n; sfx.nav(); }
   else if ((k === 'left' || k === 'right' || k === 'enter') && key) {
     const l = stepLook(shownLook(), key, k === 'left' ? -1 : 1, offeredAt(stylist.town));
     if (stylist.draft) stylist.draft = l; else setMyLook(l);
     stylist.note = '';
-  } else if (k === 'enter') done();
-  else if (k === 'escape') { stylist.open = false; stylist.draft = null; }
+    sfx.nav();
+  } else if (k === 'enter') { done(); sfx.confirm(); }
+  else if (k === 'escape') { stylist.open = false; stylist.draft = null; sfx.cancel(); }
 }
 
 /* layout (screen space), shared with the drawing and the tap hit-test */

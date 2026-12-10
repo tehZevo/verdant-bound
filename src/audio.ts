@@ -181,4 +181,10 @@ export const sfx = {
   },
   /** Up beside an NPC: a short, friendly chirp as their window opens. */
   npc: (): void => { tone(587, 0.07, 'triangle', 0.14); tone(880, 0.11, 'triangle', 0.12, undefined, 0.06); },
+  /** Moving between rows or options in a menu: a short tick. */
+  nav: (): void => tone(1150, 0.03, 'square', 0.06),
+  /** Selecting or activating a row: a short rising two-note blip. */
+  confirm: (): void => { tone(660, 0.055, 'triangle', 0.12); tone(988, 0.08, 'triangle', 0.11, undefined, 0.06); },
+  /** Backing out of or closing a window: a short falling note. */
+  cancel: (): void => tone(494, 0.1, 'triangle', 0.12, 233),
 };

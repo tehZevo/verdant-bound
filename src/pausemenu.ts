@@ -1,4 +1,5 @@
 import { confirmed, pressed } from './input';
+import { sfx } from './audio';
 import { POTION_HEAL } from './economy';
 import { critChance, critMult, critOverflow } from './combat';
 import { ctx } from './canvas';
@@ -152,12 +153,11 @@ export const stack = (m: PauseMenu): Nav => {
  *  setter; only the cursor's layer needs writing back. */
 export function move(m: PauseMenu, k: 'up' | 'down' | 'left' | 'right'): void {
   const n = stack(m), page = m.page;
-  if (k === 'up') navUp(n);
-  else if (k === 'down') navDown(n);
-  else navTab(n, k === 'left' ? -1 : 1);
+  const moved = k === 'up' ? navUp(n) : k === 'down' ? navDown(n) : navTab(n, k === 'left' ? -1 : 1);
   // a page turn already put the cursor on the new page's strip: the layer
   // index from the old page's stack means something else there
   if (m.page === page) m.layer = n.layer;
+  if (moved) sfx.nav();
 }
 
 /** Open the Esc menu on a page. */
@@ -198,7 +198,7 @@ export function turnPage(d: -1 | 1): void {
 
 /** A settings key on its page: Esc resumes the game. */
 export function pageSettingsKey(k: string): void {
-  if (!keysUi.open && k === 'escape') { game.pause = null; return; }
+  if (!keysUi.open && k === 'escape') { game.pause = null; sfx.cancel(); return; }
   settingsKey(k);
 }
 
@@ -243,6 +243,7 @@ function queueStat(m: PauseMenu, key: StatKey): void {
 export function spendRow(m: PauseMenu): void {
   const r = statRows()[m.row];
   if (!r) return;
+  sfx.confirm();
   if (r.kind === 'stat') queueStat(m, STAT_KEYS[r.i]);
   else if (r.kind === 'apply') {
     if (queued(m)) applyStats(m.alloc!);
@@ -515,6 +516,7 @@ export function menuOptions(i: number): string[] {
 /** Z on a row with an item in it: open the menu over that row. */
 export function openMenu(m: PauseMenu): void {
   if (!rowItem(m.row)) return;
+  sfx.confirm();
   m.warn = undefined;
   m.menu = { slot: m.row, sel: 0 };
 }
@@ -535,6 +537,7 @@ export const menuPick = (m: PauseMenu): string => menuOptions(m.menu!.slot)[m.me
 
 /** Run the picked option and close. Tossing a worn piece leaves you bare. */
 export function menuApply(m: PauseMenu): void {
+  sfx.confirm();
   const i = m.menu!.slot, slot = inventory[i];
   if (menuPick(m) === 'EQUIP') {
     // a piece too heavy for you stays in the bag, and the bag's foot says why
@@ -548,10 +551,10 @@ export function menuApply(m: PauseMenu): void {
 /** The open menu's keys: Up/Down move its cursor, Z runs, Esc closes. */
 export function menuInput(m: PauseMenu): void {
   const n = menuOptions(m.menu!.slot).length;
-  if (pressed('up')) m.menu!.sel = (m.menu!.sel + n - 1) % n;
-  else if (pressed('down')) m.menu!.sel = (m.menu!.sel + 1) % n;
+  if (pressed('up')) { m.menu!.sel = (m.menu!.sel + n - 1) % n; sfx.nav(); }
+  else if (pressed('down')) { m.menu!.sel = (m.menu!.sel + 1) % n; sfx.nav(); }
   else if (confirmed()) menuApply(m);
-  else if (pressed('escape')) m.menu = null;
+  else if (pressed('escape')) { m.menu = null; sfx.cancel(); }
 }
 
 /* ---- the strip and the whole menu ---- */
@@ -616,7 +619,7 @@ export function skillsTap(x: number, y: number, m: PauseMenu): void {
   const [list, tiers] = stack(m).layers;
   const tab = skillTabAt(x, y);
   if (tab >= 0) {
-    if (tab !== skillScreen.tab) tiers.set(visibleTabs().indexOf(tab));
+    if (tab !== skillScreen.tab) { tiers.set(visibleTabs().indexOf(tab)); sfx.nav(); }
     m.layer = 1;
     return;
   }
@@ -624,7 +627,7 @@ export function skillsTap(x: number, y: number, m: PauseMenu): void {
   if (row < 0) return;
   m.layer = 0;
   if (skillScreen.sel === row) skillScreenKey('enter');
-  else list.set(row);
+  else { list.set(row); sfx.nav(); }
 }
 
 /** Tap/click: the strip turns pages; on the stats page a tap selects a row and
@@ -639,21 +642,21 @@ export function bindMenuClicks(canvas: HTMLCanvasElement): void {
     const m = game.pause;
     if (!m) { potionTap(x, y); return; } // while playing, a click on a corner slot drinks
     const hit = stripAt(x, y);
-    if (hit === -1 || hit === 1) { turnPage(hit); return; }
-    if (hit) { enterPage(hit); return; }
+    if (hit === -1 || hit === 1) { turnPage(hit); sfx.nav(); return; }
+    if (hit) { enterPage(hit); sfx.nav(); return; }
     if (m.page === 'settings') { settingsTap(x, y, game.view.w, game.view.h, pageSettingsKey); return; }
     if (m.page === 'skills') { skillsTap(x, y, m); return; }
     // the bag: a click picks a row, a second click on it opens its menu
     if (m.page === 'inventory') {
       const row = bagRowAt(x, y, m);
       if (row < 0) return;
-      if (m.row === row) openMenu(m); else m.row = row;
+      if (m.row === row) openMenu(m); else { m.row = row; sfx.nav(); }
       return;
     }
     if (m.page !== 'stats' || x < LIST.x || x >= LIST.x + LIST.w) return;
     const row = statRows().findIndex((_, i) => y >= rowY(i) - 1.5 && y < rowY(i) - 1.5 + ROW);
     if (row < 0) return;
     if (m.row === row) spendRow(m);
-    else m.row = row;
+    else { m.row = row; sfx.nav(); }
   });
 }

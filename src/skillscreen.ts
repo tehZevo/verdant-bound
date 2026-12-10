@@ -97,12 +97,14 @@ export function skillScreenKey(k: 'up' | 'down' | 'left' | 'right' | 'enter'): v
   const n = tabSkills(skillScreen.tab).length;
   if (k === 'left' || k === 'right') {
     const tabs = visibleTabs(), at = Math.max(0, tabs.indexOf(skillScreen.tab));
-    skillScreen.tab = tabs[(at + (k === 'left' ? tabs.length - 1 : 1)) % tabs.length];
+    const next = tabs[(at + (k === 'left' ? tabs.length - 1 : 1)) % tabs.length];
+    if (next !== skillScreen.tab) sfx.nav();
+    skillScreen.tab = next;
     skillScreen.sel = -1;
   }
-  if (k === 'up' && n) skillScreen.sel = (skillScreen.sel + n - 1) % n;
-  if (k === 'down' && n) skillScreen.sel = (skillScreen.sel + 1) % n;
-  if (k === 'enter') { const key = tabSkills(skillScreen.tab)[skillScreen.sel]; if (key) askLearn(key); }
+  if (k === 'up' && n) { skillScreen.sel = (skillScreen.sel + n - 1) % n; sfx.nav(); }
+  if (k === 'down' && n) { skillScreen.sel = (skillScreen.sel + 1) % n; sfx.nav(); }
+  if (k === 'enter') { const key = tabSkills(skillScreen.tab)[skillScreen.sel]; if (key) { sfx.confirm(); askLearn(key); } }
 }
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', FAINT = '#5d708f', LEARNED = '#9be89b';

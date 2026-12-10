@@ -1,4 +1,5 @@
 import { closeKeys, keysKey, keysTap, keysUi, openKeys } from './keys';
+import { sfx } from './audio';
 import { applySmoothing } from './canvas';
 import { openConfirm } from './confirm';
 import { goTitle } from './menu';
@@ -114,13 +115,13 @@ export function arrowsFree(): boolean {
 export function settingsKey(k: string): void {
   if (keysUi.open) { keysKey(k); return; }
   const rows = settingRows(), n = rows.length, row = rows[settingsUi.sel];
-  if (k === 'enter' && row === 'keys') { openKeys(); return; }
-  if (k === 'enter' && row === 'title') { openConfirm('GO TO TITLE?', goTitle); return; }
-  if (k === 'up') settingsUi.sel = (settingsUi.sel + n - 1) % n;
-  else if (k === 'down') settingsUi.sel = (settingsUi.sel + 1) % n;
-  else if ((k === 'left' || k === 'right') && !arrowsFree()) stepSetting(row, k === 'left' ? -1 : 1);
-  else if (k === 'enter') stepSetting(row, 1);
-  else if (k === 'escape') settingsUi.open = false;
+  if (k === 'enter' && row === 'keys') { openKeys(); sfx.confirm(); return; }
+  if (k === 'enter' && row === 'title') { openConfirm('GO TO TITLE?', goTitle); sfx.confirm(); return; }
+  if (k === 'up') { settingsUi.sel = (settingsUi.sel + n - 1) % n; sfx.nav(); }
+  else if (k === 'down') { settingsUi.sel = (settingsUi.sel + 1) % n; sfx.nav(); }
+  else if ((k === 'left' || k === 'right') && !arrowsFree()) { stepSetting(row, k === 'left' ? -1 : 1); sfx.nav(); }
+  else if (k === 'enter') { stepSetting(row, 1); sfx.nav(); }
+  else if (k === 'escape') { settingsUi.open = false; sfx.cancel(); }
 }
 
 /* layout (screen space), shared with the drawing and the tap hit-test */
@@ -136,7 +137,7 @@ export function settingsTap(x: number, y: number, w: number, h: number, key: (k:
   if (keysUi.open) { keysTap(x, y, w, h); return; }
   const rows = settingRows();
   const b = settingsBox(w, h);
-  if (x < b.x || x >= b.x + SET_W || y < b.y || y >= b.y + setH()) { settingsUi.open = false; return; }
+  if (x < b.x || x >= b.x + SET_W || y < b.y || y >= b.y + setH()) { settingsUi.open = false; sfx.cancel(); return; }
   const i = Math.floor((y - b.y - SET_TOP + 3) / SET_ROW);
   if (i < 0 || i >= rows.length) return;
   settingsUi.sel = i;

@@ -1,6 +1,7 @@
 import { ctx } from './canvas';
 import { game } from './state';
 import { pressed } from './input';
+import { sfx } from './audio';
 import { text } from './font';
 import { dev } from './dev';
 import { lastTown, townById } from './world';
@@ -31,8 +32,9 @@ export function closeDeath(): void { deathUi.open = false; }
 /** The dialog's keys: Up/Down flips, Z/Enter/Space takes it. */
 export function deathInput(): void {
   const n = dev.on ? 2 : 1;
-  if (pressed('up') || pressed('down')) deathUi.sel = (deathUi.sel + 1) % n;
+  if (n > 1 && (pressed('up') || pressed('down'))) { deathUi.sel = (deathUi.sel + 1) % n; sfx.nav(); }
   if (pressed('double-shot') || pressed('enter') || pressed(' ')) {
+    sfx.confirm();
     if (deathUi.sel === 1) reviveInPlace(); else revive();
     closeDeath();
   }

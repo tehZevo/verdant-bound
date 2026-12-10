@@ -1,6 +1,7 @@
 import { ctx } from './canvas';
 import { game } from './state';
 import { pressed } from './input';
+import { sfx } from './audio';
 import { text } from './font';
 
 /* ============================================================
@@ -33,14 +34,15 @@ export function openConfirm(title: string, onYes: () => void, defaultYes = true)
 
 /** The dialog's keys: Up/Down flips, Z/Enter/Space takes, Esc/X drops. */
 export function confirmInput(): void {
-  if (pressed('up') || pressed('down')) confirmUi.yes = !confirmUi.yes;
+  if (pressed('up') || pressed('down')) { confirmUi.yes = !confirmUi.yes; sfx.nav(); }
   if (pressed('double-shot') || pressed('enter') || pressed(' ')) {
+    sfx.confirm();
     const yes = confirmUi.yes;
     closeConfirm();
     if (yes) confirmUi.onYes();
     return;
   }
-  if (pressed('escape') || pressed('pick-up')) closeConfirm();
+  if (pressed('escape') || pressed('pick-up')) { closeConfirm(); sfx.cancel(); }
 }
 
 export function closeConfirm(): void { confirmUi.open = false; }

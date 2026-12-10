@@ -1,4 +1,5 @@
 import { ACTIONS, bindable, bindKey, capture, keyName, resetBinds } from './input';
+import { sfx } from './audio';
 
 /* ============================================================
    KEYS
@@ -37,13 +38,14 @@ export function closeKeys(): void { keysUi.open = false; keysUi.waiting = false;
 export function keysKey(k: string): void {
   if (keysUi.waiting) return; // the next key goes to capture (see input.ts)
   const n = KEY_ROWS;
-  if (k === 'up') { keysUi.sel = (keysUi.sel + n - 1) % n; keysUi.note = ''; }
-  else if (k === 'down') { keysUi.sel = (keysUi.sel + 1) % n; keysUi.note = ''; }
+  if (k === 'up') { keysUi.sel = (keysUi.sel + n - 1) % n; keysUi.note = ''; sfx.nav(); }
+  else if (k === 'down') { keysUi.sel = (keysUi.sel + 1) % n; keysUi.note = ''; sfx.nav(); }
   else if (k === 'enter') {
+    sfx.confirm();
     if (keysUi.sel < ACTIONS.length) listen();
     else if (keysUi.sel === ACTIONS.length) { resetBinds(); keysUi.note = 'DEFAULT KEYS'; }
     else closeKeys();
-  } else if (k === 'escape') closeKeys();
+  } else if (k === 'escape') { closeKeys(); sfx.cancel(); }
 }
 
 /* layout (screen space), shared with the drawing and the tap hit-test */
@@ -59,8 +61,8 @@ export const keysBox = (w: number, h: number): { x: number; y: number } =>
 export function keysTap(x: number, y: number, w: number, h: number): void {
   if (keysUi.waiting) return;
   const b = keysBox(w, h);
-  if (x < b.x || x >= b.x + KEYS_W || y < b.y || y >= b.y + keysH()) { closeKeys(); return; }
+  if (x < b.x || x >= b.x + KEYS_W || y < b.y || y >= b.y + keysH()) { closeKeys(); sfx.cancel(); return; }
   const i = keysScroll() + Math.floor((y - b.y - KEYS_TOP + 2) / KEYS_ROW);
   if (i < 0 || i >= KEY_ROWS) return;
-  if (keysUi.sel === i) keysKey('enter'); else { keysUi.sel = i; keysUi.note = ''; }
+  if (keysUi.sel === i) keysKey('enter'); else { keysUi.sel = i; keysUi.note = ''; sfx.nav(); }
 }
