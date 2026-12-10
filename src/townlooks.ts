@@ -1,4 +1,4 @@
-import { BASIC, type Look } from './look';
+import { BASIC, hatFits, type Look } from './look';
 
 /* ============================================================
    TOWN LOOKS
@@ -74,9 +74,10 @@ const townExtra = (town: string | null, k: keyof Look, i: number, body: number):
 /** Is this one of the town's own extras, for this body? */
 export const townOffers = (town: string | null, k: keyof Look, i: number, body: number): boolean => !!townExtra(town, k, i, body);
 
-/** What a stylist can give you: everything unlocked, plus the town's own extras. */
+/** What a stylist can give you: everything unlocked, plus the town's own
+ *  extras - but never a hat your body can't wear. */
 export const offeredAt = (town: string | null) => (k: keyof Look, i: number, body: number): boolean =>
-  isUnlocked(k, i, body) || townOffers(town, k, i, body);
+  (k !== 'hat' || hatFits(i, body)) && (isUnlocked(k, i, body) || townOffers(town, k, i, body));
 
 /** The town's extras this look wears that you haven't bought yet. */
 export function unboughtExtras(town: string | null, l: Look): Extra[] {

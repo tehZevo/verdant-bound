@@ -91,6 +91,9 @@ export const STYLE_NAMES = [['LONG', 'PONYTAIL', 'TWIN TAILS', 'TWIN DRILLS'], [
  *  stylists (each locked style is its own unlock, per body). */
 export const BASIC: Partial<Record<keyof Look, number>> = { style: 2, hair: 7, eyes: 1 };
 
+/** Can this body wear hat `i` (look.hat; 0, no hat, always fits)? The head coverings are hers only. */
+export const hatFits = (i: number, body: number): boolean => i === 0 || (HATS[i - 1].body ?? body) === body;
+
 /** Hat names, by look.hat (0: none). */
 export const HAT_NAMES = ['NONE', ...HATS.map((h) => h.name)];
 
@@ -113,6 +116,7 @@ export function cleanLook(v: unknown): Look {
     const n = Math.floor(Number(o[k]));
     out[k] = Number.isFinite(n) && n >= 0 && n < lookCount(k, out.body) ? n : 0;
   }
+  if (!hatFits(out.hat, out.body)) out.hat = 0;
   return out;
 }
 

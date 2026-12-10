@@ -16,7 +16,11 @@ import { fillRect, newGrid, type Grid } from './grid';
 
 /** A hat's look from one side: its rows, and where its top-left sits in head pixels. */
 export interface HatView { rows: string[]; left: number; top: number }
-export interface HatDef extends HatView { name: string; price: number; pal: Record<string, string>; back?: HatView }
+export interface HatDef extends HatView {
+  name: string; price: number; pal: Record<string, string>; back?: HatView;
+  /** Only this body is offered it (look.body: 0 hers, 1 his); absent: everyone. */
+  body?: number;
+}
 
 const OUT = '#1b2235';
 
@@ -90,6 +94,100 @@ export const HATS: HatDef[] = [
     '.oYYYYYYYYYYYYYo',
     '.ooooooooooooooo',
   ] },
+  // The head coverings (#1478): hers only. Modest cloth coverings drawn
+  // over her hair, tied at the nape, so the climb shows the knot.
+  { name: 'HEADBAND', price: 400, body: 0, pal: { f: '#7f9c7a', F: '#5e7a5a' }, left: -3, top: -2, rows: [
+    '........ooooooo.....',
+    '......oofFffFffoo...',
+    '....ooFffFffFffFfo..',
+    '..ooffFffFffFffFffo.',
+    'oofFffFffFffFffFffFo',
+    '.ooooooooooooooooooo',
+  ], back: { left: 0, top: 0, rows: [
+    '.....oooooooo.....',
+    '...oofFffFffFoo...',
+    '..oFffFffFffFffo..',
+    '.ofFffFffFffFffFo.',
+    'offFffFffFffFffFfo',
+    'oooooooooooooooooo',
+  ] } },
+  { name: 'KERCHIEF', price: 600, body: 0, pal: { f: '#6a8cb8', F: '#4e6c94', h: '#8eaad0' }, left: -5, top: -2, rows: [
+    '..........ooooooo......',
+    '........oohhhhhhhoo....',
+    '......oofffffffffffo...',
+    '....ooffffffffffffffo..',
+    '..oofffffffffffffffffo.',
+    '...offfffffffffffffffo.',
+    '..offfffffffffffffffffo',
+    '..offfffffffffooooooooo',
+    '.offfffffffooo.........',
+    '.offffffooo............',
+    'offffooo...............',
+    'oFFFo..................',
+    '.oFo...................',
+    '.oFFo..................',
+    '..oo...................',
+  ], back: { left: -1, top: -1, rows: [
+    '.......oooooo......',
+    '.....ooffffffoo....',
+    '...ooffffffffffo...',
+    '..offfffffffffffo..',
+    '.offfffffffffffffo.',
+    'offfffffffffffffffo',
+    'offfffffffffffffffo',
+    '.oooffffffffffffooo',
+    '....ooffffffffoo...',
+    '......oofffooo.....',
+    '........oFo........',
+    '.......oFFFo.......',
+    '........oFo........',
+    '........oFo........',
+    '........oFo........',
+    '.........o.........',
+  ] } },
+  { name: 'SCARF', price: 800, body: 0, pal: { f: '#9a8a80', F: '#76685f', h: '#b8aaa0' }, left: -5, top: -2, rows: [
+    '..........ooooooo......',
+    '........oohhhhhhhoo....',
+    '......oofffffffffffo...',
+    '....ooffffffffffffffo..',
+    '..oofffffffffffffffffo.',
+    '...offfffffffffffffffo.',
+    '..offfffffffffffffffffo',
+    '..offfffffffffooooooooo',
+    '.offfffffffooo.........',
+    '.offffffooo............',
+    'offffooo...............',
+    'oFFFo..................',
+    'oFFFo..................',
+    'oFFFo..................',
+    'oFFFo..................',
+    'oFFFo..................',
+    'oFFFo..................',
+    'oFFoo..................',
+    'oFo....................',
+    'ooo....................',
+  ], back: { left: -1, top: -1, rows: [
+    '.......oooooo......',
+    '.....ooffffffoo....',
+    '...ooffffffffffo...',
+    '..offfffffffffffo..',
+    '.offfffffffffffffo.',
+    'offfffffffffffffffo',
+    'offfffffffffffffffo',
+    '.oooffffffffffffooo',
+    '....ooffffffffoo...',
+    '......oofffooo.....',
+    '........oFo........',
+    '.......oFFFo.......',
+    '.......oFFFFo......',
+    '.......oFFFFo......',
+    '.......oFFFFo......',
+    '.......oFFFFo......',
+    '.......oFFFFo......',
+    '.......oFFooo......',
+    '.......oFo.........',
+    '.......ooo.........',
+  ] } },
 ];
 
 /** Hat `n` (1 = the first in HATS) as pixels, from behind with `back`. */

@@ -454,6 +454,36 @@ describe('the stylist', () => {
         expect(wallet.coins).toBe(0);
       });
 
+      describe('the head coverings are hers only (#1478)', () => {
+        const coverings = HATS.flatMap((h, i) => (h.body === 0 ? [i + 1] : []));
+        const lastForAll = coverings[0] - 1;
+
+        /** Step the HAT row once to the right, from hat `from`, for this body: where it lands. */
+        function stepFrom(from: number, body: number): number {
+          setMyLook({ ...DEFAULT_LOOK, body, hat: from });
+          visitStylist();
+          stylist.sel = stylistRows().indexOf('HAT');
+          tap('right');
+          return stylist.draft!.hat;
+        }
+
+        it('there are three', () => {
+          expect(coverings).toHaveLength(3);
+        });
+
+        it('her HAT row steps on to them', () => {
+          expect(stepFrom(lastForAll, 0)).toBe(coverings[0]);
+        });
+
+        it('his HAT row skips them, round to NONE', () => {
+          expect(stepFrom(lastForAll, 1)).toBe(0);
+        });
+
+        it('a look of his wearing one loads bareheaded', () => {
+          expect(cleanLook({ body: 1, hat: coverings[0] }).hat).toBe(0);
+        });
+      });
+
       it('without the gold for the hat, nothing changes', () => {
         visitStylist();
         wallet.coins = HATS[1].price;
