@@ -375,6 +375,10 @@ describe('Electric Blitz (the Q upgrade)', () => {
     expect(player.x - x0).toBeGreaterThanOrEqual(P.BLITZ_DIST - 4);
   });
 
+  it('the bolt builds for 0.1s before she is launched (#1553)', () => {
+    expect(P.BLITZ_BUILD).toBe(0.1);
+  });
+
   it('goes the way you faced when you pressed Q, not the way you hold during the build', () => {
     learn(20, 'electric-blitz');
     player.x = 300; // room to run left (the arena starts at 100, and the blitz is 128px)
