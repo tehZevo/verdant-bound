@@ -9,7 +9,7 @@ import { net } from '../src/net';
 import { game, gotoPlace, player } from '../src/state';
 import { TOWN_PLANS } from '../src/townfloor';
 import type { Floor, Mob, Platform, Portal } from '../src/types';
-import { isPathEnd, isTown, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, sageJob, START, TOWNS, townDepth, townLevel } from '../src/world';
+import { isPathEnd, isTown, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, sageJob, START, TOWNS, townById, townDepth, townLevel } from '../src/world';
 import { sageFor } from '../src/npcart';
 import { floorOverlaps } from '../src/overlap';
 import { AREA_STYLE, decorKey } from '../src/towndecor';
@@ -209,6 +209,16 @@ describe('every town', () => {
     t.rest = false;
   });
 
+  it("a rest's merchant stands in the open, on the ground, with no building over him (#1533)", () => {
+    for (const t of TOWNS.filter((q) => q.rest)) {
+      gotoPlace({ town: t.id });
+      const shop = game.floor.npcs!.find((n) => n.kind === 'shop');
+      expect(shop, t.name).toBeTruthy();
+      expect(shop!.y, t.name).toBe(ground().y); // on the ground, not on a deck
+      expect(game.floor.decor?.some((d) => d.kind === 'house' || d.kind === 'tower'), t.name).toBe(false);
+    }
+  });
+
   it('every ladder and rope joins two levels', () => {
     const bad: string[] = [];
     for (const id of towns) {
@@ -305,13 +315,14 @@ describe('every town', () => {
   });
 
 
-  it('decorations stand on something, and every town has buildings', () => {
+  it('decorations stand on something, and every town but a rest has buildings', () => {
     const bad: string[] = [];
     for (const id of towns) {
       gotoPlace({ town: id });
       const decor = game.floor.decor ?? [];
       for (const d of decor) if (blockAt(game.floor, d.x, d.y) === undefined) bad.push(`${id}: ${d.kind} in mid-air at ${d.x}`);
-      if (!decor.some((d) => d.kind === 'house' || d.kind === 'tower')) bad.push(`${id}: no buildings`);
+      // a rest is open ground: its merchant stands in the open, no building (#1533)
+      if (!townById(id).rest && !decor.some((d) => d.kind === 'house' || d.kind === 'tower')) bad.push(`${id}: no buildings`);
     }
     expect(bad).toEqual([]);
   });
