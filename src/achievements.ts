@@ -12,6 +12,8 @@ import { sfx } from './audio';
    - run bonuses, given at the start of each new run (a fresh save):
      starting coins and potions
    - a cosmetic: the gold outfit at the stylist
+   Every achievement's title (its name) is earned with it: the player
+   wears one at a time, on their name tag and in chat lines (#1588).
    The list opens from the main menu and the Esc menu.
    ============================================================ */
 
@@ -50,9 +52,9 @@ export function rewardText(r?: Reward): string {
   return 'UNLOCKS THE GOLD OUTFIT';
 }
 
-interface Record_ { stats: Record<StatId, number>; areas: string[]; done: string[] }
+interface Record_ { stats: Record<StatId, number>; areas: string[]; done: string[]; worn: string }
 const STORE = 'archer-game:achievements';
-const empty = (): Record_ => ({ stats: { kills: 0, elites: 0, bosses: 0, floors: 0, coins: 0, areas: 0 }, areas: [], done: [] });
+const empty = (): Record_ => ({ stats: { kills: 0, elites: 0, bosses: 0, floors: 0, coins: 0, areas: 0 }, areas: [], done: [], worn: '' });
 
 /** Validate a stored record (bad fields reset to 0 / empty). */
 export function cleanRecord(v: unknown): Record_ {
@@ -67,6 +69,8 @@ export function cleanRecord(v: unknown): Record_ {
   r.stats.areas = r.areas.length;
   const ids = new Set(ACHIEVEMENTS.map((a) => a.id));
   r.done = Array.isArray(o.done) ? o.done.filter((d): d is string => typeof d === 'string' && ids.has(d)) : [];
+  // the worn title is kept only while its achievement is earned (#1588)
+  r.worn = typeof o.worn === 'string' && r.done.includes(o.worn) ? o.worn : '';
   return r;
 }
 
@@ -79,6 +83,32 @@ function store(): void {
 
 export const isDone = (id: string): boolean => record.done.includes(id);
 export const progress = (a: Achievement): number => Math.min(a.goal, record.stats[a.stat]);
+
+/* ---------------- titles ----------------
+   Every achievement's title is its name. Titles are earned with the
+   achievement and kept on the device with it; the player wears one at a
+   time, shown on their name tag and in their chat lines (#1588). */
+
+/** An achievement's title's name: its name itself ('' for an unknown id). */
+export const titleOf = (id: string): string => ACHIEVEMENTS.find((a) => a.id === id)?.name ?? '';
+
+/** The id of the title being worn ('' = none). */
+export const wornTitle = (): string => record.worn;
+
+/** The name of the title being worn ('' = none). */
+export const wornTitleName = (): string => titleOf(record.worn);
+
+/** Is this achievement's title the one being worn? */
+export const isWorn = (id: string): boolean => record.worn === id;
+
+/** Wear or take off a completed achievement's title; true when it changed. */
+export function toggleTitle(id: string): boolean {
+  if (!isDone(id)) return false;
+  record.worn = record.worn === id ? '' : id;
+  store();
+  feedMsg(record.worn ? `Now wearing: ${titleOf(id)}` : 'Title removed');
+  return true;
+}
 
 /** Count toward a stat, unlocking whatever it completes. */
 export function bump(stat: Exclude<StatId, 'areas'>, n = 1): void {
@@ -130,7 +160,20 @@ export function achKey(k: string): void {
   const n = ACHIEVEMENTS.length;
   if (k === 'up') { achUi.sel = (achUi.sel + n - 1) % n; sfx.nav(); }
   else if (k === 'down') { achUi.sel = (achUi.sel + 1) % n; sfx.nav(); }
-  else if (k === 'escape' || k === 'enter') { achUi.open = false; sfx.cancel(); }
+  else if (k === 'enter') {
+    // Z on a completed achievement wears its title, and the list stays open;
+    // one not completed yet has no title to wear, so Z closes the list
+    const a = ACHIEVEMENTS[achUi.sel];
+    if (a && toggleTitle(a.id)) { sfx.confirm(); return; }
+    achUi.open = false; sfx.cancel();
+  } else if (k === 'escape') { achUi.open = false; sfx.cancel(); }
+}
+
+/** Z on the awards list (the Esc menu's page): wear or take off the selected
+ *  achievement's title (#1588). */
+export function wearSelected(): void {
+  const a = ACHIEVEMENTS[achUi.sel];
+  if (a && toggleTitle(a.id)) sfx.confirm();
 }
 /** Rows shown at once, and the first one shown (keeps the cursor in view). */
 export const ACH_ROWS = 10;

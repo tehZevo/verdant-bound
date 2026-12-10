@@ -31,7 +31,9 @@ import {
 import { clearUnlocks, isBasic, isUnlocked, offeredAt, TOWN_LOOKS, unlockExtras } from '../src/townlooks';
 import { placeName, START, TOWNS } from '../src/world';
 import {
-  achKey, achUi, bump, cleanRecord, clearAchievements, GOLD_OUTFIT, isDone, record, runBonus, visitArea } from '../src/achievements';
+  achKey, achUi, bump, cleanRecord, clearAchievements, GOLD_OUTFIT, isDone, isWorn, openAchievements,
+  record, runBonus, toggleTitle, visitArea, wornTitle, wornTitleName } from '../src/achievements';
+import { myName } from '../src/presence';
 import { damage } from '../src/combat';
 
 import { COIN_LIFE, drops } from '../src/economy';
@@ -982,6 +984,60 @@ describe('achievements', () => {
       }
       bump('bosses', 10);
       expect(stepLook({ ...DEFAULT_LOOK, outfit: GOLD_OUTFIT - 1 }, 'outfit', 1).outfit).toBe(GOLD_OUTFIT);
+    });
+  });
+
+  describe('titles', () => {
+    it('an achievement\'s title is its name, worn one at a time and kept on the device', () => {
+      bump('kills', 1); // FIRST BLOOD is earned
+      expect(isWorn('kill1')).toBe(false);
+      expect(toggleTitle('kill1')).toBe(true);
+      expect(wornTitle()).toBe('kill1');
+      expect(wornTitleName()).toBe('FIRST BLOOD');
+      expect(JSON.parse(localStorage.getItem('archer-game:achievements')!).worn).toBe('kill1');
+      expect(toggleTitle('kill1')).toBe(true); // and off again
+      expect(wornTitle()).toBe('');
+      expect(toggleTitle('kill500')).toBe(false); // not earned yet
+      expect(wornTitle()).toBe('');
+    });
+
+    it('a stored record keeps only a worn title that is earned', () => {
+      expect(cleanRecord({ done: ['kill1'], worn: 'kill1' }).worn).toBe('kill1');
+      expect(cleanRecord({ done: [], worn: 'kill1' }).worn).toBe('');
+      expect(cleanRecord({ worn: 5 }).worn).toBe('');
+    });
+
+    it('Z on a completed award wears its title, from the list and from the Esc menu', () => {
+      bump('kills', 1); // FIRST BLOOD is earned
+      openAchievements();
+      achKey('enter'); // Z on the first row: wear its title
+      expect(wornTitle()).toBe('kill1');
+      expect(achUi.open).toBe(true); // the list stays open to wear another
+      achKey('enter'); // and Z again takes it off
+      expect(wornTitle()).toBe('');
+      achKey('escape');
+      tap('escape'); // the pause menu, on its stats page
+      tap('left'); tap('left'); tap('left'); // page round to AWARDS
+      expect(game.pause?.page).toBe('awards');
+      tap('down'); // into the list, onto FIRST BLOOD
+      tap('z'); // wear its title from the Esc menu too
+      expect(wornTitle()).toBe('kill1');
+      tap('z'); // and off
+      expect(wornTitle()).toBe('');
+      tap('escape');
+      expect(game.pause).toBeFalsy();
+    });
+
+    it('your chat lines carry your worn title', () => {
+      bump('kills', 1);
+      toggleTitle('kill1');
+      chat.log.length = 0;
+      say('hello');
+      expect(chat.log[chat.log.length - 1].name).toBe(`FIRST BLOOD ${myName()}`);
+      toggleTitle('kill1');
+      chat.log.length = 0;
+      say('hello');
+      expect(chat.log[chat.log.length - 1].name).toBe(myName());
     });
   });
 

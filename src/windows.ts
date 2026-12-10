@@ -1,7 +1,7 @@
 import { game, gotoPlace, player } from './state';
 import { confirmed, pressed, repeated } from './input';
 import { sfx } from './audio';
-import { achKey, achUi } from './achievements';
+import { achKey, achUi, wearSelected } from './achievements';
 import { shop, shopInput, trainer, trainerInput } from './economy';
 import { petShop, petShopInput } from './pets';
 import { chairShop, chairShopInput } from './chairs';
@@ -83,10 +83,12 @@ function settingsInput(): void {
   if (pressed('pick-up')) settingsKey('escape');
 }
 
-/** The achievements list: Up/Down scrolls, Esc / X / Z closes. */
+/** The achievements list: Up/Down scrolls, Z wears the selected award's title
+ *  (closing the list on one not completed), Esc / X closes. */
 function achInput(): void {
   for (const k of ['up', 'down', 'escape'] as const) if (pressed(k)) achKey(k);
-  if (confirmed() || pressed('pick-up')) achKey('escape');
+  if (confirmed()) achKey('enter');
+  if (pressed('pick-up')) achKey('escape');
 }
 
 /** Dev menu: Up/Down picks a stop, Z/Enter warps there, Esc or ` closes. */
@@ -120,4 +122,6 @@ function pauseInput(m: PauseMenu, dt: number): void {
   else if (m.page === 'skills') { if (go) skillScreenKey('enter'); }
   else if (m.page === 'settings') { if (go) pageSettingsKey('enter'); }
   else if (m.page === 'help') { if (go) helpKey('enter'); }
+  // the awards page: Z on a completed award wears or takes off its title (#1588)
+  else if (m.page === 'awards') { if (go && m.layer === 0) wearSelected(); }
 }
