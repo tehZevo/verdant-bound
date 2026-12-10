@@ -13,7 +13,7 @@ import { tick } from '../src/loop';
 import { activeSkill, expBar, isLearned, JOBS, LADDER, MAX_LEVEL } from '../src/progress';
 import {
   cleanSettings, DEFAULT_SETTINGS, openSettings, SET_ROW, SET_TOP, SET_W, settingRows, settings, settingsBox, settingsKey,
-  settingsTap, settingsUi, SETTING_ROWS, VOLUME_MAX,
+  settingsTap, settingsUi, SETTING_NAMES, SETTING_ROWS, VOLUME_MAX,
 } from '../src/settings';
 import { closeConfirm, confirmInput, confirmUi, openConfirm } from '../src/confirm';
 import { keysKey, keysUi } from '../src/keys';
@@ -1146,6 +1146,10 @@ describe('settings', () => {
 
   it('FRAME RATE starts at UNLIMITED', () => {
     expect(settings.frameRate).toBe('unlimited');
+  });
+
+  it('the filter row reads FILTERING (#1561)', () => {
+    expect(SETTING_NAMES.smoothing).toBe('FILTERING');
   });
 
   it('Right on FRAME RATE steps 30 -> 60 -> UNLIMITED (and saves it)', () => {

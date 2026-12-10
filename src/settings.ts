@@ -71,7 +71,7 @@ export function saveSettings(): void {
 export type SettingRow = 'sound' | 'music' | 'dmgNums' | 'smoothing' | 'frameRate' | 'keys' | 'title';
 export const SETTING_ROWS: SettingRow[] = ['sound', 'music', 'dmgNums', 'smoothing', 'frameRate', 'keys'];
 export const SETTING_NAMES: Record<SettingRow, string> = {
-  sound: 'SOUND', music: 'MUSIC', keys: 'KEYS', dmgNums: 'DAMAGE NUMBERS', smoothing: 'SMOOTHING', frameRate: 'FRAME RATE', title: 'TITLE',
+  sound: 'SOUND', music: 'MUSIC', keys: 'KEYS', dmgNums: 'DAMAGE NUMBERS', smoothing: 'FILTERING', frameRate: 'FRAME RATE', title: 'TITLE',
 };
 
 /** The rows on offer right now: the settings everywhere, plus TITLE on the
