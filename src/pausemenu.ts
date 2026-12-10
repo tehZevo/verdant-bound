@@ -205,7 +205,7 @@ export function pageSettingsKey(k: string): void {
 /* ---- the stats page ---- */
 
 const ROW = 9, TOP = 52;
-/** The list's column (stats, then gear) and the selected row's notes beside it. */
+/** The stats list's column and the vitals panel beside it. */
 const LIST = { x: 6, w: 96 }, NOTE = { x: 108, w: 126 };
 
 /** What each row of the stats page is, top to bottom. */
@@ -272,15 +272,30 @@ function rowNote(r: StatRow | undefined): string {
 
 function drawStats(m: PauseMenu): void {
   const { w, h } = game.view;
-  tinyText(ctx, `LV ${player.level}  HP ${fmtNum(player.hp)}/${fmtNum(player.hpMax)}  MP ${fmtNum(player.mp)}/${fmtNum(player.mpMax)}`, w / 2, STRIP_H + 5, HI, 'center');
-  // past the 100% cap, LUK's overflow shows as the crit damage it converts to
-  const crit = `${Math.round(critChance() * 100)}%${critOverflow() ? ` x${critMult().toFixed(2)}` : ''}`;
-  tinyText(ctx, `ATT ${Math.round(player.war)}  CRIT ${crit}  EXP ${fmtNum(player.exp)}/${fmtNum(player.expNext)}`, w / 2, STRIP_H + 14, HI, 'center');
+
+  // the vitals summary, one per line, in the panel beside the list
+  const vitals: [string, string][] = [
+    ['LV', `${player.level}`],
+    ['HP', `${fmtNum(player.hp)}/${fmtNum(player.hpMax)}`],
+    ['MP', `${fmtNum(player.mp)}/${fmtNum(player.mpMax)}`],
+    ['ATT', `${Math.round(player.war)}`],
+    // past the 100% cap, WIS's overflow shows as the crit damage it converts to
+    ['CRIT', `${Math.round(critChance() * 100)}%${critOverflow() ? ` x${critMult().toFixed(2)}` : ''}`],
+    ['EXP', `${fmtNum(player.exp)}/${fmtNum(player.expNext)}`],
+  ];
+  ctx.strokeStyle = '#4a5c7a'; ctx.lineWidth = 1;
+  ctx.strokeRect(NOTE.x + 0.5, TOP - 3.5, NOTE.w - 1, vitals.length * ROW + 3.5);
+  vitals.forEach(([k, v], i) => {
+    const y = TOP + i * ROW;
+    tinyText(ctx, k, NOTE.x + 4, y, DIM, 'left');
+    tinyText(ctx, v, NOTE.x + 4 + tinyWidth(`${k} `), y, HI, 'left');
+  });
 
   tinyText(ctx, 'STATS', LIST.x + 2, TOP - 11, GOLD, 'left');
   const left = apLeft(m);
   tinyText(ctx, `AP ${left}`, LIST.x + LIST.w - 2, TOP - 11, left ? GOLD : DIM, 'right');
-  statRows().forEach((r, i) => {
+  const rows = statRows();
+  rows.forEach((r, i) => {
     const y = rowY(i), { label, col, value } = rowLabel(m, r);
     if (m.row === i) { ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(LIST.x + 0.5, y - 1.5, LIST.w - 1, ROW); }
     tinyText(ctx, label, LIST.x + 2, y, col, 'left');
@@ -291,11 +306,14 @@ function drawStats(m: PauseMenu): void {
     if (left) tinyText(ctx, '+', LIST.x + LIST.w - 3, y, GOLD, 'right');
   });
 
-  // the selected row's notes, in a panel beside the list
-  ctx.strokeStyle = '#4a5c7a'; ctx.lineWidth = 1;
-  ctx.strokeRect(NOTE.x + 0.5, TOP - 3.5, NOTE.w - 1, h - TOP - 14);
-  const note = rowNote(statRows()[m.row]).replace(/[^A-Za-z0-9 .\/:+%-]/g, ' ').replace(/ +/g, ' ').trim();
-  wrap(note.toUpperCase(), Math.floor((NOTE.w - 8) / 6)).forEach((ln, i) => tinyText(ctx, ln, NOTE.x + 4, TOP + i * ROW, DIM, 'left'));
+  // the selected row's note, under the buttons: what the stat or button does,
+  // in plain language, tied to the row the cursor is on
+  const note = rowNote(rows[m.row]).replace(/[^A-Za-z0-9 .\/:+%-]/g, ' ').replace(/ +/g, ' ').trim();
+  if (note) {
+    const y0 = Math.max(rowY(rows.length - 1) + ROW, TOP + vitals.length * ROW) + 3;
+    wrap(note.toUpperCase(), Math.floor((w - LIST.x - 8) / 6)).forEach((ln, i) => tinyText(ctx, ln, LIST.x, y0 + i * ROW, DIM, 'left'));
+  }
+
   tinyText(ctx, 'ESC RESUME', w / 2, h - 9, FAINT, 'center');
 }
 
