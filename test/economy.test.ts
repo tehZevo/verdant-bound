@@ -11,7 +11,7 @@ import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '.
 import { confirmUi } from '../src/confirm';
 import { setKey } from '../src/input';
 import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, addFood, inventory } from '../src/inventory';
-import { FADE_CYCLE, FADE_T, LIST_ROWS, compareLine, fadeAlpha, foodSlot, foodSlotCount, potionSlot, potionSlotCount, shopBox, shopCompareBox, shopListTop, walletLine } from '../src/economydraw';
+import { FADE_CYCLE, FADE_T, LIST_ROWS, compareLine, fadeAlpha, foodSlot, foodSlotCount, nameLines, potionSlot, potionSlotCount, shopBox, shopCompareBox, shopListTop, walletLine } from '../src/economydraw';
 import { miniRect } from '../src/minimap';
 import { BASE_H } from '../src/viewsize';
 import { ICON } from '../src/icons';
@@ -330,6 +330,14 @@ describe('the potion slots', () => {
   it('the gold line keeps the gold, the slots take the counts', () => {
     wallet.coins = 120; wallet.hp = 3;
     expect(walletLine()).toBe('120G');
+  });
+
+  it('long NPC names wrap to two lines, short ones stay on one (#1527)', () => {
+    expect(nameLines('FLEETFOOT TRAINER')).toEqual(['FLEETFOOT', 'TRAINER']);
+    expect(nameLines('STORMCALLER EXPERT')).toEqual(['STORMCALLER', 'EXPERT']);
+    expect(nameLines('WINDRUNNER SAGE')).toEqual(['WINDRUNNER', 'SAGE']);
+    expect(nameLines('SHOP')).toEqual(['SHOP']);
+    expect(nameLines('QUESTS')).toEqual(['QUESTS']);
   });
 
   it('counts the tier it shows, not every potion of that kind', () => {
