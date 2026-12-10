@@ -1,6 +1,6 @@
 import { ctx } from './canvas';
 import { game, player } from './state';
-import { pet } from './pets';
+import { pet, petOut } from './pets';
 import { labelShadow, text } from './font';
 import { keyName } from './input';
 import { CARRY_T, carrying, gearDrops, weaponWatt, armorDef, baseWatt, gearDef, type GearItem } from './gear';
@@ -247,13 +247,18 @@ function slotCount(r: { x: number; y: number }, n: string): void {
  *  count, no sweep, as it is never drunk (#1475) — then the two potions, each
  *  a skill-style icon wearing the potion its key drinks right now (the most
  *  efficient tier for your bar's gap, #1384), its liquid saying which kind it
- *  is, and how many of that tier are left sitting below it. Drinking sweeps
- *  the icon dark over the lockout, as a skill slot does. */
+ *  is, and how many of that tier are left sitting below it. The food slot only
+ *  shows while a pet is out (#1523). Drinking sweeps the icon dark over the
+ *  lockout, as a skill slot does. */
 export function drawPotions(): void {
-  const food = foodSlot();
-  iconFrame(ctx, food.x, food.y);
-  ctx.drawImage(art('misc/petfood'), food.x, food.y);
-  slotCount(food, String(foodSlotCount()));
+  // the food segment rides with the pet: with no pet out there is nothing to feed
+  // and nothing to read out, so the slot hides (#1523)
+  if (petOut()) {
+    const food = foodSlot();
+    iconFrame(ctx, food.x, food.y);
+    ctx.drawImage(art('misc/petfood'), food.x, food.y);
+    slotCount(food, String(foodSlotCount()));
+  }
   for (const kind of ['hp', 'mp'] as PotionKind[]) {
     const r = potionSlot(kind), stack = potionPick(kind);
     iconFrame(ctx, r.x, r.y);
