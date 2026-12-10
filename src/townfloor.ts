@@ -94,7 +94,9 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
     // the plaza's own 2nd storey: a balcony over the west deck's left columns,
     // and the way down on the east deck between its ladder and rope
     const balcony = level(8, 5, 2);
-    ladder(8, balcony.top, west.top);
+    // off the ground ladder's column: two ladders stacked in one column read
+    // as one long climb (#1520)
+    ladder(11, balcony.top, west.top);
     deco('lamp', at(12) - 4, balcony.top); deco('flowers', at(9) + 4, balcony.top);
     return { x: at(24) + T / 2, y: east.top };
   }

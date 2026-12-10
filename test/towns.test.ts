@@ -171,6 +171,21 @@ describe('every town', () => {
     expect(floorOverlaps(game.floor)).toEqual([]);
   });
 
+  it('no two ladders share a column, in any town or ward (#1520)', () => {
+    const stacked: string[] = [];
+    for (const t of TOWNS) {
+      for (const ward of [undefined, ...(t.wards ?? []).map((w) => w.id)]) {
+        gotoPlace(ward ? { town: t.id, ward } : { town: t.id });
+        const seen = new Set<number>();
+        for (const l of game.floor.ladders) {
+          if (seen.has(l.x)) stacked.push(`${t.id}${ward ? '/' + ward : ''}: column ${l.x}`);
+          seen.add(l.x);
+        }
+      }
+    }
+    expect(stacked).toEqual([]);
+  });
+
   it('towns come in every layout', () => {
     const plans = new Set<string>();
     for (const id of towns) {
