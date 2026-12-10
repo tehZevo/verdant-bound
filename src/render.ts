@@ -7,7 +7,7 @@ import { drawDecorGlow, drawDecorLive, drawTopsLive, floorLayers } from './floor
 import { quakes } from './boss';
 import { DAY_NIGHT_ON, drawDayNight } from './daynight';
 import { drawHUD } from './hud';
-import { drawCoins, drawGearDrops, drawNpcs } from './economydraw';
+import { drawCoins, drawGearDrops, drawNpcLabels, drawNpcs } from './economydraw';
 import { drawPet } from './petdraw';
 import { settings } from './settings';
 import { drawBackground, drawPortal, drawPortalLabel, tileset } from './drawworld';
@@ -45,6 +45,7 @@ export function render(): void {
   game.fx.filter((f) => UNDER_FX.has(f.type)).forEach(drawFx); // behind the tiles they rise out of
   ctx.drawImage(layers.tiles, 0, 0);
   ctx.drawImage(layers.rigging, 0, 0);
+  drawNpcLabels(); // the names ride over the ladders and ropes, never behind them (#1526)
   game.floor.portals.forEach(drawPortalLabel); // over the foreground, so it reads
   game.mobs.forEach(drawMob); // in front of the platforms and rigging, like the archer: tile art never hides an enemy
   quakes.forEach(drawQuake);
