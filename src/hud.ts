@@ -34,7 +34,6 @@ import { drawSkillEditor, skillEditor } from './skilleditor';
 import { chat, logLines, wrap as wrapChat } from './chat';
 import { feedAlpha, feedLines } from './feed';
 import { STATUS } from './status';
-import { modLine } from './floormods';
 import { text, textWidth } from './font';
 import { TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { clamp, fmtNum } from './util';
@@ -202,9 +201,6 @@ function drawTopLeft(pad: number): number {
   }
   // dev mode: the frames drawn per second, a line of its own in the stack
   if (dev.on) { text(ctx, `${meter.fps} FPS`, pad, ly, 1, '#ff9f6b', 'left'); ly += 9; }
-  // this floor's modifier, if it rolled one
-  const mod = modLine();
-  if (mod) { text(ctx, mod, pad, ly, 1, '#8fd8ff', 'left'); ly += 9; }
   // other players' kills are speeding up our waves
   if (boost.level >= 0.05) { text(ctx, `Waves x${waveRate().toFixed(1)}`, pad, ly, 1, '#ff9f6b', 'left'); ly += 9; }
   // someone cheered us: +10% EXP for a while

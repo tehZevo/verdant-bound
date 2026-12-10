@@ -5,7 +5,7 @@ import { held, pressed } from './input';
 import { catchClimbable, collideGround, integrate, surfaceAt, surfaceBetween } from './physics';
 import { nimbleJump, nimbleSpeed } from './progress';
 import { sfx } from './audio';
-import { grip } from './floormods';
+import { isIcy } from './world';
 import { slowFactor } from './status';
 import { clamp } from './util';
 import { easeSlide, landDive, travelDive } from './rush';
@@ -190,6 +190,12 @@ function walk(dt: number, locked: boolean): void {
   player.animState = !player.onGround ? (player.vy > 60 ? 'fall' : 'jump')
     : prone ? 'prone' : walking ? 'walk' : 'idle';
 }
+
+/** On ice, how much of your usual grip (acceleration and friction) you keep. */
+export const ICE_GRIP = 0.2;
+
+/** Your grip on the ground (1 = normal): the cold areas are slippery on every floor. */
+export const grip = (): number => (isIcy(game.floor.place) ? ICE_GRIP : 1);
 
 /** Horizontal control: accelerate toward the walk speed on the ground (ice
  *  slows the pickup and the stop); in the air, keep momentum and only brake. */
