@@ -18,7 +18,7 @@ export const P = {
   DEF_END: 1200,       // ...and a Lv.100 piece's, scaling exponentially between the two (a steady ~30% of a mob's hit)
   // The three game-wide drop rates, one per kind of loot (see #953 and gear.ts).
   // An item's own chance is its kind's rate divided by its rarity.
-  LOOT_RATES: { trophy: 1 / 3, gear: 1 / 100, potion: 1 / 10 } satisfies LootRates,
+  LOOT_RATES: { trophy: 1 / 3, gear: 1 / 500, potion: 1 / 10 } satisfies LootRates,
   // A boss's loot: every rate above, times this one knob.
   BOSS_LOOT_MULT: 5,
   STAT_START: 10,      // every core stat starts at this; AP is the only growth (see progress.statsForLevel)
