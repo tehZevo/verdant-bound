@@ -113,13 +113,13 @@ function drawNpc(n: Npc, near: boolean): void {
 }
 
 /** The NPC names, drawn as a pass over the baked rigging so a name standing
- *  behind a climb is still readable (#1526). */
+ *  behind a climb is still readable (#1526), below the NPC's feet rather than
+ *  above its head (#1543). */
 export function drawNpcLabels(): void {
   const near = npcNear();
   for (const n of game.floor.npcs ?? []) {
-    const sprite = npcSprite(n, n === near);
     labelShadow(ctx);
-    text(ctx, n === near ? `UP: ${n.name}` : n.name, Math.round(n.x), Math.round(n.y - sprite.height - 8), 1, n === near ? GOLD : '#e6d6ff', 'center');
+    text(ctx, n === near ? `UP: ${n.name}` : n.name, Math.round(n.x), Math.round(n.y + 2), 1, n === near ? GOLD : '#e6d6ff', 'center');
     labelShadow(ctx, false);
   }
 }
