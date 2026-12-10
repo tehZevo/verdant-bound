@@ -6,12 +6,12 @@ import { blinking } from './emotes';
 import { SELF } from './chat';
 import { BODY_NAMES, EYES, HAIR_COLS, HAT_NAMES, OUTFITS, SKINS, STYLE_NAMES, type Look } from './look';
 import { isBasic } from './townlooks';
-import { rowKey, shownLook, ST_ARROW_L, ST_ARROW_R, ST_H, ST_ROW, ST_ROWS_W, ST_TOP, ST_W, styleCost, stylist, stylistBox, stylistRows } from './stylist';
+import { rowKey, shownLook, ST_ARROW_L, ST_ARROW_R, ST_H, ST_ROW, ST_ROWS_W, ST_STAR_X, ST_TOP, ST_VALUE_X, ST_W, styleCost, stylist, stylistBox, stylistRows } from './stylist';
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2';
 
-/** What a look row shows: the style's name, or a swatch of the colour. */
-function value(l: Look, k: keyof Look): { label: string; col?: string } {
+/** What a look row shows: the option's name, or a swatch of the colour. */
+export function rowValue(l: Look, k: keyof Look): { label: string; col?: string } {
   if (k === 'body') return { label: BODY_NAMES[l.body] };
   if (k === 'style') return { label: STYLE_NAMES[l.body][l.style] };
   if (k === 'hat') return { label: HAT_NAMES[l.hat].split(' ')[0] }; // STRAW HAT -> STRAW: the row is narrow
@@ -37,12 +37,13 @@ export function drawStylist(w: number, h: number): void {
     if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(b.x + 4.5, y - 4.5, ST_ROWS_W - 8, 13); }
     if (!k) { tinyText(ctx, name, b.x + ST_ROWS_W / 2, y, sel ? GOLD : HI, 'center'); return; }
     tinyText(ctx, name, b.x + 9, y, DIM, 'left');
-    const v = value(l, k), R = b.x + ST_ROWS_W - 9;
+    const v = rowValue(l, k), R = b.x + ST_ROWS_W - 9;
     tinyText(ctx, '<', R - ST_ARROW_L, y, sel ? GOLD : DIM, 'left');
     tinyText(ctx, '>', R - ST_ARROW_R, y, sel ? GOLD : DIM, 'right');
-    if (v.col) { ctx.fillStyle = '#000'; ctx.fillRect(R - 28, y - 1, 16, 7); ctx.fillStyle = v.col; ctx.fillRect(R - 27, y, 14, 5); }
-    else tinyText(ctx, v.label, R - 20, y, HI, 'center');
-    if (k !== 'body' && !isBasic(k, l[k])) tinyText(ctx, '*', R - 50, y, GOLD, 'left'); // a town stylist's extra
+    const c = R + ST_VALUE_X;
+    if (v.col) { ctx.fillStyle = '#000'; ctx.fillRect(c - 8, y - 1, 16, 7); ctx.fillStyle = v.col; ctx.fillRect(c - 7, y, 14, 5); }
+    else tinyText(ctx, v.label, c, y, HI, 'center');
+    if (k !== 'body' && !isBasic(k, l[k])) tinyText(ctx, '*', R + ST_STAR_X, y, GOLD, 'left'); // a town stylist's extra
   });
   drawPreview(l, b.x + ST_ROWS_W + (ST_W - ST_ROWS_W) / 2, Math.round(b.y + (ST_H - ARCHER_H * 3) / 2) + 6 + ARCHER_H * 3);
 }

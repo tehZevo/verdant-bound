@@ -97,14 +97,20 @@ export function stylistKey(k: string): void {
 }
 
 /* layout (screen space), shared with the drawing and the tap hit-test */
-export const ST_W = 200, ST_H = 136, ST_ROW = 14, ST_TOP = 24, ST_ROWS_W = 136;
+export const ST_W = 230, ST_H = 136, ST_ROW = 14, ST_TOP = 24, ST_ROWS_W = 166;
 export const stylistBox = (w: number, h: number): { x: number; y: number } =>
   ({ x: Math.round((w - ST_W) / 2), y: Math.round((h - ST_H) / 2) });
 
 /** Where the '<' / '>' buttons around a look value sit, as offsets from R
  *  (9 px inside the rows column's right edge): '<' is drawn left-aligned at
- *  R − 44, '>' right-aligned at R. drawStylist and the tap hit-test share these. */
-export const ST_ARROW_L = 44, ST_ARROW_R = 0;
+ *  R − 76, '>' right-aligned at R, far enough apart for the widest value
+ *  (TWIN DRILLS) between them (#1608). drawStylist and the tap hit-test share these. */
+export const ST_ARROW_L = 76, ST_ARROW_R = 0;
+
+/** Where a look value is centred: halfway between the arrows (offset from R). */
+export const ST_VALUE_X = -ST_ARROW_L / 2;
+/** Where a town extra's '*' is drawn, left-aligned (offset from R): just left of '<'. */
+export const ST_STAR_X = -ST_ARROW_L - 7;
 
 /** Which of a row's drawn '<' / '>' buttons a tap lands on (null when it
  *  lands elsewhere on the row): the glyph plus 1 px of slack each side. */

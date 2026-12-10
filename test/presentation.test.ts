@@ -23,10 +23,13 @@ import { NPC_R, wallet } from '../src/economy';
 import { BASIC, cleanLook, DEFAULT_LOOK, EYES, HAT_NAMES, LOOK_COUNTS, lookCount, myLook, SCARF_HAT, setMyLook, STYLE_NAMES, stepLook } from '../src/look';
 import { disabled, initMenu, items, lookLocked, menu, menuKey } from '../src/menu';
 import { npcFrame } from '../src/npcart';
+import { rowValue } from '../src/stylistdraw';
+import { BASE_W } from '../src/viewsize';
+import { tinyWidth } from '../src/tinyfont';
 import { layerPalette } from '../src/layered';
 import { clearSave, save } from '../src/save';
 import {
-  openStylist, shownLook, ST_ROWS_W, ST_TOP, styleChanged, styleCost, STYLE_FEE, stylist, stylistBox, stylistRows,
+  CREATE_ROWS, openStylist, shownLook, ST_ARROW_L, ST_STAR_X, ST_VALUE_X, ST_W, ST_ROWS_W, ST_TOP, styleChanged, styleCost, STYLE_FEE, stylist, stylistBox, stylistRows,
   STYLIST_ROWS, stylistTap } from '../src/stylist';
 import { clearUnlocks, isBasic, isUnlocked, offeredAt, TOWN_LOOKS, UNCOVER_PRICE, unlockExtras } from '../src/townlooks';
 import { placeName, START, TOWNS } from '../src/world';
@@ -298,6 +301,44 @@ describe('a kept look of hers is put in the scarf, once (#1510)', () => {
   });
 });
 
+// The stylist's rows: every option's name fits between its row's '<' and '>' (#1608).
+describe("the stylist's rows leave room for every name", () => {
+  /** Each option's name on each look row, for both bodies. */
+  const names = (): { label: string; what: string }[] => {
+    const out: { label: string; what: string }[] = [];
+    for (const body of [0, 1]) for (const k of ['body', 'style', 'hat'] as const) {
+      for (let i = 0; i < lookCount(k, body); i++) {
+        out.push({ label: rowValue({ ...DEFAULT_LOOK, body, [k]: i }, k).label, what: `${k} ${i} (body ${body})` });
+      }
+    }
+    return out;
+  };
+  /** Offsets from R: where '<' ends, and where '>' starts. */
+  const leftArrowEnd = -ST_ARROW_L + tinyWidth('<');
+  const rightArrowStart = -tinyWidth('>');
+
+  for (const { label, what } of names()) {
+    it(`${what}: ${label} starts after '<'`, () => {
+      expect(ST_VALUE_X - tinyWidth(label) / 2).toBeGreaterThan(leftArrowEnd);
+    });
+
+    it(`${what}: ${label} ends before '>'`, () => {
+      expect(ST_VALUE_X + tinyWidth(label) / 2).toBeLessThan(rightArrowStart);
+    });
+  }
+
+  it('the window still fits on the screen', () => {
+    expect(ST_W).toBeLessThanOrEqual(BASE_W);
+  });
+
+  for (const row of [...STYLIST_ROWS, ...CREATE_ROWS].filter((r) => r !== 'DONE')) {
+    it(`the ${row} row's name ends before a town extra's '*'`, () => {
+      // names start 9px into the rows column; R is 9px inside its right edge
+      expect(9 + tinyWidth(row)).toBeLessThan(ST_ROWS_W - 9 + ST_STAR_X);
+    });
+  }
+});
+
 describe('the stylist', () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', memoryStorage());
@@ -381,7 +422,7 @@ describe('the stylist', () => {
       const rowY = (i: number): number => box.y + ST_TOP + i * 14 + 3;
       const R = box.x + ST_ROWS_W - 9;
       const skin = myLook().skin;
-      stylistTap(R - 42, rowY(3), 320, 180); // the '<' button
+      stylistTap(R - ST_ARROW_L + 2, rowY(3), 320, 180); // the '<' button
       expect(myLook().skin).toBe((skin + LOOK_COUNTS.skin - 1) % LOOK_COUNTS.skin);
       expect(stylist.sel).toBe(3);
       stylistTap(R - 2, rowY(3), 320, 180); // the '>' button
