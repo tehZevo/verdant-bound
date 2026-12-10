@@ -1,5 +1,5 @@
 import { NPC_R } from './economy';
-import { WORLD, TILE } from './config';
+import { FLOOR_W, REST_W, WORLD, TILE } from './config';
 import { pathsFrom, pathsInto, placeName, sageJob, townById, townIndex, type Place } from './world';
 import { sageName } from './npcart';
 import type { Rng } from './rng';
@@ -231,7 +231,7 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
 function buildRest(k: TownKit): { x: number; y: number } {
   const { G, T, at, npc, deco } = k;
   npc('shop', at(11) + 4, G);
-  deco('lamp', at(4), G); deco('flowers', at(20), G); deco('bench', at(24), G);
+  deco('lamp', at(4), G); deco('flowers', at(12), G); deco('bench', at(16), G);
   return { x: at(16) + T / 2, y: G };
 }
 
@@ -243,12 +243,17 @@ const doorX = (i: number): number => WORLD.w - 6 * TILE - i * 44;
 /** The chair merchant keeps shop in every third town, starting from the second. */
 export const hasChairs = (town: string): boolean => townIndex(town) % 3 === 1;
 
-/** Columns across the world, and the training dummy's perch against the right wall. */
-const COLS = WORLD.w / TILE, PERCH_W = 3;
+/** The training dummy's perch width, against the right wall. */
+const PERCH_W = 3;
 
 export function townFloor(town: string, rng: Rng, ward?: string): Floor {
-  const ground = groundSlab(), G = ground.y, T = TILE;
+  // A rest is half the width of a full floor (#1538): the world's width is
+  // set before anything is laid out, so the ground, the doors, the pedestal
+  // scan and the dummy all read the narrower map.
   const plan = townPlanFor(town, ward), castle = plan.startsWith('castle-');
+  WORLD.w = plan === 'rest' ? REST_W : FLOOR_W;
+  const COLS = WORLD.w / TILE;
+  const ground = groundSlab(), G = ground.y, T = TILE;
   const P = (x: number, y: number, to: Place, label: string): Portal => ({ x, y, w: 40, h: 56, to, label });
   const main = !ward; // a castle town's other wards have no ways up or down
   const platforms: Platform[] = [ground], ladders: Climbable[] = [], ropes: Climbable[] = [];
@@ -388,7 +393,7 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   }
   return {
     ...(hasDummy ? { dummy: { x: (COLS - PERCH_W) * T + 4, y: perchTop } } : {}),
-    place: ward ? { town, ward } : { town }, town: true, h: GEN_H, layout: plan,
+    place: ward ? { town, ward } : { town }, town: true, w: WORLD.w, h: GEN_H, layout: plan,
     platforms, ladders, ropes, spawns: [],
     portal: ups[0] ?? down[0] ?? gates[0] ?? pedestal!,
     portals: [...ups, ...gates, ...(pedestal ? [pedestal] : []), ...down],

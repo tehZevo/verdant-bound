@@ -606,6 +606,8 @@ export interface Floor {
   /** Climb floors: the safe platform's flat top tiles, where you arrive (see
    *  floor.ts). Towns have none: you arrive on the ground. */
   arrive?: Platform[];
+  /** World width for this floor: a rest's is half a full floor's (#1538). */
+  w: number;
   /** World height for this floor: its content plus a little sky (WORLD.h while on it). */
   h: number;
 }
