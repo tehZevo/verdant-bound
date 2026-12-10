@@ -291,7 +291,10 @@ export function updateQuakes(dt: number): void {
 export function bossDown(m: Mob, drop: (m: Mob) => void): void {
   const area = areaOf(game.floor.place);
   if (!bossBeaten(area)) game.bossesBeaten.push(area);
-  for (let i = 0; i < BOSS.COINS; i++) drop({ ...m, x: m.x + (i - BOSS.COINS / 2) * 6 });
+  // the piles leave from the boss itself and the kill's slot batch spreads
+  // them evenly about it, like every other kill's drops (#1525): a fan of
+  // offsets here would land on top of the shuffled slots and skew the spread
+  for (let i = 0; i < BOSS.COINS; i++) drop(m);
   feedMsg(`${m.name} defeated`);
 }
 
