@@ -590,7 +590,7 @@ export interface Floor {
   ropes: Climbable[];
   ladders: Climbable[];
   spawns: Spawn[];
-  /** The way on up (on a town, the left one). */
+  /** The way on up (on a town, the right one). */
   portal: Portal;
   /** Every portal on the floor, `portal` included (towns have three). */
   portals: Portal[];
