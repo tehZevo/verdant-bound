@@ -1,6 +1,6 @@
 import { sfx } from './audio';
-import { lookKey, myLook, setMyLook, stepLook, type Look } from './look';
-import { offeredAt, unboughtExtras, unlockExtras } from './townlooks';
+import { lookKey, myLook, setMyLook, startHat, stepLook, type Look } from './look';
+import { offeredAt, UNCOVER_PRICE, uncoverLocked, unboughtExtras, unlockExtras, unlockUncovered } from './townlooks';
 import { wallet } from './economy';
 import { HATS } from './hatart';
 import { TINY_H, tinyWidth } from './tinyfont';
@@ -14,7 +14,9 @@ import { TINY_H, tinyWidth } from './tinyfont';
    you try changes on a preview, and DONE keeps them for STYLE_FEE gold
    (Esc or X walks away unchanged). The body is fixed once created.
    The HAT row is town-only: putting on a new hat costs its price on
-   top of the fee (taking one off costs just the fee).
+   top of the fee (taking one off costs just the fee). She starts in the
+   scarf, and the first time she goes UNCOVERED it costs UNCOVER_PRICE on
+   top of the fee; after that it's just the fee (#1510).
    A town's stylist also offers its own extras (a hair style or colour,
    and two eye colours): keeping one you haven't bought costs its price
    on top of the fee, and makes it yours for good (townlooks.ts).
@@ -51,13 +53,19 @@ export const shownLook = (): Look => stylist.draft ?? myLook();
 /** Has the town draft changed from your look (so DONE costs the fee)? */
 export const styleChanged = (): boolean => !!stylist.draft && lookKey(stylist.draft) !== lookKey(myLook());
 
+/** Does keeping the draft go uncovered for the first time (so it costs UNCOVER_PRICE)? */
+const firstUncover = (): boolean =>
+  !!stylist.draft && stylist.draft.hat === 0 && myLook().hat !== 0 && uncoverLocked(stylist.draft.body);
+
 /** What DONE costs: nothing if the look is unchanged, else the fee, plus the
- *  price of a new hat put on and of each town extra not yet bought. */
+ *  price of a new hat put on (or of going uncovered the first time) and of
+ *  each town extra not yet bought. */
 export function styleCost(): number {
   if (!styleChanged()) return 0;
   const hat = stylist.draft!.hat;
   const extras = unboughtExtras(stylist.town, stylist.draft!).reduce((sum, e) => sum + e.price, 0);
-  return STYLE_FEE + (hat && hat !== myLook().hat ? HATS[hat - 1].price : 0) + extras;
+  const hatPrice = hat && hat !== myLook().hat ? HATS[hat - 1].price : firstUncover() ? UNCOVER_PRICE : 0;
+  return STYLE_FEE + hatPrice + extras;
 }
 
 /** DONE: keep the look (in town, paying for it if it changed) and close. */
@@ -66,6 +74,7 @@ function done(): void {
   if (cost) {
     if (wallet.coins < cost) { stylist.note = `NEED ${cost} GOLD`; return; }
     wallet.coins -= cost;
+    if (firstUncover()) unlockUncovered();
     unlockExtras(unboughtExtras(stylist.town, stylist.draft!), stylist.draft!.body);
     setMyLook(stylist.draft!);
   }
@@ -78,7 +87,8 @@ export function stylistKey(k: string): void {
   if (k === 'up') { stylist.sel = (stylist.sel + n - 1) % n; sfx.nav(); }
   else if (k === 'down') { stylist.sel = (stylist.sel + 1) % n; sfx.nav(); }
   else if ((k === 'left' || k === 'right' || k === 'enter') && key) {
-    const l = stepLook(shownLook(), key, k === 'left' ? -1 : 1, offeredAt(stylist.town));
+    let l = stepLook(shownLook(), key, k === 'left' ? -1 : 1, offeredAt(stylist.town));
+    if (key === 'body') l = { ...l, hat: startHat(l.body) }; // a new archer of hers starts in the scarf
     if (stylist.draft) stylist.draft = l; else setMyLook(l);
     stylist.note = '';
     sfx.nav();
