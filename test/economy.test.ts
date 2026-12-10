@@ -1107,11 +1107,18 @@ describe('powders and scrolls', () => {
     expect(missing).toEqual([]);
   });
 
-  it('melts by theme: fire gives Might, water Ward, nature Grace', () => {
-    expect(MOB_POWDER['Magma Hound']).toBe('might');
-    expect(MOB_POWDER['Blue Crab']).toBe('ward');
-    expect(MOB_POWDER['Green Snail']).toBe('grace');
-    expect(MOB_POWDER['Reflection']).toBe('ward'); // the ambiguous ones go to Ward
+  it('a mob that burns gives Might and one that chills gives Ward, whatever its colour', () => {
+    expect(MOB_POWDER['Cinder Hound']).toBe('might'); // near-black, but it burns
+    expect(MOB_POWDER['Frost Wolf']).toBe('ward');
+  });
+
+  it('any other mob gives the powder of its colour', () => {
+    expect(MOB_POWDER['Enemy Crab']).toBe('might'); // red
+    expect(MOB_POWDER['Blue Crab']).toBe('ward'); // blue
+    expect(MOB_POWDER['Black Knight']).toBe('ward'); // dark grey
+    expect(MOB_POWDER['Green Snail']).toBe('grace'); // green
+    expect(MOB_POWDER['Otter']).toBe('grace'); // brown
+    expect(MOB_POWDER['Rabbit']).toBe('grace'); // pale
   });
 
   it('a pure line costs one powder, a hybrid two, the status line all three', () => {

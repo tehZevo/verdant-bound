@@ -24,7 +24,7 @@ Colours come from a shared palette, one outline colour across all icons, with ti
 
 ## Other items
 
-A potion wears its own art per type and tier. A trophy wears its own art, or the misc bag if it has none. Pet food and the misc bag wear theirs. None of these grow with a level the way gear does.
+A potion wears its own art per type and tier. A trophy wears its own art, or the misc bag if it has none. Pet food and the misc bag wear theirs. Powders and scrolls wear the art described in [scrolling](../scrolling/spec.md). None of these grow with a level the way gear does.
 
 ## Adding art
 

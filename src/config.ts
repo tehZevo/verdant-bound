@@ -508,32 +508,32 @@ export const ELITE = { CHANCE: 1 / 25, SCALE: 1, SPD: 1.2, HP: 5, DMG: 1.5, EXP:
 
 export const POWDERS: Powder[] = ['might', 'ward', 'grace'];
 
-/** Which powder each mob's trophy melts into, by the mob's theme: fire and
- *  heat give Might; frost, water and dark give Ward; nature, beasts and
- *  machines give Grace. Ambiguous mobs (the void, the reflections) give Ward. */
-const POWDER_MOBS: Record<Powder, string[]> = {
-  might: [
-    'Ember Crawler', 'Windup Captain', 'Candelabra', 'Cinder Hound', 'Magma Hound',
-    'Star Sprite', 'Comet Golem', 'Bronze Gargoyle',
-  ],
-  ward: [
-    'Blue Crab', 'Hermit Crab', 'Enemy Crab', 'Bat', 'Frog', 'Otter', 'Poison Frog', 'Bog Slime',
-    'Ghost Fox', 'Crystal Golem', 'Jellyfish', 'Blue Jelly', 'Gull', 'Cool Gull', 'Storm Gull',
-    'Void Blossom', 'Black Snail', 'Marionette', 'Jointed Puppet', 'Reflection', 'Dark Reflection',
-    'Reef Ray', 'Storm Ray', 'Black Knight', 'Frost Wolf', 'Ice Yeti',
-  ],
-  grace: [
-    'Green Snail', 'Garden Snail', 'Red Snail', 'Rabbit', 'Bee', 'Brown Hare', 'Rock Crawler',
-    'Canopy Slime', 'Vine Slime', 'Sap Slime', 'Borer Beetle', 'Glowmoth', 'Goooat', 'Raaaam',
-    'Slime', 'Mushling', 'Spore Puff', 'Toadstool', 'Ruin Guardian', 'Ruin Sentinel', 'Hawk',
-    'Dream Moth', 'Quartz Golem', 'Thorn Blossom', 'Windup Soldier', 'Clockwork Bird',
-    'Windup Mouse', 'Teddy Bear', 'Brick Golem', 'Armor Knight', 'Gargoyle',
-  ],
-};
+/** A colour's hue (0-360), saturation and lightness (0-1). */
+function hsl(hex: string): { h: number; s: number; l: number } {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  if (d === 0) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s, l };
+}
 
-/** The powder a mob's trophy melts into, by mob name. */
-export const MOB_POWDER: Record<string, Powder> = Object.fromEntries(
-  POWDERS.flatMap((p) => POWDER_MOBS[p].map((n) => [n, p])));
+/** The powder a mob's trophy melts into (specs/scrolling). Its hits decide
+ *  first: a mob that burns gives Might, one that chills gives Ward. Otherwise
+ *  its colour does: red and orange give Might; blue, purple and dark greys give
+ *  Ward; yellow, green, brown and pale greys give Grace. */
+export function mobPowder(m: MobType): Powder {
+  if (m.status === 'burn') return 'might';
+  if (m.status === 'chill') return 'ward';
+  const { h, s, l } = hsl(m.col);
+  if (s < 0.25 || l > 0.92 || l < 0.2) return l < 0.5 ? 'ward' : 'grace'; // a grey, near-white or near-black
+  if (h >= 330 || h < 15) return 'might'; // red
+  if (h < 40) return s >= 0.5 ? 'might' : 'grace'; // orange, or brown
+  return h < 170 ? 'grace' : 'ward'; // yellow and green, or blue and purple
+}
+
+/** Every mob's powder, by mob name. */
+export const MOB_POWDER: Record<string, Powder> = Object.fromEntries(MOB_TYPES.map((m) => [m.n, mobPowder(m)]));
 
 /** The powders each scroll line costs: singles are the pure lines, pairs the
  *  hybrids, all three the exotic enchant. */
