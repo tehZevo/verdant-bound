@@ -1147,6 +1147,14 @@ describe('Trefoil Tempest (R)', () => {
   });
 });
 
+describe('the 4th job\'s MP costs', () => {
+  it('come down across the board (#1548)', () => {
+    const costs = (['bolt-flurry', 'electric-blitz', 'cyclone-sweep', 'crystal-tide', 'trefoil-tempest'] as SkillKey[])
+      .map((k) => SKILLS[k].mp);
+    expect(costs).toEqual([80, 120, 200, 160, 260]);
+  });
+});
+
 describe('Overdraw (passive)', () => {
   it('Rush Toss hits 20% harder', () => {
     learn(30);
