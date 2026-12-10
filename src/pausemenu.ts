@@ -23,6 +23,7 @@ import { drawSkillScreen, resetSkillScreen, skillRowAt, skillScreen, skillScreen
 import { drawHelp, helpUi, isList, linkable, resetHelp, TOPICS } from './linkhelp';
 import { tinyText, tinyWidth } from './tinyfont';
 import { fmtNum } from './util';
+import { BASE_W } from './viewsize';
 import { navDown, navTab, navUp, type Layer, type Nav } from './nav';
 import { potionTap, shop, shopTap } from './economy';
 import type { PauseMenu, PausePage, StatKey } from './types';
@@ -118,7 +119,20 @@ function listLayer(m: PauseMenu): Layer {
   });
   switch (m.page) {
     case 'stats': return pageRow(() => statRows().length);
-    case 'inventory': return pageRow(() => bagRows());
+    case 'inventory': return {
+      count: () => bagRows(),
+      get: () => m.row,
+      set: (i) => { m.row = i; if (i >= 0) lastRow[m.page] = i; },
+      home: () => homeRow(m.page, bagRows()),
+      // the grid is five slots wide, so Up/Down step a row (#1544)
+      vstep: BAG_COLS,
+      // Left/Right walk the row; at the bag's ends they hand over to the strip
+      tab: (d) => {
+        const n = bagRows(), at = Math.max(0, m.row);
+        if (!n || (d === -1 && at === 0) || (d === 1 && at === n - 1)) turnPage(d);
+        else { m.row = clamp(at + d, 0, n - 1); lastRow[m.page] = m.row; }
+      },
+    };
     case 'skills': return {
       count: () => tabSkills(skillScreen.tab).length,
       get: () => skillScreen.sel, set: (i) => { skillScreen.sel = i; if (i >= 0) lastRow.skills = i; },
@@ -330,60 +344,69 @@ function wrap(s: string, n: number): string[] {
   return out;
 }
 
-/* ---- the bag page: a list of what you carry, and a pane ----
-   The list on the left is what you carry, in the order you picked it up; the
-   pane on the right names what you wear and gives the selected row its own
-   numbers. Z on a row opens its menu, and what it replaces takes the freed
-   slot. The pair you wear isn't part of the list, so the cursor only ever
-   walks the items in your bag. */
+/* ---- the bag page: the grid of what you carry, and a pane ----
+   The grid on the left is your thirty slots, five to a row, holding what you
+   carry in the order you picked it up; the pane on the right names what you
+   wear and gives the selected slot its own numbers. Z on a slot opens its
+   menu, and what it replaces takes the freed slot. The pair you wear isn't
+   part of the grid, so the cursor only ever walks the items in your bag. */
 
 /** The worn pair, top to bottom of the pane. */
 const WORN: GearKind[] = ['weapon', 'armor'];
 
-/** The list's column and the pane to its right. */
-const BAG_LIST = { x: 4, w: 140 };
-export const INFO = { x: 148, w: 88 };
-/** Rows on screen at once. The list scrolls one row at a time past this. */
-export const VISIBLE = 8;
-const ROW_H = 16, LIST_TOP = STRIP_H + 14;
+/** The bag's grid (#1544): thirty slots, five to a row, every slot drawn. */
+const BAG_COLS = 5;
+const CELL = 16, CELL_GAP = 2;
+const BAG_X = 4;
+const LIST_TOP = STRIP_H + 14;
+const GRID_W = BAG_COLS * CELL + (BAG_COLS - 1) * CELL_GAP;
+const GRID_ROWS = SLOTS / BAG_COLS;
+const GRID_H = GRID_ROWS * CELL + (GRID_ROWS - 1) * CELL_GAP;
+
+/** Slot `i`'s cell in the grid, filled or empty. */
+export const cellRect = (i: number): Box => {
+  const c = i % BAG_COLS, r = (i / BAG_COLS) | 0;
+  return { x: BAG_X + c * (CELL + CELL_GAP), y: LIST_TOP + r * (CELL + CELL_GAP), w: CELL, h: CELL };
+};
+
+/** The pane to the grid's right: it grows into the space the grid frees. */
+export const INFO = { x: BAG_X + GRID_W + 4, w: BASE_W - 4 - (BAG_X + GRID_W + 4) };
 /** A change that helps, and one that doesn't. */
 const BETTER = '#8ec5ff', WORSE = '#e88a7a';
 
 /** A rectangle in screen space. */
 interface Box { x: number; y: number; w: number; h: number }
 
-/** The list's rows: the items you carry. The 30-slot cap reads as a count. */
+/** The grid's filled cells: the items you carry. */
 export const bagRows = (): number => inventory.length;
 
-/** The row's item, or null past the end of a short bag. */
+/** The slot's item, or null past the end of a short bag. */
 export const rowItem = (i: number): Item | null => inventory[i] ?? null;
 
-/** The list's top row: it starts scrolling once the cursor passes the middle,
- *  so the next few items stay visible below it. */
-export const listTop = (row: number): number =>
-  clamp(row - (VISIBLE >> 1), 0, Math.max(0, bagRows() - VISIBLE));
-
-/** The visible row `r`'s rectangle, the list scrolled to its top row. */
-const rowRect = (r: number): Box => ({ x: BAG_LIST.x, y: LIST_TOP + r * ROW_H, w: BAG_LIST.w, h: ROW_H });
-
-/** The row a click at (x, y) lands on, or -1 outside the list. The list
- *  scrolls, so this reads the cursor's own row back. */
-export function bagRowAt(x: number, y: number, m: PauseMenu): number {
-  if (x < BAG_LIST.x || x >= BAG_LIST.x + BAG_LIST.w) return -1;
-  const r = Math.floor((y - LIST_TOP) / ROW_H);
-  return r >= 0 && r < VISIBLE ? listTop(m.row) + r : -1;
+/** The cell a click at (x, y) lands on, or -1 outside the grid or on an empty
+ *  slot: the cursor only ever sits on a filled one. */
+export function bagRowAt(x: number, y: number): number {
+  const cx = x - BAG_X, cy = y - LIST_TOP;
+  if (cx < 0 || cy < 0) return -1;
+  const c = Math.floor(cx / (CELL + CELL_GAP)), r = Math.floor(cy / (CELL + CELL_GAP));
+  if (c >= BAG_COLS || r >= GRID_ROWS) return -1;
+  // a click in the gap between cells lands on nothing
+  if (cx - c * (CELL + CELL_GAP) >= CELL || cy - r * (CELL + CELL_GAP) >= CELL) return -1;
+  const i = r * BAG_COLS + c;
+  return i < inventory.length ? i : -1;
 }
 
-/** The icon a row's item wears: its bare glyph, centred in the row's 12x12 cell (#1316). */
+/** The icon a cell's item wears: its bare glyph, centred in the cell (#1316). */
 function itemIcon(x: number, y: number, item: Item): void {
-  drawItemIcon(ctx, item, x + 1, y + 1);
+  drawItemIcon(ctx, item, x + 2, y + 2);
 }
 
 /** The row's name: a piece of gear names its level, a stack its kind. */
 const rowName = (item: Item): string => itemLabel(item);
 
-/** The count a row shows: stacks say how many you carry, gear doesn't stack. */
-const rowCount = (item: Item): string => item.what === 'gear' ? '' : `x${item.count}`;
+/** The count a cell shows: stacks say how many you carry, gear doesn't stack.
+ *  The bare number fits the cell; the row list's `x3` does not. */
+const rowCount = (item: Item): string => item.what === 'gear' ? '' : `${item.count}`;
 
 /** The one number a piece of gear is judged by, and what it's called. */
 const statOf = (g: GearItem): number => g.kind === 'weapon' ? weaponWatt(g) : armorDef(g);
@@ -419,21 +442,28 @@ export const reqText = (g: GearItem): string | null =>
 export const whyNot = (g: GearItem): string =>
   `NEEDS ${shortOf(g).map((k) => `${req(g)[k]} ${k.toUpperCase()}`).join(' / ')} TO EQUIP`;
 
-/** One row of the list: the item's icon, its name, and its stack count. */
-function drawRow(m: PauseMenu, i: number, r: number): void {
-  const b = rowRect(r), item = inventory[i], on = m.row === i;
+/** One cell of the grid: the item's icon, and a stack's count over it. */
+function drawCell(m: PauseMenu, i: number): void {
+  const b = cellRect(i), item = inventory[i], on = m.row === i;
   ctx.fillStyle = '#0d1526'; ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.strokeStyle = on ? GOLD : '#2e3d57'; ctx.lineWidth = 1;
+  if (item) {
+    itemIcon(b.x, b.y, item);
+    const n = rowCount(item);
+    if (n) {
+      // the count sits over the icon's corner on a dark backing, so it reads
+      const tw = tinyWidth(n);
+      ctx.fillStyle = BG; ctx.fillRect(b.x + b.w - 3 - tw - 1, b.y + b.h - 7, tw + 2, 6);
+      tinyText(ctx, n, b.x + b.w - 3, b.y + b.h - 6, on ? HI : DIM, 'right');
+    }
+  }
+  // the border last: over the icon and the count's backing (#1531)
+  ctx.strokeStyle = on ? GOLD : item ? '#2e3d57' : '#1f2c46'; ctx.lineWidth = 1;
   ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
-  itemIcon(b.x + 1, b.y + 1, item);
-  tinyText(ctx, rowName(item), b.x + 18, b.y + 4, on ? HI : DIM, 'left');
-  const n = rowCount(item);
-  if (n) tinyText(ctx, n, b.x + b.w - 3, b.y + 4, on ? HI : DIM, 'right');
 }
 
-/** The pane: what you wear at the top, the selected row's numbers below. */
+/** The pane: what you wear at the top, the selected item's numbers below. */
 function drawInfo(m: PauseMenu): void {
-  const p = INFO, h = VISIBLE * ROW_H - 2, y0 = LIST_TOP + 2;
+  const p = INFO, h = GRID_H - 2, y0 = LIST_TOP + 2;
   ctx.fillStyle = '#0d1526'; ctx.fillRect(p.x, LIST_TOP - 1, p.w, h);
   ctx.strokeStyle = '#2e3d57'; ctx.lineWidth = 1;
   ctx.strokeRect(p.x + 0.5, LIST_TOP - 0.5, p.w - 1, h - 1);
@@ -468,10 +498,9 @@ function drawInfo(m: PauseMenu): void {
 
 function drawBag(m: PauseMenu): void {
   const { w, h } = game.view;
-  // the 30-slot cap reads as a count over the list, not as blank rows
-  tinyText(ctx, `INVENTORY ${inventory.length}/${SLOTS}`, BAG_LIST.x + BAG_LIST.w / 2, STRIP_H + 5, GOLD, 'center');
-  const top = listTop(m.row);
-  for (let r = 0; r < VISIBLE && top + r < bagRows(); r++) drawRow(m, top + r, r);
+  tinyText(ctx, `INVENTORY ${inventory.length}/${SLOTS}`, BAG_X + GRID_W / 2, STRIP_H + 5, GOLD, 'center');
+  // the grid shows every slot, filled and empty alike (#1544)
+  for (let i = 0; i < SLOTS; i++) drawCell(m, i);
   drawInfo(m);
   if (m.warn) tinyText(ctx, m.warn, w / 2, h - 9, WORSE, 'center');
   else tinyText(ctx, m.menu ? 'ESC CLOSES' : 'ESC RESUME', w / 2, h - 9, FAINT, 'center');
@@ -523,10 +552,10 @@ export function openMenu(m: PauseMenu): void {
   m.menu = { slot: m.row, sel: 0 };
 }
 
-/** The menu's box, hanging under the row it sits on and kept on screen. */
+/** The menu's box, hanging under the slot's cell and kept on screen. */
 const MENU_W = 48, MENU_ROW = 11;
 export function menuRect(i: number, n: number): Box {
-  const r = rowRect(i - listTop(i)), { w, h } = game.view;
+  const r = cellRect(i), { w, h } = game.view;
   const bh = n * MENU_ROW + 3;
   return {
     x: Math.min(Math.max(Math.round(r.x + r.w / 2 - MENU_W / 2), 2), w - MENU_W - 2),
@@ -648,9 +677,9 @@ export function bindMenuClicks(canvas: HTMLCanvasElement): void {
     if (hit) { enterPage(hit); sfx.nav(); return; }
     if (m.page === 'settings') { settingsTap(x, y, game.view.w, game.view.h, pageSettingsKey); return; }
     if (m.page === 'skills') { skillsTap(x, y, m); return; }
-    // the bag: a click picks a row, a second click on it opens its menu
+    // the bag: a click picks a cell, a second click on it opens its menu
     if (m.page === 'inventory') {
-      const row = bagRowAt(x, y, m);
+      const row = bagRowAt(x, y);
       if (row < 0) return;
       if (m.row === row) openMenu(m); else { m.row = row; sfx.nav(); }
       return;

@@ -19,7 +19,7 @@ import { closeConfirm, confirmInput, confirmUi, openConfirm } from '../src/confi
 import { keysKey, keysUi } from '../src/keys';
 import { dev } from '../src/dev';
 import { rowBox, skillScreen, skillScreenKey, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
-import { apLeft, bagRows, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, listTop, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, reqText, rowItem, skillsTap, stack, statRows, VISIBLE } from '../src/pausemenu';
+import { apLeft, bagRows, cellRect, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, reqText, rowItem, skillsTap, stack, statRows } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
 import { addPotion, addTrophy, clearInventory } from '../src/inventory';
 import { helpUi, isList, linkable, topicLines, TOPICS } from '../src/linkhelp';
@@ -747,7 +747,9 @@ describe('the Esc menu\'s page strip', () => {
     tap('down');
     tap('down');
     expect(game.pause!.row).toBe(1);
-    tap('left'); // page away from inside the list...
+    tap('left'); // walk back along the row to the bag's first item...
+    expect(game.pause!.row).toBe(0);
+    tap('left'); // ...then page away from inside the grid
     tap('right'); // ...and back
     expect(game.pause!.page).toBe('inventory');
     expect(game.pause!.row).toBe(-1); // nothing picked on the way back in
@@ -1400,15 +1402,49 @@ describe('the bag list', () => {
     expect(game.pause!.row).toBe(-1); // and it opens with no slot picked
   });
 
-  it('scrolls one row at a time, once the cursor passes the middle', () => {
-    for (let i = 0; i < 20; i++) equip(gearFor('armor', i + 1));
+  it('the bag is a grid five slots wide: a row holds five, all thirty slots show', () => {
+    const a = cellRect(0), b = cellRect(1), c = cellRect(5), last = cellRect(29);
+    expect(b.x - a.x).toBe(a.w + 2); // the next slot sits one cell to the right
+    expect(b.y).toBe(a.y);
+    expect(c.x).toBe(a.x); // the sixth slot starts the second row
+    expect(c.y - a.y).toBe(a.h + 2);
+    expect(last.y - a.y).toBe(5 * (a.h + 2)); // the whole grid is on screen at once
+  });
+
+  it('Left/Right walk the bag\'s row and Up/Down step it', () => {
+    arena(30);
+    clearInventory();
+    for (let i = 0; i < 12; i++) addTrophy(`Trophy ${i}`);
     openPause('inventory');
-    expect(listTop(0)).toBe(0); // the top of the list starts at the top
-    expect(listTop(VISIBLE / 2)).toBe(0); // the middle row is still on screen
-    game.pause!.row = 5;
-    expect(listTop(5)).toBe(1); // one row past the middle scrolls one row
-    game.pause!.row = 19;
-    expect(listTop(19)).toBe(20 - VISIBLE); // the last row ends at the bottom
+    tap('down'); // down into the grid, onto the first item
+    expect(game.pause!.row).toBe(0);
+    tap('right');
+    expect(game.pause!.row).toBe(1); // along the row
+    tap('down');
+    expect(game.pause!.row).toBe(6); // a row down is five slots on
+    tap('left');
+    expect(game.pause!.row).toBe(5);
+    tap('up');
+    expect(game.pause!.row).toBe(0);
+  });
+
+  it('at the bag\'s ends Left/Right hand over to the page strip', () => {
+    arena(30);
+    clearInventory();
+    addTrophy('Blue Shell');
+    addTrophy('Rabbit Foot');
+    openPause('inventory');
+    tap('down'); // into the grid, on the first item
+    tap('left'); // the bag's first end pages back
+    expect(game.pause!.page).toBe('stats');
+    tap('right'); // back to the bag
+    expect(game.pause!.page).toBe('inventory');
+    tap('down');
+    expect(game.pause!.row).toBe(0);
+    tap('right');
+    expect(game.pause!.row).toBe(1); // along to the last item
+    tap('right'); // the bag's last end pages on
+    expect(game.pause!.page).toBe('skills');
   });
 
   it('the pane gives the row its number and the change against what you wear', () => {
