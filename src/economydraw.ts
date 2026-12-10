@@ -10,7 +10,7 @@ import { miniRect } from './minimap';
 import { drawItemIcon, itemTile } from './itemicons';
 import { foodCount, inventory, type FloorItem, type Item, type PotionKind } from './inventory';
 import { drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopCompare, shopRows, stockCount, trainer, wallet, type ShopCompare, type ShopRow } from './economy';
-import { board, boardRows, isDone, QUEST_MAX, questTarget, quests } from './quests';
+import { board, boardRows, isDone, QUEST_MAX, questTarget, quests, REROLL_PRICE } from './quests';
 import type { Npc } from './types';
 import { art } from './artsheets';
 import { benchHere, chair } from './chairs';
@@ -146,22 +146,28 @@ export function drawTrainer(): void {
   });
 }
 
-/** The quest board's window: your quests (with progress), then postings.
- *  Tiny font, so the rows run tight (#1461). */
+/** The quest board's window: your quests (with progress), then postings, then
+ *  the paid re-roll. Tiny font, so the rows run tight (#1461). */
 export function drawBoard(): void {
   const { w, h } = game.view;
   ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
   const rows = boardRows();
   const ROW = 12, head = 16, foot = 8;
-  const bw = 232, bh = head + Math.max(1, rows.length) * ROW + foot, bx = Math.round((w - bw) / 2), by = Math.round((h - bh) / 2);
+  const bw = 232, bh = head + rows.length * ROW + foot, bx = Math.round((w - bw) / 2), by = Math.round((h - bh) / 2);
   ctx.fillStyle = '#101a2e'; ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
   tinyText(ctx, 'QUEST BOARD', w / 2, by + 5, GOLD, 'center');
   tinyText(ctx, `${quests.length}/${QUEST_MAX}`, bx + bw - 6, by + 5, DIM, 'right');
-  if (!rows.length) tinyText(ctx, 'NO POSTINGS HERE', w / 2, by + head + 3, DIM, 'center');
-  rows.forEach(({ q, active }, i) => {
+  rows.forEach((row, i) => {
     const y = by + head + i * ROW;
     if (board.sel === i) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 3.5, bw - 9, ROW - 1); }
+    if ('reroll' in row) {
+      const afford = wallet.coins >= REROLL_PRICE;
+      tinyText(ctx, 'REROLL', bx + 9, y, afford ? HI : DIM, 'left');
+      tinyText(ctx, `${REROLL_PRICE}G`, bx + bw - 9, y, afford ? GOLD : '#e07a8a', 'right');
+      return;
+    }
+    const { q, active } = row;
     const tag = active === null ? 'NEW' : isDone(q) ? 'DONE' : `${q.have}/${q.need}`;
     const col = active === null ? DIM : isDone(q) ? '#9be89b' : HI;
     tinyText(ctx, `${tag}  ${active === null ? `${q.need} ` : ''}${questTarget(q)}`, bx + 9, y, col, 'left');
