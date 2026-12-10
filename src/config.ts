@@ -301,7 +301,8 @@ export const LEGACY_KEYS: Record<string, SkillKey> = {
  * common as its neighbours and most items need no numbers at all. */
 
 /** The gear pool: one entry per piece, weighted within the slot by rarity.
- *  A piece is made for the player who earned it (see gearFor). */
+ *  A piece is made for the level it is handed or dropped at (see gearFor,
+ *  gearDropFor). */
 export const GEAR_POOL: Record<GearKind, Array<{ rarity?: number }>> = {
   weapon: [{}, {}],
   armor: [{}, {}],

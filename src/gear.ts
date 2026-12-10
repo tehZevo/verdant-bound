@@ -13,9 +13,10 @@ import type { Floor, LootRates, Mob } from './types';
  *
  * Every piece you pick up goes into the inventory; what you wear is
  * only what you put on from there. Each piece is a specific item at a
- * specific level, on a five-level ladder (see GEAR_LADDER): a mob or a
- * shop hands out the step at or below its level, so a pair picked up in
- * the Craggy Mountains is worth more than one bought on the Beach.
+ * specific level, on a five-level ladder (see GEAR_LADDER): a shop hands out
+ * the step at or below its level and a mob drops one step above its own
+ * (#1572), so a pair picked up in the Craggy Mountains is worth more than
+ * one bought on the Beach.
  * ============================================================ */
 
 export type GearKind = 'weapon' | 'armor';
@@ -56,6 +57,15 @@ export function gearFor(kind: GearKind, lvl: number): GearItem {
   const steps = GEAR_LADDER[kind];
   const step = steps.filter((s) => s.lvl <= lvl).pop() ?? steps[0];
   return { kind, name: step.name, lvl: step.lvl };
+}
+
+/** The piece a mob drops: one ladder step above the mob's own level, so
+ *  hunting up drops higher-tier gear and hunting down lower-tier (#1572).
+ *  The top step is the best there is. */
+export function gearDropFor(kind: GearKind, lvl: number): GearItem {
+  const steps = GEAR_LADDER[kind];
+  const next = Math.min(steps.filter((s) => s.lvl <= lvl).length, steps.length - 1);
+  return { kind, name: steps[next].name, lvl: steps[next].lvl };
 }
 
 /** A weapon's watt: its attack stat, 10 at Lv.1 scaling exponentially to 100 at
@@ -184,7 +194,7 @@ function pick<T extends { rarity?: number }>(pool: T[], rate: number): T | null 
 }
 
 /** Roll the mob's three rates and drop what lands: one pile per piece, all
- *  three can land on the same kill. Gear is sized for the player. */
+ *  three can land on the same kill. Gear is sized off the mob (#1572). */
 export function dropGear(m: Mob): void {
   const t = dropTable(m), y = m.y + m.h - GEAR_LIFT;
   const drop = (item: FloorItem): void => {
@@ -197,9 +207,9 @@ export function dropGear(m: Mob): void {
   for (const trophy of m.type.drops ?? ['Trophy'])
     if (Math.random() < t.trophy) drop({ what: 'trophy', trophy, count: 1 });
   // Gear and potions come from the game's shared pools, not the mob's row,
-  // and a piece of gear is made for the player who earned it.
+  // and a piece of gear is made for the mob that drops it (#1572).
   for (const kind of ['weapon', 'armor'] as const)
-    if (pick(GEAR_POOL[kind], t.gear)) drop({ what: 'gear', gear: gearFor(kind, player.level) });
+    if (pick(GEAR_POOL[kind], t.gear)) drop({ what: 'gear', gear: gearDropFor(kind, m.level) });
   const p = pick(POTION_POOL, t.potion);
   // the tier a mob leaves is the one made for its floor, so a Blue Crab drops
   // a Tiny and an Ice Yeti a Huge (see #726)
