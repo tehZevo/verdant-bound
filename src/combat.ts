@@ -55,12 +55,16 @@ export const damageModifiers = (): number => passiveDmg() * twinEchoMult();
  *  the attack skill's own multiplier (mult, e.g. Double Shot's 120%). */
 export const appliedDamage = (mult: number): number => baseAttack() * damageModifiers() * mult;
 
+/** No miss roll ever goes past this: however lopsided the level gap is, one
+ *  hit in ten lands (#1521). The stacked miss-plus-evasion roll in hurtPlayer
+ *  caps here too, so neither direction is ever a guaranteed miss. */
+export const MISS_CAP = 0.9;
+
 /** Level-based miss rate: each level the target stands above the attacker
- *  adds 5% to the chance of missing it, with no cap (20 levels up, it always
- *  misses), and the same in reverse. Applies to the archer's shots and to
- *  the mobs' contact hits alike. */
+ *  adds 5% to the chance of missing it, capped at 90% (#1521), and the same in
+ *  reverse. Applies to the archer's shots and to the mobs' contact hits alike. */
 export const missChance = (attackerLvl: number, targetLvl: number): number =>
-  Math.max(0, Math.min(1, 0.05 * (targetLvl - attackerLvl)));
+  Math.max(0, Math.min(MISS_CAP, 0.05 * (targetLvl - attackerLvl)));
 
 /** Evasion from DEX (#1301): 1% per point of total DEX, capped at 70% (the
  *  cap lands at DEX 70; everyone starts at 10% with DEX 10). It only rides the
