@@ -1148,15 +1148,16 @@ describe('achievements', () => {
       achKey('enter'); // and Z again takes it off
       expect(wornTitle()).toBe('');
       achKey('escape');
-      tap('escape'); // the pause menu, on its stats page
-      tap('left'); tap('left'); tap('left'); // page round to AWARDS
+      tap('escape'); // the rail, on STATS
+      tap('up'); tap('up'); tap('up'); // round the rail to AWARDS
+      tap('z'); // opens it
       expect(game.pause?.page).toBe('awards');
-      tap('down'); // into the list, onto FIRST BLOOD
-      tap('z'); // wear its title from the Esc menu too
+      tap('z'); // wear its title from the Esc menu too (the first award is picked)
       expect(wornTitle()).toBe('kill1');
       tap('z'); // and off
       expect(wornTitle()).toBe('');
-      tap('escape');
+      tap('escape'); // the page closes back to the rail
+      tap('escape'); // and the rail resumes
       expect(game.pause).toBeFalsy();
     });
 
@@ -1174,16 +1175,17 @@ describe('achievements', () => {
   });
 
   describe('the achievements list', () => {
-    it('Left three times from the stats page pages round to AWARDS, Down walks it, Esc resumes', () => {
+    it('Up three times from the rail opens AWARDS, Down walks it, Esc resumes', () => {
       tap('escape');
-      tap('left');
-      tap('left');
-      tap('left');
+      tap('up');
+      tap('up');
+      tap('up');
+      tap('z');
       expect(game.pause?.page).toBe('awards');
-      tap('down'); // the paging leaves the cursor on the page strip
-      tap('down');
+      tap('down'); // walks the list down from the first award
       expect(achUi.sel).toBe(1);
-      tap('escape');
+      tap('escape'); // the page closes back to the rail
+      tap('escape'); // and the rail resumes
       expect(game.pause).toBeFalsy();
     });
 

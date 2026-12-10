@@ -1,7 +1,7 @@
 import { ctx } from './canvas';
 import { sfx } from './audio';
 import { SKILLS } from './config';
-import { game, player } from './state';
+import { player } from './state';
 import { tinyText } from './tinyfont';
 import { wrap } from './util';
 import { dev } from './dev';
@@ -86,12 +86,6 @@ export function skillStatus(k: SkillKey): { label: string; col: string; action: 
   return { label: needs ? `NEEDS ${SKILLS[needs].name}` : 'LOCKED', col: DIM, action: '' };
 }
 
-/** Is Left on the first tier, or Right on the last? (In the Esc menu, those turn the page.) */
-export function atTabEdge(k: 'left' | 'right'): boolean {
-  const tabs = visibleTabs();
-  return skillScreen.tab === (k === 'left' ? tabs[0] : tabs[tabs.length - 1]);
-}
-
 /** Left/Right change tier, Up/Down pick a skill, Z asks to learn it (the Esc
  *  menu handles closing, see windows.ts). */
 export function skillScreenKey(k: 'up' | 'down' | 'left' | 'right' | 'enter'): void {
@@ -110,15 +104,19 @@ export function skillScreenKey(k: 'up' | 'down' | 'left' | 'right' | 'enter'): v
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', FAINT = '#5d708f', LEARNED = '#9be89b';
 const WORSE = '#e88a7a'; // the red negative values get in the bag menu (#1540)
-const TAB_Y = 20, LIST_TOP = 38, ROW = 14, LIST_W = 108;
+const TAB_Y = 8, LIST_TOP = 26, ROW = 14, LIST_W = 108;
+
+/** The skills page's floating panel's inside (#1537): the tabs share its
+ *  width, and the page is sized to its content. */
+export const SKILLS_W = 232, SKILLS_H = 164;
 
 /** A rectangle on the screen: what the skills page draws and takes clicks on. */
 export interface Rect { x: number; y: number; w: number; h: number }
 const within = (r: Rect, x: number, y: number): boolean => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
-/** The ti-th visible tier tab, the tabs sharing the screen's width. */
+/** The ti-th visible tier tab, the tabs sharing the page's width. */
 export function tabBox(ti: number): Rect {
-  const tw = Math.floor((game.view.w - 12) / visibleTabs().length);
+  const tw = Math.floor((SKILLS_W - 12) / visibleTabs().length);
   return { x: 6 + ti * tw, y: TAB_Y - 3, w: tw - 2, h: 12 };
 }
 
@@ -166,12 +164,11 @@ function drawLearnBurst(y: number): void {
   ctx.globalAlpha = 1;
 }
 
-/** Draw the skills screen, a page of the Esc menu under its strip (which
- *  stands in for a title). The job tier is its own layer of the menu's
- *  stack, so the cursor's box shows on the tier it's on when the cursor has
- *  climbed to it. */
-export function drawSkillScreen(m: PauseMenu): void {
-  const { w, h } = game.view;
+/** Draw the skills page, in its floating panel's local space (`w`, `h` are
+ *  the panel's inside). The job tier is its own layer of the menu's stack,
+ *  so the cursor's box shows on the tier it's on when the cursor has climbed
+ *  to it. */
+export function drawSkillScreen(m: PauseMenu, w: number, h: number): void {
   // the tier tabs
   const tabs = visibleTabs();
   const boxed = m.layer === 1;

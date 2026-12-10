@@ -148,16 +148,17 @@ const wave0 = game.waveT, regen0 = player.regenT;
 step(10);
 check('esc pauses the game', !!game.pause && game.waveT === wave0 && player.regenT === regen0,
   `paused ${!!game.pause} waveT ${game.waveT} vs ${wave0} regenT ${player.regenT} vs ${regen0}`);
+tap('z'); // opens the STATS page the rail is on
 const vit0 = player.stats.vit, hp0 = player.hpMax;
-tap('down'); tap('down'); tap('z'); // off the page strip, past DEX, to VIT: queue a point
+tap('down'); tap('down'); tap('z'); // into the list, past DEX, to VIT: queue a point
 check('Z on a stat only queues the point', player.stats.vit === vit0 && player.ap === 9);
 tap('down'); tap('down'); tap('z'); // past WIS, to APPLY
 check('APPLY spends the queued AP on the stat', player.stats.vit === vit0 + 1 && player.hpMax > hp0 && player.ap === 8);
-tap('right'); tap('right'); // past the BAG page, to the next one
-check('Right from the Esc menu\'s stats page pages to SKILLS, on your job\'s tier (#1170)', game.pause?.page === 'skills' && skillScreen.tab === 1 && visibleTabs().join() === '0,1', `page ${game.pause?.page} tab ${skillScreen.tab} tabs ${visibleTabs().join()}`);
-tap('down'); tap('left'); // paging leaves the cursor on the strip: down to the tiers, back to the first
+tap('escape'); // the page closes back to the rail, on its own entry
+tap('down'); tap('down'); tap('z'); // down the rail, past BAG, to SKILLS: it opens
+check('the rail opens SKILLS on your job\'s tier (#1170)', game.pause?.page === 'skills' && skillScreen.tab === 1 && visibleTabs().join() === '0,1', `page ${game.pause?.page} tab ${skillScreen.tab} tabs ${visibleTabs().join()}`);
+tap('left'); // from the list, the arrows move the tier row above it
 check('Left moves to the previous tier', skillScreen.tab === 0, `tab ${skillScreen.tab}`);
-tap('down'); tap('up'); // down into the list, and back up to the tiers
 tap('right'); // over to your job's tier
 check('Right moves to the next tier', skillScreen.tab === 1, `tab ${skillScreen.tab}`);
 // Rising Arrows is the airborne follow-up to Rush Toss, so the rush is bought first.
@@ -168,9 +169,8 @@ const wRow = tabSkills(1).indexOf('rising-arrows');
 for (let i = 0; i < wRow; i++) tap('down'); // from Rush Toss, the first row
 tap('z'); tap('up'); tap('z'); // the ask, then Yes
 check('the skills screen spends SP to learn Rising Arrows', isLearned('rising-arrows') && player.sp === 0);
-tap('left'); tap('left'); tap('left'); // down the tiers, then back over the BAG page
-check('Left pages back to the stats page', game.pause?.page === 'stats');
-tap('escape');
+tap('escape'); // the page closes back to the rail
+tap('escape'); // and the rail resumes the world
 check('esc resumes', !game.pause);
 
 // --- 9. a skill's stats are its SKILLS row ---

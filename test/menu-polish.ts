@@ -462,16 +462,16 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
   menuKey('escape');
   check('Esc closes them back to the menu', !settingsUi.open && menu.open);
   menu.open = false;
-  // from the Esc menu: Right past the BAG and skills columns reaches SETTINGS
+  // from the Esc menu: down the rail to SETTINGS, and Z opens it
   arena();
-  tap('escape'); tap('right'); tap('right'); tap('right');
-  check('Right twice in the Esc menu selects SETTINGS', game.pause?.page === 'settings');
+  tap('escape'); tap('down'); tap('down'); tap('down');
+  tap('z');
+  check('Down three times and Z in the Esc menu opens SETTINGS', game.pause?.page === 'settings');
   const sv = settings.sound;
-  tap('down'); // the Right that landed here left the cursor on the page strip
   tap('left');
   check('the arrows edit the setting on the page, over the paused game', settings.sound === sv - 1 && !!game.pause);
-  const t0 = game.time; tap('down'); tap('escape');
-  check('Esc resumes, and the setting stays', !game.pause && settings.sound === sv - 1 && game.time === t0);
+  const t0 = game.time; tap('down'); tap('escape'); tap('escape');
+  check('Esc closes the page and resumes, and the setting stays', !game.pause && settings.sound === sv - 1 && game.time === t0);
   Object.assign(settings, DEFAULT_SETTINGS);
 }
 

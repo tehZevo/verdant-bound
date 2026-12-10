@@ -3,7 +3,6 @@ import { sfx } from './audio';
 import { P, SKILLS } from './config';
 import { fervorMax } from './progress';
 import type { SkillKey } from './types';
-import { game } from './state';
 import { keyName } from './input';
 import { tinyText, tinyWidth } from './tinyfont';
 import { ICON, skillIcon } from './icons';
@@ -85,15 +84,15 @@ export const colWidth = (): number => COL_W;
 export const topicRect = (i: number, y0: number): { x: number; y: number; w: number; h: number } =>
   ({ x: COL_X, y: y0 + i * COL_ROW, w: COL_W, h: COL_ROW - 2 });
 
-/** Draw the page below the menu's strip (`top`). */
-export function drawHelp(m: PauseMenu, top: number): void {
-  const { w, h } = game.view;
-  tinyText(ctx, TOPICS[helpUi.tab], w / 2, top + 5, GOLD, 'center');
+/** Draw the HELP page, in its floating panel's local space (`w`, `h` are the
+ *  panel's inside). */
+export function drawHelp(m: PauseMenu, w: number, h: number): void {
+  tinyText(ctx, TOPICS[helpUi.tab], w / 2, 5, GOLD, 'center');
   tinyText(ctx, 'Z NEXT TOPIC', w / 2, h - 9, FAINT, 'center');
-  drawColumn(top + 20, m);
+  drawColumn(20, m);
   const x = COL_X + COL_W + 4, pw = w - x - 4;
-  if (isList()) drawList(x, pw, top + 20);
-  else drawLines(x, pw, top + 18);
+  if (isList()) drawList(x, pw, 20, h);
+  else drawLines(x, pw, 18);
 }
 
 /** The column: a row per topic. The one showing wears an underline; when the
@@ -130,8 +129,7 @@ const clip = (s: string, w: number): string => {
 
 /** Each linkable skill (icon, name) and the icons of the skills it links into.
  *  The icons pack against the right edge, so the name gets what is left. */
-function drawList(x: number, cols: number, y0: number): void {
-  const { h } = game.view;
+function drawList(x: number, cols: number, y0: number, h: number): void {
   const rows = linkable();
   const vis = Math.floor((h - y0 - 14) / ROW);
   const first = Math.max(0, Math.min(helpUi.sel - Math.floor(vis / 2), rows.length - vis));

@@ -19,7 +19,7 @@ import { closeConfirm, confirmInput, confirmUi, openConfirm } from '../src/confi
 import { keysKey, keysUi } from '../src/keys';
 import { dev } from '../src/dev';
 import { rowBox, skillScreen, skillScreenKey, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
-import { apLeft, bagRows, cellRect, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, reqText, rowItem, skillsTap, stack, statRows } from '../src/pausemenu';
+import { apLeft, bagRows, cellRect, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, PAGES, reqText, rowItem, skillsTap, stack, statRows } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
 import { addPotion, addTrophy, clearInventory } from '../src/inventory';
 import { helpUi, isList, linkable, topicLines, TOPICS } from '../src/linkhelp';
@@ -375,14 +375,16 @@ describe('pausing on the climb', () => {
   it('Esc opens the menu standing on the ground', () => {
     expect(player.onGround).toBe(true);
     tap('escape');
-    expect(game.pause?.page).toBe('stats');
+    expect(game.pause).toBeTruthy();
+    expect(game.pause?.page).toBeNull(); // the rail, not a page
   });
 
   it('Esc opens it on a ladder or a rope', () => {
     player.onGround = false;
     player.climb = LADDER; // the climb flag covers both ladder and rope
     tap('escape');
-    expect(game.pause?.page).toBe('stats');
+    expect(game.pause).toBeTruthy();
+    expect(game.pause?.page).toBeNull();
   });
 
   it('Esc does nothing mid-air', () => {
@@ -411,10 +413,10 @@ describe('the Esc menu\'s HELP page', () => {  afterEach(() => {
     expect(game.pause).toBeFalsy();
   });
 
-  it('Left from the stats page pages round to HELP', () => {
+  it('Up from the rail wraps round to HELP', () => {
     tap('escape');
-    tap('left');
-    expect(game.pause?.page).toBe('help');
+    tap('up');
+    expect(game.pause?.row).toBe(PAGES.length - 1); // past the top: round to the last entry
   });
 
   it('opens on the linking rules, not the list', () => {
@@ -450,26 +452,23 @@ describe('the Esc menu\'s HELP page', () => {  afterEach(() => {
     expect(topicLines().join(' ')).toContain("next job's skills");
   });
 
-  it('Up climbs from the list to the topic column, then up it, then to the strip', () => {
+  it('Up climbs from the list to the topic column, then up it', () => {
     openPause('help');
     tap('z'); // the topic with a list, so there is a row to climb from
-    tap('down'); tap('down'); // off the page strip, down through the column
-    tap('up');
+    tap('up'); // the list is at its top already: Up climbs to the column
     expect(game.pause?.layer).toBe(1);
     expect(helpUi.tab).toBe(1); // climbing to the column keeps the topic showing
     tap('up');
     expect(game.pause?.layer).toBe(1); // and Up walks up the column
     expect(helpUi.tab).toBe(0);
     tap('up');
-    expect(game.pause?.layer).toBe(2); // ...and past the top, onto the page strip
-    tap('left');
-    expect(game.pause?.page).toBe('map');
+    expect(game.pause?.layer).toBe(1); // and past the top, the column wraps round
+    expect(helpUi.tab).toBe(TOPICS.length - 1);
   });
 
   it('Down scrolls the list', () => {
     openPause('help');
-    tap('z');
-    game.pause!.layer = 0; // start in the list, below the topic column
+    tap('z'); // onto the topic with the list
     tap('down');
     expect(helpUi.sel).toBe(1);
   });
@@ -538,7 +537,8 @@ describe('the stats page: queue points, then apply', () => {
 
   it('closing the menu drops what was not applied', () => {
     pressRow('stat');
-    tap('escape');
+    tap('escape'); // the page back to the rail
+    tap('escape'); // the rail resumes the game
     expect(game.pause).toBeFalsy();
     expect(player.stats.dex).toBe(0);
     expect(player.ap).toBe(3);
@@ -573,44 +573,65 @@ describe('Esc menu key repeat', () => {
   });
 });
 
-// The page strip along the top keeps the cursor you left it with (#989).
-describe('the Esc menu\'s page strip', () => {
+// The rail on the right opens the pages (#1537), and each page opens fresh
+// with nothing picked (#989, #1170).
+describe('the Esc menu\'s rail and pages', () => {
   const forget = () => Object.keys(lastRow).forEach((k) => delete lastRow[k as PausePage]);
   beforeEach(forget);
   afterEach(() => { game.pause = null; forget(); });
 
-  it('the cursor starts on the tab, with no stat picked', () => {
+  it('the menu opens on the rail, with nothing picked', () => {
     arena(30);
     openPause();
-    expect(game.pause!.layer).toBe(1); // the strip, above the page's list
-    expect(game.pause!.page).toBe('stats');
-    expect(game.pause!.row).toBe(-1); // nothing is highlighted, so Z spends nothing
+    expect(game.pause!.page).toBeNull(); // the rail, not a page
+    expect(game.pause!.row).toBe(0); // the rail starts on STATS
     expect(player.ap).toBe(player.ap); // and the first point is still unspent
   });
 
-  it('Left/Right page from the tab and the cursor stays on it', () => {
+  it('Down walks the rail and wraps, and Left/Right leave it alone', () => {
     arena(30);
     openPause();
+    tap('down');
+    expect(game.pause!.row).toBe(1);
+    tap('up');
+    expect(game.pause!.row).toBe(0);
+    tap('left');
+    expect(game.pause!.row).toBe(0);
     tap('right');
+    expect(game.pause!.row).toBe(0);
+    tap('up'); // past the top: round to the last entry
+    expect(game.pause!.row).toBe(PAGES.length - 1);
+    tap('down');
+    expect(game.pause!.row).toBe(0); // and back on the first
+  });
+
+  it('Z opens the picked page, over the frozen world', () => {
+    arena(30);
+    const time = game.time;
+    openPause();
+    tap('down'); // the BAG entry
+    tap('z');
     expect(game.pause!.page).toBe('inventory');
-    expect(game.pause!.layer).toBe(1);
+    expect(game.pause!.layer).toBe(0); // the page's own list, where the cursor starts
     expect(game.pause!.row).toBe(-1); // the BAG opens with no slot picked
+    expect(game.time).toBe(time); // the world stays frozen behind it
   });
 
   it('a page opens fresh, and Down into an empty list lands on the top row (#1170)', () => {
     arena(30);
-    openPause();
+    openPause('stats');
     tap('down');
     expect(game.pause!.row).toBe(0); // the first Down lands on DEX
     tap('down');
     expect(game.pause!.row).toBe(1); // and each press moves one row down
     tap('up');
-    tap('up'); // climbing to the strip clears the pick
-    expect(game.pause!.row).toBe(-1);
-    tap('down');
-    expect(game.pause!.row).toBe(0); // back down lands on the top row, not the row you left it on
+    expect(game.pause!.row).toBe(0);
+    tap('up'); // past the top of the list: it wraps round to the bottom
+    expect(game.pause!.row).toBe(statRows().length - 1);
+    tap('down'); // and wraps back to the top
+    expect(game.pause!.row).toBe(0);
     game.pause = null;
-    openPause();
+    openPause('stats');
     expect(game.pause!.row).toBe(-1); // a later visit opens with nothing picked
     tap('down');
     expect(game.pause!.row).toBe(0); // and the first Down lands on the top row too
@@ -627,16 +648,33 @@ describe('the Esc menu\'s page strip', () => {
     expect(game.pause!.row).toBe(1); // the last item, not past the end
   });
 
-  it('paging onto the skills page from a list leaves the cursor on the strip, not the tiers (#1104)', () => {
+  it('Esc on a page returns to the rail, on the entry it was', () => {
+    arena(30);
+    openPause();
+    tap('down');
+    tap('z'); // opens the BAG
+    tap('escape'); // the page closes
+    expect(game.pause!.page).toBeNull();
+    expect(game.pause!.row).toBe(1); // the rail waits on the BAG entry
+    tap('z');
+    expect(game.pause!.page).toBe('inventory');
+    tap('escape');
+    tap('escape'); // and the rail closes
+    expect(game.pause).toBeFalsy();
+  });
+
+  it('paging onto the skills page from a list leaves the cursor on the list, not the tiers (#1104)', () => {
     arena(30);
     clearInventory();
     addTrophy('Blue Shell');
     openPause('inventory');
     tap('down');
     expect(game.pause!.layer).toBe(0); // in the bag's list
-    tap('right');
+    tap('escape'); // back to the rail, on the BAG entry
+    tap('down');
+    tap('z'); // the SKILLS entry, opened
     expect(game.pause!.page).toBe('skills');
-    expect(game.pause!.layer).toBe(2); // the strip, above the tiers (1) and the list (0)
+    expect(game.pause!.layer).toBe(0); // the skill list, below the tiers (1)
   });
 
   it('the skills page opens with no skill picked, and Down lands on the top skill (#1170)', () => {
@@ -645,15 +683,12 @@ describe('the Esc menu\'s page strip', () => {
     openPause('skills');
     expect(skillScreen.sel).toBe(-1); // nothing picked when it opens
     tap('down');
-    expect(game.pause!.layer).toBe(1); // the tier row, above the skill list
-    tap('down');
-    expect(skillScreen.sel).toBe(0); // and the next Down lands on the first skill
+    expect(skillScreen.sel).toBe(0); // the first Down lands on the top skill
     tap('down');
     expect(skillScreen.sel).toBe(1);
     game.pause = null;
     openPause('skills');
     expect(skillScreen.sel).toBe(-1); // a later visit opens with nothing picked
-    tap('down');
     tap('down');
     expect(skillScreen.sel).toBe(0); // the first Down lands on the top skill, not the one you left
   });
@@ -663,7 +698,6 @@ describe('the Esc menu\'s page strip', () => {
     player.job = JOBS[1];
     openPause('skills');
     expect(skillScreen.tab).toBe(1); // it opens on the job's own tier (#1170)
-    tap('down');
     tap('down');
     expect(skillScreen.sel).toBe(0); // in that tier's list
     tap('left'); // the arrows move the tier above the list
@@ -726,16 +760,16 @@ describe('the Esc menu\'s page strip', () => {
 
   it('the stats page opens with no stat picked, even after you picked one (#1036)', () => {
     arena(30);
-    openPause();
+    openPause('stats');
     tap('down');
     tap('down');
     expect(game.pause!.row).toBe(1);
-    tap('right'); // page away from inside the list...
-    tap('left'); // ...and back
+    tap('escape'); // leave the page from inside the list...
+    tap('z'); // ...and back in
     expect(game.pause!.page).toBe('stats');
     expect(game.pause!.row).toBe(-1); // nothing picked on the way back in
     tap('down');
-    expect(game.pause!.row).toBe(0); // paging back in unremembers the row: Down lands on the top (#1170)
+    expect(game.pause!.row).toBe(0); // coming back in unremembers the row: Down lands on the top (#1170)
   });
 
   it('the bag opens with no item picked', () => {
@@ -749,21 +783,23 @@ describe('the Esc menu\'s page strip', () => {
     expect(game.pause!.row).toBe(1);
     tap('left'); // walk back along the row to the bag's first item...
     expect(game.pause!.row).toBe(0);
-    tap('left'); // ...then page away from inside the grid
-    tap('right'); // ...and back
+    tap('left'); // ...at the bag's first end, the row stays where it is
+    expect(game.pause!.row).toBe(0);
+    tap('escape'); // leave the page from inside the grid...
+    tap('z'); // ...and back in
     expect(game.pause!.page).toBe('inventory');
     expect(game.pause!.row).toBe(-1); // nothing picked on the way back in
     tap('down');
-    expect(game.pause!.row).toBe(0); // paging back in unremembers the row: Down lands on the top (#1170)
+    expect(game.pause!.row).toBe(0); // coming back in unremembers the row: Down lands on the top (#1170)
   });
 
-  it('on SKILLS, one Down descends from the strip to the tier row', () => {
+  it('on SKILLS, the cursor starts on the list, below the tier row', () => {
     arena(10);
     player.job = JOBS[1];
     openPause('skills');
-    expect(game.pause!.layer).toBe(2); // the strip, above the tier row
+    expect(game.pause!.layer).toBe(0); // the list, below the tier row
     tap('down');
-    expect(game.pause!.layer).toBe(1);
+    expect(skillScreen.sel).toBe(0);
   });
 });
 
@@ -921,59 +957,62 @@ describe('skills screen', () => {
     expect(skillScreen.tab).toBe(1); // the job's tier, not the one holding the newest skill
   });
 
-  describe('in the Esc menu, the arrows change tier, then the page at the ends', () => {
+  describe('in the Esc menu, the arrows change tier, and wrap at the ends', () => {
     beforeEach(() => {
       arena(10);
       player.job = JOBS[1]; // tiers 0 and 1 showing
-      press('escape');
-      press('right');
-      press('right'); // past the BAG page, onto SKILLS (the cursor stays on the strip)
-      press('down'); // down to the tier row
-      press('down'); // and down into the list, where these tests start
+      openPause('skills');
+      press('down'); // down into the list, where these tests start
     });
 
-    it('Right from the first tier goes to the next tier', () => {
+    it('Right climbs from the list to the tier row, and changes the tier', () => {
       skillScreen.tab = 0;
       press('right');
+      expect(game.pause?.page).toBe('skills');
+      expect(game.pause?.layer).toBe(1);
+      expect(skillScreen.tab).toBe(1);
+    });
+
+    it('Right on the last tier wraps to the first', () => {
+      skillScreen.tab = 1;
+      press('up'); // climbs to the tier row
+      expect(game.pause?.layer).toBe(1);
+      press('right');
+      expect(game.pause?.page).toBe('skills');
+      expect(skillScreen.tab).toBe(0);
+    });
+
+    it('Left on the first tier wraps to the last', () => {
+      skillScreen.tab = 0;
+      press('up');
+      expect(game.pause?.layer).toBe(1);
+      press('left');
       expect(game.pause?.page).toBe('skills');
       expect(skillScreen.tab).toBe(1);
     });
 
-    it('Right on the last tier turns on to SETTINGS', () => {
-      skillScreen.tab = 1;
-      press('right');
-      expect(game.pause?.page).toBe('settings');
-    });
-
-    it('Left on the first tier turns back to the BAG page', () => {
-      skillScreen.tab = 0;
-      press('left');
-      expect(game.pause?.page).toBe('inventory');
-    });
-
-    it('Up climbs the stack: the list, the tier row, then the page strip', () => {
-      skillScreen.tab = 1;
-      skillScreen.sel = 0;
-      press('up'); // at the top of the list, Up climbs to the tier row
-      expect(game.pause?.layer).toBe(1);
-      press('left'); // and the arrows now move the tier, not the page
-      expect(skillScreen.tab).toBe(0);
-      expect(game.pause?.page).toBe('skills');
-      press('up'); // once more reaches the page strip
-      expect(game.pause?.layer).toBe(2);
-      press('left');
-      expect(game.pause?.page).toBe('inventory');
-    });
-
-    it('Down drops back to the list, where its row is kept', () => {
+    it('Up climbs the stack: the list, then the tier row, where it stays', () => {
       skillScreen.sel = 1;
-      press('up');
+      press('up'); // still in the list
       expect(game.pause?.layer).toBe(0);
-      expect(skillScreen.sel).toBe(0);
-      press('up');
+      press('up'); // at the top, Up climbs to the tier row
       expect(game.pause?.layer).toBe(1);
-      press('down');
+      press('up'); // no layer above the tier row: it stays
+      expect(game.pause?.layer).toBe(1);
+    });
+
+    it('Down drops back to the list, on the row it was left on', () => {
+      press('down'); // down the list, which remembers the row
+      press('down'); // and the memory follows
+      expect(skillScreen.sel).toBe(2);
+      press('up'); // back up the list
+      press('up'); // to the top
+      press('up'); // and up again climbs to the tier row, clearing the row
+      expect(game.pause?.layer).toBe(1);
+      expect(skillScreen.sel).toBe(-1);
+      press('down'); // back down to the list
       expect(game.pause?.layer).toBe(0);
+      expect(skillScreen.sel).toBe(0); // on the row it was left on
     });
 
     it('Climbing out of the list clears its row, and Down starts at the top', () => {
@@ -985,22 +1024,11 @@ describe('skills screen', () => {
       expect(skillScreen.sel).toBe(0);
     });
 
-    it('Right from the page strip leaves the page that comes in on its own strip', () => {
-      skillScreen.sel = 0;
-      press('up');
-      press('up'); // the list, the tier row, and up to the page strip
-      expect(game.pause?.layer).toBe(2);
-      press('right'); // the strip turns to SETTINGS, which has no tier row
-      expect(game.pause?.page).toBe('settings');
-      expect(stack(game.pause!).layer).toBe(1); // its strip, not the index SKILLS had
-      expect(() => press('right')).not.toThrow();
-      expect(game.pause?.page).toBe('awards');
-    });
-
     it('a layer index past the page\'s stack is clamped to its top layer', () => {
       game.pause!.layer = 4; // taller than any page
       expect(() => move(game.pause!, 'right')).not.toThrow();
-      expect(game.pause?.page).toBe('settings');
+      expect(game.pause?.page).toBe('skills');
+      expect(game.pause?.layer).toBe(1);
     });
   });
 
@@ -1062,7 +1090,8 @@ describe('skills screen', () => {
     expect(player.sp).toBe(0);
     expect(skillStatus('rush-toss').label).toBe('LEARNED');
 
-    press('escape');
+    press('escape'); // the page back to the rail
+    press('escape'); // the rail resumes the game
     expect(game.pause).toBeFalsy();
   });
 
@@ -1230,57 +1259,46 @@ describe('settings', () => {
     expect(menu.open).toBe(true);
   });
 
-  it('in the Esc menu, Right three times pages to SETTINGS, with the game still paused', () => {
+  it('in the Esc menu, Down three times and Z open SETTINGS, with the game still paused', () => {
     arena();
     const time = game.time;
-    tap('escape');
-    tap('right');
-    tap('right');
-    tap('right');
+    tap('escape'); // the rail
+    tap('down');
+    tap('down');
+    tap('down'); // onto SETTINGS
+    tap('z');
     expect(game.pause?.page).toBe('settings');
     expect(game.time).toBe(time);
   });
 
-  it('on the SETTINGS page, Right changes the selected setting rather than the page', () => {
+  it('on the SETTINGS page, Right changes the selected setting', () => {
     arena();
     settings.sound = 5;
-    tap('escape');
-    tap('right');
-    tap('right');
-    tap('right');
-    tap('down'); // the last Right leaves the cursor on the page strip
+    openPause('settings');
     tap('right');
     expect(game.pause?.page).toBe('settings');
     expect(settings.sound).toBe(6);
   });
 
-  it('on the SETTINGS page, Left on the KEYS row turns back to SKILLS', () => {
+  it('on the SETTINGS page, Left and Right on the KEYS row do nothing', () => {
     arena();
-    tap('escape');
-    tap('right');
-    tap('right');
-    tap('right');
+    openPause('settings');
     settingsUi.sel = SETTING_ROWS.indexOf('keys');
     tap('left');
-    expect(game.pause?.page).toBe('skills');
+    tap('right');
+    expect(game.pause?.page).toBe('settings');
+    expect(settingsUi.sel).toBe(SETTING_ROWS.indexOf('keys'));
   });
 
-  it('on the SETTINGS page, Right on the KEYS row turns on to AWARDS', () => {
+  it('Esc on the SETTINGS page returns to the rail, and Esc again resumes', () => {
     arena();
     tap('escape');
-    tap('right');
-    tap('right');
-    tap('right');
-    settingsUi.sel = SETTING_ROWS.indexOf('keys');
-    tap('right');
-    expect(game.pause?.page).toBe('awards');
-  });
-
-  it('Esc on the SETTINGS page resumes the game', () => {
-    arena();
+    tap('down');
+    tap('down');
+    tap('down');
+    tap('z'); // on the settings page
     tap('escape');
-    tap('right');
-    tap('right');
+    expect(game.pause?.page).toBeNull(); // back to the rail
     tap('escape');
     expect(game.pause).toBeFalsy();
   });
@@ -1428,23 +1446,21 @@ describe('the bag list', () => {
     expect(game.pause!.row).toBe(0);
   });
 
-  it('at the bag\'s ends Left/Right hand over to the page strip', () => {
+  it('at the bag\'s ends Left/Right clamp', () => {
     arena(30);
     clearInventory();
     addTrophy('Blue Shell');
     addTrophy('Rabbit Foot');
     openPause('inventory');
     tap('down'); // into the grid, on the first item
-    tap('left'); // the bag's first end pages back
-    expect(game.pause!.page).toBe('stats');
-    tap('right'); // back to the bag
-    expect(game.pause!.page).toBe('inventory');
-    tap('down');
+    tap('left'); // the bag's first end holds
     expect(game.pause!.row).toBe(0);
+    expect(game.pause!.page).toBe('inventory');
     tap('right');
     expect(game.pause!.row).toBe(1); // along to the last item
-    tap('right'); // the bag's last end pages on
-    expect(game.pause!.page).toBe('skills');
+    tap('right'); // the bag's last end holds
+    expect(game.pause!.row).toBe(1);
+    expect(game.pause!.page).toBe('inventory');
   });
 
   it('the pane gives the row its number and the change against what you wear', () => {
@@ -1579,7 +1595,7 @@ describe('menu sounds (#1509)', () => {
   it('the Esc menu ticks on Down, blips on Z, and falls back on Esc', () => {
     arena();
     openPause();
-    tap('down'); // off the page strip, onto the first stat
+    tap('down'); // along the rail, to the next entry
     expect(navSpy).toHaveBeenCalledTimes(1);
     tap('z');
     expect(confirmSpy).toHaveBeenCalledTimes(1);

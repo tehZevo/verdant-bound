@@ -16,7 +16,7 @@ import { keysUi } from './keys';
 import { helpKey } from './linkhelp';
 import { openSkillEditor, skillEditor, skillEditorInput } from './skilleditor';
 import { skillScreenKey } from './skillscreen';
-import { menuInput, move, openMenu, openPause, pageSettingsKey, spendRow } from './pausemenu';
+import { closePage, menuInput, move, openMenu, openPause, pageSettingsKey, railInput, spendRow } from './pausemenu';
 import type { PauseMenu } from './types';
 
 /**
@@ -46,15 +46,17 @@ export function windowInput(dt: number): boolean {
   // the skill timing & link editor (?dev only): T opens it over the frozen game
   if (dev.on && pressed('t')) { openSkillEditor(); return true; }
   if (skillEditor.open) { skillEditorInput(dt); return true; }
-  // the Esc menu: Esc opens it on the stats page and resumes from any page
-  // (the key editor on the settings page takes its own Esc, and an open item
-  // menu peels off first, leaving its page underneath). Mid-air it's
-  // unavailable: only the ground, a ladder, or a rope let you stop to look.
+  // the Esc menu (#1537): Esc opens the rail, and closes in steps — an open
+  // item menu peels off first, then the floating page back to the rail, then
+  // the rail resumes the world (the key editor on the settings page takes its
+  // own Esc). Mid-air it's unavailable: only the ground, a ladder, or a rope
+  // let you stop to look.
   if (game.pause?.page === 'settings' && keysUi.open) { pageSettingsInput(); return true; }
   if (pressed('escape')) {
     const m = game.pause;
     if (m?.page === 'inventory' && m.menu) { m.menu = null; sfx.cancel(); return true; }
-    if (m) { game.pause = null; sfx.cancel(); }
+    if (m?.page) closePage();
+    else if (m) { game.pause = null; sfx.cancel(); }
     else if (player.onGround || player.climb) openPause();
     return true;
   }
@@ -106,9 +108,12 @@ function pageSettingsInput(): void {
   if (confirmed()) pageSettingsKey('enter');
 }
 
-/** The Esc menu's pages. Up/Down move the cursor and climb the page's stack
- *  (see nav.ts), Left/Right switch tabs, Z acts. */
+/** The Esc menu: on the rail, Up/Down pick an entry and Z opens it; on a
+ *  page, Up/Down move the cursor and climb the page's stack (see nav.ts),
+ *  Left/Right switch tabs, Z acts. */
 function pauseInput(m: PauseMenu, dt: number): void {
+  // the rail takes the keys while no page is open
+  if (!m.page) { railInput(m, dt); return; }
   // an open item menu takes the keys before the page does
   if (m.page === 'inventory' && m.menu) { menuInput(m); return; }
   if (repeated('up', dt)) move(m, 'up');
