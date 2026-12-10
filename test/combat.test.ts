@@ -62,12 +62,12 @@ describe('misses', () => {
     expect(missChance(10, 8)).toBe(0);
   });
 
-  it('are certain for a target 20 levels above the attacker (no cap)', () => {
-    expect(missChance(1, 21)).toBe(1);
+  it('cap at 90% for a target 20 levels above the attacker (#1521)', () => {
+    expect(missChance(1, 21)).toBe(0.9);
   });
 
-  it('stay certain for a target more than 20 levels above', () => {
-    expect(missChance(1, 100)).toBe(1);
+  it('stay at the cap for a target more than 20 levels above', () => {
+    expect(missChance(1, 100)).toBe(0.9);
   });
 
   it('apply to your shots', () => {
@@ -90,8 +90,9 @@ describe('misses', () => {
     expect(lands(0.05)).toBe(false);
     expect(lands(0.15)).toBe(true);
 
-    m.level = 40; // 30 above: no cap, so it always misses
-    expect(lands(0.99)).toBe(false);
+    m.level = 40; // 30 above: the gap caps at 90%, so only a low roll misses
+    expect(lands(0.85)).toBe(false);
+    expect(lands(0.95)).toBe(true);
   });
 
   it('still wake the enemy up', () => {
@@ -150,6 +151,14 @@ describe('misses', () => {
     player.invuln = 0;
     player.dex = 10; // back to the starting 10%
     expect(hurtPlayer(10, 0, 10)).toBe(true); // 10% loses to the roll: it lands
+  });
+
+  it('cap the stacked miss and evasion roll at 90% (#1521)', () => {
+    arena(10);
+    player.invuln = 0;
+    player.dex = 70; // 70% evasion on top of a 45% level gap: 115% would be certain
+    rollsAre(0.95);
+    expect(hurtPlayer(10, 0, 1)).toBe(true); // capped: one hit in ten lands
   });
 });
 
