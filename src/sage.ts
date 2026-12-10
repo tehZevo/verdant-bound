@@ -1,5 +1,6 @@
 import { openConfirm } from './confirm';
 import { sfx } from './audio';
+import { trainer } from './economy';
 import { advanceJob, nextJob } from './progress';
 import { bannerMsg, game, player } from './state';
 import { lastTown, sageJob, sageTown } from './world';
@@ -41,6 +42,8 @@ export function visitSage(job: number): void {
   if (player.level < n.level) return; // too early: he simply says nothing
   openConfirm(`${n.title.toUpperCase()}: ${n.name.toUpperCase()}?`, () => {
     if (!advanceJob()) return;
+    trainer.open = false; // the sage's dialog is gone, so the jobUp effect and
+    // its sound play over the world instead of behind the window (#1551)
     game.fx.push({ type: 'jobUp', x: player.x, y: player.y + player.h, t: FX_DUR.jobUp, follow: true });
     sfx.jobUp();
     bannerMsg(n.name.toUpperCase(), 'NEW SKILLS AVAILABLE');

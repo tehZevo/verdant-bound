@@ -853,6 +853,22 @@ describe('the sage', () => {
     expect(trainer.open).toBe(false);
   });
 
+  it('taking the advance closes the sage dialog, so the jobUp plays over the world (#1551)', () => {
+    gotoPlace({ town: 'mossgate' });
+    standAt(coach());
+    player.job = JOBS[1]; // Fleetfoot: the Windrunner sage's job is the next on the ladder
+    player.level = 30;
+    tap('up');
+    expect(trainer.open).toBe(true);
+    tap('z'); // ADVANCE is the first row: he asks before the job is taken
+    expect(confirmUi.open).toBe(true);
+    expect(trainer.open).toBe(true); // the dialog waits behind the question
+    tap('z'); // yes
+    expect(player.job.job).toBe(3);
+    expect(trainer.open).toBe(false); // ...and is gone when the jobUp plays
+    expect(confirmUi.open).toBe(false);
+  });
+
   it('both resets cost 10,000G (#1565)', () => {
     expect(RESPEC_PRICE).toBe(10000);
   });
