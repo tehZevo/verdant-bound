@@ -65,7 +65,7 @@ export interface Path {
   /** The path whose last floor leads into this one's first, at a seam with no
    *  stop between the two areas (see `next`). */
   next?: string;
-  /** Cold areas have icy ground on every floor (see floormods.ts). */
+  /** Cold areas have icy ground on every floor. */
   icy?: boolean;
 }
 
@@ -217,7 +217,7 @@ export const ownSky = (p: Place): string | undefined => (isTown(p) ? townById(p.
 
 export const areaOf = (p: Place): string => (isTown(p) ? townArea(p.town) : pathById(p.path)?.name ?? 'Harbor');
 
-/** Cold areas have icy ground on every floor (see floormods.ts); towns never do.
+/** Cold areas have icy ground on every floor; towns never do.
  *  No live area is cold yet: flag a path `icy` when a cold one (Frozen Summit) joins the map. */
 export const isIcy = (p: Place): boolean => !isTown(p) && !!pathById(p.path)?.icy;
 

@@ -582,9 +582,6 @@ export type DecorKind = 'house' | 'tower' | 'lamp' | 'bench' | 'crate' | 'barrel
 
 export interface Npc { x: number; y: number; kind: 'shop' | 'stylist' | 'board' | 'pets' | 'sage' | 'chairs'; name: string }
 
-/** A floor modifier (see floormods.ts). Icy ground is an area property today. */
-export type FloorMod = never;
-
 /** A procedurally generated floor: its layout, enemies and exit portal. */
 export interface Floor {
   /** Where this floor is: a town, or a path and floor (see world.ts). */
@@ -606,8 +603,6 @@ export interface Floor {
   town: boolean;
   /** Random floors: the layout style it was built with (see LAYOUTS in floor.ts). */
   layout?: string;
-  /** Modifiers this floor rolled (see floormods.ts); none on most. */
-  mods?: FloorMod[];
   /** Climb floors: the safe platform's flat top tiles, where you arrive (see
    *  floor.ts). Towns have none: you arrive on the ground. */
   arrive?: Platform[];

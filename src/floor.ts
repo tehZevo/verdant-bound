@@ -4,7 +4,6 @@ import { enterHour, net, roomId } from './net';
 import { areaOf, isTown, mobLevel, nextPlace, pathById, placeKey, placeName, placeWithFloor, START_TOWN, type LayoutMix, type Place } from './world';
 import { chance, hashStr, intIn, pick, range, seeded } from './rng';
 import { surfaceYAt } from './surface';
-import { rollMods } from './floormods';
 import { makeShape, groundRun, SHAPES, type Shape } from './floorshape';
 import { GEN_H, groundSlab, trim } from './floorframe';
 import { townFloor } from './townfloor';
@@ -534,10 +533,8 @@ export function generateFloor(place: Place): Floor {
   freePortalSpot(c, summitTops, count);
   const portals = floorPortals(rng, place, ground, run.tiles, summitTops, summitTop, [...c.ropes, ...c.ladders], safePlatform);
 
-  // its own stream, so rolling a modifier never changes the layout
-  const mods = rollMods(areaOf(place), seeded(hashStr(seedId + '-mods')));
   return trim({
     place, platforms: c.platforms, ropes: c.ropes, ladders: c.ladders, spawns, portal: portals[0], portals,
-    town: false, h: GEN_H, layout, ...(mods.length ? { mods } : {}), arrive: safePlatform.tops,
+    town: false, h: GEN_H, layout, arrive: safePlatform.tops,
   });
 }

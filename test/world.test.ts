@@ -6,7 +6,7 @@ import { CAM, MOB_TYPES, P, TILE, WORLD } from '../src/config';
 import { generateFloor, groundBackX, LAYOUTS, type Layout } from '../src/floor';
 import { floorOverlaps } from '../src/overlap';
 import { net } from '../src/net';
-import { grip, ICE_GRIP, modLine, rollMods } from '../src/floormods';
+import { grip, ICE_GRIP } from '../src/move';
 import { coinValue, drops } from '../src/economy';
 import { gear, gearFor } from '../src/gear';
 import { cleanPlace, isIcy, isTown, mobLevel, pathById, PATHS, pathsInto, placeKey, START, START_TOWN, townDepth, TOWNS } from '../src/world';
@@ -894,7 +894,6 @@ describe('icy ground (a property of the cold areas)', () => {
   beforeEach(() => { pathById('tidepools')!.icy = true; });
   afterEach(() => {
     delete pathById('tidepools')!.icy;
-    game.floor.mods = undefined;
     drops.length = 0;
     game.mobs = [];
     release();
@@ -928,11 +927,6 @@ describe('icy ground (a property of the cold areas)', () => {
     expect(isIcy({ town: 'banneret' })).toBe(false);
   });
 
-  it('the floor modifier hook is empty for now', () => {
-    expect(rollMods('Tide Pools', () => 0)).toEqual([]);
-    expect(generateFloor({ path: 'tidepools', floor: 1 }).mods).toBeFalsy();
-  });
-
   it('on ice your grip drops, and you slide further after letting go', () => {
     arena();
     const dry = slideDistance();
@@ -943,7 +937,6 @@ describe('icy ground (a property of the cold areas)', () => {
 
   it('an icy floor pays its flat coin rate', () => {
     gotoPlace({ path: 'tidepools', floor: 1 });
-    expect(modLine()).toBe('');
     drops.length = 0;
     const m = dummy(100);
     m.level = 10;
