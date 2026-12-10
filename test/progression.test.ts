@@ -395,14 +395,14 @@ describe('equipment', () => {
       vi.restoreAllMocks();
     });
 
-    it('gear and potions come off the shared pools, the gear sized for you', () => {
+    it('gear and potions come off the shared pools, the gear sized off the mob (#1572)', () => {
       gearDrops.length = 0;
       player.level = 20; // the enemy is a Lv.8 snail, you are not
       vi.spyOn(Math, 'random').mockReturnValue(0); // everything rolls true
       killMob(dummy(100));
       const items = gearDrops.map((d) => d.item);
-      expect(items.some((i) => i.what === 'gear' && i.gear.kind === 'weapon' && i.gear.lvl === 20)).toBe(true);
-      expect(items.some((i) => i.what === 'gear' && i.gear.kind === 'armor' && i.gear.lvl === 20)).toBe(true);
+      expect(items.some((i) => i.what === 'gear' && i.gear.kind === 'weapon' && i.gear.lvl === 10)).toBe(true);
+      expect(items.some((i) => i.what === 'gear' && i.gear.kind === 'armor' && i.gear.lvl === 10)).toBe(true);
       expect(items.some((i) => i.what === 'potion')).toBe(true);
       vi.restoreAllMocks();
     });
