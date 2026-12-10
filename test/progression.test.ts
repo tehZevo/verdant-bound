@@ -19,7 +19,7 @@ import { apply, clearSave, hasSave, load, migrate, save, snapshot } from '../src
 import { gainExp, game, gotoPlace, player, spawnMob } from '../src/state';
 import { lastTown, samePlace, START } from '../src/world';
 import type { Mob } from '../src/types';
-import { activeSkill, advanceJob, canAdvance, JOBS, nextJob, recalcStats, STAT_GAIN, mobExp, skillStats, shotCount, skillRows, spendSkill, spendStat, STAT_KEYS } from '../src/progress';
+import { activeSkill, advanceJob, canAdvance, JOBS, nextJob, prereqLocked, recalcStats, STAT_GAIN, mobExp, skillStats, shotCount, skillRows, spendSkill, spendStat, STAT_KEYS } from '../src/progress';
 import { sfx } from '../src/audio';
 
 describe('the Z slot', () => {
@@ -835,6 +835,22 @@ describe('jobs and the Sage', () => {
     expect(player.hpMax).toBe(hp + 100);
     expect(player.mpMax).toBe(mp + 100);
     expect(skillStatus('nimble').label).not.toBe('SEE THE SAGE');
+  });
+
+  it('a skill behind an unlearned prerequisite is locked: its NEEDS line is red (#1540)', () => {
+    archerAt(10);
+    player.ranks['rush-toss'] = false; // the arena's kit learns both; unlearn them to lock the pair
+    player.ranks['rising-arrows'] = false;
+    visitSage(2);
+    confirmUi.open = false;
+    confirmUi.onYes();
+    expect(prereqLocked('rising-arrows')).toBe(true);
+    const st = skillStatus('rising-arrows');
+    expect(st.label).toBe('NEEDS Rush Toss');
+    expect(st.col).toBe('#e88a7a'); // the red negative values get
+    player.ranks['rush-toss'] = true;
+    expect(prereqLocked('rising-arrows')).toBe(false);
+    expect(skillStatus('rising-arrows').col).not.toBe('#e88a7a');
   });
 
 

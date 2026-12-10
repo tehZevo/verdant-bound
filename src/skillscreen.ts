@@ -6,7 +6,7 @@ import { tinyText } from './tinyfont';
 import { wrap } from './util';
 import { dev } from './dev';
 import { ICON, skillIcon } from './icons';
-import { branchLocked, canSpendSp, isLearned, JOBS, skillCd, skillRows, spendSkill, taken, upgradesOf } from './progress';
+import { branchLocked, canSpendSp, isLearned, JOBS, prereqLocked, skillCd, skillRows, spendSkill, taken, upgradesOf } from './progress';
 import { openConfirm } from './confirm';
 import type { PauseMenu, SkillKey } from './types';
 
@@ -80,9 +80,10 @@ export function skillStatus(k: SkillKey): { label: string; col: string; action: 
   if (row?.action) return { label: canSpendSp() ? 'Z: LEARN (1 SP)' : 'NEEDS 1 SP', col: '#ffd166', action: row.action };
   if (upgradesOf(k).some(taken)) return { label: 'UPGRADED', col: '#9be89b', action: '' };
   if (branchLocked(k)) return { label: 'BRANCH LOCKED', col: '#e07a7a', action: '' };
-  if (s.job > player.job.job) return { label: 'SEE THE SAGE', col: '#8ea3c2', action: '' };
+  if (s.job > player.job.job) return { label: 'SEE THE SAGE', col: DIM, action: '' };
+  if (prereqLocked(k)) return { label: `NEEDS ${SKILLS[s.requires!].name}`, col: WORSE, action: '' };
   const needs = s.requires ?? s.upgrades;
-  return { label: needs ? `NEEDS ${SKILLS[needs].name}` : 'LOCKED', col: '#8ea3c2', action: '' };
+  return { label: needs ? `NEEDS ${SKILLS[needs].name}` : 'LOCKED', col: DIM, action: '' };
 }
 
 /** Is Left on the first tier, or Right on the last? (In the Esc menu, those turn the page.) */
@@ -108,6 +109,7 @@ export function skillScreenKey(k: 'up' | 'down' | 'left' | 'right' | 'enter'): v
 }
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', FAINT = '#5d708f', LEARNED = '#9be89b';
+const WORSE = '#e88a7a'; // the red negative values get in the bag menu (#1540)
 const TAB_Y = 20, LIST_TOP = 38, ROW = 14, LIST_W = 108;
 
 /** A rectangle on the screen: what the skills page draws and takes clicks on. */
@@ -184,12 +186,15 @@ export function drawSkillScreen(m: PauseMenu): void {
   const keys = tabSkills(skillScreen.tab);
   keys.forEach((k, i) => {
     const y = LIST_TOP + i * ROW, sel = i === skillScreen.sel, learned = player.ranks[k];
+    const locked = prereqLocked(k); // greyed out until its prerequisite is learned (#1540)
     const box = rowBox(i);
     if (sel) { ctx.fillStyle = '#16223a'; ctx.fillRect(box.x, box.y, box.w, box.h); ctx.strokeStyle = GOLD; ctx.strokeRect(6.5, y - 2.5, LIST_W - 1, ROW - 2); }
+    ctx.globalAlpha = locked ? 0.4 : 1; // the dimming unacquired links get (#339)
     ctx.drawImage(skillIcon(k), 8, y - 2);
+    ctx.globalAlpha = 1;
     // a learned skill's icon is ringed in green (in place of a "LEARNED" line)
     if (learned) { ctx.strokeStyle = LEARNED; ctx.strokeRect(7.5, y - 2.5, ICON + 1, ICON + 1); }
-    tinyText(ctx, SKILLS[k].name.toUpperCase(), 21, y, sel ? GOLD : learned ? HI : DIM, 'left');
+    tinyText(ctx, SKILLS[k].name.toUpperCase(), 21, y, sel ? GOLD : learned ? HI : locked ? FAINT : DIM, 'left');
     if (k === skillScreen.learned) drawLearnBurst(y);
   });
   if (!keys.length) tinyText(ctx, 'NO SKILLS', 8, LIST_TOP, FAINT, 'left');
