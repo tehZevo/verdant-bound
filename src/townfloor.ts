@@ -32,7 +32,7 @@ export const townPlanFor = (town: string, ward?: string): TownPlan =>
  *  - loft: the two decks, plus a loft over the west deck's right side holding the way down;
  *  - market: two stall decks either side, a bridge between them up top;
  *  - terrace: two terraces stepping up to the right, and a ledge off to the right;
- *  - rest: the ground and one deck holding its shopkeeper (see buildRest).
+ *  - rest: the ground and its shopkeeper standing in the open (see buildRest).
  * Every town but a rest has at least two decks just over the ground with its
  * people spread across them, at heights a tile apart. Every level has two or
  * three tiles of headroom under the next one up. Houses,
@@ -220,19 +220,16 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
   return { x: 0, y: G };
 }
 
-/** A rest: a town at its smallest (#1462). The ground, one deck holding its
- *  shopkeeper, and nothing else to climb — a stop to buy and sit, not a place
- *  to tour. The shop is its one service: no quest board (quests live in the
- *  full towns), no sage, stylist or chair merchant. The ways up stand on the
- *  ground below, and so does the town's one way down, on the clear ground
- *  where a full town's warp pedestal would stand (#1310 — the rest has no
- *  pedestal, no warp). */
+/** A rest: a town at its smallest (#1462). The ground, its shopkeeper standing
+ *  in the open where the shop's deck and house stood (#1533), and nothing else
+ *  to climb — a stop to buy and sit, not a place to tour. The shop is its one
+ *  service: no quest board (quests live in the full towns), no sage, stylist
+ *  or chair merchant. The ways up stand on the ground below, and so does the
+ *  town's one way down, on the clear ground where a full town's warp pedestal
+ *  would stand (#1310 — the rest has no pedestal, no warp). */
 function buildRest(k: TownKit): { x: number; y: number } {
-  const { G, T, level, at, ladder, npc, deco } = k;
-  const deck = level(7, 8, 1);
-  ladder(7, deck.top, G);
-  npc('shop', at(11) + 4, deck.top);
-  deco('house', at(10) + T / 2, deck.top);
+  const { G, T, at, npc, deco } = k;
+  npc('shop', at(11) + 4, G);
   deco('lamp', at(4), G); deco('flowers', at(20), G); deco('bench', at(24), G);
   return { x: at(16) + T / 2, y: G };
 }
