@@ -16,7 +16,7 @@ import { localPose, roster } from './net';
 import { drawPetKind } from './petdraw';
 import { PET_LIST, PET_MOTIONS } from './petart';
 import { DEFAULT_LOOK, myLook, type Look } from './look';
-import { deathAge, dueShots, ghostFx, tagFor, tintFor } from './presence';
+import { deathAge, dueShots, ghostFx, myName, tagFor, tintFor } from './presence';
 import { isLearned } from './progress';
 import { view } from './ghost';
 import { ARCHER_H, ARCHER_W, galeStretch, pairFold, poseCycle, type ArcherPose } from './archer';
@@ -226,11 +226,14 @@ export function drawArcher(look: Look, x: number, feet: number, face: number, po
 /** Sitting: the chair under an archer standing at (x, feet), and where her
  *  feet are drawn, lifted onto its seat. On a town bench she sits on the
  *  bench instead (no chair). Any other pose: just her feet. */
-function seated(pose: ArcherPose, kind: ChairKind, x: number, feet: number, face: number): number {
+function seatedY(pose: ArcherPose, kind: ChairKind, x: number, feet: number): number {
   if (pose !== 'sit') return feet;
-  if (benchAt(x, feet)) return feet - (BENCH_SEAT - 4);
-  drawChair(kind, x, feet, face);
-  return feet - sitLift(kind);
+  return benchAt(x, feet) ? feet - (BENCH_SEAT - 4) : feet - sitLift(kind);
+}
+
+function seated(pose: ArcherPose, kind: ChairKind, x: number, feet: number, face: number): number {
+  if (pose === 'sit' && !benchAt(x, feet)) drawChair(kind, x, feet, face);
+  return seatedY(pose, kind, x, feet);
 }
 
 /** Talon Dive's colour: its afterimages wash yellow. */
@@ -365,7 +368,21 @@ export const BLINK_STEP = 1 / 8, HIT_ALPHA = 0.8;
 export const invulnAlpha = (): number =>
   player.invuln > 0 && !player.invulnQuiet && Math.floor(player.invuln / BLINK_STEP) % 2 === 0 ? HIT_ALPHA : 1;
 
+/** Your own name tag: identical to every other player's — LV.<lv> NAME under
+ *  the feet, tiny font with the 1px shadow (#1598). It draws before the
+ *  sprite's early-outs, so the name stays at your position even while the
+ *  sprite is hidden: death's stone and the ghost rise above your feet, not
+ *  over the tag. */
+function drawOwnTag(): void {
+  const tag = tagFor(myName(), { lv: player.level, j: player.job.job });
+  const feet = seatedY(localPose(), chair.kind ?? 'stool', player.x, player.y + player.h);
+  const nx = Math.round(player.x) - tinyWidth(tag) / 2, ny = Math.round(feet) + 2;
+  tinyText(ctx, tag, nx + 1, ny + 1, '#000'); // 1px down and right, like the mob's
+  tinyText(ctx, tag, nx, ny, tintFor(SELF));
+}
+
 export function drawPlayer(): void {
+  drawOwnTag();
   if (getPlayerDeath()) return; // down: the tombstone and ghost stand in for her (drawPlayerDeath)
   if (player.hang.t > 0) return; // Skyward Assault: she's gone into the strikes for the whole hover
   if (player.skillPose === 'vanish' && player.castT > 0) return; // Trefoil Tempest: she's gone for the whole cast

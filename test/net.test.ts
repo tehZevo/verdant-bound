@@ -11,6 +11,8 @@ import { setKey } from '../src/input';
 import { clearPlayerDeath, setPlayerDeath } from '../src/deaths';
 import { ingest, INTERP_MS, newTrack, Recorder, SEND_MS, view, type GhostView, type Packet } from '../src/ghost';
 import { cleanName, cleanRank, clearShots, deathAge, dueShots, ghostFx, NAME_MAX, queueShot, randomName, rankUps, SHOT_GAP, tagFor, tintFor } from '../src/presence';
+import { drawPlayer } from '../src/drawentities';
+import { runtime } from '../src/runtime';
 
 describe('ghosts (other players)', () => {
   // A sender walks right at 60 px/s for 2s at 60 fps, jumping for the second
@@ -192,6 +194,19 @@ describe('presence', () => {
   it('a peer\'s name tag leads with their level, like a mob\'s label (#1340)', () => {
     expect(tagFor('SWIFTFOX', { lv: 12, j: 2 })).toBe('LV.12 SWIFTFOX');
     expect(tagFor('SWIFTFOX', undefined)).toBe('SWIFTFOX');
+  });
+
+  it('your own name tag draws under your feet, even while your sprite is hidden (#1598)', () => {
+    const c = runtime.ctx as { fillRect?: (x: number, y: number, w: number, h: number) => void };
+    const ys: number[] = [];
+    c.fillRect = (_x: number, y: number) => { ys.push(y); };
+    player.y = 100;
+    player.hang.t = 5; // Skyward Assault's hover: the sprite is hidden for its whole length
+    drawPlayer();
+    player.hang.t = 0;
+    expect(ys.length).toBeGreaterThan(0); // the tag drew at all
+    expect(Math.min(...ys)).toBe(Math.round(player.y + player.h) + 2); // under the feet...
+    expect(Math.max(...ys)).toBe(Math.round(player.y + player.h) + 7); // ...and no taller than the tag and its shadow
   });
 
 
