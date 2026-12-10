@@ -1474,7 +1474,7 @@ describe('menu sounds (#1509)', () => {
     confirmSpy.mockRestore();
     cancelSpy.mockRestore();
     Object.assign(settings, DEFAULT_SETTINGS);
-    shop.open = false; shop.selling = false; shop.sel = 0;
+    shop.open = false; shop.selling = false; shop.sel = 0; shop.qty = 1; shop.qtyOpen = false;
     trainer.open = false; trainer.sel = 0;
     petShop.open = false; petShop.sel = 0;
     chairShop.open = false; chairShop.sel = 0;
@@ -1568,20 +1568,27 @@ describe('menu sounds (#1509)', () => {
   });
 
   it('every NPC window and list menu ticks, blips and falls back the same way', () => {
-    const windows: [string, () => void, () => void][] = [
-      ['the quest board', () => { arena(); wallet.coins = 1000; openBoard('driftwood'); }, boardInput],
-      ['the shop', () => { arena(); wallet.coins = 10000; shop.open = true; }, shopInput],
-      ['the sage', () => { arena(); wallet.coins = 10000; trainer.open = true; }, trainerInput],
-      ['the pet keeper', () => { arena(); wallet.coins = 10000; petShop.open = true; }, petShopInput],
-      ['the chair merchant', () => { arena(); wallet.coins = 10000; chairShop.open = true; }, chairShopInput],
+    const windows: [string, () => void, (k: string) => void][] = [
+      ['the quest board', () => { arena(); wallet.coins = 1000; openBoard('driftwood'); }, (k) => press(boardInput, k)],
+      ['the shop', () => { arena(); wallet.coins = 10000; shop.open = true; }, (k) => press(shopInput, k)],
+      ['the sage', () => { arena(); wallet.coins = 10000; trainer.open = true; }, (k) => press(trainerInput, k)],
+      ['the pet keeper', () => { arena(); wallet.coins = 10000; petShop.open = true; }, (k) => press(petShopInput, k)],
+      ['the chair merchant', () => { arena(); wallet.coins = 10000; chairShop.open = true; }, (k) => press(chairShopInput, k)],
     ];
     for (const [name, setup, input] of windows) {
       setup();
-      press(input, 'down');
+      input('down');
       expect(navSpy, name).toHaveBeenCalledTimes(1);
-      press(input, 'z');
+      input('z');
+      if (name === 'the shop') {
+        // #1516: in the shop Z opens the quantity dialog, which ticks like
+        // navigation; a second Z trades the count and blips as a confirmation
+        expect(navSpy, name).toHaveBeenCalledTimes(2);
+        expect(confirmSpy, name).toHaveBeenCalledTimes(0);
+        input('z');
+      }
       expect(confirmSpy, name).toHaveBeenCalledTimes(1);
-      press(input, 'escape');
+      input('escape');
       expect(cancelSpy, name).toHaveBeenCalledTimes(1);
       navSpy.mockClear(); confirmSpy.mockClear(); cancelSpy.mockClear();
     }

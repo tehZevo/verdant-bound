@@ -1,5 +1,5 @@
 import { keepAliveWhileHidden } from './background';
-import { bannerMsg, game, gainExp, gotoPlace } from './state';
+import { bannerMsg, game, gainExp, gotoPlace, player } from './state';
 import { feedMsg } from './feed';
 import { START } from './world';
 import { bindMusicUnlock, loadMusic, playMusic } from './music';
@@ -18,6 +18,7 @@ import { buildTouch } from './touch';
 import * as net from './net';
 import * as boost from './boost';
 import { initMenu, menu } from './menu';
+import { shop } from './economy';
 import { bindMenu } from './menudom';
 import { bindChat } from './chatdom';
 import { loadFxSheets } from './fxsheets';
@@ -33,11 +34,15 @@ const { sync } = net;
 declare global {
   interface Window {
     game: typeof game
+    player: typeof player
+    shop: typeof shop
     archer: { gainExp: typeof gainExp; spendSp: typeof spendSp; skillStats: typeof skillStats; gotoPlace: typeof gotoPlace; net: typeof net; boost: typeof boost; netStatus: typeof net.netStatus; feedMsg: typeof feedMsg }
   }
 }
 /** Handy for console poking and automated checks. */
 window.game = game;
+window.player = player;
+window.shop = shop;
 window.archer = { gainExp, spendSp, skillStats, gotoPlace, net, boost, netStatus: net.netStatus, feedMsg };
 
 // Dev hotkey: '=' warps to Banneret Keep's gate square.
