@@ -127,17 +127,23 @@ function airDive(r: SkillRank): void {
   // plunge), and the pose covers the coil as well as the plunge.
   pose('dive', 'talon-dive');
   player.vx = player.vy = 0;
-  game.fx.push({ type: 'diveWindup', x: player.x, y: player.y + player.h / 2, t: FX_DUR.diveWindup, face: player.face });
+  // The dive commits its movement to the way it was cast: the plunge, its rake
+  // and the landing roll all go the direction it was aimed in, whatever the
+  // facing is turned to in the coil (a follow-up buffered during it re-aims the
+  // facing every frame it waits, see update.fireBuffered).
+  const dir = player.face;
+  game.fx.push({ type: 'diveWindup', x: player.x, y: player.y + player.h / 2, t: FX_DUR.diveWindup, face: dir });
   clearRushStrike(); // (a strike left over from an earlier rush must not land now)
   // The plunge starts at the end of the coil, and lands on the enemies below.
   later(P.DIVE_WINDUP / atkSpeed(), () => {
-    player.vx = player.face * P.DIVE_VX; // the diagonal plunge
+    player.face = dir; // the plunge leaves the way the dive was aimed, not wherever the facing has turned to since
+    player.vx = dir * P.DIVE_VX; // the diagonal plunge
     player.vy = P.DIVE_VY;
     startSlide(P.DIVE_TIME);
     player.diving = true;
     player.diveDist = 0; // it travels P.DIVE_DIST in all (see rush.travelDive)
     // the plunge rakes once per shot (Twin Echoes doubles it), each its own hit
-    const raked = hitbox(player.x + player.face * 20, player.y + player.h / 2, 96, 140).slice(0, r.targets);
+    const raked = hitbox(player.x + dir * 20, player.y + player.h / 2, 96, 140).slice(0, r.targets);
     raked.forEach((m) => damage(m, r.dmg, { hits: shotCount(r), fx: 'diveHit' }));
     // the airborne ones come down with you from the first hit (queued after it,
     // so it lands first): waiting on the last (Twin Echoes doubles them) let a

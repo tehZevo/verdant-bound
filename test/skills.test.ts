@@ -839,6 +839,27 @@ function airborne(at = 160): Mob {
     release();
   });
 
+  it('the plunge keeps the way the dive was aimed, even with a follow-up held the other way through the coil', () => {
+    learn(20, 'talon-dive');
+    dummy(160);
+    tap('c'); // jump
+    step(6);
+    tap('q'); // dive right
+    setKey('left', true); // hold the opposite way while she coils
+    tap('z'); // a shot buffered during the coil re-aims the facing while it waits
+    let plunged = false;
+    for (let i = 0; i < 10 && !plunged; i++) { step(1); if (player.diving) plunged = true; }
+    expect(plunged).toBe(true);
+    expect(player.vx).toBeGreaterThan(0); // the plunge leaves the way the dive was aimed
+    let landed = false;
+    for (let i = 0; i < 30 && !landed; i++) { step(1); landed = player.onGround && !player.diving; }
+    expect(landed).toBe(true);
+    const x = player.x;
+    step(3);
+    expect(player.x).toBeGreaterThan(x); // the landing roll keeps the way it dived
+    release();
+  });
+
   it('a ground rush chained off the landing roll is still free to turn around', () => {
     learn(20, 'talon-dive');
     dummy(160);
