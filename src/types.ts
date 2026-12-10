@@ -98,10 +98,14 @@ export interface SkillRank {
 
 /** Esc menu cursor. */
 /** col 2 is the SETTINGS button (top right), col 3 the AWARDS button (top left). */
-/** The Esc menu's screens, paged through left/right (see pausemenu.ts). */
+/** The Esc menu's pages, opened from its rail and floating over the frozen
+ *  world (see pausemenu.ts). */
 export type PausePage = 'stats' | 'inventory' | 'skills' | 'map' | 'settings' | 'awards' | 'help';
-/** The open Esc menu: the screen showing, and (on the stats screen) the selected row. */
-export interface PauseMenu { page: PausePage; row: number; /** Which layer of the page's stack the cursor is in (see nav.ts); 0 is the page's list. */ layer?: number; /** The bag page's item menu, open over the slot its cursor is on. */ menu?: ItemMenu | null; /** Why the last EQUIP failed, shown at the bag's foot until the cursor moves (#1243). */ warn?: string; /** The stats page's queued AP, per stat, until APPLY commits it; closing the menu drops it. */ alloc?: Partial<Record<StatKey, number>>; }
+/** The open Esc menu (#1537): a right-side rail listing the pages, or one
+ *  page's floating panel over the frozen world. `page` null: the rail shows,
+ *  and `row` is the entry it has picked. With a page open, `row` is that
+ *  page's own cursor. */
+export interface PauseMenu { page: PausePage | null; row: number; /** Which layer of the page's stack the cursor is in (see nav.ts); 0 is the page's list. */ layer?: number; /** The bag page's item menu, open over the slot its cursor is on. */ menu?: ItemMenu | null; /** Why the last EQUIP failed, shown at the bag's foot until the cursor moves (#1243). */ warn?: string; /** The stats page's queued AP, per stat, until APPLY commits it; closing the menu drops it. */ alloc?: Partial<Record<StatKey, number>>; }
 
 /** The bag page's little menu: it sits over one slot and offers what can be
  *  done to the piece in it (see pausemenu.ts). */

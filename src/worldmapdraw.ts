@@ -31,17 +31,18 @@ function details(s: MapStop): string {
   return `LV.${p.lvl[0]}-${p.lvl[1]}   ${p.floors} FLOORS`;
 }
 
-/** The MAP page (screen space), below the Esc menu's strip at `top`. */
-export function drawWorldMap(w: number, h: number, top: number): void {
+/** The MAP page, in its floating panel's local space (`w`, `h` are the
+ *  panel's inside). */
+export function drawWorldMap(w: number, h: number): void {
   const stops = shownStops(), place = game.floor.place, here = hereOnMap(place);
   const picked = stops[mapUi.sel];
   // the map scrolls to keep the picked stop (or you) in the middle
   const focus = picked ? (picked.y0 + picked.y1) / 2 : here?.y ?? 0;
-  const bottom = h - FOOT, midY = Math.round((top + bottom) / 2), cx = Math.round(w / 2 - 48);
+  const bottom = h - FOOT, midY = Math.round(bottom / 2), cx = Math.round(w / 2 - 48);
   const sx = (x: number): number => Math.round(cx + x), sy = (y: number): number => Math.round(midY - (y - focus));
 
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, top + 2, w, bottom - top - 4); ctx.clip();
+  ctx.beginPath(); ctx.rect(0, 2, w, bottom - 4); ctx.clip();
   // the trail: each stop's line up from the one below it (a branch bends out
   // halfway up), then an area's own stretch with a tick per floor
   ctx.fillStyle = FAINT;

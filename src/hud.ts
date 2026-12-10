@@ -328,7 +328,7 @@ function drawHUDItems(): void {
   drawMinimap(); // under the skill bar
   drawPotions(); // ...and the potion bar (pet food, HP, MP) to its left
   drawChatLog(Math.min(drawBottomBars(), drawFeed()));
-  if (dev.open || game.pause || shop.open || trainer.open || petShop.open || chairShop.open || stylist.open || board.open || confirmUi.open || warpUi.open) hudShadow(false); // full-screen panels have their own backdrops
+  if (dev.open || shop.open || trainer.open || petShop.open || chairShop.open || stylist.open || board.open || confirmUi.open || warpUi.open) hudShadow(false); // full-screen panels have their own backdrops; the Esc menu floats over the world (#1537), which keeps the HUD's shadow
   drawOverlays(w, h);
 }
 

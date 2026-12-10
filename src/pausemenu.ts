@@ -1,4 +1,4 @@
-import { confirmed, pressed } from './input';
+import { confirmed, pressed, repeated } from './input';
 import { sfx } from './audio';
 import { POTION_HEAL } from './economy';
 import { critChance, critMult, critOverflow } from './combat';
@@ -12,55 +12,102 @@ import { SLOTS, inventory, itemLabel } from './inventory';
 import type { Item } from './inventory';
 import { drawItemIcon } from './itemicons';
 import { clamp } from './util';
-import { arrowsFree, settingRows, settingsKey, settingsTap, settingsUi, stepSetting } from './settings';
+import { arrowsFree, setH, settingRows, settingsKey, settingsTap, settingsUi, SET_W, stepSetting } from './settings';
 import { drawSettings } from './settingsdraw';
 import { achUi, ACHIEVEMENTS } from './achievements';
-import { drawAchievements } from './achdraw';
+import { achH, ACH_W, drawAchBox } from './achdraw';
 import { hereStop, mapUi, shownStops } from './worldmap';
 import { drawWorldMap } from './worldmapdraw';
 import { closeKeys, keysUi } from './keys';
-import { drawSkillScreen, resetSkillScreen, skillRowAt, skillScreen, skillScreenKey, skillTabAt, tabSkills, visibleTabs } from './skillscreen';
+import { drawSkillScreen, resetSkillScreen, skillRowAt, skillScreen, skillScreenKey, skillTabAt, SKILLS_H, SKILLS_W, tabSkills, visibleTabs } from './skillscreen';
 import { drawHelp, helpUi, isList, linkable, resetHelp, TOPICS } from './linkhelp';
 import { tinyText, tinyWidth } from './tinyfont';
 import { fmtNum } from './util';
-import { BASE_W } from './viewsize';
+import { BASE_H, BASE_W } from './viewsize';
 import { navDown, navTab, navUp, type Layer, type Nav } from './nav';
 import { potionTap, shop, shopTap } from './economy';
 import type { PauseMenu, PausePage, StatKey } from './types';
 
-/* ---------------- the Esc menu ----------------
-   A row of full screens you page through left/right: STATS (spend AP, what
-   you wear), INVENTORY (the 30-slot grid), SKILLS (the skill screen, also K),
-   SETTINGS, AWARDS (achievements), MAP (the world as far as you've been)
-   and HELP (how linking works, also H). A
-   strip along the top names them all and marks the one showing. Drawn over
-   the frozen game by hud.ts; this module also owns the menu's tap/click
-   input, since both share the layout. */
+/* ---------------- the Esc menu (#1537) ----------------
+   The world stays on screen, frozen: Esc opens a vertical menu — a rail on
+   the right listing the seven pages, STATS, BAG, SKILLS, SETTINGS, AWARDS,
+   MAP and HELP — and Z opens the picked entry as a floating panel over the
+   frozen world, sized to its content. Esc closes in steps: an open item
+   menu peels off first, then the page back to the rail, then the rail
+   resumes the world. Drawn over the frozen game by hud.ts; this module also
+   owns the menu's tap/click input, since both share the layout. */
 
-/** The screens, in paging order, and their names on the strip. */
+/** The pages the rail offers, in rail order. */
 export const PAGES: PausePage[] = ['stats', 'inventory', 'skills', 'settings', 'awards', 'map', 'help'];
 const PAGE_NAMES: Record<PausePage, string> = { stats: 'STATS', inventory: 'BAG', skills: 'SKILLS', map: 'MAP', settings: 'SETTINGS', awards: 'AWARDS', help: 'HELP' };
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', FAINT = '#5d708f', BG = '#0a1120';
 
-/** The page strip's height; each page draws below it. */
-export const STRIP_H = 16;
-/** The strip's page-turn arrows' width, at either end. */
-const ARROW_W = 8;
+/* ---- the rail: the vertical menu on the right ---- */
+
+const RAIL_W = 55, RAIL_ROW = 11, RAIL_PAD = 4;
+const railH = (): number => PAGES.length * RAIL_ROW + RAIL_PAD * 2;
+/** The rail's box: against the right edge, vertically centred. */
+const railBox = (): Box => ({ x: BASE_W - RAIL_W - 3, y: Math.round((BASE_H - railH()) / 2), w: RAIL_W, h: railH() });
+
+function drawRail(m: PauseMenu): void {
+  const b = railBox();
+  ctx.fillStyle = BG; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.strokeStyle = PANEL_BORDER; ctx.lineWidth = 1;
+  ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  PAGES.forEach((p, i) => {
+    const y = b.y + RAIL_PAD + i * RAIL_ROW, on = i === m.row;
+    if (on) { ctx.fillStyle = '#16223a'; ctx.fillRect(b.x + 2, y - 3, b.w - 4, RAIL_ROW - 1); }
+    tinyText(ctx, PAGE_NAMES[p], b.x + b.w / 2, y, on ? GOLD : DIM, 'center');
+  });
+}
+
+/** The rail's keys: Up/Down pick an entry, wrapping; Z opens its page. */
+export function railInput(m: PauseMenu, dt: number): void {
+  const n = PAGES.length;
+  if (repeated('up', dt)) { m.row = (m.row + n - 1) % n; sfx.nav(); }
+  else if (repeated('down', dt)) { m.row = (m.row + 1) % n; sfx.nav(); }
+  else if (confirmed()) openPage(PAGES[m.row]);
+}
+
+/* ---- the floating panel a page lives in ---- */
+
+/** The panel's padding around a page's content, and its border's colour. */
+const PANEL_PAD = 4;
+const PANEL_BORDER = '#2e3d57';
+
+/** The bag page's content width: the grid, the pane, and a margin. */
+const BAG_W = 228;
+
+/** Each page's content size, fixed. The settings and awards panels follow
+ *  their own content's height instead (see pageSize). */
+const PAGE_INNER: Partial<Record<PausePage, { w: number; h: number }>> = {
+  stats: { w: 228, h: 140 },
+  inventory: { w: BAG_W, h: 134 },
+  skills: { w: SKILLS_W, h: SKILLS_H },
+  map: { w: 228, h: 156 },
+  help: { w: 228, h: 164 },
+};
+
+function pageSize(page: PausePage): { w: number; h: number } {
+  if (page === 'settings') return { w: SET_W, h: setH() };
+  if (page === 'awards') return { w: ACH_W, h: achH() };
+  return PAGE_INNER[page]!;
+}
+
+/** The page's floating panel: its content plus the padding, anchored to the
+ *  left and vertically centred over the frozen world. */
+export function panelBox(page: PausePage): Box {
+  const { w, h } = pageSize(page);
+  const pw = w + PANEL_PAD * 2, ph = h + PANEL_PAD * 2;
+  return { x: Math.min(3, BASE_W - pw), y: Math.round((BASE_H - ph) / 2), w: pw, h: ph };
+}
 
 /* ---- the page's stack of layers (see nav.ts) ----
-   Bottom to top: the page's list, its own tab row (the skills page's
-   job tiers), and the page strip on top of every page. Each layer is a
-   view onto where that page keeps its selection, so the arrow keys
-   drive the page exactly as they always did. */
-
-/** The page strip: Left/Right pick a page. */
-const stripLayer = (): Layer => ({
-  count: () => PAGES.length,
-  get: () => PAGES.indexOf(game.pause!.page),
-  set: (i) => enterPage(PAGES[i]),
-  tabs: true,
-});
+   The page's list at the bottom, and on the skills and help pages their own
+   tab row above it (the job tiers, the topics). Each layer is a view onto
+   where that page keeps its selection, so the arrow keys drive the page
+   exactly as they always did. */
 
 /** Show a job tier with no skill picked: its list is a different one, so the
  *  row you had (and the one remembered) doesn't carry over. */
@@ -70,32 +117,20 @@ function pickTier(tab: number): void {
   delete lastRow.skills;
 }
 
-/** The skills page's job tiers, between its list and the strip. Past the
- *  first or last tier, Left/Right hand over to the page strip. */
+/** The skills page's job tiers, above its list. Left/Right wrap the tiers. */
 const tierLayer = (): Layer => ({
   count: () => visibleTabs().length,
   get: () => visibleTabs().indexOf(skillScreen.tab),
   set: (i) => pickTier(visibleTabs()[i]),
-  tab: (d) => {
-    const t = visibleTabs(), at = Math.max(0, t.indexOf(skillScreen.tab));
-    if (at + d < 0 || at + d >= t.length) turnPage(d);
-    else pickTier(t[at + d]);
-  },
   tabs: true,
 });
 
-/** The help page's topic column, between its list and the page strip. It runs
- *  down the page, so Up/Down pick a topic and Left/Right do too. */
+/** The help page's topic column, above its list. It runs down the page, so
+ *  Up/Down pick a topic; Left/Right wrap the topics. */
 const topicLayer = (): Layer => ({
   count: () => TOPICS.length,
   get: () => helpUi.tab,
   set: (i) => { helpUi.tab = i; helpUi.sel = 0; },
-  // past the first or last topic, Left/Right hand over to the page strip
-  tab: (d) => {
-    const t = helpUi.tab + d;
-    if (t < 0 || t >= TOPICS.length) turnPage(d);
-    else { helpUi.tab = t; helpUi.sel = 0; }
-  },
   tabs: true,
   vertical: true,
 });
@@ -114,23 +149,22 @@ function listLayer(m: PauseMenu): Layer {
   // the row lives on the menu itself and is remembered per page
   const pageRow = (count: () => number): Layer => ({
     count, get: () => m.row,
-    set: (i) => { m.row = i; if (i >= 0) lastRow[m.page] = i; },
-    home: () => homeRow(m.page, count()),
+    set: (i) => { m.row = i; if (i >= 0) lastRow[m.page!] = i; },
+    home: () => homeRow(m.page!, count()),
   });
   switch (m.page) {
     case 'stats': return pageRow(() => statRows().length);
     case 'inventory': return {
       count: () => bagRows(),
       get: () => m.row,
-      set: (i) => { m.row = i; if (i >= 0) lastRow[m.page] = i; },
-      home: () => homeRow(m.page, bagRows()),
+      set: (i) => { m.row = i; if (i >= 0) lastRow[m.page!] = i; },
+      home: () => homeRow(m.page!, bagRows()),
       // the grid is five slots wide, so Up/Down step a row (#1544)
       vstep: BAG_COLS,
-      // Left/Right walk the row; at the bag's ends they hand over to the strip
+      // Left/Right walk the row, clamped at the bag's ends
       tab: (d) => {
         const n = bagRows(), at = Math.max(0, m.row);
-        if (!n || (d === -1 && at === 0) || (d === 1 && at === n - 1)) turnPage(d);
-        else { m.row = clamp(at + d, 0, n - 1); lastRow[m.page] = m.row; }
+        if (n) { m.row = clamp(at + d, 0, n - 1); lastRow[m.page!] = m.row; }
       },
     };
     case 'skills': return {
@@ -140,8 +174,8 @@ function listLayer(m: PauseMenu): Layer {
     };
     case 'settings': return {
       count: () => settingRows().length, get: () => settingsUi.sel, set: (i) => settingsUi.sel = i,
-      // a row with a value steps it; one without lets Left/Right turn the page
-      tab: (d) => { if (arrowsFree()) turnPage(d); else stepSetting(settingRows()[settingsUi.sel], d); },
+      // a row with a value steps it; one without (KEYS, TITLE) acts instead
+      tab: (d) => { if (!arrowsFree()) stepSetting(settingRows()[settingsUi.sel], d); },
     };
     case 'map': return {
       count: () => shownStops().length, get: () => mapUi.sel, set: (i) => mapUi.sel = i,
@@ -156,34 +190,31 @@ function listLayer(m: PauseMenu): Layer {
 
 /** The page's layers, bottom (its list) first. */
 export const stack = (m: PauseMenu): Nav => {
-  const layers = m.page === 'skills' ? [listLayer(m), tierLayer(), stripLayer()]
-    : m.page === 'help' ? [listLayer(m), topicLayer(), stripLayer()]
-    : [listLayer(m), stripLayer()];
+  const layers = m.page === 'skills' ? [listLayer(m), tierLayer()]
+    : m.page === 'help' ? [listLayer(m), topicLayer()]
+    : [listLayer(m)];
   // clamp: a stale layer index from a taller page must not run off the end
   return { layers, layer: Math.min(m.layer ?? 0, layers.length - 1) };
 };
 
 /** One arrow key on the page's stack. The row moves through the layer's own
- *  setter; only the cursor's layer needs writing back. */
+ *  setter; the cursor's layer is written back. */
 export function move(m: PauseMenu, k: 'up' | 'down' | 'left' | 'right'): void {
-  const n = stack(m), page = m.page;
+  const n = stack(m);
   const moved = k === 'up' ? navUp(n) : k === 'down' ? navDown(n) : navTab(n, k === 'left' ? -1 : 1);
-  // a page turn already put the cursor on the new page's strip: the layer
-  // index from the old page's stack means something else there
-  if (m.page === page) m.layer = n.layer;
+  m.layer = n.layer;
   if (moved) sfx.nav();
 }
 
-/** Open the Esc menu on a page. */
-export function openPause(page: PausePage = 'stats'): void {
-  game.pause = { page, row: -1 };
-  enterPage(page);
+/** Open the Esc menu: the rail on the right, or `page`'s floating panel. */
+export function openPause(page: PausePage | null = null): void {
+  game.pause = { page, row: page ? -1 : 0 };
+  if (page) enterPage(page);
 }
 
 /** Show `page` with nothing in its list picked, and every page's memory of
  *  its rows cleared: pages open fresh (#1170), so the first Down into a list
- *  lands on its top row. The cursor stays on the page strip's tab you picked
- *  (see nav.ts). */
+ *  lands on its top row. The cursor starts in the page's own list. */
 function enterPage(page: PausePage): void {
   const m = game.pause;
   if (!m) return;
@@ -191,36 +222,45 @@ function enterPage(page: PausePage): void {
   m.row = -1; // nothing picked until you come down into the list
   m.menu = null;
   // the remembered row goes with the visit it was left on (#1170): opening
-  // the menu or paging over opens every page with no memory of its rows
+  // the menu opens every page with no memory of its rows
   for (const k of Object.keys(lastRow)) delete lastRow[k as PausePage];
   if (page === 'skills') resetSkillScreen();
   if (page === 'settings') { settingsUi.sel = 0; closeKeys(); }
   if (page === 'awards') achUi.sel = 0;
   if (page === 'map') mapUi.sel = -1;
   if (page === 'help') resetHelp();
-  // the strip is the top layer of every page's stack
-  m.layer = stack(m).layers.length - 1;
+  m.layer = 0;
 }
 
-/** Page left (-1) or right (+1), wrapping round. */
-export function turnPage(d: -1 | 1): void {
+/** Open a page's floating panel from the rail (Z on its entry). */
+export function openPage(page: PausePage): void {
   const m = game.pause;
   if (!m) return;
-  const n = PAGES.length;
-  enterPage(PAGES[(PAGES.indexOf(m.page) + d + n) % n]);
+  enterPage(page);
+  sfx.confirm();
 }
 
-/** A settings key on its page: Esc resumes the game. */
+/** Close the open page, back to the rail on the entry it was. */
+export function closePage(): void {
+  const m = game.pause;
+  if (!m?.page) return;
+  m.row = PAGES.indexOf(m.page);
+  m.page = null;
+  m.layer = 0;
+  sfx.cancel();
+}
+
+/** A settings key on its page: Esc steps back to the rail. */
 export function pageSettingsKey(k: string): void {
-  if (!keysUi.open && k === 'escape') { game.pause = null; sfx.cancel(); return; }
+  if (!keysUi.open && k === 'escape') { closePage(); return; }
   settingsKey(k);
 }
 
 /* ---- the stats page ---- */
 
-const ROW = 9, TOP = 52;
+const ROW = 9, TOP = 16;
 /** The stats list's column and the vitals panel beside it. */
-const LIST = { x: 6, w: 96 }, NOTE = { x: 108, w: 126 };
+const LIST = { x: 6, w: 96 }, NOTE = { x: 108, w: 120 };
 
 /** What each row of the stats page is, top to bottom. */
 type StatRow = { kind: 'stat'; i: number } | { kind: 'apply' } | { kind: 'cancel' } | { kind: 'reset' };
@@ -285,9 +325,7 @@ function rowNote(r: StatRow | undefined): string {
   return 'Reset your stats: every point spent comes back as AP';
 }
 
-function drawStats(m: PauseMenu): void {
-  const { w, h } = game.view;
-
+function drawStats(m: PauseMenu, w: number, h: number): void {
   // the vitals summary, one per line, in the panel beside the list
   const vitals: [string, string][] = [
     ['LV', `${player.level}`],
@@ -329,7 +367,7 @@ function drawStats(m: PauseMenu): void {
     wrap(note.toUpperCase(), Math.floor((w - LIST.x - 8) / 6)).forEach((ln, i) => tinyText(ctx, ln, LIST.x, y0 + i * ROW, DIM, 'left'));
   }
 
-  tinyText(ctx, 'ESC RESUME', w / 2, h - 9, FAINT, 'center');
+  tinyText(ctx, 'ESC BACK', w / 2, h - 9, FAINT, 'center');
 }
 
 /** Greedy word wrap to lines of at most n characters. */
@@ -358,7 +396,7 @@ const WORN: GearKind[] = ['weapon', 'armor'];
 const BAG_COLS = 5;
 const CELL = 16, CELL_GAP = 2;
 const BAG_X = 4;
-const LIST_TOP = STRIP_H + 14;
+const LIST_TOP = 14;
 const GRID_W = BAG_COLS * CELL + (BAG_COLS - 1) * CELL_GAP;
 const GRID_ROWS = SLOTS / BAG_COLS;
 const GRID_H = GRID_ROWS * CELL + (GRID_ROWS - 1) * CELL_GAP;
@@ -370,7 +408,7 @@ export const cellRect = (i: number): Box => {
 };
 
 /** The pane to the grid's right: it grows into the space the grid frees. */
-export const INFO = { x: BAG_X + GRID_W + 4, w: BASE_W - 4 - (BAG_X + GRID_W + 4) };
+export const INFO = { x: BAG_X + GRID_W + 4, w: BAG_W - (BAG_X + GRID_W + 4) };
 /** A change that helps, and one that doesn't. */
 const BETTER = '#8ec5ff', WORSE = '#e88a7a';
 
@@ -465,7 +503,7 @@ function drawCell(m: PauseMenu, i: number): void {
 
 /** The pane: what you wear at the top, the selected item's numbers below. */
 function drawInfo(m: PauseMenu): void {
-  const p = INFO, h = GRID_H - 2, y0 = LIST_TOP + 2;
+  const p = INFO, h = GRID_H + 4, y0 = LIST_TOP + 2;
   ctx.fillStyle = '#0d1526'; ctx.fillRect(p.x, LIST_TOP - 1, p.w, h);
   ctx.strokeStyle = '#2e3d57'; ctx.lineWidth = 1;
   ctx.strokeRect(p.x + 0.5, LIST_TOP - 0.5, p.w - 1, h - 1);
@@ -498,20 +536,19 @@ function drawInfo(m: PauseMenu): void {
   }
 }
 
-function drawBag(m: PauseMenu): void {
-  const { w, h } = game.view;
-  tinyText(ctx, `INVENTORY ${inventory.length}/${SLOTS}`, BAG_X + GRID_W / 2, STRIP_H + 5, GOLD, 'center');
+function drawBag(m: PauseMenu, w: number, h: number): void {
+  tinyText(ctx, `INVENTORY ${inventory.length}/${SLOTS}`, BAG_X + GRID_W / 2, 4, GOLD, 'center');
   // the grid shows every slot, filled and empty alike (#1544)
   for (let i = 0; i < SLOTS; i++) drawCell(m, i);
   drawInfo(m);
   if (m.warn) tinyText(ctx, m.warn, w / 2, h - 9, WORSE, 'center');
-  else tinyText(ctx, m.menu ? 'ESC CLOSES' : 'ESC RESUME', w / 2, h - 9, FAINT, 'center');
-  if (m.menu) drawItemMenu(m);
+  else tinyText(ctx, m.menu ? 'ESC CLOSES' : 'ESC BACK', w / 2, h - 9, FAINT, 'center');
+  if (m.menu) drawItemMenu(m, w, h);
 }
 
 /** The item menu, a small box of options hanging under its slot's cell. */
-function drawItemMenu(m: PauseMenu): void {
-  const opts = menuOptions(m.menu!.slot), b = menuRect(m.menu!.slot, opts.length);
+function drawItemMenu(m: PauseMenu, w: number, h: number): void {
+  const opts = menuOptions(m.menu!.slot), b = menuRect(m.menu!.slot, opts.length, w, h);
   ctx.fillStyle = '#101a2e'; ctx.fillRect(b.x, b.y, b.w, b.h);
   opts.forEach((o, i) => {
     const y = b.y + 2 + i * MENU_ROW, on = m.menu!.sel === i;
@@ -554,14 +591,15 @@ export function openMenu(m: PauseMenu): void {
   m.menu = { slot: m.row, sel: 0 };
 }
 
-/** The menu's box, hanging under the slot's cell and kept on screen. */
+/** The menu's box, hanging under the slot's cell and kept inside the panel
+ *  (`w`, `h` are the page's content size). */
 const MENU_W = 48, MENU_ROW = 11;
-export function menuRect(i: number, n: number): Box {
-  const r = cellRect(i), { w, h } = game.view;
-  const bh = n * MENU_ROW + 3;
+export function menuRect(i: number, n: number, w: number, h: number): Box {
+  const r = cellRect(i), bh = n * MENU_ROW + 3;
   return {
-    x: Math.min(Math.max(Math.round(r.x + r.w / 2 - MENU_W / 2), 2), w - MENU_W - 2),
-    y: Math.min(r.y + r.h + 3, h - bh - 14), w: MENU_W, h: bh,
+    x: clamp(Math.round(r.x + r.w / 2 - MENU_W / 2), 2, w - MENU_W - 2),
+    y: clamp(r.y + r.h + 3, 2, h - bh - 2),
+    w: MENU_W, h: bh,
   };
 }
 
@@ -590,59 +628,36 @@ export function menuInput(m: PauseMenu): void {
   else if (pressed('escape')) { m.menu = null; sfx.cancel(); }
 }
 
-/* ---- the strip and the whole menu ---- */
-
-/** Each page's tab on the strip (screen space): as wide as its name, with
- *  the strip's spare width shared out evenly. */
-function tabRect(i: number): { x: number; y: number; w: number; h: number } {
-  const names = PAGES.map((p) => tinyWidth(PAGE_NAMES[p]));
-  const pad = Math.floor((game.view.w - 2 * ARROW_W - names.reduce((a, b) => a + b, 0)) / PAGES.length);
-  let x = ARROW_W;
-  for (let j = 0; j < i; j++) x += names[j] + pad;
-  return { x, y: 2, w: names[i] + pad - 2, h: STRIP_H - 4 };
-}
-
-/** What a tap at (x, y) on the strip hits: a page-turn arrow or a page's tab. */
-function stripAt(x: number, y: number): -1 | 1 | PausePage | null {
-  if (y >= STRIP_H) return null;
-  if (x < ARROW_W) return -1;
-  if (x >= game.view.w - ARROW_W) return 1;
-  const i = PAGES.findIndex((_, j) => { const r = tabRect(j); return x >= r.x && x < r.x + r.w + 2; });
-  return i >= 0 ? PAGES[i] : null;
-}
-
-/** The strip: a tab per page between page-turn arrows. The page showing wears
- *  an underline; when the cursor has climbed up here it wears a box (see nav.ts). */
-function drawStrip(m: PauseMenu): void {
-  const { w } = game.view;
-  ctx.fillStyle = BG; ctx.fillRect(0, 0, w, STRIP_H);
-  const boxed = m.layer === stack(m).layers.length - 1;
-  PAGES.forEach((p, i) => {
-    const r = tabRect(i), on = p === m.page;
-    ctx.fillStyle = on ? '#16223a' : '#0d1526'; ctx.fillRect(r.x, r.y, r.w, r.h);
-    if (on) {
-      // the page showing wears an underline; the cursor's box sits on top of it
-      ctx.fillStyle = GOLD; ctx.fillRect(r.x + 2, r.y + r.h - 1, r.w - 4, 1);
-      if (boxed) { ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
-    }
-    tinyText(ctx, PAGE_NAMES[p], r.x + r.w / 2, r.y + 3, on ? GOLD : DIM, 'center');
-  });
-  tinyText(ctx, '<', ARROW_W / 2, 5, HI, 'center');
-  tinyText(ctx, '>', w - ARROW_W / 2, 5, HI, 'center');
-}
+/* ---- the whole menu ---- */
 
 export function drawPause(): void {
   const m = game.pause!;
-  const { w, h } = game.view;
-  ctx.fillStyle = BG; ctx.fillRect(0, 0, w, h);
-  if (m.page === 'stats') drawStats(m);
-  else if (m.page === 'inventory') drawBag(m);
-  else if (m.page === 'skills') drawSkillScreen(m);
-  else if (m.page === 'settings') drawSettings(w, h, true);
-  else if (m.page === 'map') drawWorldMap(w, h, STRIP_H);
-  else if (m.page === 'awards') drawAchievements(w, h, STRIP_H);
-  else drawHelp(m, STRIP_H);
-  drawStrip(m); // last, over the pages' own dimming
+  if (!m.page) { drawRail(m); return; }
+  // the page floats over the frozen world: an opaque panel sized to its
+  // content, the world showing around it
+  const b = panelBox(m.page);
+  ctx.fillStyle = BG; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.strokeStyle = PANEL_BORDER; ctx.lineWidth = 1;
+  ctx.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
+  const { w, h } = pageSize(m.page);
+  ctx.save();
+  ctx.translate(b.x + PANEL_PAD, b.y + PANEL_PAD);
+  drawPage(m, w, h);
+  ctx.restore();
+}
+
+/** One page's content, in the panel's local space (`w`, `h` are the panel's
+ *  inside, the page's content size). */
+function drawPage(m: PauseMenu, w: number, h: number): void {
+  switch (m.page) {
+    case 'stats': drawStats(m, w, h); break;
+    case 'inventory': drawBag(m, w, h); break;
+    case 'skills': drawSkillScreen(m, w, h); break;
+    case 'settings': drawSettings(w, h, true); break;
+    case 'map': drawWorldMap(w, h); break;
+    case 'awards': drawAchBox(); break;
+    default: drawHelp(m, w, h); break;
+  }
 }
 
 /** The skills page: a click on a tier tab opens it, one on a skill picks it,
@@ -663,10 +678,11 @@ export function skillsTap(x: number, y: number, m: PauseMenu): void {
   else { list.set(row); sfx.nav(); }
 }
 
-/** Tap/click: the strip turns pages; on the stats page a tap selects a row and
- *  tapping the selected row spends; the skills page picks tiers and skills
- *  (see skillsTap); the settings page takes taps as it does
- *  on its own. The town windows share the canvas, so their clicks arrive here too. */
+/** Tap/click: on the rail a tap picks an entry, a second tap on it opens it;
+ *  on a page, taps are the page's own in the panel's space (the skills page
+ *  picks tiers and skills, see skillsTap; the settings page takes taps as it
+ *  does on its own). The town windows share the canvas, so their clicks
+ *  arrive here too. */
 export function bindMenuClicks(canvas: HTMLCanvasElement): void {
   canvas.addEventListener('pointerdown', (e) => {
     const b = canvas.getBoundingClientRect();
@@ -674,20 +690,30 @@ export function bindMenuClicks(canvas: HTMLCanvasElement): void {
     if (shop.open) { shopTap(x, y); return; }
     const m = game.pause;
     if (!m) { potionTap(x, y); return; } // while playing, a click on a corner slot drinks
-    const hit = stripAt(x, y);
-    if (hit === -1 || hit === 1) { turnPage(hit); sfx.nav(); return; }
-    if (hit) { enterPage(hit); sfx.nav(); return; }
-    if (m.page === 'settings') { settingsTap(x, y, game.view.w, game.view.h, pageSettingsKey); return; }
-    if (m.page === 'skills') { skillsTap(x, y, m); return; }
+    if (!m.page) {
+      // the rail: a tap picks an entry, a second tap on it opens it
+      const rb = railBox();
+      const i = Math.floor((y - rb.y - RAIL_PAD) / RAIL_ROW);
+      if (x < rb.x || x >= rb.x + rb.w || i < 0 || i >= PAGES.length) return;
+      if (m.row === i) { m.row = i; openPage(PAGES[i]); }
+      else { m.row = i; sfx.nav(); }
+      return;
+    }
+    // a page: taps inside its panel are the page's own, in the panel's space
+    const pb = panelBox(m.page);
+    if (x < pb.x || x >= pb.x + pb.w || y < pb.y || y >= pb.y + pb.h) return;
+    const px = x - pb.x - PANEL_PAD, py = y - pb.y - PANEL_PAD;
+    if (m.page === 'settings') { settingsTap(px, py, SET_W, setH(), pageSettingsKey); return; }
+    if (m.page === 'skills') { skillsTap(px, py, m); return; }
     // the bag: a click picks a cell, a second click on it opens its menu
     if (m.page === 'inventory') {
-      const row = bagRowAt(x, y);
+      const row = bagRowAt(px, py);
       if (row < 0) return;
       if (m.row === row) openMenu(m); else { m.row = row; sfx.nav(); }
       return;
     }
-    if (m.page !== 'stats' || x < LIST.x || x >= LIST.x + LIST.w) return;
-    const row = statRows().findIndex((_, i) => y >= rowY(i) - 1.5 && y < rowY(i) - 1.5 + ROW);
+    if (m.page !== 'stats' || px < LIST.x || px >= LIST.x + LIST.w) return;
+    const row = statRows().findIndex((_, i) => py >= rowY(i) - 1.5 && py < rowY(i) - 1.5 + ROW);
     if (row < 0) return;
     if (m.row === row) spendRow(m);
     else { m.row = row; sfx.nav(); }

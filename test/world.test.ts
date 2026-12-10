@@ -890,7 +890,7 @@ describe('the world map (Esc menu MAP page)', () => {
     expect(mapUi.sel).toBe(-1);
   });
 
-  it('Down from the page strip picks the stop you\'re at', () => {
+  it('Down picks the stop you\'re at', () => {
     gotoPlace(START);
     gotoPlace({ path: 'shore', floor: 1 });
     gotoPlace(START);
