@@ -1206,6 +1206,18 @@ describe('settings', () => {
     expect(keysUi.open).toBe(true);
   });
 
+  it("clicking a value row's drawn '<' / '>' buttons steps it, as the keys do", () => {
+    openSettings();
+    settings.frameRate = '60';
+    const box = settingsBox(320, 180), row = SETTING_ROWS.indexOf('frameRate');
+    const y = box.y + SET_TOP + row * SET_ROW + 2, R = box.x + SET_W - 9;
+    settingsTap(R - 64, y, 320, 180); // the '<' button
+    expect(settings.frameRate).toBe('30');
+    expect(settingsUi.sel).toBe(row);
+    settingsTap(R - 2, y, 320, 180); // the '>' button
+    expect(settings.frameRate).toBe('60');
+  });
+
   it('the main menu opens them, and Esc goes back to the menu', () => {
     initMenu(() => {}, START);
     menu.sel = items().indexOf('settings');

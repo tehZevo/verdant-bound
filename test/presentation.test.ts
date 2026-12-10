@@ -329,6 +329,19 @@ describe('the stylist', () => {
       expect(stylist.open).toBe(false);
     });
 
+    it("clicking a look row's drawn '<' / '>' buttons steps it, as the keys do", () => {
+      openFromMenu();
+      const box = stylistBox(320, 180);
+      const rowY = (i: number): number => box.y + ST_TOP + i * 14 + 3;
+      const R = box.x + ST_ROWS_W - 9;
+      const skin = myLook().skin;
+      stylistTap(R - 42, rowY(3), 320, 180); // the '<' button
+      expect(myLook().skin).toBe((skin + LOOK_COUNTS.skin - 1) % LOOK_COUNTS.skin);
+      expect(stylist.sel).toBe(3);
+      stylistTap(R - 2, rowY(3), 320, 180); // the '>' button
+      expect(myLook().skin).toBe(skin);
+    });
+
     it('once your archer is made (saved), the LOOK row is locked', () => {
       save();
       openFromMenu();

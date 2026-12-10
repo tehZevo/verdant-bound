@@ -2,7 +2,7 @@ import { ctx } from './canvas';
 import { tinyText } from './tinyfont';
 import { ACTIONS, keyName } from './input';
 import { KEYS_ROW, KEYS_SHOWN, KEYS_TOP, KEYS_W, KEY_ROWS, keysBox, keysH, keysScroll, keysUi } from './keys';
-import { SET_ROW, SET_TOP, SET_W, setH, settingRows, SETTING_NAMES, settings, settingsBox, settingsUi, VOLUME_MAX, type SettingRow } from './settings';
+import { SET_ARROW_L, SET_ARROW_R, SET_ROW, SET_TOP, SET_W, setH, settingRows, SETTING_NAMES, settings, settingsBox, settingsUi, VOLUME_MAX, type SettingRow } from './settings';
 import { SMOOTHING_NAMES } from './viewsize';
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2';
@@ -32,8 +32,8 @@ export function drawSettings(w: number, h: number, paged = false): void {
     tinyText(ctx, SETTING_NAMES[row], b.x + 9, y, DIM, 'left');
     // the arrows bracket a slot wide enough for the longest value (UNLIMITED)
     const R = b.x + SET_W - 9;
-    tinyText(ctx, '<', R - 66, y, sel ? GOLD : DIM, 'left');
-    tinyText(ctx, '>', R, y, sel ? GOLD : DIM, 'right');
+    tinyText(ctx, '<', R - SET_ARROW_L, y, sel ? GOLD : DIM, 'left');
+    tinyText(ctx, '>', R - SET_ARROW_R, y, sel ? GOLD : DIM, 'right');
     tinyText(ctx, settingValue(row), R - 33, y, HI, 'center');
   });
   tinyText(ctx, 'ESC DONE', b.x + SET_W / 2, b.y + H - 11, DIM, 'center');

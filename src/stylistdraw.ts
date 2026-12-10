@@ -6,7 +6,7 @@ import { blinking } from './emotes';
 import { SELF } from './chat';
 import { BODY_NAMES, EYES, HAIR_COLS, HAT_NAMES, OUTFITS, SKINS, STYLE_NAMES, type Look } from './look';
 import { isBasic } from './townlooks';
-import { rowKey, shownLook, ST_H, ST_ROW, ST_ROWS_W, ST_TOP, ST_W, styleCost, stylist, stylistBox, stylistRows } from './stylist';
+import { rowKey, shownLook, ST_ARROW_L, ST_ARROW_R, ST_H, ST_ROW, ST_ROWS_W, ST_TOP, ST_W, styleCost, stylist, stylistBox, stylistRows } from './stylist';
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2';
 
@@ -38,8 +38,8 @@ export function drawStylist(w: number, h: number): void {
     if (!k) { tinyText(ctx, name, b.x + ST_ROWS_W / 2, y, sel ? GOLD : HI, 'center'); return; }
     tinyText(ctx, name, b.x + 9, y, DIM, 'left');
     const v = value(l, k), R = b.x + ST_ROWS_W - 9;
-    tinyText(ctx, '<', R - 44, y, sel ? GOLD : DIM, 'left');
-    tinyText(ctx, '>', R, y, sel ? GOLD : DIM, 'right');
+    tinyText(ctx, '<', R - ST_ARROW_L, y, sel ? GOLD : DIM, 'left');
+    tinyText(ctx, '>', R - ST_ARROW_R, y, sel ? GOLD : DIM, 'right');
     if (v.col) { ctx.fillStyle = '#000'; ctx.fillRect(R - 28, y - 1, 16, 7); ctx.fillStyle = v.col; ctx.fillRect(R - 27, y, 14, 5); }
     else tinyText(ctx, v.label, R - 20, y, HI, 'center');
     if (k !== 'body' && !isBasic(k, l[k])) tinyText(ctx, '*', R - 50, y, GOLD, 'left'); // a town stylist's extra

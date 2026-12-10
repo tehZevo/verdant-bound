@@ -3,6 +3,7 @@ import { lookKey, myLook, setMyLook, stepLook, type Look } from './look';
 import { offeredAt, unboughtExtras, unlockExtras } from './townlooks';
 import { wallet } from './economy';
 import { HATS } from './hatart';
+import { TINY_H, tinyWidth } from './tinyfont';
 
 /* ============================================================
    STYLIST
@@ -90,7 +91,23 @@ export const ST_W = 200, ST_H = 136, ST_ROW = 14, ST_TOP = 24, ST_ROWS_W = 136;
 export const stylistBox = (w: number, h: number): { x: number; y: number } =>
   ({ x: Math.round((w - ST_W) / 2), y: Math.round((h - ST_H) / 2) });
 
-/** A tap (view coords): on a look row, its left half steps back and its right
+/** Where the '<' / '>' buttons around a look value sit, as offsets from R
+ *  (9 px inside the rows column's right edge): '<' is drawn left-aligned at
+ *  R − 44, '>' right-aligned at R. drawStylist and the tap hit-test share these. */
+export const ST_ARROW_L = 44, ST_ARROW_R = 0;
+
+/** Which of a row's drawn '<' / '>' buttons a tap lands on (null when it
+ *  lands elsewhere on the row): the glyph plus 1 px of slack each side. */
+export function stylistArrowAt(x: number, y: number, b: { x: number; y: number }, row: number): 'left' | 'right' | null {
+  const R = b.x + ST_ROWS_W - 9, y0 = b.y + ST_TOP + row * ST_ROW + 1;
+  if (y < y0 - 1 || y > y0 + TINY_H) return null;
+  if (x >= R - ST_ARROW_L - 1 && x <= R - ST_ARROW_L + tinyWidth('<')) return 'left';
+  if (x >= R - ST_ARROW_R - tinyWidth('>') - 1 && x <= R - ST_ARROW_R) return 'right';
+  return null;
+}
+
+/** A tap (view coords): on a look row, its drawn '<' / '>' buttons step the
+ *  value as the keys do, else the row's left half steps back and its right
  *  half forward; DONE keeps the look; anywhere outside the window walks away. */
 export function stylistTap(x: number, y: number, w: number, h: number): void {
   const b = stylistBox(w, h);
@@ -100,5 +117,7 @@ export function stylistTap(x: number, y: number, w: number, h: number): void {
   const rx = x - b.x;
   if (rx >= ST_ROWS_W) return; // the preview
   stylist.sel = row;
-  stylistKey(!rowKey(row) ? 'enter' : rx < ST_ROWS_W / 2 ? 'left' : 'right');
+  const k = rowKey(row);
+  const arrow = k ? stylistArrowAt(x, y, b, row) : null;
+  stylistKey(arrow ?? (!k ? 'enter' : rx < ST_ROWS_W / 2 ? 'left' : 'right'));
 }
