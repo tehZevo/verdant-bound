@@ -10,7 +10,7 @@ import { miniRect } from './minimap';
 import { drawItemIcon, itemTile } from './itemicons';
 import { foodCount, inventory, type FloorItem, type Item, type PotionKind } from './inventory';
 import { drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopCompare, shopRows, stockCount, trainer, wallet, type ShopCompare, type ShopRow } from './economy';
-import { board, boardRows, isDone, QUEST_MAX, questTarget, quests, REROLL_PRICE } from './quests';
+import { board, boardRows, isDone, QUEST_MAX, questProgress, questTarget, quests, REROLL_PRICE } from './quests';
 import type { Npc } from './types';
 import { art } from './artsheets';
 import { benchHere, chair } from './chairs';
@@ -168,7 +168,7 @@ export function drawBoard(): void {
       return;
     }
     const { q, active } = row;
-    const tag = active === null ? 'NEW' : isDone(q) ? 'DONE' : `${q.have}/${q.need}`;
+    const tag = active === null ? 'NEW' : isDone(q) ? 'DONE' : `${questProgress(q)}/${q.need}`;
     const col = active === null ? DIM : isDone(q) ? '#9be89b' : HI;
     tinyText(ctx, `${tag}  ${active === null ? `${q.need} ` : ''}${questTarget(q)}`, bx + 9, y, col, 'left');
     tinyText(ctx, `${q.exp}XP ${q.coins}G`, bx + bw - 9, y, GOLD, 'right');
@@ -177,7 +177,7 @@ export function drawBoard(): void {
 
 /** HUD lines for your active quests: [text, finished]. */
 export const questLines = (): [string, boolean][] =>
-  quests.map((q) => [isDone(q) ? `${questTarget(q)} DONE` : `${questTarget(q)} ${q.have}/${q.need}`, isDone(q)]);
+  quests.map((q) => [isDone(q) ? `${questTarget(q)} DONE` : `${questTarget(q)} ${questProgress(q)}/${q.need}`, isDone(q)]);
 
 /** The wallet line for the HUD: the gold. The potions have their own slots. */
 export const walletLine = (): string => `${wallet.coins}G`;

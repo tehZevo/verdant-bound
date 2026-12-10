@@ -4,9 +4,9 @@ import { killMob } from '../src/combat';
 import { MOB_TYPES } from '../src/config';
 import { NPC_R, wallet } from '../src/economy';
 import { areaMobs } from '../src/floor';
-import { board, boardOffers, boardRows, loadQuests, questKill, quests, questTarget, questTrophy, REROLL_PRICE, type Quest } from '../src/quests';
+import { accept, board, boardOffers, boardRows, isDone, loadQuests, questKill, questProgress, quests, questTarget, turnIn, REROLL_PRICE, type Quest } from '../src/quests';
 import { gearDrops, takeGear } from '../src/gear';
-import { inventory } from '../src/inventory';
+import { addTrophy, inventory, trophyCount } from '../src/inventory';
 import { apply, snapshot } from '../src/save';
 import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { areaOf, pathsFrom, START, TOWNS } from '../src/world';
@@ -23,15 +23,15 @@ function openBoard(): void {
   tap('up');
 }
 
-/** One unit of progress on a quest: a kill, or one of the mob's trophies. */
+/** One unit of progress on a quest: a kill, or one of its trophies into the bag. */
 function progress(q: Quest): void {
   if (q.kind === 'kill') questKill(q.mob);
-  else questTrophy(q.mob, 1);
+  else addTrophy(questTarget(q), 1);
 }
 
-/** Pick up one trophy dropped by `mob`, the way the player takes it off the floor. */
-function pickUpTrophy(mob: string, trophy: string): void {
-  const d = { item: { what: 'trophy' as const, trophy, count: 1 }, x: 0, y: 0, vy: 0, landed: true, t: 9, from: mob };
+/** Take one trophy off the floor, the way the player picks it up. */
+function pickUpTrophy(trophy: string, count = 1): void {
+  const d = { item: { what: 'trophy' as const, trophy, count }, x: 0, y: 0, vy: 0, landed: true, t: 9 };
   gearDrops.push(d);
   takeGear(d);
 }
@@ -99,7 +99,7 @@ describe('quest boards', () => {
     const q = quests[0];
     for (let i = 0; i < q.need + 3; i++) progress(q);
     progress({ ...q, mob: 'Nobody' });
-    expect(q.have).toBe(q.need);
+    expect(questProgress(q)).toBe(q.need);
   });
 
   it('Z hands in a finished quest for EXP and coins', () => {
@@ -230,24 +230,63 @@ describe('collect quests', () => {
       loadQuests([{ kind: 'collect', mob: 'Garden Snail', need: 3, have: 0, exp: 5, coins: 5 }]);
     });
 
-    it('a trophy picked up from the mob counts', () => {
-      pickUpTrophy('Garden Snail', 'Blue Shell');
-      expect(quests[0].have).toBe(1);
+    it('a quest taken with the trophies in the bag is done at once', () => {
+      loadQuests([]);
+      addTrophy('Blue Shell', 3);
+      expect(accept({ kind: 'collect', mob: 'Garden Snail', need: 3, have: 0, exp: 5, coins: 5 })).toBe(true);
+      expect(isDone(quests[0])).toBe(true);
     });
 
-    it('the same trophy from another mob does not count', () => {
-      pickUpTrophy('Blue Crab', 'Blue Shell');
-      expect(quests[0].have).toBe(0);
+    it('a trophy picked up counts', () => {
+      pickUpTrophy('Blue Shell');
+      expect(questProgress(quests[0])).toBe(1);
+    });
+
+    it('a pickup of several pieces counts each one', () => {
+      pickUpTrophy('Blue Shell', 2);
+      expect(questProgress(quests[0])).toBe(2);
+    });
+
+    it('one trophy shared by two mobs counts toward both quests', () => {
+      loadQuests([
+        { kind: 'collect', mob: 'Garden Snail', need: 3, have: 0, exp: 5, coins: 5 },
+        { kind: 'collect', mob: 'Blue Crab', need: 3, have: 0, exp: 5, coins: 5 },
+      ]);
+      addTrophy('Blue Shell', 2);
+      expect(questProgress(quests[0])).toBe(2);
+      expect(questProgress(quests[1])).toBe(2);
     });
 
     it('a kill does not count', () => {
       questKill('Garden Snail');
-      expect(quests[0].have).toBe(0);
+      expect(questProgress(quests[0])).toBe(0);
     });
 
-    it('a pickup of several pieces counts each one', () => {
-      questTrophy('Garden Snail', 2);
-      expect(quests[0].have).toBe(2);
+    it('progress is capped at the need', () => {
+      addTrophy('Blue Shell', 5);
+      expect(questProgress(quests[0])).toBe(3);
+    });
+
+    it('losing the trophies un-completes the quest until you carry enough again', () => {
+      addTrophy('Blue Shell', 3);
+      expect(isDone(quests[0])).toBe(true);
+      inventory.length = 0; // sold or tossed
+      expect(isDone(quests[0])).toBe(false);
+      addTrophy('Blue Shell', 3);
+      expect(isDone(quests[0])).toBe(true);
+    });
+
+    it('a saved collect quest counts the bag, not its saved progress', () => {
+      loadQuests([{ kind: 'collect', mob: 'Garden Snail', need: 3, have: 2, exp: 5, coins: 5 }]);
+      expect(questProgress(quests[0])).toBe(0);
+      addTrophy('Blue Shell', 2);
+      expect(questProgress(quests[0])).toBe(2);
+    });
+
+    it('turning in keeps the trophies', () => {
+      addTrophy('Blue Shell', 3);
+      expect(turnIn(0)).toBe(true);
+      expect(trophyCount('Blue Shell')).toBe(3);
     });
 
     it('the kind survives a save and load', () => {

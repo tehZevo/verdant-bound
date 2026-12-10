@@ -7,6 +7,7 @@ import { areaMobs } from './floor';
 import { mobLevel, pathsFrom, pathsInto, START_TOWN, townArea, townDepth } from './world';
 import { MOB_TYPES } from './config';
 import { wallet } from './economy';
+import { trophyCount } from './inventory';
 import { sfx } from './audio';
 
 /* ============================================================
@@ -16,12 +17,16 @@ import { sfx } from './audio';
    defeat N of one kind, or bring N of its trophies, then come back to any
    board for EXP and coins. Each visit to a town posts a fresh random mix
    of the two kinds; a paid re-roll refreshes them on the spot. Up to
-   QUEST_MAX are active at once; progress counts on any floor and is saved.
+   QUEST_MAX are active at once; a kill quest's progress counts on any floor
+   and is saved, while a collect quest's progress is what the bag holds (see
+   questProgress).
    ============================================================ */
 
-/** A kill quest counts kills; a collect quest counts the mob's trophies picked up. */
+/** A kill quest counts kills; a collect quest counts the mob's trophies carried. */
 export type QuestKind = 'kill' | 'collect';
 
+/** An active quest. A kill quest's `have` counts its kills; a collect quest
+ *  ignores it — its progress is derived from the bag (see questProgress). */
 export interface Quest { kind: QuestKind; mob: string; need: number; have: number; exp: number; coins: number }
 
 export const QUEST_MAX = 3;
@@ -75,20 +80,11 @@ export function rerollBoard(): boolean {
 /** Are these the same quest (one enemy, one kind)? */
 const sameQuest = (a: Quest, b: Quest): boolean => a.mob === b.mob && a.kind === b.kind;
 
-/** Add `n` to every unfinished active quest of this kind for this enemy. */
-function advance(kind: QuestKind, mob: string, n: number): void {
-  for (const q of quests) if (q.kind === kind && q.mob === mob) q.have = Math.min(q.need, q.have + n);
-}
-
-/** A defeated enemy counts toward every active kill quest for its kind. */
+/** A defeated enemy counts toward every active kill quest for its kind. A
+ *  collect quest is not counted here: its progress mirrors the bag (see
+ *  questProgress), so trophies you carry — however they got there — count. */
 export function questKill(name: string): void {
-  advance('kill', name, 1);
-}
-
-/** Trophies picked up from an enemy's drops count toward every active collect
- *  quest for it, piece by piece (a boss's several trophies each count). */
-export function questTrophy(mob: string, n: number): void {
-  advance('collect', mob, n);
+  for (const q of quests) if (q.kind === 'kill' && q.mob === name) q.have = Math.min(q.need, q.have + 1);
 }
 
 /** What a quest names: the enemy to defeat, or the trophy to bring (an enemy
@@ -99,7 +95,14 @@ export function questTarget(q: Quest): string {
   return drops?.length === 1 ? drops[0] : `${q.mob} Trophy`;
 }
 
-export const isDone = (q: Quest): boolean => q.have >= q.need;
+/** A quest's progress: a kill quest counts its kills; a collect quest counts
+ *  the trophies the bag holds for it, live — what you already carry counts at
+ *  once, and losing trophies lowers it — capped at the need. */
+export function questProgress(q: Quest): number {
+  return q.kind === 'collect' ? Math.min(q.need, trophyCount(questTarget(q))) : q.have;
+}
+
+export const isDone = (q: Quest): boolean => questProgress(q) >= q.need;
 
 /** Take a posted quest (not if you're full or already on the same one). */
 export function accept(q: Quest): boolean {
