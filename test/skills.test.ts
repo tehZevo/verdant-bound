@@ -1147,6 +1147,13 @@ describe('Trefoil Tempest (R)', () => {
   });
 });
 
+describe('the stunned bonus in the descs', () => {
+  it('Electric Blitz and Crystal Tide state their +30% vs stunned (#1549)', () => {
+    expect(SKILLS['electric-blitz'].desc).toContain('+30% vs stunned');
+    expect(SKILLS['crystal-tide'].desc).toContain('+30% vs stunned');
+  });
+});
+
 describe('the 4th job\'s MP costs', () => {
   it('come down across the board (#1548)', () => {
     const costs = (['bolt-flurry', 'electric-blitz', 'cyclone-sweep', 'crystal-tide', 'trefoil-tempest'] as SkillKey[])
