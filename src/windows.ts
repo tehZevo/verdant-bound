@@ -30,7 +30,7 @@ export function windowInput(dt: number): boolean {
   // ADVANCE asks before the menu closes)
   if (confirmUi.open) { confirmInput(); return true; }
   if (warpUi.open) { warpInput(); return true; }
-  if (shop.open) { shopInput(); return true; }
+  if (shop.open) { shopInput(dt); return true; }
   if (trainer.open) { trainerInput(); return true; }
   if (petShop.open) { petShopInput(); return true; }
   if (chairShop.open) { chairShopInput(); return true; }

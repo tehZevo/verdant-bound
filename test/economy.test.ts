@@ -9,6 +9,7 @@ import {
   RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopCompare, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
+import { setKey } from '../src/input';
 import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, addFood, inventory } from '../src/inventory';
 import { FADE_CYCLE, FADE_T, compareLine, fadeAlpha, foodSlot, foodSlotCount, potionSlot, potionSlotCount, shopBox, shopCompareBox, walletLine } from '../src/economydraw';
 import { miniRect } from '../src/minimap';
@@ -374,6 +375,7 @@ describe('the shop', () => {
     gotoPlace(START);
   });
   afterEach(() => {
+    if (shop.qtyOpen) tap('escape');
     if (shop.open) tap('escape');
     release();
   });
@@ -394,7 +396,8 @@ describe('the shop', () => {
     standAt(keeper());
     tap('up');
     expect(shop.open).toBe(true);
-    tap('z');
+    tap('z'); // the quantity dialog opens at 01 (#1516)
+    tap('z'); // it trades the count
     expect(wallet.coins).toBe(5);
     expect(wallet.hp).toBe(1);
   });
@@ -422,6 +425,7 @@ describe('the shop', () => {
     wallet.coins = bow.price;
     shop.sel = stock.indexOf(bow);
     tap('z');
+    tap('z'); // the quantity dialog confirms the single piece
     expect(wallet.coins).toBe(0);
     // it goes into the inventory, not straight onto your back
     expect(inventory).toEqual([{ what: 'gear', gear: bow.item }]);
@@ -429,6 +433,7 @@ describe('the shop', () => {
     wallet.coins = armor.price - 1;
     shop.sel = stock.indexOf(armor);
     tap('z');
+    tap('z'); // the count cannot pass what the wallet covers; the trade is refused
     expect(wallet.coins).toBe(armor.price - 1);
     expect(gear.armor?.name).toBe('Linen Tabard'); // refused: the starting tabard stays on
   });
@@ -555,7 +560,8 @@ describe('the shop', () => {
     tap('up');
     tap('right');
     wallet.coins = 0;
-    tap('x');
+    tap('x'); // the quantity dialog opens
+    tap('z'); // it trades the count
     expect(wallet.coins).toBe(Math.round(potionPrice('mp', 'tiny') / 2));
     expect(wallet.mp).toBe(2);
     expect(inventory).toHaveLength(1); // the stack stays in the grid
@@ -569,6 +575,7 @@ describe('the shop', () => {
     tap('right');
     wallet.coins = 0;
     tap('x');
+    tap('z');
     expect(wallet.coins).toBe(Math.round(potionPrice('hp', 'tiny') / 2));
     expect(wallet.hp).toBe(0);
     expect(inventory).toHaveLength(0);
@@ -585,9 +592,10 @@ describe('the shop', () => {
     expect(row.name).toBe('Blue Shell');
     expect(row.count).toBe(7);
     expect(row.price).toBe(Math.round(2.5 * coinBase(1)));
-    // one tap takes the whole stack
+    // one confirm takes the whole stack: a trophy sells as the single transaction it is
     wallet.coins = 0;
     tap('x');
+    tap('z');
     expect(wallet.coins).toBe(row.price);
     expect(inventory).toHaveLength(0);
   });
@@ -601,7 +609,8 @@ describe('the shop', () => {
     tap('up');
     tap('right'); // over to the SELL side: the bow is your whole bag
     wallet.coins = 0;
-    tap('z');
+    tap('z'); // the quantity dialog opens; gear is a single item
+    tap('z'); // trading it asks first, as today
     expect(confirmUi.open).toBe(true);
     expect(confirmUi.title).toBe('SELL THIS GEAR? IT WOULD RAISE YOUR WATT');
     tap('z'); // yes
@@ -618,7 +627,8 @@ describe('the shop', () => {
     tap('up');
     tap('right');
     wallet.coins = 0;
-    tap('z');
+    tap('z'); // the quantity dialog opens; gear is a single item
+    tap('z'); // trading it asks first, as today
     expect(confirmUi.open).toBe(true);
     expect(confirmUi.title).toBe('SELL THIS GEAR? IT WOULD RAISE YOUR DEF');
     tap('down'); // flip to NO
@@ -636,7 +646,8 @@ describe('the shop', () => {
     tap('up');
     tap('right');
     wallet.coins = 0;
-    tap('z');
+    tap('z'); // the quantity dialog opens
+    tap('z'); // it sells straight through
     expect(confirmUi.open).toBe(false);
     expect(wallet.coins).toBe(Math.round(gearPrice(20, 'weapon') / 2));
     expect(inventory).toHaveLength(0);
@@ -663,8 +674,155 @@ describe('the shop', () => {
     tap('right');
     wallet.coins = 0;
     tap('x');
+    tap('z');
     expect(wallet.coins).toBe(0);
     expect(wallet.hp).toBe(0);
+  });
+
+  describe('the quantity selector (#1516)', () => {
+    /** The shop's first HP row, from one stock call so the row and its index agree. */
+    const hpStock = () => {
+      const stock = shopStock();
+      return { stock, row: stock.find((r) => r.kind === 'hp')! };
+    };
+
+    it('Z on a row opens the dialog at 01, and Esc backs out without trading', () => {
+      clearGear();
+      wallet.coins = 100;
+      standAt(keeper());
+      tap('up');
+      tap('z');
+      expect(shop.qtyOpen).toBe(true);
+      expect(shop.qty).toBe(1);
+      tap('escape');
+      expect(shop.qtyOpen).toBe(false);
+      expect(shop.open).toBe(true); // the window stays; only the dialog closes
+      expect(wallet.coins).toBe(100);
+      expect(potionCount('hp')).toBe(0);
+    });
+
+    it('Up and Down step the count by one, wrapping at both ends', () => {
+      const { stock, row } = hpStock();
+      wallet.coins = 10 * row.price;
+      standAt(keeper());
+      tap('up');
+      shop.sel = stock.indexOf(row);
+      tap('z');
+      tap('up');
+      expect(shop.qty).toBe(2);
+      tap('down');
+      expect(shop.qty).toBe(1);
+      tap('down'); // 01 wraps to the max
+      expect(shop.qty).toBe(10);
+      tap('up'); // the max wraps back to 01
+      expect(shop.qty).toBe(1);
+    });
+
+    it('the count never passes what the wallet covers', () => {
+      const { stock, row } = hpStock();
+      wallet.coins = 3 * row.price + row.price - 1; // three affordable, not four
+      standAt(keeper());
+      tap('up');
+      shop.sel = stock.indexOf(row);
+      tap('z');
+      tap('down'); // 01 wraps to the cap
+      expect(shop.qty).toBe(3);
+    });
+
+    it('holding a direction repeats faster than tapping', () => {
+      const { stock, row } = hpStock();
+      wallet.coins = 50 * row.price;
+      standAt(keeper());
+      tap('up');
+      shop.sel = stock.indexOf(row);
+      tap('z');
+      setKey('up', true);
+      step(20);
+      setKey('up', false);
+      expect(shop.qty).toBeGreaterThanOrEqual(3); // tapping alone would leave it at 1
+      expect(shop.qty).toBeLessThanOrEqual(50);
+    });
+
+    it('Z trades exactly the count: the coins leave and the bag fills by N', () => {
+      clearGear();
+      const { stock, row } = hpStock();
+      wallet.coins = 5 * row.price;
+      standAt(keeper());
+      tap('up');
+      shop.sel = stock.indexOf(row);
+      tap('z');
+      tap('up'); tap('up'); tap('up'); tap('up');
+      expect(shop.qty).toBe(5);
+      tap('z');
+      expect(shop.qtyOpen).toBe(false);
+      expect(wallet.coins).toBe(0);
+      expect(potionCount('hp', row.tier)).toBe(5);
+    });
+
+    it('the sell side trades a count out of the bag', () => {
+      clearGear();
+      addPotion('hp', 5);
+      standAt(keeper());
+      tap('up');
+      tap('right'); // the SELL side: the potion stack is row one
+      tap('z'); // the dialog opens at 01
+      tap('up');
+      tap('up');
+      expect(shop.qty).toBe(3);
+      const row = sellList()[0];
+      wallet.coins = 0;
+      tap('z');
+      expect(shop.qtyOpen).toBe(false);
+      expect(wallet.coins).toBe(3 * row.price);
+      expect(potionCount('hp', row.tier)).toBe(2); // five off the stack, three sold
+    });
+
+    it('the sell count wraps to what the bag holds, not past it', () => {
+      clearGear();
+      addPotion('hp', 2);
+      standAt(keeper());
+      tap('up');
+      tap('right');
+      tap('z');
+      tap('down'); // 01 wraps to the bag's 2
+      expect(shop.qty).toBe(2);
+      tap('up'); // the max wraps back to 01
+      expect(shop.qty).toBe(1);
+    });
+
+    it('a gear row stays at 1 and buys the single piece', () => {
+      clearGear();
+      const stock = shopStock();
+      const bow = stock.find((r) => r.kind === 'weapon')!;
+      wallet.coins = bow.price;
+      standAt(keeper());
+      tap('up');
+      shop.sel = stock.indexOf(bow);
+      tap('z');
+      tap('up');
+      tap('down');
+      expect(shop.qty).toBe(1); // gear never moves off one
+      tap('z');
+      expect(wallet.coins).toBe(0);
+      expect(inventory).toEqual([{ what: 'gear', gear: bow.item }]);
+    });
+
+    it('Left and Right do nothing inside the dialog', () => {
+      clearGear();
+      wallet.coins = 999;
+      standAt(keeper());
+      tap('up');
+      tap('z');
+      tap('left');
+      expect(shop.selling).toBe(false); // the side did not flip
+      expect(shop.qtyOpen).toBe(true); // and the dialog did not close
+      tap('right');
+      expect(shop.selling).toBe(false);
+      const price = shopStock()[shop.sel].price;
+      tap('z'); // still trades on the buy side, untouched by the flips
+      expect(shop.qtyOpen).toBe(false);
+      expect(wallet.coins).toBe(999 - price);
+    });
   });
 });
 

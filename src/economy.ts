@@ -1,7 +1,7 @@
 import { bump } from './achievements';
 import { P, startsLearned } from './config';
 import { game, levelCurve, player } from './state';
-import { confirmed, pressed } from './input';
+import { confirmed, pressed, repeated } from './input';
 import { surfaceBetween, surfaceYAt } from './physics';
 import { sfx } from './audio';
 import { openStylist } from './stylist';
@@ -329,8 +329,10 @@ export function npcNear(): Npc | null {
 
 /** The shop window (open while browsing; the world waits). `sel` indexes
  *  whichever list is showing, and `selling` picks the list: the shop's stock
- *  to buy from, your bag to sell from. */
-export const shop = { open: false, sel: 0, selling: false };
+ *  to buy from, your bag to sell from. `qty`/`qtyOpen` hold the quantity
+ *  dialog over the window (#1516): the two-digit count Z confirms for a buy
+ *  or a sell. */
+export const shop = { open: false, sel: 0, selling: false, qty: 1, qtyOpen: false };
 /** A line in the shop window. Potions are always stocked; the
  *  gear rows are made for the town you are standing in (see shopStock).
  *  The sell list uses the same shape for a row of your bag (see sellList). */
@@ -525,14 +527,17 @@ export function shopCompare(): ShopCompare | null {
 }
 
 /** Z on a sell row: gear that would beat what you wear asks first (#1221),
- *  and spare gear, potions and trophies sell straight away. */
-function sellRow(row: ShopRow): void {
+ *  and spare gear, potions and trophies sell straight away. `n` is the
+ *  quantity dialog's count (#1516): a potion or pet food stack peels one at
+ *  a time, up to what the bag holds; gear and trophy stacks sell as the
+ *  single transaction they are. */
+function sellRow(row: ShopRow, n = 1): void {
   const g = row.item;
   if (g && beatsEquipped(g)) {
     openConfirm(`SELL THIS GEAR? IT WOULD RAISE YOUR ${g.kind === 'weapon' ? 'WATT' : 'DEF'}`, () => { sell(row); });
     return;
   }
-  sell(row);
+  for (let i = 0; i < n; i++) if (!sell(row)) break;
 }
 
 /** Sell one of the row's item: a whole piece off the grid, one potion off its
@@ -555,7 +560,7 @@ export function talk(): boolean {
   if (!player.onGround || player.climb || !pressed('up')) return false;
   const n = npcNear();
   if (!n) return false;
-  if (n.kind === 'shop') { shop.open = true; shop.sel = 0; shop.selling = false; }
+  if (n.kind === 'shop') { shop.open = true; shop.sel = 0; shop.selling = false; shop.qty = 1; shop.qtyOpen = false; }
   if (n.kind === 'sage') { trainer.open = true; trainer.sel = 0; }
   if (n.kind === 'pets') openPetShop();
   if (n.kind === 'stylist') openStylist(placeName(game.floor.place));
@@ -568,6 +573,7 @@ export function talk(): boolean {
 /** A click on the shop's BUY / SELL tab bar switches sides (the tabs are
  *  clickable, as the Esc menu's strip is). */
 export function shopTap(x: number, y: number): void {
+  if (shop.qtyOpen) return; // the quantity dialog holds the window (#1516)
   for (const selling of [false, true]) {
     const r = shopTabBox(selling);
     if (!hits(r, x, y)) continue;
@@ -586,19 +592,60 @@ function cross(d: -1 | 1): void {
 }
 
 /** Shop input: Left/Right flip the window between the stock you buy from and
- *  the bag you sell to, Up/Down pick a row, Z (or X) buys or sells, Esc closes. */
-export function shopInput(): void {
+ *  the bag you sell to, Up/Down pick a row, Z (or X) opens that row's quantity
+ *  dialog (#1516), Esc closes. */
+export function shopInput(dt: number): void {
+  if (shop.qtyOpen) { qtyInput(dt); return; }
   if (pressed('left') || pressed('right')) { cross(pressed('right') ? 1 : -1); sfx.nav(); return; }
   const rows = shopRows(), n = rows.length;
   if (!n) { if (pressed('escape')) { shop.open = false; sfx.cancel(); } return; }
   shop.sel = Math.min(shop.sel, n - 1);
   if (pressed('up')) { shop.sel = (shop.sel + n - 1) % n; sfx.nav(); }
   if (pressed('down')) { shop.sel = (shop.sel + 1) % n; sfx.nav(); }
-  if (pressed('double-shot') || pressed('enter') || pressed(' ') || pressed('x')) {
-    if (shop.selling) sellRow(rows[shop.sel]); else buy(rows[shop.sel]);
-    sfx.confirm();
-  }
+  if (pressed('double-shot') || pressed('enter') || pressed(' ') || pressed('x')) openQty();
   if (pressed('escape')) { shop.open = false; sfx.cancel(); }
+}
+
+/** The most the quantity dialog can take for a row (#1516): gear is a single
+ *  item; on the sell side a potion or pet food stack peels one at a time, up
+ *  to what the bag holds, and anything sold whole (a trophy stack) is one;
+ *  on the buy side the wallet caps it at what it can cover. At most 99. */
+export function qtyMax(row: ShopRow): number {
+  if (row.item) return 1;
+  if (shop.selling) {
+    const item = row.slot !== undefined ? inventory[row.slot] : undefined;
+    return item?.what === 'potion' || item?.what === 'food' ? Math.min(99, row.count ?? 1) : 1;
+  }
+  return Math.min(99, Math.floor(wallet.coins / row.price));
+}
+
+/** Z on a row opens its quantity dialog (#1516): the two-digit count starts
+ *  at 01, bounded by the row's own caps (see qtyMax). */
+function openQty(): void {
+  if (!shopRows()[shop.sel]) return;
+  shop.qty = 1;
+  shop.qtyOpen = true;
+  sfx.nav();
+}
+
+/** The quantity dialog's keys (#1516): Up/Down step the count — held, on the
+ *  menu repeat, and wrapping at both ends (Down at 01 goes to the row's max,
+ *  Up at the max to 01) — Z trades the count, Esc backs out to the row.
+ *  Left/Right do nothing: the sides were flipped before opening. */
+function qtyInput(dt: number): void {
+  const row = shopRows()[shop.sel];
+  const max = row ? Math.max(1, qtyMax(row)) : 1;
+  if (repeated('down', dt)) { shop.qty = shop.qty > 1 ? shop.qty - 1 : max; sfx.nav(); }
+  if (repeated('up', dt)) { shop.qty = shop.qty < max ? shop.qty + 1 : 1; sfx.nav(); }
+  if (pressed('double-shot') || pressed('enter') || pressed(' ') || pressed('x')) {
+    shop.qtyOpen = false;
+    if (!row) return;
+    sfx.confirm();
+    if (shop.selling) sellRow(row, shop.qty);
+    else for (let i = 0; i < shop.qty; i++) if (!buy(row)) break; // coins only leave for what arrives
+    return;
+  }
+  if (pressed('escape')) { shop.qtyOpen = false; sfx.cancel(); }
 }
 
 /** The sage's menu rows: the job to take (when one is ready), then the two
