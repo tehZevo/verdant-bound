@@ -29,6 +29,9 @@ export interface Layer {
   /** The row Down lands on when it descends into this list with nothing
    *  picked (default: the first). */
   home?: () => number;
+  /** How far Up/Down move through the list: a grid's column count, so they
+   *  step a row instead of one cell. Defaults to one. */
+  vstep?: number;
 }
 
 /** A window's stack, bottom (its list) first, and the layer the cursor is in. */
@@ -42,25 +45,29 @@ const cur = (n: Nav): Layer => n.layers[n.layer];
 /** A layer's own Up/Down: a list, or a tab row running down the page. */
 const rows = (l: Layer): boolean => !l.tabs || !!l.vertical;
 
-/** Up: move up the list, or climb to the layer above once at its top.
- *  Climbing out of a plain list clears its row, so only one layer shows a
- *  selection (and coming back down starts at the top). Returns whether the
- *  cursor actually moved, so a caller can sound the move. */
+/** Up: move up the list, or climb to the layer above once at its top. A grid
+ *  steps a whole row at a time (its layer's vstep). Climbing out of a plain
+ *  list clears its row, so only one layer shows a selection (and coming back
+ *  down starts at the top). Returns whether the cursor actually moved, so a
+ *  caller can sound the move. */
 export function navUp(n: Nav): boolean {
   const l = cur(n);
-  if (rows(l) && l.get() > 0) { l.set(l.get() - 1); return true; }
+  if (rows(l) && l.get() - (l.vstep ?? 1) >= 0) { l.set(l.get() - (l.vstep ?? 1)); return true; }
   if (n.layer + 1 >= n.layers.length) return false;
   if (!l.tabs) l.set(-1);
   n.layer++;
   return true;
 }
 
-/** Down: move down the list, or descend once at its bottom. Descending into a
- *  list that has nothing picked yet lands on its home row (the first, unless
- *  the list remembers another). Returns whether the cursor actually moved. */
+/** Down: move down the list, or descend once at its bottom. A grid steps a
+ *  whole row at a time (its layer's vstep), clamped to the last row.
+ *  Descending into a list that has nothing picked yet lands on its home row
+ *  (the first, unless the list remembers another). Returns whether the cursor
+ *  actually moved. */
 export function navDown(n: Nav): boolean {
   const l = cur(n);
-  if (rows(l) && l.get() + 1 < l.count()) { l.set(l.get() + 1); return true; }
+  const n0 = l.count();
+  if (rows(l) && l.get() < n0 - 1) { l.set(Math.min(n0 - 1, l.get() + (l.vstep ?? 1))); return true; }
   if (n.layer <= 0) return false;
   n.layer--;
   const below = cur(n);
