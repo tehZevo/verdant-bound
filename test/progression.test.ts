@@ -380,6 +380,10 @@ describe('equipment', () => {
       });
     });
 
+    it('the game-wide gear rate is 1 in 500 (#1539)', () => {
+      expect(P.LOOT_RATES.gear).toBe(1 / 500);
+    });
+
     it('a mob\'s list is plain trophies and each one rolls on its own', () => {
       gearDrops.length = 0;
       const m = dummy(100);
