@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sfx } from '../src/audio';
-import { arena, dummy, memoryStorage, release, step, tap } from './helpers';
+import { arena, climb, dummy, memoryStorage, release, step, tap } from './helpers';
 import { ELITE, P } from '../src/config';
 import { JOBS, MAX_LEVEL } from '../src/progress';
 import { killMob } from '../src/combat';
@@ -18,7 +18,15 @@ import { ICON } from '../src/icons';
 import { GEAR_ART } from '../src/gearart';
 import { apply, clearSave, load, save, snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
-import { mobLevel, START } from '../src/world';
+import { mobLevel, isPathEnd, START } from '../src/world';
+import { BOSS, bossAlive } from '../src/boss';
+
+/** How many floors up the first area's last floor (its boss floor) is. */
+function firstBossFloor(): number {
+  let n = 1;
+  while (!isPathEnd(climb(n))) n++;
+  return n;
+}
 
 /** Town folk who aren't shopkeepers or trainers. */
 
@@ -121,6 +129,23 @@ describe('drops land in evenly spaced slots (#1389)', () => {
     const xs = drops.map((d) => d.x).sort((a, b) => a - b);
     xs.forEach((x, i) => expect(x).toBe(xs[0] + i * 16)); // evenly spaced, 16px apart
     expect((xs[0] + xs[xs.length - 1]) / 2).toBe(m.x); // symmetric about the mob
+  });
+
+  it('a boss\'s piles spawn in evenly spaced slots about it, symmetric (#1525)', () => {
+    gotoPlace(climb(firstBossFloor()));
+    step(1); // sync to the new floor, so the kill's drops are not swept as stale
+    const boss = bossAlive()!;
+    vi.spyOn(Math, 'random').mockReturnValue(0.99); // coins only: the batch holds no other loot
+    killMob(boss);
+    vi.restoreAllMocks();
+    expect(drops.length).toBe(BOSS.COINS + 1); // the boss's own drop and its bonus piles
+    // they all leave from the boss itself, not from a fan of offsets
+    const all = [...drops, ...gearDrops];
+    for (const d of all) expect(d.x).toBe(boss.x);
+    step(Math.ceil(DROP_FLY_T / P.STEP) + 8); // the flight out of the boss, and the settle
+    const xs = all.map((d) => d.x).sort((a, b) => a - b);
+    xs.forEach((x, i) => expect(x).toBeCloseTo(xs[0] + i * 16, 6)); // evenly spaced, 16px apart
+    expect((xs[0] + xs[xs.length - 1]) / 2).toBeCloseTo(boss.x, 6); // symmetric about the boss
   });
 
   it('drops fly out of the enemy on an arc into their slots (#1439)', () => {
