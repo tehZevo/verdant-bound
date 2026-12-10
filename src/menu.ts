@@ -6,6 +6,7 @@ import { openStylist, stylist, stylistKey } from './stylist';
 import { openSettings, settingsKey, settingsUi } from './settings';
 import { achKey, achUi, openAchievements } from './achievements';
 import { game } from './state';
+import { sfx } from './audio';
 
 /* ============================================================
    MAIN MENU
@@ -117,6 +118,7 @@ function stepChannel(d: number): void {
   const ch = channelChoices();
   const i = Math.max(0, ch.indexOf(menu.channel));
   menu.channel = ch[(i + d + ch.length) % ch.length];
+  sfx.nav();
 }
 
 /** The mode row: switch the session between online and solo (#1242). */
@@ -135,6 +137,7 @@ function finishEdit(): void {
 export function activate(): void {
   const it = cur();
   if (disabled(it)) return;
+  sfx.confirm();
   if (it !== 'reset') menu.confirmReset = false;
   menu.note = '';
   switch (it) {
@@ -181,14 +184,17 @@ export function menuKey(k: string): void {
     // step over rows that can't be picked (local only: the code rows)
     do menu.sel = (menu.sel + (k === 'up' ? n - 1 : 1)) % n; while (disabled(it[menu.sel]));
     menu.confirmReset = false; menu.note = '';
+    sfx.nav();
   } else if ((k === 'left' || k === 'right') && !menu.edit && cur() === 'channel') {
-    stepChannel(k === 'left' ? -1 : 1);
+    stepChannel(k === 'left' ? -1 : 1); // stepChannel sounds the move
   } else if ((k === 'left' || k === 'right') && !menu.edit && cur() === 'mode') {
     toggleMode(); // Left/Right flips the mode row too (#1242)
+    sfx.nav();
   } else if (k === 'enter') {
     activate();
   } else if (k === 'escape') {
     finishEdit(); menu.confirmReset = false; menu.note = '';
+    sfx.cancel();
   }
 }
 
@@ -211,6 +217,7 @@ export function menuTap(x: number, y: number): void {
   if (menu.sel === row) { activate(); return; }
   finishEdit();
   menu.sel = row; menu.confirmReset = false; menu.note = '';
+  sfx.nav();
   // a tap on a text row starts typing straight away (opens the phone keyboard)
   if (items()[row] === 'code' || items()[row] === 'name') menu.edit = items()[row] as 'code' | 'name';
 }

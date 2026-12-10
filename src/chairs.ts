@@ -139,8 +139,8 @@ export function openChairShop(): void { chairShop.open = true; chairShop.sel = 0
 /** Up/Down pick a chair, Z/Enter buys it, Esc/X closes. */
 export function chairShopInput(): void {
   const n = CHAIR_LIST.length;
-  if (pressed('up')) chairShop.sel = (chairShop.sel + n - 1) % n;
-  if (pressed('down')) chairShop.sel = (chairShop.sel + 1) % n;
-  if (pressed('double-shot') || pressed('enter') || pressed(' ')) buyChair(CHAIR_LIST[chairShop.sel]);
-  if (pressed('escape') || pressed('pick-up')) chairShop.open = false;
+  if (pressed('up')) { chairShop.sel = (chairShop.sel + n - 1) % n; sfx.nav(); }
+  if (pressed('down')) { chairShop.sel = (chairShop.sel + 1) % n; sfx.nav(); }
+  if (pressed('double-shot') || pressed('enter') || pressed(' ')) { sfx.confirm(); buyChair(CHAIR_LIST[chairShop.sel]); }
+  if (pressed('escape') || pressed('pick-up')) { chairShop.open = false; sfx.cancel(); }
 }

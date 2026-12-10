@@ -571,6 +571,7 @@ export function shopTap(x: number, y: number): void {
   for (const selling of [false, true]) {
     const r = shopTabBox(selling);
     if (!hits(r, x, y)) continue;
+    if (shop.selling !== selling) sfx.nav();
     shop.selling = selling; shop.sel = 0; return;
   }
 }
@@ -587,16 +588,17 @@ function cross(d: -1 | 1): void {
 /** Shop input: Left/Right flip the window between the stock you buy from and
  *  the bag you sell to, Up/Down pick a row, Z (or X) buys or sells, Esc closes. */
 export function shopInput(): void {
-  if (pressed('left') || pressed('right')) { cross(pressed('right') ? 1 : -1); return; }
+  if (pressed('left') || pressed('right')) { cross(pressed('right') ? 1 : -1); sfx.nav(); return; }
   const rows = shopRows(), n = rows.length;
-  if (!n) { if (pressed('escape')) shop.open = false; return; }
+  if (!n) { if (pressed('escape')) { shop.open = false; sfx.cancel(); } return; }
   shop.sel = Math.min(shop.sel, n - 1);
-  if (pressed('up')) shop.sel = (shop.sel + n - 1) % n;
-  if (pressed('down')) shop.sel = (shop.sel + 1) % n;
+  if (pressed('up')) { shop.sel = (shop.sel + n - 1) % n; sfx.nav(); }
+  if (pressed('down')) { shop.sel = (shop.sel + 1) % n; sfx.nav(); }
   if (pressed('double-shot') || pressed('enter') || pressed(' ') || pressed('x')) {
     if (shop.selling) sellRow(rows[shop.sel]); else buy(rows[shop.sel]);
+    sfx.confirm();
   }
-  if (pressed('escape')) shop.open = false;
+  if (pressed('escape')) { shop.open = false; sfx.cancel(); }
 }
 
 /** The sage's menu rows: the job to take (when one is ready), then the two
@@ -605,13 +607,14 @@ export const SAGE_ITEMS = ['ADVANCE', 'RESKILL', 'RESTAT'];
 
 export function trainerInput(): void {
   const n = SAGE_ITEMS.length;
-  if (pressed('up')) trainer.sel = (trainer.sel + n - 1) % n;
-  if (pressed('down')) trainer.sel = (trainer.sel + 1) % n;
+  if (pressed('up')) { trainer.sel = (trainer.sel + n - 1) % n; sfx.nav(); }
+  if (pressed('down')) { trainer.sel = (trainer.sel + 1) % n; sfx.nav(); }
   if (confirmed()) {
+    sfx.confirm();
     const row = SAGE_ITEMS[trainer.sel];
     if (row === 'RESTAT') resetStatPoints();
     else if (row === 'RESKILL') resetPoints();
     else visitSage(hereSage()!);
   }
-  if (pressed('escape') || pressed('pick-up')) trainer.open = false;
+  if (pressed('escape') || pressed('pick-up')) { trainer.open = false; sfx.cancel(); }
 }

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { arena, memoryStorage, release, step, tap } from './helpers';
 import { activate, autoChannel, disabled, channelChoices, initMenu, items, menu, menuKey, MENU_ROW, MENU_TOP, MENU_W, MENU_X, menuTap, menuText } from '../src/menu';
 import { net } from '../src/net';
@@ -15,10 +15,10 @@ import {
   cleanSettings, DEFAULT_SETTINGS, openSettings, SET_ROW, SET_TOP, SET_W, settingRows, settings, settingsBox, settingsKey,
   settingsTap, settingsUi, SETTING_ROWS, VOLUME_MAX,
 } from '../src/settings';
-import { closeConfirm, confirmUi } from '../src/confirm';
-import { keysUi } from '../src/keys';
+import { closeConfirm, confirmInput, confirmUi, openConfirm } from '../src/confirm';
+import { keysKey, keysUi } from '../src/keys';
 import { dev } from '../src/dev';
-import { rowBox, skillScreen, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
+import { rowBox, skillScreen, skillScreenKey, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
 import { apLeft, bagRows, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, listTop, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, reqText, rowItem, skillsTap, stack, statRows, VISIBLE } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
 import { addPotion, addTrophy, clearInventory } from '../src/inventory';
@@ -28,11 +28,16 @@ import type { SkillKey } from '../src/types';
 import { START } from '../src/world';
 import { barIcons } from '../src/hud';
 import { sfx } from '../src/audio';
-import { SAGE_ITEMS, sellList, shopStock } from '../src/economy';
+import { shop, shopInput, SAGE_ITEMS, sellList, shopStock, trainer, trainerInput, wallet } from '../src/economy';
 import { GEAR_LADDER } from '../src/gear';
-import { PET_KINDS } from '../src/pets';
-import { CHAIR_KINDS } from '../src/chairs';
+import { PET_KINDS, petShop, petShopInput } from '../src/pets';
+import { CHAIR_KINDS, chairShop, chairShopInput } from '../src/chairs';
 import { editableSkills, linkTargets, openSkillEditor, resetSkill, skillEditor, skillEditorInput } from '../src/skilleditor';
+import { achKey, achUi, openAchievements } from '../src/achievements';
+import { CREATE_ROWS, openStylist, stylist, stylistKey } from '../src/stylist';
+import { deathInput, deathUi, openDeath } from '../src/deathui';
+import { openWarp, warpInput, warpUi } from '../src/warp';
+import { board, boardInput, openBoard } from '../src/quests';
 
 // The dev skill editor (?dev, then T). The left pane lists skills; Enter picks
 // one and moves the cursor to its fields on the right: USE, DELAY and LINKS
@@ -1443,5 +1448,191 @@ describe('the title screen version', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
     expect(__APP_VERSION__).toBe(pkg.version);
     expect(__APP_VERSION__).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+});
+
+// Menu sounds (#1509): every menu and window sounds its navigation,
+// confirmations and backing out — a tick to move, a rising blip to confirm,
+// a falling note to cancel.
+describe('menu sounds (#1509)', () => {
+  /** Press one key at a window's input handler, the way a frame delivers it. */
+  const press = (input: () => void, k: string): void => {
+    setKey(k, true);
+    input();
+    setKey(k, false);
+    clearPressed();
+  };
+
+  let navSpy: MockInstance, confirmSpy: MockInstance, cancelSpy: MockInstance;
+  beforeEach(() => {
+    navSpy = vi.spyOn(sfx, 'nav');
+    confirmSpy = vi.spyOn(sfx, 'confirm');
+    cancelSpy = vi.spyOn(sfx, 'cancel');
+  });
+  afterEach(() => {
+    navSpy.mockRestore();
+    confirmSpy.mockRestore();
+    cancelSpy.mockRestore();
+    Object.assign(settings, DEFAULT_SETTINGS);
+    shop.open = false; shop.selling = false; shop.sel = 0;
+    trainer.open = false; trainer.sel = 0;
+    petShop.open = false; petShop.sel = 0;
+    chairShop.open = false; chairShop.sel = 0;
+    board.open = false; board.sel = 0;
+    warpUi.open = false;
+    settingsUi.open = false;
+    achUi.open = false;
+    stylist.open = false;
+    menu.open = false; menu.edit = null;
+    game.pause = null;
+    game.visited = [];
+    net.code = ''; net.channel = 1;
+    vi.unstubAllGlobals();
+    release();
+  });
+
+  it('the three sounds exist on sfx', () => {
+    expect(typeof sfx.nav).toBe('function');
+    expect(typeof sfx.confirm).toBe('function');
+    expect(typeof sfx.cancel).toBe('function');
+  });
+
+  it('the main menu ticks on up/down, blips on activate, and falls back on Esc', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    initMenu(() => {}, START);
+    menuKey('escape');
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+    menuKey('down');
+    expect(navSpy).toHaveBeenCalledTimes(1);
+    menuKey('enter'); // PLAY
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('the Esc menu ticks on Down, blips on Z, and falls back on Esc', () => {
+    arena();
+    openPause();
+    tap('down'); // off the page strip, onto the first stat
+    expect(navSpy).toHaveBeenCalledTimes(1);
+    tap('z');
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    tap('escape');
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('settings tick on moving and stepping, blip on KEYS, and fall back on Esc', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    openSettings();
+    settingsKey('down');
+    settingsKey('right'); // steps MUSIC up
+    expect(navSpy).toHaveBeenCalledTimes(2);
+    navSpy.mockClear();
+    settingsUi.sel = SETTING_ROWS.indexOf('keys');
+    settingsKey('enter');
+    expect(keysUi.open).toBe(true);
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    keysKey('escape'); // closes the key window
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+    settingsKey('escape'); // closes the window
+    expect(cancelSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('the skills screen ticks on tiers and rows, and blips on learning', () => {
+    arena(10);
+    player.job = JOBS[1];
+    player.sp = 1;
+    player.ranks['rush-toss'] = false;
+    openPause('skills');
+    skillScreen.tab = 0;
+    skillScreenKey('right'); // to the next tier
+    skillScreenKey('down'); // onto its top skill
+    expect(navSpy).toHaveBeenCalledTimes(2);
+    skillScreenKey('enter'); // asks to learn it
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(confirmUi.open).toBe(true);
+    closeConfirm();
+  });
+
+  it('the warp menu ticks, blips on a warp it can pay for, and falls back on Esc', () => {
+    arena();
+    game.visited = ['driftwood', 'saltwick', 'reedmouth'];
+    wallet.coins = 1000;
+    openWarp();
+    press(warpInput, 'down');
+    expect(navSpy).toHaveBeenCalledTimes(1);
+    press(warpInput, 'z'); // pays the fee and warps
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(warpUi.open).toBe(false);
+    openWarp();
+    press(warpInput, 'escape');
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('every NPC window and list menu ticks, blips and falls back the same way', () => {
+    const windows: [string, () => void, () => void][] = [
+      ['the quest board', () => { arena(); wallet.coins = 1000; openBoard('driftwood'); }, boardInput],
+      ['the shop', () => { arena(); wallet.coins = 10000; shop.open = true; }, shopInput],
+      ['the sage', () => { arena(); wallet.coins = 10000; trainer.open = true; }, trainerInput],
+      ['the pet keeper', () => { arena(); wallet.coins = 10000; petShop.open = true; }, petShopInput],
+      ['the chair merchant', () => { arena(); wallet.coins = 10000; chairShop.open = true; }, chairShopInput],
+    ];
+    for (const [name, setup, input] of windows) {
+      setup();
+      press(input, 'down');
+      expect(navSpy, name).toHaveBeenCalledTimes(1);
+      press(input, 'z');
+      expect(confirmSpy, name).toHaveBeenCalledTimes(1);
+      press(input, 'escape');
+      expect(cancelSpy, name).toHaveBeenCalledTimes(1);
+      navSpy.mockClear(); confirmSpy.mockClear(); cancelSpy.mockClear();
+    }
+  });
+
+  it('the confirm dialog ticks on flipping, blips on taking it, and falls back on Esc', () => {
+    openConfirm('TEST?', () => {});
+    press(confirmInput, 'down'); // flips to No
+    expect(navSpy).toHaveBeenCalledTimes(1);
+    press(confirmInput, 'z'); // takes No: the dialog closes
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(confirmUi.open).toBe(false);
+    openConfirm('TEST?', () => {});
+    press(confirmInput, 'escape');
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+    expect(confirmUi.open).toBe(false);
+  });
+
+  it('the stylist ticks on looks, blips on DONE, and falls back on Esc', () => {
+    openStylist(null); // creating a character: no town, no fee
+    stylistKey('down');
+    stylistKey('left'); // steps the look
+    expect(navSpy).toHaveBeenCalledTimes(2);
+    stylist.sel = CREATE_ROWS.length - 1; // DONE
+    stylistKey('enter');
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(stylist.open).toBe(false);
+    openStylist(null);
+    stylistKey('escape');
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('the awards list ticks, and falls back closed on Esc', () => {
+    openAchievements();
+    achKey('down');
+    expect(navSpy).toHaveBeenCalledTimes(1);
+    achKey('escape');
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+    expect(achUi.open).toBe(false);
+  });
+
+  it('the death dialog ticks between its two options, and blips on taking one', () => {
+    arena();
+    dev.on = true;
+    openDeath();
+    press(deathInput, 'down');
+    expect(navSpy).toHaveBeenCalledTimes(1);
+    expect(deathUi.sel).toBe(1);
+    press(deathInput, 'z'); // revives in place
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(deathUi.open).toBe(false);
+    dev.on = false;
   });
 });

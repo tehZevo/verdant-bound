@@ -44,37 +44,41 @@ const rows = (l: Layer): boolean => !l.tabs || !!l.vertical;
 
 /** Up: move up the list, or climb to the layer above once at its top.
  *  Climbing out of a plain list clears its row, so only one layer shows a
- *  selection (and coming back down starts at the top). */
-export function navUp(n: Nav): void {
+ *  selection (and coming back down starts at the top). Returns whether the
+ *  cursor actually moved, so a caller can sound the move. */
+export function navUp(n: Nav): boolean {
   const l = cur(n);
-  if (rows(l) && l.get() > 0) { l.set(l.get() - 1); return; }
-  if (n.layer + 1 >= n.layers.length) return;
+  if (rows(l) && l.get() > 0) { l.set(l.get() - 1); return true; }
+  if (n.layer + 1 >= n.layers.length) return false;
   if (!l.tabs) l.set(-1);
   n.layer++;
+  return true;
 }
 
 /** Down: move down the list, or descend once at its bottom. Descending into a
  *  list that has nothing picked yet lands on its home row (the first, unless
- *  the list remembers another). */
-export function navDown(n: Nav): void {
+ *  the list remembers another). Returns whether the cursor actually moved. */
+export function navDown(n: Nav): boolean {
   const l = cur(n);
-  if (rows(l) && l.get() + 1 < l.count()) { l.set(l.get() + 1); return; }
-  if (n.layer <= 0) return;
+  if (rows(l) && l.get() + 1 < l.count()) { l.set(l.get() + 1); return true; }
+  if (n.layer <= 0) return false;
   n.layer--;
   const below = cur(n);
   if (rows(below) && below.get() < 0) below.set(below.home?.() ?? 0);
+  return true;
 }
 
 /** Left/Right: move along the cursor's layer, or the nearest tab row above it
- *  when the cursor sits in a plain list. */
-export function navTab(n: Nav, d: -1 | 1): void {
+ *  when the cursor sits in a plain list. Returns whether the cursor moved. */
+export function navTab(n: Nav, d: -1 | 1): boolean {
   let i = n.layer;
   while (i < n.layers.length - 1 && !n.layers[i].tabs && !n.layers[i].tab) i++;
   // the climb is the move: record it, so a caller writing the layer back
   // stores the layer that changed, not the one the cursor started in
   n.layer = i;
   const l = n.layers[i];
-  if (l.tab) { l.tab(d); return; }
+  if (l.tab) { l.tab(d); return true; }
   const n0 = l.count();
-  if (n0) l.set((l.get() + d + n0) % n0);
+  if (n0) { l.set((l.get() + d + n0) % n0); return true; }
+  return false;
 }

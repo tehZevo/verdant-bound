@@ -1,6 +1,7 @@
 import { bannerMsg } from './state';
 import { feedMsg } from './feed';
 import { OUTFITS, lookLocks } from './look';
+import { sfx } from './audio';
 
 /* ============================================================
    ACHIEVEMENTS
@@ -127,9 +128,9 @@ export const achUi = { open: false, sel: 0 };
 export function openAchievements(): void { achUi.open = true; achUi.sel = 0; }
 export function achKey(k: string): void {
   const n = ACHIEVEMENTS.length;
-  if (k === 'up') achUi.sel = (achUi.sel + n - 1) % n;
-  else if (k === 'down') achUi.sel = (achUi.sel + 1) % n;
-  else if (k === 'escape' || k === 'enter') achUi.open = false;
+  if (k === 'up') { achUi.sel = (achUi.sel + n - 1) % n; sfx.nav(); }
+  else if (k === 'down') { achUi.sel = (achUi.sel + 1) % n; sfx.nav(); }
+  else if (k === 'escape' || k === 'enter') { achUi.open = false; sfx.cancel(); }
 }
 /** Rows shown at once, and the first one shown (keeps the cursor in view). */
 export const ACH_ROWS = 10;

@@ -1,4 +1,5 @@
 import { ctx } from './canvas';
+import { sfx } from './audio';
 import { P, SKILLS } from './config';
 import { fervorMax } from './progress';
 import type { SkillKey } from './types';
@@ -65,11 +66,11 @@ export const topicLines = (): string[] => {
 
 /** Z moves to the next topic; Up/Down scroll the list when there is one. */
 export function helpKey(k: 'up' | 'down' | 'enter'): void {
-  if (k === 'enter') { helpUi.tab = (helpUi.tab + 1) % TOPICS.length; helpUi.sel = 0; return; }
+  if (k === 'enter') { sfx.confirm(); helpUi.tab = (helpUi.tab + 1) % TOPICS.length; helpUi.sel = 0; return; }
   if (!isList()) return;
   const n = linkable().length;
-  if (k === 'up') helpUi.sel = (helpUi.sel + n - 1) % n;
-  if (k === 'down') helpUi.sel = (helpUi.sel + 1) % n;
+  if (k === 'up') { helpUi.sel = (helpUi.sel + n - 1) % n; sfx.nav(); }
+  if (k === 'down') { helpUi.sel = (helpUi.sel + 1) % n; sfx.nav(); }
 }
 
 const GOLD = '#ffd166', DIM = '#8ea3c2', FAINT = '#5d708f';

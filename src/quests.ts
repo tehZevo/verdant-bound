@@ -148,20 +148,20 @@ export function openBoard(town: string): void {
  *  drops an unfinished one, or pays for a re-roll. Esc closes. */
 export function boardInput(): void {
   const rows = boardRows(), n = rows.length;
-  if (n && pressed('up')) board.sel = (board.sel + n - 1) % n;
-  if (n && pressed('down')) board.sel = (board.sel + 1) % n;
+  if (n && pressed('up')) { board.sel = (board.sel + n - 1) % n; sfx.nav(); }
+  if (n && pressed('down')) { board.sel = (board.sel + 1) % n; sfx.nav(); }
   const r = rows[board.sel];
   if (r && (confirmed() || pressed('x'))) {
     if ('reroll' in r) {
-      if (rerollBoard()) { sfx.coin(); board.sel = boardRows().length - 1; } // stay on the re-roll row
+      if (rerollBoard()) { sfx.confirm(); sfx.coin(); board.sel = boardRows().length - 1; } // stay on the re-roll row
     } else {
-      if (r.active === null) { if (accept(r.q)) sfx.reward(); }
-      else if (turnIn(r.active)) sfx.reward();
-      else abandon(r.active);
+      if (r.active === null) { if (accept(r.q)) { sfx.confirm(); sfx.reward(); } }
+      else if (turnIn(r.active)) { sfx.confirm(); sfx.reward(); }
+      else if (abandon(r.active)) sfx.confirm();
       board.sel = Math.min(board.sel, Math.max(0, boardRows().length - 1));
     }
   }
-  if (pressed('escape')) board.open = false;
+  if (pressed('escape')) { board.open = false; sfx.cancel(); }
 }
 
 /** Restore saved quests (dropping anything malformed). */

@@ -1,5 +1,6 @@
 import { game, gotoPlace, player } from './state';
 import { confirmed, pressed, repeated } from './input';
+import { sfx } from './audio';
 import { achKey, achUi } from './achievements';
 import { shop, shopInput, trainer, trainerInput } from './economy';
 import { petShop, petShopInput } from './pets';
@@ -52,8 +53,8 @@ export function windowInput(dt: number): boolean {
   if (game.pause?.page === 'settings' && keysUi.open) { pageSettingsInput(); return true; }
   if (pressed('escape')) {
     const m = game.pause;
-    if (m?.page === 'inventory' && m.menu) { m.menu = null; return true; }
-    if (m) game.pause = null;
+    if (m?.page === 'inventory' && m.menu) { m.menu = null; sfx.cancel(); return true; }
+    if (m) { game.pause = null; sfx.cancel(); }
     else if (player.onGround || player.climb) openPause();
     return true;
   }
