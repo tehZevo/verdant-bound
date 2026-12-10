@@ -5,6 +5,7 @@ import { openConfirm } from './confirm';
 import { goTitle } from './menu';
 import { game } from './state';
 import { DEFAULT_SMOOTHING, SETTINGS_KEY, SMOOTHING_LEVELS, toSmoothing, type Smoothing } from './viewsize';
+import { TINY_H, tinyWidth } from './tinyfont';
 
 /* ============================================================
    SETTINGS
@@ -130,8 +131,24 @@ export const setH = (): number => SET_TOP + settingRows().length * SET_ROW + 14;
 export const settingsBox = (w: number, h: number): { x: number; y: number } =>
   ({ x: Math.round((w - SET_W) / 2), y: Math.round((h - setH()) / 2) });
 
-/** A tap (view coords): a row's left half steps back, its right half forward;
- *  tapping outside the window closes it. The rows' keys go to
+/** Where the '<' / '>' buttons around a value sit, as offsets from R (9 px
+ *  inside the box's right edge): '<' is drawn left-aligned at R − 66, '>'
+ *  right-aligned at R. drawSettings and the tap hit-test share these. */
+export const SET_ARROW_L = 66, SET_ARROW_R = 0;
+
+/** Which of a row's drawn '<' / '>' buttons a tap lands on (null when it
+ *  lands elsewhere on the row): the glyph plus 1 px of slack each side. */
+export function settingArrowAt(x: number, y: number, b: { x: number; y: number }, row: number): 'left' | 'right' | null {
+  const R = b.x + SET_W - 9, y0 = b.y + SET_TOP + row * SET_ROW;
+  if (y < y0 - 1 || y > y0 + TINY_H) return null;
+  if (x >= R - SET_ARROW_L - 1 && x <= R - SET_ARROW_L + tinyWidth('<')) return 'left';
+  if (x >= R - SET_ARROW_R - tinyWidth('>') - 1 && x <= R - SET_ARROW_R) return 'right';
+  return null;
+}
+
+/** A tap (view coords): a value row's drawn '<' / '>' buttons step the value
+ *  as the keys do, else the row's left half steps back and its right half
+ *  forward; tapping outside the window closes it. The rows' keys go to
  *  `key` (the Esc menu's settings page passes its own, see pausemenu.ts). */
 export function settingsTap(x: number, y: number, w: number, h: number, key: (k: string) => void = settingsKey): void {
   if (keysUi.open) { keysTap(x, y, w, h); return; }
@@ -141,5 +158,6 @@ export function settingsTap(x: number, y: number, w: number, h: number, key: (k:
   const i = Math.floor((y - b.y - SET_TOP + 3) / SET_ROW);
   if (i < 0 || i >= rows.length) return;
   settingsUi.sel = i;
-  key(acts(rows[i]) ? 'enter' : x - b.x < SET_W / 2 ? 'left' : 'right');
+  const arrow = acts(rows[i]) ? null : settingArrowAt(x, y, b, i);
+  key(arrow ?? (acts(rows[i]) ? 'enter' : x - b.x < SET_W / 2 ? 'left' : 'right'));
 }
