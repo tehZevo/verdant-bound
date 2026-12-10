@@ -17,6 +17,7 @@ import { drawPetKind } from './petdraw';
 import { PET_LIST, PET_MOTIONS } from './petart';
 import { DEFAULT_LOOK, myLook, type Look } from './look';
 import { deathAge, dueShots, ghostFx, myName, tagFor, tintFor } from './presence';
+import { wornTitleName } from './achievements';
 import { isLearned } from './progress';
 import { view } from './ghost';
 import { ARCHER_H, ARCHER_W, galeStretch, pairFold, poseCycle, type ArcherPose } from './archer';
@@ -315,6 +316,8 @@ export function drawGhosts(): void {
       const nx = Math.round(g.x) - tinyWidth(tag) / 2, ny = Math.round(feet) + 2;
       tinyText(ctx, tag, nx + 1, ny + 1, '#000'); // 1px down and right, like the mob's
       tinyText(ctx, tag, nx, ny, col);
+      // the title they wear rides under their name (#1588)
+      drawTitleUnder(roster.titles.get(id) ?? '', g.x, ny + 9);
     }
     drawBubble(id, g.x, g.y - 2, now);
   }
@@ -368,17 +371,27 @@ export const BLINK_STEP = 1 / 8, HIT_ALPHA = 0.8;
 export const invulnAlpha = (): number =>
   player.invuln > 0 && !player.invulnQuiet && Math.floor(player.invuln / BLINK_STEP) % 2 === 0 ? HIT_ALPHA : 1;
 
+/** A worn title under its player's name tag (#1588): gold, centred on them,
+ *  with the tag's 1px shadow. Nothing while no title is worn. */
+function drawTitleUnder(title: string, cx: number, y: number): void {
+  if (!title) return;
+  const nx = Math.round(cx) - tinyWidth(title) / 2;
+  tinyText(ctx, title, nx + 1, y + 1, '#000');
+  tinyText(ctx, title, nx, y, '#ffd166');
+}
+
 /** Your own name tag: identical to every other player's — LV.<lv> NAME under
- *  the feet, tiny font with the 1px shadow (#1598). It draws before the
- *  sprite's early-outs, so the name stays at your position even while the
- *  sprite is hidden: death's stone and the ghost rise above your feet, not
- *  over the tag. */
+ *  the feet, tiny font with the 1px shadow (#1598), and your worn title under
+ *  it (#1588). It draws before the sprite's early-outs, so the name stays at
+ *  your position even while the sprite is hidden: death's stone and the ghost
+ *  rise above your feet, not over the tag. */
 function drawOwnTag(): void {
   const tag = tagFor(myName(), { lv: player.level, j: player.job.job });
   const feet = seatedY(localPose(), chair.kind ?? 'stool', player.x, player.y + player.h);
   const nx = Math.round(player.x) - tinyWidth(tag) / 2, ny = Math.round(feet) + 2;
   tinyText(ctx, tag, nx + 1, ny + 1, '#000'); // 1px down and right, like the mob's
   tinyText(ctx, tag, nx, ny, tintFor(SELF));
+  drawTitleUnder(wornTitleName(), player.x, ny + 9);
 }
 
 export function drawPlayer(): void {

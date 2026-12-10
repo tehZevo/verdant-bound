@@ -8,6 +8,7 @@ import { remoteKills, resetBoost, takeBatch } from './boost';
 import { ingest, newTrack, Recorder, view, type GhostTrack, type Packet, type PetSample, type Pose } from './ghost';
 import { cleanName, cleanRank, clearShots, myName, queueShot, rankUps, tintFor, type Rank, type RankUp, type ShotMsg } from './presence';
 import { addChat, addNote, cleanChat, clearBubbles, SELF } from './chat';
+import { titleOf, wornTitle, wornTitleName } from './achievements';
 import { cheered, cheersLeft, cheerTarget, CHEER, minutes, nextCheerMs, spendCheer } from './cheer';
 import { cleanLook, myLook, watchLook, type Look } from './look';
 import { chair, CHAIR_LIST, type ChairKind } from './chairs';
@@ -93,16 +94,18 @@ export const roster = {
   pets: new Map<string, PetSample>(),
   /** Each player's level and job (absent for players on older versions). */
   ranks: new Map<string, Rank>(),
+  /** Each player's worn title's name (absent: they wear none, #1588). */
+  titles: new Map<string, string>(),
   /** Drop a player who left (their bubbles and emotes too). */
   forget(id: string): void {
     roster.tracks.delete(id); roster.names.delete(id); roster.looks.delete(id); roster.chairs.delete(id);
-    roster.pets.delete(id); roster.ranks.delete(id);
+    roster.pets.delete(id); roster.ranks.delete(id); roster.titles.delete(id);
     clearBubbles(id); clearEmotes(id);
   },
   /** Empty the roster when we change rooms. */
   clear(): void {
     roster.tracks.clear(); roster.names.clear(); roster.looks.clear(); roster.chairs.clear();
-    roster.pets.clear(); roster.ranks.clear();
+    roster.pets.clear(); roster.ranks.clear(); roster.titles.clear();
     clearShots(); clearBubbles(); clearEmotes(); resetBoost();
   },
 };
@@ -201,13 +204,14 @@ function postLobby(): void {
   if (key !== posted && lobbyAt) { posted = key; lobbyAt.set(at); }
 }
 /** Our side of a name tag: set once, and again whenever your look, chair,
- *  level or job changes. `v` is the level and `j` the job number (#1340). */
-interface Who { n: string; l?: Look; c?: ChairKind | null; v?: number; j?: number }
+ *  level, job or title changes. `v` is the level and `j` the job number
+ *  (#1340); `t` the id of the title we wear, if any (#1588). */
+interface Who { n: string; l?: Look; c?: ChairKind | null; v?: number; j?: number; t?: string }
 /** Our name tag as it stands now. */
-const whoNow = (): Who => ({ n: myName(), l: myLook(), c: chair.kind, v: player.level, j: player.job.job });
+const whoNow = (): Who => ({ n: myName(), l: myLook(), c: chair.kind, v: player.level, j: player.job.job, t: wornTitle() || undefined });
 /** What our name tag last carried of the things that change in play (chair,
- *  level, job): it is sent again when any of them changes. */
-const whoKey = (): string => `${chair.kind}:${player.level}:${player.job.job}`;
+ *  level, job, title): it is sent again when any of them changes. */
+const whoKey = (): string => `${chair.kind}:${player.level}:${player.job.job}:${wornTitle()}`;
 let sentWho = '';
 /** What we can send to the room. */
 interface Sends {
@@ -247,6 +251,9 @@ function receive(id: string, p: Packet): void {
 
 function meet(id: string, val: Who): void {
   roster.names.set(id, cleanName(val.n));
+  // their worn title, if they wear one and we know it (#1588)
+  const title = val.t ? titleOf(val.t) : '';
+  if (title) roster.titles.set(id, title); else roster.titles.delete(id);
   if (val.l) roster.looks.set(id, cleanLook(val.l)); else roster.looks.delete(id);
   if (val.c && CHAIR_LIST.includes(val.c)) roster.chairs.set(id, val.c); else roster.chairs.delete(id);
   const rank = cleanRank(val.v, val.j);
@@ -281,7 +288,7 @@ function makeStates(room: Room): Pick<Link, 'pos' | 'who'> {
   who.onChange((val, meta) => {
     if (meta.self) return;
     if (meta.removed || !val) {
-      roster.names.delete(meta.userId); roster.looks.delete(meta.userId); roster.chairs.delete(meta.userId); roster.ranks.delete(meta.userId);
+      roster.names.delete(meta.userId); roster.looks.delete(meta.userId); roster.chairs.delete(meta.userId); roster.ranks.delete(meta.userId); roster.titles.delete(meta.userId);
     }
     else meet(meta.userId, val);
   });
@@ -297,7 +304,7 @@ function makeSends(room: Room): Link['send'] {
   shot.onMessage((s, ctx) => queueShot(roster.tracks.get(ctx.userId), s, performance.now()));
   const chat = room.makeAction<string>('chat');
   chat.onMessage((s, ctx) =>
-    addChat(ctx.userId, roster.names.get(ctx.userId) ?? '?', cleanChat(s), tintFor(ctx.userId), performance.now()));
+    addChat(ctx.userId, chatName(roster.names.get(ctx.userId) ?? '?', roster.titles.get(ctx.userId)), cleanChat(s), tintFor(ctx.userId), performance.now()));
   const emote = room.makeAction<number>('emote');
   emote.onMessage((n, ctx) => { const k = cleanEmote(n); if (k) setEmote(ctx.userId, k, performance.now()); });
   const cheer = room.makeAction<1>('cheer');
@@ -337,13 +344,17 @@ function connect(channel: number): void {
   net.joined = true;
 }
 
+/** A player's name as chat shows it: their worn title ahead of it, if they
+ *  wear one (#1588). */
+const chatName = (name: string, title: string | undefined): string => (title ? `${title} ${name}` : name);
+
 /** Say something: it shows in our own log and bubble, and goes to the room. */
 export function say(raw: string): void {
   const who = cheerTarget(raw);
   if (who !== null) { cheerPlayer(who); return; }
   const text = cleanChat(raw);
   if (!text) return;
-  addChat(SELF, myName(), text, '#ffffff', performance.now());
+  addChat(SELF, chatName(myName(), wornTitleName()), text, '#ffffff', performance.now());
   toRoom('chat', text);
 }
 
