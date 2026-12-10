@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { climb, ground, release, step, tap } from './helpers';
-import { DUMMY_DPS, TILE, WORLD } from '../src/config';
+import { DUMMY_DPS, FLOOR_W, REST_W, TILE, WORLD } from '../src/config';
 import { dpsHit, dpsNow, dpsTick } from '../src/dummydps';
 import { damage } from '../src/combat';
 import { portalTint } from '../src/drawworld';
@@ -319,6 +319,16 @@ describe('every town', () => {
       gotoPlace({ town: id });
       expect(player.x, id).toBeLessThan(WORLD.w / 2);
     }
+  });
+
+  it('a rest is half the width of a full town, and a combat floor keeps the full width (#1538)', () => {
+    for (const t of TOWNS) {
+      gotoPlace({ town: t.id });
+      expect(game.floor.w, t.id).toBe(t.rest ? REST_W : FLOOR_W);
+      expect(ground().w, t.id).toBe(t.rest ? REST_W : FLOOR_W);
+    }
+    gotoPlace(climb(2)); // the first path's first floor
+    expect(game.floor.w).toBe(FLOOR_W);
   });
 
   it('the ways up stand on the right of the map, except where a plan places them (#1530)', () => {

@@ -248,6 +248,7 @@ export function gotoPlace(place: Place, from?: Place): void {
   // arriving in a town puts it on the summit portal's warp list for the run
   if (isTown(place) && !game.visited.includes(place.town)) game.visited.push(place.town);
   WORLD.h = game.floor.h;
+  WORLD.w = game.floor.w;
   game.mobs.length = 0;
   game.shots.length = 0;
   game.fx.length = 0;

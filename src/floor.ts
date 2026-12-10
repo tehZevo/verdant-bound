@@ -1,4 +1,4 @@
-import { AREA_MOB_CAP, AREA_MOBS, GENERAL_MOBS, MOB_BY_NAME, MOB_TYPES, NIGHT_TABLES, P, WORLD, TILE } from './config';
+import { AREA_MOB_CAP, AREA_MOBS, FLOOR_W, GENERAL_MOBS, MOB_BY_NAME, MOB_TYPES, NIGHT_TABLES, P, WORLD, TILE } from './config';
 import { isNight } from './daynight';
 import { enterHour, net, roomId } from './net';
 import { areaOf, isTown, mobLevel, nextPlace, pathById, placeKey, placeName, placeWithFloor, START_TOWN, type LayoutMix, type Place } from './world';
@@ -506,6 +506,7 @@ export function generateFloor(place: Place): Floor {
   // in a fixed order: that order is part of the layout.
   const rng = seeded(hashStr(seedId));
   if (isTown(place)) return trim(townFloor(place.town, rng, place.ward));
+  WORLD.w = FLOOR_W; // the floor before may have been a rest's, narrower (#1538)
   const ground = groundSlab();
   const mrng = seeded(hashStr(seedId + '-mobs'));
   const pair = floorMobs(place, mrng);
@@ -589,6 +590,6 @@ export function generateFloor(place: Place): Floor {
 
   return trim({
     place, platforms: c.platforms, ropes: c.ropes, ladders: c.ladders, spawns, portal: portals[0], portals,
-    town: false, h: GEN_H, layout, arrive: safePlatform.tops,
+    town: false, w: WORLD.w, h: GEN_H, layout, arrive: safePlatform.tops,
   });
 }

@@ -129,8 +129,13 @@ export const P = {
 
 /* ---------------- world / map ----------------
    A floor is taller than it is wide: a vertical climb of platforms.
-   All geometry snaps to a TILE-pixel grid so the world is tile based. */
-export const WORLD = { w: 640, h: 640 };
+   All geometry snaps to a TILE-pixel grid so the world is tile based.
+   WORLD.w follows the floor being built: every floor is FLOOR_W wide, a
+   rest's is REST_W (#1538) — see generateFloor and townFloor. */
+export const FLOOR_W = 640;
+/** A rest's width: half a floor's, so a rest is a short walk across (#1538). */
+export const REST_W = FLOOR_W / 2;
+export const WORLD = { w: FLOOR_W, h: 640 };
 
 /* ---------------- areas ---------------- */
 /* The map is divided into named regions, one per town block: floors 1-9
