@@ -94,8 +94,14 @@ export const BASIC: Partial<Record<keyof Look, number>> = { style: 2, hair: 7, e
 /** Can this body wear hat `i` (look.hat; 0, no hat, always fits)? The head coverings are hers only. */
 export const hatFits = (i: number, body: number): boolean => i === 0 || (HATS[i - 1].body ?? body) === body;
 
-/** Hat names, by look.hat (0: none). */
-export const HAT_NAMES = ['NONE', ...HATS.map((h) => h.name)];
+/** Hat names, by look.hat (0: uncovered, no hat). */
+export const HAT_NAMES = ['UNCOVERED', ...HATS.map((h) => h.name)];
+
+/** The scarf (look.hat): every new archer of hers starts in it (#1510). */
+export const SCARF_HAT = HATS.findIndex((h) => h.name === 'SCARF') + 1;
+
+/** The hat a new archer of this body starts in: hers the scarf, his none. */
+export const startHat = (body: number): number => (body === 0 ? SCARF_HAT : 0);
 
 export const LOOK_KEYS = ['style', 'hair', 'skin', 'eyes', 'outfit', 'hat'] as const;
 /** How many options each field has; the style count is per body (lookCount). */
@@ -106,15 +112,16 @@ export const LOOK_COUNTS: Record<Exclude<keyof Look, 'style'>, number> = {
 /** How many options this body has for a field. */
 export const lookCount = (k: keyof Look, body: number): number => (k === 'style' ? STYLE_NAMES[body].length : LOOK_COUNTS[k]);
 
-export const DEFAULT_LOOK: Look = { body: 0, style: 0, hair: 0, skin: 0, eyes: 0, outfit: 0, hat: 0 };
+export const DEFAULT_LOOK: Look = { body: 0, style: 0, hair: 0, skin: 0, eyes: 0, outfit: 0, hat: startHat(0) };
 
-/** A look with every field a whole number in range (bad or missing → 0). */
+/** A look with every field a whole number in range (bad or missing → 0, or
+ *  for the hat, the body's starting hat). */
 export function cleanLook(v: unknown): Look {
   const o = (v ?? {}) as Record<string, unknown>;
   const out = { ...DEFAULT_LOOK };
   for (const k of ['body', ...LOOK_KEYS] as const) {
     const n = Math.floor(Number(o[k]));
-    out[k] = Number.isFinite(n) && n >= 0 && n < lookCount(k, out.body) ? n : 0;
+    out[k] = Number.isFinite(n) && n >= 0 && n < lookCount(k, out.body) ? n : k === 'hat' ? startHat(out.body) : 0;
   }
   if (!hatFits(out.hat, out.body)) out.hat = 0;
   return out;
@@ -142,12 +149,22 @@ export function lookPalette(l: Look): Record<string, string> {
 }
 
 const STORE = 'archer-game:look';
+/** Set once a look kept from before #1510 has been put in the scarf. */
+const SCARFED = 'archer-game:look-scarfed';
 let mine: Look | null = null;
 
-/** This player's look (kept on this device). */
+/** This player's look (kept on this device). A look of hers kept from before
+ *  she started in the scarf is put in it, once (#1510). */
 export function myLook(): Look {
   if (mine) return mine;
-  try { mine = cleanLook(JSON.parse(localStorage.getItem(STORE) ?? 'null')); } catch { mine = { ...DEFAULT_LOOK }; }
+  try {
+    const kept = localStorage.getItem(STORE);
+    mine = cleanLook(JSON.parse(kept ?? 'null'));
+    if (!localStorage.getItem(SCARFED)) {
+      localStorage.setItem(SCARFED, '1');
+      if (kept && mine.body === 0 && mine.hat !== SCARF_HAT) setMyLook({ ...mine, hat: SCARF_HAT });
+    }
+  } catch { mine = { ...DEFAULT_LOOK }; }
   return mine;
 }
 

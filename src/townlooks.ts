@@ -96,5 +96,19 @@ export function unlockExtras(extras: Extra[], body: number): void {
   try { localStorage.setItem(STORE, JSON.stringify([...s])); } catch { /* no storage */ }
 }
 
+/** What going uncovered costs her the first time (on top of the fee); after
+ *  that it's hers for good (#1510). His is free. */
+export const UNCOVER_PRICE = 1_000_000;
+const UNCOVERED = 'uncovered';
+
+/** Does going uncovered still cost this body the UNCOVER_PRICE? */
+export const uncoverLocked = (body: number): boolean => body === 0 && !load().has(UNCOVERED);
+
+/** She's paid to go uncovered: it's free (bar the fee) from now on. */
+export function unlockUncovered(): void {
+  load().add(UNCOVERED);
+  try { localStorage.setItem(STORE, JSON.stringify([...load()])); } catch { /* no storage */ }
+}
+
 /** Forget every unlock (tests). */
 export function clearUnlocks(): void { load().clear(); try { localStorage.removeItem(STORE); } catch { /* no storage */ } }

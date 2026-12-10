@@ -20,7 +20,7 @@ import { BLINK_GAP_MAX, BLINK_GAP_MIN, BLINK_MS, blinking, EMOTE_MS, EMOTES, emo
 import { hurtPlayer } from '../src/boss';
 import { dev } from '../src/dev';
 import { NPC_R, wallet } from '../src/economy';
-import { BASIC, cleanLook, DEFAULT_LOOK, EYES, LOOK_COUNTS, lookCount, myLook, setMyLook, STYLE_NAMES, stepLook } from '../src/look';
+import { BASIC, cleanLook, DEFAULT_LOOK, EYES, HAT_NAMES, LOOK_COUNTS, lookCount, myLook, SCARF_HAT, setMyLook, STYLE_NAMES, stepLook } from '../src/look';
 import { disabled, initMenu, items, lookLocked, menu, menuKey } from '../src/menu';
 import { npcFrame } from '../src/npcart';
 import { layerPalette } from '../src/layered';
@@ -28,7 +28,7 @@ import { clearSave, save } from '../src/save';
 import {
   openStylist, shownLook, ST_ROWS_W, ST_TOP, styleChanged, styleCost, STYLE_FEE, stylist, stylistBox, stylistRows,
   STYLIST_ROWS, stylistTap } from '../src/stylist';
-import { clearUnlocks, isBasic, isUnlocked, offeredAt, TOWN_LOOKS, unlockExtras } from '../src/townlooks';
+import { clearUnlocks, isBasic, isUnlocked, offeredAt, TOWN_LOOKS, UNCOVER_PRICE, unlockExtras } from '../src/townlooks';
 import { placeName, START, TOWNS } from '../src/world';
 import {
   achKey, achUi, bump, cleanRecord, clearAchievements, GOLD_OUTFIT, isDone, isWorn, openAchievements,
@@ -267,6 +267,37 @@ describe('town extras (each town\'s stylist sells its own, which buying unlocks 
   });
 });
 
+// Looks kept from before she started in the scarf (#1510): a fresh module each time,
+// so myLook reads what's kept on the device.
+describe('a kept look of hers is put in the scarf, once (#1510)', () => {
+  /** Keep this look (and maybe the migration's mark), then load it as the game would. */
+  async function loadKept(look: object, scarfed = false): Promise<number> {
+    vi.stubGlobal('localStorage', memoryStorage());
+    localStorage.setItem('archer-game:look', JSON.stringify(look));
+    if (scarfed) localStorage.setItem('archer-game:look-scarfed', '1');
+    vi.resetModules();
+    const fresh = await import('../src/look');
+    return fresh.myLook().hat;
+  }
+  afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
+
+  it('hers, bareheaded, loads in the scarf', async () => {
+    expect(await loadKept({ body: 0, hat: 0 })).toBe(SCARF_HAT);
+  });
+
+  it('hers, in another hat, loads in the scarf', async () => {
+    expect(await loadKept({ body: 0, hat: 1 })).toBe(SCARF_HAT);
+  });
+
+  it('his stays as it was', async () => {
+    expect(await loadKept({ body: 1, hat: 1 })).toBe(1);
+  });
+
+  it('once done, hers loads as kept (she can go uncovered after)', async () => {
+    expect(await loadKept({ body: 0, hat: 0 }, true)).toBe(0);
+  });
+});
+
 describe('the stylist', () => {
   beforeEach(() => {
     vi.stubGlobal('localStorage', memoryStorage());
@@ -315,6 +346,19 @@ describe('the stylist', () => {
       expect(myLook().hair).toBe(BASIC.hair! - 1);
       // the look is kept on this device
       expect(cleanLook(JSON.parse(localStorage.getItem('archer-game:look') ?? '{}')).hair).toBe(BASIC.hair! - 1);
+    });
+
+    it('switching her to him takes the scarf off (#1510)', () => {
+      openFromMenu();
+      menuKey('right');
+      expect(myLook().hat).toBe(0);
+    });
+
+    it('switching him back to her puts the scarf back on (#1510)', () => {
+      openFromMenu();
+      menuKey('right');
+      menuKey('right');
+      expect(myLook().hat).toBe(SCARF_HAT);
     });
 
     it('tapping a row\'s right half steps it forward, the left half back; outside closes', () => {
@@ -437,7 +481,11 @@ describe('the stylist', () => {
         expect(stylistRows()).not.toContain('HAT');
       });
 
+      /** His look, bareheaded (hers starts in the scarf). */
+      const HIS = { ...DEFAULT_LOOK, body: 1, hat: 0 };
+
       it('putting a hat on costs its price plus the fee', () => {
+        setMyLook(HIS);
         visitStylist();
         wallet.coins = HATS[0].price + STYLE_FEE + 5;
         buyHat(1);
@@ -445,13 +493,66 @@ describe('the stylist', () => {
         expect(wallet.coins).toBe(5);
       });
 
-      it('taking a hat off costs just the fee', () => {
-        setMyLook({ ...DEFAULT_LOOK, hat: 3 });
+      it('taking his hat off costs just the fee', () => {
+        setMyLook({ ...HIS, hat: 5 });
         visitStylist();
         wallet.coins = STYLE_FEE;
-        buyHat(LOOK_COUNTS.hat - 3); // wraps round to NONE
+        buyHat(1); // past his last hat, round to UNCOVERED
         expect(myLook().hat).toBe(0);
         expect(wallet.coins).toBe(0);
+      });
+
+      describe('she starts in the scarf; going uncovered costs her 1M once (#1510)', () => {
+        /** Her look, wearing the scarf, at the stylist with this much gold, uncovering. */
+        function uncover(coins: number): void {
+          setMyLook(DEFAULT_LOOK);
+          visitStylist();
+          wallet.coins = coins;
+          buyHat(1); // past the scarf, her last hat, round to UNCOVERED
+        }
+
+        it('the hatless option is called UNCOVERED', () => {
+          expect(HAT_NAMES[0]).toBe('UNCOVERED');
+        });
+
+        it('a new archer of hers wears the scarf', () => {
+          expect(HAT_NAMES[DEFAULT_LOOK.hat]).toBe('SCARF');
+        });
+
+        it('a look of hers with no hat kept loads in the scarf', () => {
+          expect(cleanLook({ body: 0 }).hat).toBe(SCARF_HAT);
+        });
+
+        it('a look of his with no hat kept loads bareheaded', () => {
+          expect(cleanLook({ body: 1 }).hat).toBe(0);
+        });
+
+        it('the first time, going uncovered takes her off the scarf', () => {
+          uncover(UNCOVER_PRICE + STYLE_FEE);
+          expect(myLook().hat).toBe(0);
+        });
+
+        it('the first time costs the 1M plus the fee', () => {
+          uncover(UNCOVER_PRICE + STYLE_FEE + 5);
+          expect(wallet.coins).toBe(5);
+        });
+
+        it('without the 1M she stays in the scarf', () => {
+          uncover(UNCOVER_PRICE);
+          expect(myLook().hat).toBe(SCARF_HAT);
+        });
+
+        it('without the 1M her gold is kept', () => {
+          uncover(UNCOVER_PRICE);
+          expect(wallet.coins).toBe(UNCOVER_PRICE);
+        });
+
+        it('after paying once, going uncovered again is just the fee', () => {
+          uncover(UNCOVER_PRICE + STYLE_FEE);
+          stylist.open = false;
+          uncover(STYLE_FEE);
+          expect(myLook().hat).toBe(0);
+        });
       });
 
       describe('the head coverings are hers only (#1478)', () => {
@@ -475,7 +576,7 @@ describe('the stylist', () => {
           expect(stepFrom(lastForAll, 0)).toBe(coverings[0]);
         });
 
-        it('his HAT row skips them, round to NONE', () => {
+        it('his HAT row skips them, round to UNCOVERED', () => {
           expect(stepFrom(lastForAll, 1)).toBe(0);
         });
 
@@ -485,6 +586,7 @@ describe('the stylist', () => {
       });
 
       it('without the gold for the hat, nothing changes', () => {
+        setMyLook(HIS);
         visitStylist();
         wallet.coins = HATS[1].price;
         buyHat(2);
