@@ -19,7 +19,9 @@ const NOBROW = [[8, 7, 'sss'], [8, 12, 'ss']];
  *  push up a pixel, and the brows angle down toward the middle (the outer
  *  ends up a row, the inner ones where they were). The mouth stays. */
 const flinch = poke(BASE, [
-  [11, 8, 'oo'], [11, 12, 'oo'], // lower lids up a pixel
+  // lower lids up a pixel, over the iris's dark top: the lid line rides the
+  // eye's middle row, so the iris below it stays in its own colour (#1552)
+  [10, 8, 'oo'], [10, 12, 'oo'],
   [7, 7, 'H'], [8, 7, 's'], [7, 13, 'H'], [8, 13, 's'], // outer brow ends up a row
 ]);
 const smile = face([

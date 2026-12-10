@@ -116,7 +116,7 @@ const HEAD = cel(1, 1, [
  *  face while one plays (#687). From emo.mjs. */
 // cels:emotes (written by `npm run cels` from emo.mjs: edit the sketch, not these)
 const EMOTE_FACES = {
-  flinch: cel(7, 7, ['H 5. H', '. 2H 2. H .', '. e w 2. e w', '. b e 2. b e', '. 2o 2. 2o', '7.', '3. 2m 2.']),
+  flinch: cel(7, 7, ['H 5. H', '. 2H 2. H .', '. e w 2. e w', '. 2o 2. 2o', '. E o 2. E o', '7.', '3. 2m 2.']),
   smile: cel(6, 8, ['. 3H 2. 2H .', '9.', '2. o 4. o .', 'u o . o 2. o . u', '3. 4o 2.', '3. o 2M o 2.', '4. 2o 3.']),
   unamused: cel(7, 9, ['3o 2. 3o', '. 2o 2. 2o .', '. 2E 2. 2E .', '3. S 2o 2.']),
   cry: cel(7, 7, ['2. o 2. o 2.', '2o 4. 2o', '8.', '. 2o 2. 2o .', '. t 4. t .', '. t . 2o 3.', '2. o 2. o 2.']),
@@ -137,9 +137,10 @@ const FACES = {
   // runs out past the corners
   lashes: cel(6, 8, ['o . 2H 2. 2H . o', '. o e w 2. e w o .', '2. b e 2. b e 2.', '2. E o 2. E o 2.', '10.', '4. 2m 4.']),
   lashesBlink: cel(6, 8, ['2. 2H 2. 2H 2.', '10.', '. 3o 2. 3o .', '10.', '10.', '4. 2m 4.']),
-  // her flinch (#1101), by his rules on her lashes: eyes open in their own
-  // colours, the lower lids up a pixel, each brow's outer end up a row
-  lashesFlinch: cel(6, 7, ['2. H 4. H 2.', 'o 2. H 2. H 2. o', '. o e w 2. e w o .', '2. b e 2. b e 2.', '2. 2o 2. 2o 2.', '10.', '4. 2m 4.']),
+  // her flinch (#1101, #1552), by his rules on her lashes: eyes open in their
+  // own colours, the lower lid rides the eye's middle row over the iris's dark
+  // top so the iris row keeps its colour, each brow's outer end up a row
+  lashesFlinch: cel(6, 7, ['2. H 4. H 2.', 'o 2. H 2. H 2. o', '. o e w 2. e w o .', '2. 2o 2. 2o 2.', '2. E o 2. E o 2.', '10.', '4. 2m 4.']),
 };
 type FaceKey = keyof typeof FACES;
 

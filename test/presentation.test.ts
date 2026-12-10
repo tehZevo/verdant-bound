@@ -643,18 +643,18 @@ describe('the archer\'s sprites', () => {
       for (const e of EMOTES) expect(stackRows(withFace(IDLE[0], e)), e).toEqual(emo.EMOTES[e]);
     });
 
-    describe('her flinch (#1101), on her lashes', () => {
+    describe('her flinch (#1101, #1552), on her lashes', () => {
       const rest = stackRows(FEMALE_IDLE[0]), hit = stackRows(withFace(FEMALE_IDLE[0], 'flinch'));
       /** Where a letter is in a grid of rows, as 'row,col' cells. */
       const cellsOf = (rows: string[], ch: string): string[] => rows.flatMap((r, y) => [...r].flatMap((c, x) => (c === ch ? [`${y},${x}`] : [])));
 
-      it('keeps every pupil, glint and iris pixel she has left in its own colour', () => {
-        for (const ch of ['e', 'w', 'b']) expect(cellsOf(hit, ch), ch).toEqual(cellsOf(rest, ch));
+      it('keeps her glint and iris pixels in their own colour (#1552)', () => {
+        for (const ch of ['w', 'E']) expect(cellsOf(hit, ch), ch).toEqual(cellsOf(rest, ch));
       });
 
-      it('lifts each lower lid a pixel, over the iris row', () => {
-        expect(cellsOf(hit, 'E')).toEqual([]);
-        expect(cellsOf(rest, 'E').length).toBe(2);
+      it('lifts each lower lid a pixel, over the iris\'s dark top', () => {
+        expect(cellsOf(hit, 'b')).toEqual([]);
+        expect(cellsOf(rest, 'b').length).toBe(2);
       });
 
       // her brows sit on frame row 10 (her head is 2px down), the near one on
@@ -673,6 +673,20 @@ describe('the archer\'s sprites', () => {
       it('lifts her far brow\'s outer end off the brow row', () => {
         expect(rest[10][13]).toBe('H');
         expect(hit[10][13]).toBe('s');
+      });
+    });
+
+    describe('his flinch (#1552), the iris keeps its colour', () => {
+      const rest = stackRows(IDLE[0]), hit = stackRows(withFace(IDLE[0], 'flinch'));
+      const cellsOf = (rows: string[], ch: string): string[] => rows.flatMap((r, y) => [...r].flatMap((c, x) => (c === ch ? [`${y},${x}`] : [])));
+
+      it('keeps his glint and iris pixels in their own colour through the flinch', () => {
+        for (const ch of ['w', 'E']) expect(cellsOf(hit, ch), ch).toEqual(cellsOf(rest, ch));
+      });
+
+      it('lifts the lower lid over the iris\'s dark top, not the iris', () => {
+        expect(cellsOf(hit, 'b')).toEqual([]);
+        expect(cellsOf(rest, 'b').length).toBe(2);
       });
     });
 
