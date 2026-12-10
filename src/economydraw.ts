@@ -118,10 +118,23 @@ function drawNpc(n: Npc, near: boolean): void {
 export function drawNpcLabels(): void {
   const near = npcNear();
   for (const n of game.floor.npcs ?? []) {
+    const lines = nameLines(n.name); // the prompt rides the first line (#1527)
+    if (n === near) lines[0] = `UP: ${lines[0]}`;
     labelShadow(ctx);
-    tinyText(ctx, n === near ? `UP: ${n.name}` : n.name, Math.round(n.x), Math.round(n.y + 2), n === near ? GOLD : '#e6d6ff', 'center');
+    lines.forEach((line, i) => {
+      tinyText(ctx, line, Math.round(n.x), Math.round(n.y + 2) + i * (TINY_H + 2), n === near ? GOLD : '#e6d6ff', 'center');
+    });
     labelShadow(ctx, false);
   }
+}
+
+/** A name's label lines: long names (the sages' above all) break onto two
+ *  lines at their space so the label stays a compact block (#1527); short
+ *  names stay on the one line they have. */
+export function nameLines(name: string): string[] {
+  if (name.length <= 12) return [name];
+  const at = name.indexOf(' ');
+  return at < 0 ? [name] : [name.slice(0, at), name.slice(at + 1)];
 }
 
 /** A town NPC's sprite: idling, or waving when you can talk to them; the
