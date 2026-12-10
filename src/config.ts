@@ -220,7 +220,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
         cd: 0, mp: 0, dmg: 0, bonus: 0.2,
         desc: 'Attack speed up (shorter use time, not cooldowns)' },
   'bolt-flurry': { id: 'bolt-flurry', key: 'z', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'trefoil-tempest'], upgrades: 'double-shot', name: 'Bolt Flurry', job: 4,
-       cd: 0, use: 0.2, delay: 0.3, mp: 120, dmg: 220, hits: 4, targets: 6,
+       cd: 0, use: 0.2, delay: 0.3, mp: 120, dmg: 160, hits: 4, targets: 6,
        desc: 'Multi-arrow burst that stuns, +30% vs burning' },
   'electric-blitz': { id: 'electric-blitz', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'double-shot', 'bolt-flurry', 'crystal-tide', 'trefoil-tempest'], upgrades: 'rush-toss', name: 'Electric Blitz', job: 4,
        cd: 0, use: 0.5, delay: 0.5, mp: 320, dmg: 380, hits: 2, targets: 10, rushHits: 2,
