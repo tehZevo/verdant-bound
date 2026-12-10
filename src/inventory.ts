@@ -1,5 +1,6 @@
 import type { GearItem } from './gear';
 import type { PotionTier } from './potionart';
+import type { Powder, ScrollLine, ScrollTier } from './types';
 
 /* ============================================================
    INVENTORY
@@ -24,7 +25,11 @@ export interface PotionStack { what: 'potion'; potion: PotionKind; tier: PotionT
 export interface TrophyStack { what: 'trophy'; trophy: string; count: number }
 /** A slot holding the pet food you carry (#1130): one stack, eaten by the pet out. */
 export interface FoodStack { what: 'food'; count: number }
-export type Item = GearSlot | PotionStack | TrophyStack | FoodStack;
+/** A slot holding a stack of one powder (#821). */
+export interface PowderStack { what: 'powder'; powder: Powder; count: number }
+/** A slot holding a stack of one line and tier of scroll (#821). */
+export interface ScrollStack { what: 'scroll'; line: ScrollLine; tier: ScrollTier; count: number }
+export type Item = GearSlot | PotionStack | TrophyStack | FoodStack | PowderStack | ScrollStack;
 
 /** What lies on the floor waiting to be picked up (see gear.ts): a mob's three
  *  rolls — its trophy, a piece of gear, a potion. */
@@ -160,6 +165,43 @@ export function takeFood(): boolean {
   return true;
 }
 
+/* Powders and scrolls (#821): stacks like the trophies, one slot per powder
+   and one per line and tier of scroll. Nothing hands them out yet: the
+   blacksmith (#1501) will. */
+
+/** Add `n` to the stack `find` picks out, opening it with `open` when the bag
+ *  holds none. The stack fills to CARRY_MAX and the rest is left out; false
+ *  when nothing fits. */
+function addToStack<S extends PowderStack | ScrollStack>(find: (i: Item) => i is S, open: () => S, n: number): boolean {
+  let stack = inventory.find(find);
+  if (!stack) {
+    if (invFull()) return false;
+    inventory.push((stack = open()));
+  }
+  const room = CARRY_MAX - stack.count;
+  if (room <= 0) return false;
+  stack.count += Math.min(n, room);
+  return true;
+}
+
+const isPowder = (kind: Powder) => (i: Item): i is PowderStack => i.what === 'powder' && i.powder === kind;
+const isScroll = (line: ScrollLine, tier: ScrollTier) => (i: Item): i is ScrollStack =>
+  i.what === 'scroll' && i.line === line && i.tier === tier;
+
+/** How much of a powder you carry. */
+export const powderCount = (kind: Powder): number => inventory.find(isPowder(kind))?.count ?? 0;
+
+/** Add `n` of a powder to its stack. */
+export const addPowder = (kind: Powder, n = 1): boolean =>
+  addToStack(isPowder(kind), () => ({ what: 'powder', powder: kind, count: 0 }), n);
+
+/** How many scrolls of one line and tier you carry. */
+export const scrollCount = (line: ScrollLine, tier: ScrollTier): number => inventory.find(isScroll(line, tier))?.count ?? 0;
+
+/** Add `n` scrolls of one line and tier to their stack. */
+export const addScroll = (line: ScrollLine, tier: ScrollTier, n = 1): boolean =>
+  addToStack(isScroll(line, tier), () => ({ what: 'scroll', line, tier, count: 0 }), n);
+
 /** The colour each kind of loot wears (the placeholder for the art pass, #751). */
 export function lootColour(item: FloorItem): string {
   if (item.what === 'trophy') return '#7fc97f';
@@ -173,10 +215,20 @@ export function lootColour(item: FloorItem): string {
  *  the bag's detail pane shows it (see pausemenu.itemNumber). */
 export const itemLabel = (i: Item): string =>
   i.what === 'food' ? 'Pet Food'
+  : i.what === 'powder' ? `${cap(i.powder)} Powder`
+  : i.what === 'scroll' ? scrollLabel(i.line, i.tier)
   : i.what === 'gear' ? i.gear.name
     : i.what === 'potion'
       ? `${i.tier[0].toUpperCase()}${i.tier.slice(1)} ${i.potion.toUpperCase()} Potion`
       : i.trophy;
+
+const cap = (w: string): string => w[0].toUpperCase() + w.slice(1);
+
+/** A scroll's name: its line, then its chance (a dark one says so). */
+function scrollLabel(line: ScrollLine, tier: ScrollTier): string {
+  const dark = tier.startsWith('dark');
+  return `${dark ? 'Dark ' : ''}${cap(line)} Scroll ${dark ? tier.slice(4) : tier}%`;
+}
 
 /** Drop the grid's contents (a new run). */
 export function clearInventory(): void { inventory.length = 0; }

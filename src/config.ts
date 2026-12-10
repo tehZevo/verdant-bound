@@ -1,7 +1,7 @@
 import { mobSize } from './mobart';
 import type { GearKind } from './gear';
 import type { PotionKind } from './inventory';
-import type { Fx, LootRates, MobType, SkillDef, SkillKey } from './types';
+import type { Fx, LootRates, MobType, Powder, ScrollLine, ScrollTier, SkillDef, SkillKey } from './types';
 
 /* ============================================================
    MOVEMENT ENGINE
@@ -498,6 +498,68 @@ export const NIGHT_TABLES: Record<string, string[]> = {};
  *  as infinite; only combos of BEST_MIN s or more can set the BEST. */
 export const DUMMY_DPS = { GAP: 2, MIN_T: 1, BEST_MIN: 3 } as const;
 export const ELITE = { CHANCE: 1 / 25, SCALE: 1, SPD: 1.2, HP: 5, DMG: 1.5, EXP: 5, COINS: 5 } as const; // rarer, tougher, quicker, richer: 1/25, the same size, 20% faster, 5x HP, 1.5x damage, 5x EXP, 5 piles (#1022)
+
+/* ============================================================
+   POWDERS AND SCROLLS (#821)
+   The scrolling system's items. A trophy melts into the powder of its
+   mob's theme, and powders buy scrolls. Nothing hands them out yet: the
+   blacksmith (#1501) melts and sells, the upgrade screen (#1500) applies.
+   ============================================================ */
+
+export const POWDERS: Powder[] = ['might', 'ward', 'grace'];
+
+/** A colour's hue (0-360), saturation and lightness (0-1). */
+function hsl(hex: string): { h: number; s: number; l: number } {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  if (d === 0) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s, l };
+}
+
+/** The powder a mob's trophy melts into (specs/scrolling). Its hits decide
+ *  first: a mob that burns gives Might, one that chills gives Ward. Otherwise
+ *  its colour does: red and orange give Might; blue, purple and dark greys give
+ *  Ward; yellow, green, brown and pale greys give Grace. */
+export function mobPowder(m: MobType): Powder {
+  if (m.status === 'burn') return 'might';
+  if (m.status === 'chill') return 'ward';
+  const { h, s, l } = hsl(m.col);
+  if (s < 0.25 || l > 0.92 || l < 0.2) return l < 0.5 ? 'ward' : 'grace'; // a grey, near-white or near-black
+  if (h >= 330 || h < 15) return 'might'; // red
+  if (h < 40) return s >= 0.5 ? 'might' : 'grace'; // orange, or brown
+  return h < 170 ? 'grace' : 'ward'; // yellow and green, or blue and purple
+}
+
+/** Every mob's powder, by mob name. */
+export const MOB_POWDER: Record<string, Powder> = Object.fromEntries(MOB_TYPES.map((m) => [m.n, mobPowder(m)]));
+
+/** The powders each scroll line costs: singles are the pure lines, pairs the
+ *  hybrids, all three the exotic enchant. */
+export const SCROLL_RECIPES: Record<ScrollLine, Powder[]> = {
+  attack: ['might'],
+  defense: ['ward'],
+  stats: ['grace'],
+  lifesteal: ['might', 'ward'],
+  crit: ['might', 'grace'],
+  evasion: ['ward', 'grace'],
+  status: ['might', 'ward', 'grace'],
+};
+export const SCROLL_LINES = Object.keys(SCROLL_RECIPES) as ScrollLine[];
+
+/** Each scroll tier's chance to succeed, and its gain relative to a 100%
+ *  scroll's: the rarer the success, the bigger the gain. The gains are
+ *  placeholders until the upgrade screen is tuned in play. The dark tiers
+ *  are reserved for dark scrolls, whose failure rule is not designed yet. */
+export const SCROLL_TIERS: Record<ScrollTier, { success: number; gain: number; dark?: true }> = {
+  '100': { success: 1, gain: 1 },
+  '60': { success: 0.6, gain: 2 },
+  '10': { success: 0.1, gain: 5 },
+  dark70: { success: 0.7, gain: 2, dark: true },
+  dark30: { success: 0.3, gain: 5, dark: true },
+};
+export const SCROLL_TIER_LIST = Object.keys(SCROLL_TIERS) as ScrollTier[];
 
 /** Animation length of each effect; an effect's lifetime t must not exceed it. */
 export const FX_DUR: Record<Fx['type'], number> = {

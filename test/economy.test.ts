@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sfx } from '../src/audio';
 import { arena, climb, dummy, memoryStorage, release, step, tap } from './helpers';
-import { ELITE, P } from '../src/config';
+import { ELITE, MOB_POWDER, MOB_TYPES, P, SCROLL_RECIPES } from '../src/config';
 import { JOBS, MAX_LEVEL } from '../src/progress';
 import { killMob } from '../src/combat';
 import {
@@ -10,7 +10,7 @@ import {
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
 import { setKey } from '../src/input';
-import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, addFood, inventory } from '../src/inventory';
+import { addPotion, addPowder, addScroll, addTrophy, clearInventory, itemLabel, potionCount, powderCount, scrollCount, SLOTS, addFood, inventory } from '../src/inventory';
 import { FADE_CYCLE, FADE_T, LIST_ROWS, compareLine, fadeAlpha, foodSlot, foodSlotCount, nameLines, potionSlot, potionSlotCount, shopBox, shopCompareBox, shopListTop, walletLine } from '../src/economydraw';
 import { miniRect } from '../src/minimap';
 import { BASE_H } from '../src/viewsize';
@@ -1087,6 +1087,77 @@ describe('an item\'s name', () => {
   it('leaves gear and a mob\'s loot as they are', () => {
     expect(itemLabel({ what: 'gear', gear: gearFor('weapon', 12) })).toBe('Twinstaves');
     expect(itemLabel({ what: 'trophy', trophy: 'Blue Shell', count: 3 })).toBe('Blue Shell');
+  });
+});
+
+// The scrolling system's items (#821): nothing hands them out yet.
+describe('powders and scrolls', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    arena(5);
+    clearInventory();
+  });
+  afterEach(() => {
+    clearSave();
+    vi.unstubAllGlobals();
+  });
+
+  it('every mob\'s trophy melts into a powder', () => {
+    const missing = MOB_TYPES.filter((m) => !MOB_POWDER[m.n]).map((m) => m.n);
+    expect(missing).toEqual([]);
+  });
+
+  it('a mob that burns gives Might and one that chills gives Ward, whatever its colour', () => {
+    expect(MOB_POWDER['Cinder Hound']).toBe('might'); // near-black, but it burns
+    expect(MOB_POWDER['Frost Wolf']).toBe('ward');
+  });
+
+  it('any other mob gives the powder of its colour', () => {
+    expect(MOB_POWDER['Enemy Crab']).toBe('might'); // red
+    expect(MOB_POWDER['Blue Crab']).toBe('ward'); // blue
+    expect(MOB_POWDER['Black Knight']).toBe('ward'); // dark grey
+    expect(MOB_POWDER['Green Snail']).toBe('grace'); // green
+    expect(MOB_POWDER['Otter']).toBe('grace'); // brown
+    expect(MOB_POWDER['Rabbit']).toBe('grace'); // pale
+  });
+
+  it('a pure line costs one powder, a hybrid two, the status line all three', () => {
+    expect(SCROLL_RECIPES.attack).toEqual(['might']);
+    expect(SCROLL_RECIPES.lifesteal).toEqual(['might', 'ward']);
+    expect(SCROLL_RECIPES.status).toEqual(['might', 'ward', 'grace']);
+  });
+
+  it('stack one slot per powder, and one per line and tier of scroll', () => {
+    addPowder('might', 3);
+    addPowder('might', 2);
+    addScroll('attack', '60');
+    addScroll('attack', '10');
+    expect(inventory).toHaveLength(3);
+    expect(powderCount('might')).toBe(5);
+    expect(scrollCount('attack', '60')).toBe(1);
+    expect(scrollCount('attack', '10')).toBe(1);
+  });
+
+  it('are named by powder, and by line and chance', () => {
+    expect(itemLabel({ what: 'powder', powder: 'grace', count: 1 })).toBe('Grace Powder');
+    expect(itemLabel({ what: 'scroll', line: 'crit', tier: '60', count: 1 })).toBe('Crit Scroll 60%');
+    expect(itemLabel({ what: 'scroll', line: 'crit', tier: 'dark30', count: 1 })).toBe('Dark Crit Scroll 30%');
+  });
+
+  it('stay out of the shop\'s sell list', () => {
+    addPowder('ward');
+    addScroll('defense', '100');
+    expect(sellList()).toHaveLength(0);
+  });
+
+  it('are saved', () => {
+    addPowder('ward', 4);
+    addScroll('evasion', 'dark70', 2);
+    save();
+    clearInventory();
+    load();
+    expect(powderCount('ward')).toBe(4);
+    expect(scrollCount('evasion', 'dark70')).toBe(2);
   });
 });
 

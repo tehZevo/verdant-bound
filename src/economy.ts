@@ -403,6 +403,7 @@ export const itemDesc = (item: Sellable): string =>
 export function sellList(): ShopRow[] {
   const rows: ShopRow[] = [];
   inventory.forEach((item, slot) => {
+    if (item.what === 'powder' || item.what === 'scroll') return; // not sold (#821)
     rows.push({
       kind: item.what === 'gear' ? item.gear.kind : item.what === 'potion' ? item.potion : 'misc',
       name: item.what === 'gear' ? item.gear.name

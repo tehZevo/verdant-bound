@@ -418,6 +418,8 @@ export function itemNumber(item: Item): string {
   if (item.what === 'potion') return `RESTORES ${POTION_HEAL[item.tier]} ${item.potion.toUpperCase()}`;
   if (item.what === 'trophy') return 'MISC LOOT';
   if (item.what === 'food') return 'FEEDS YOUR PET';
+  if (item.what === 'powder') return 'BUYS SCROLLS';
+  if (item.what === 'scroll') return `BOOSTS ${item.line.toUpperCase()}`;
   return `LV ${item.gear.lvl} ${item.gear.kind.toUpperCase()}`;
 }
 

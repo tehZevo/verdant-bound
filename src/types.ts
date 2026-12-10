@@ -8,6 +8,13 @@ export type SkillKey = 'quick-shot' | 'double-shot' | 'feather-step' | 'acrobati
 
 /** A status effect (see status.ts). */
 export type StatusKind = 'poison' | 'burn' | 'chill';
+/** The three powders a trophy melts into (#821): one per mob theme. */
+export type Powder = 'might' | 'ward' | 'grace';
+/** A scroll's line: what it boosts on a piece of gear (#821). */
+export type ScrollLine = 'attack' | 'defense' | 'stats' | 'lifesteal' | 'crit' | 'evasion' | 'status';
+/** A scroll's tier, named by its success chance. The dark tiers are reserved
+ *  for dark scrolls: their art and data exist, nothing hands them out yet. */
+export type ScrollTier = '100' | '60' | '10' | 'dark70' | 'dark30';
 export interface Status {
   kind: StatusKind;
   /** Seconds left (a fresh dose restarts it). */
