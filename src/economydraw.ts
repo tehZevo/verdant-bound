@@ -103,17 +103,33 @@ export function drawNpcs(): void {
   }
 }
 
-/** Town NPCs (see npcart.ts): idling, and waving at you when you can talk
- *  to them; the quest board just stands there. */
+/** Town NPCs' bodies (see npcart.ts): idling, and waving at you when you can
+ *  talk to them; the quest board just stands there. Their names are a pass of
+ *  their own over the rigging (see drawNpcLabels, #1526). */
 function drawNpc(n: Npc, near: boolean): void {
-  const look = n.kind === 'sage' ? sageFor(hereSage()!) : n.kind;
-  const sprite = n.kind === 'board' ? art('npc/board')
-    : art(`npc/${look}/${npcFrame(performance.now() / 1000, near, (n.x * 0.37) % 4)}`);
+  const sprite = npcSprite(n, near);
   ctx.drawImage(sprite, Math.round(n.x - sprite.width / 2), Math.round(n.y - sprite.height + 1));
   if (n.kind === 'pets') drawBowl(n);
-  labelShadow(ctx);
-  text(ctx, near ? `UP: ${n.name}` : n.name, Math.round(n.x), Math.round(n.y - sprite.height - 8), 1, near ? GOLD : '#e6d6ff', 'center');
-  labelShadow(ctx, false);
+}
+
+/** The NPC names, drawn as a pass over the baked rigging so a name standing
+ *  behind a climb is still readable (#1526). */
+export function drawNpcLabels(): void {
+  const near = npcNear();
+  for (const n of game.floor.npcs ?? []) {
+    const sprite = npcSprite(n, n === near);
+    labelShadow(ctx);
+    text(ctx, n === near ? `UP: ${n.name}` : n.name, Math.round(n.x), Math.round(n.y - sprite.height - 8), 1, n === near ? GOLD : '#e6d6ff', 'center');
+    labelShadow(ctx, false);
+  }
+}
+
+/** A town NPC's sprite: idling, or waving when you can talk to them; the
+ *  quest board just stands there. */
+function npcSprite(n: Npc, near: boolean): ReturnType<typeof art> {
+  const look = n.kind === 'sage' ? sageFor(hereSage()!) : n.kind;
+  return n.kind === 'board' ? art('npc/board')
+    : art(`npc/${look}/${npcFrame(performance.now() / 1000, near, (n.x * 0.37) % 4)}`);
 }
 
 /** The pet keeper's food bowl (#1130), on the ground by their left foot (the
