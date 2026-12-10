@@ -4,7 +4,7 @@ import { enterHour, net, roomId } from './net';
 import { areaOf, isTown, mobLevel, nextPlace, pathById, placeKey, placeName, placeWithFloor, START_TOWN, type LayoutMix, type Place } from './world';
 import { chance, hashStr, intIn, pick, range, seeded } from './rng';
 import { surfaceYAt } from './surface';
-import { makeShape, groundRun, SHAPES, type Shape } from './floorshape';
+import { autotileAll, makeShape, groundRun, SHAPES, type Shape } from './floorshape';
 import { GEN_H, groundSlab, trim } from './floorframe';
 import { townFloor } from './townfloor';
 import { climbBox, overlaps, portalBox } from './overlap';
@@ -159,11 +159,55 @@ const portalRoom = (summit: Platform[], t: Platform, dx: number, climbs: Climbab
       && !coversClimb(s.x + s.w / 2, s.y, climbs));
 };
 
+/* ---- platform tops never share a tile (#1515) ---- */
+
+/** Group a floor's tiles into the platforms they make: block tiles by their
+ *  block id, the wide ground slab as one, the varied ground run's tiles as
+ *  one, and any other ungrouped tiles — the safe platform — as one. */
+export function platformGroups(platforms: Platform[]): Platform[][] {
+  const groups = new Map<string, Platform[]>();
+  for (const t of platforms) {
+    const key = t.block !== undefined ? `b${t.block}` : t.ground ? (t.w > TILE ? 'slab' : 'run') : 'free';
+    let g = groups.get(key);
+    if (!g) groups.set(key, (g = []));
+    g.push(t);
+  }
+  return [...groups.values()];
+}
+
+/** Each platform's top row — the x positions of its tiles on its highest
+ *  row, slope tiles included — keyed by row y (#1515). A new platform's top
+ *  row must never share a tile with one of these, so a lower platform's
+ *  surface is never cut by an upper one's seams. */
+export function topRows(platforms: Platform[]): Map<number, Set<number>> {
+  const rows = new Map<number, Set<number>>();
+  for (const g of platformGroups(platforms)) {
+    const minY = Math.min(...g.map((t) => t.y));
+    let xs = rows.get(minY);
+    if (!xs) rows.set(minY, (xs = new Set()));
+    for (const t of g) if (t.y === minY) xs.add(t.x);
+  }
+  return rows;
+}
+
+/** Whether the shape's top row, placed at cx, shares a tile with an existing
+ *  platform's top row (#1515). Two rows at different heights cannot share a
+ *  tile, so a height with no top row is clear at once. */
+function topsCollide(rows: Map<number, Set<number>>, shape: Shape, minY: number, cx: number): boolean {
+  const xs = rows.get(minY);
+  return xs !== undefined && shape.tiles.some((t) => t.y === minY && xs.has(t.x + cx));
+}
+
 /** Pick a shape and place it at a reachable x near `prev`, at height `y`
  *  (block i of the layout). */
 function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y: number, prev: Platform): { shape: Shape; x: number; minY: number } {
   const L = LAYOUTS[layout];
+  // the occupied top rows of the platforms already placed (#1515); nothing
+  // joins c.platforms while this runs, so they are read once
+  const rows = topRows(c.platforms);
+  let tries = 0;
   for (;;) {
+    tries++;
     const kind = pick(rng, L.shapes);
     const width = intIn(rng, L.minW, L.maxW); // stack: 14-26 tiles wide (the map is 40)
     const shape = makeShape(kind, 0, y, width, chance(rng, 0.5), rng);
@@ -184,10 +228,15 @@ function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y
     const target = layout === 'zigzag'
       ? (i % 2 ? WORLD.w - shape.w - range(rng, 0, 2) * TILE : range(rng, 0, 2) * TILE)
       : prev.x + range(rng, -160, 160);
+    // #1515: the shape's top row must not share a tile with an existing
+    // platform's top row. After 64 shape tries without a clear spot — only a
+    // purely two-tall shape sunk onto a full-width top can leave none — the
+    // guard yields, so placement always terminates.
+    const guard = tries <= 64;
     let best: number | null = null;
     for (let cx = -EDGE; cx <= WORLD.w - shape.w + EDGE; cx += TILE) {
       const visible = Math.min(cx + shape.w, WORLD.w) - Math.max(cx, 0);
-      if (visible < 6 * TILE || !climbable(cx)) continue;
+      if (visible < 6 * TILE || !climbable(cx) || (guard && topsCollide(rows, shape, minY, cx))) continue;
       if (best === null || Math.abs(cx - target) < Math.abs(best - target)) best = cx;
     }
     if (best !== null) return { shape, x: best, minY };
@@ -524,6 +573,11 @@ export function generateFloor(place: Place): Floor {
       ? minY + TILE * intIn(rng, 1, 2)
       : minY - STEP - TILE * intIn(rng, 0, 1);
   }
+  // #1515: with every block placed, re-autotile the floor against the union
+  // of all platforms' tiles, so a block sunk into the one below (#1464)
+  // reads as one mass — no stale seam borders cut across the overlap, and
+  // the lower platform's surface shows through where they meet.
+  autotileAll(c.platforms);
   // the ground's enemies patrol the whole ground, past the safe platform's
   // foot, but never appear on its tiles (#1245); they can't climb onto it
   // (standsOn in mobai.ts), so its height keeps you safe up there
