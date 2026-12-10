@@ -314,6 +314,24 @@ describe('every town', () => {
     expect(bad).toEqual([]);
   });
 
+  it('players arrive on the left of every town and rest stop (#1530)', () => {
+    for (const id of towns) {
+      gotoPlace({ town: id });
+      expect(player.x, id).toBeLessThan(WORLD.w / 2);
+    }
+  });
+
+  it('the ways up stand on the right of the map, except where a plan places them (#1530)', () => {
+    const bad: string[] = [];
+    for (const t of TOWNS) {
+      if (t.wards) continue; // Banneret Keep's wards place their ways up specifically
+      gotoPlace({ town: t.id });
+      for (const q of game.floor.portals)
+        if (!q.warp && !q.gate && !q.down && q.x <= WORLD.w / 2) bad.push(`${t.id}: ${q.label} at ${q.x}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
 
   it('decorations stand on something, and every town but a rest has buildings', () => {
     const bad: string[] = [];

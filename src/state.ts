@@ -217,7 +217,8 @@ export function spawnWave(): void {
 }
 
 /** Replace the current floor with a freshly generated one and populate mobs. */
-/** How far either side of the ground's centre a player can arrive, px. */
+/** How far either side of the ground's left-end arrival spot a player can
+ *  arrive, px. */
 export const SPAWN_SPREAD = 64;
 
 /** The training dummy's look: a straw target on a post (not one of MOB_TYPES). */
@@ -257,9 +258,9 @@ export function gotoPlace(place: Place, from?: Place): void {
   spawnBoss();
   spawnDummy();
   // Drop the player onto the safe platform (a random tile of its top), or
-  // with none onto the ground slab around its centre. Either way arrivals
-  // are spread so players arriving together don't stand on the same pixel
-  // (a ghost hidden exactly behind you is invisible).
+  // with none onto the ground slab at its left end — the ways up stand on the
+  // right (#1530). Either way arrivals are spread so players arriving together
+  // don't stand on the same pixel (a ghost hidden exactly behind you is invisible).
   const ground = game.floor.platforms[0], arrive = game.floor.arrive;
   const back = from && game.floor.town ? game.floor.portals.find((q) => samePlace(q.to, from)) : undefined;
   const backPlat = back && game.floor.platforms.find((q) => q.y === back.y && back.x >= q.x && back.x < q.x + q.w);
@@ -267,7 +268,7 @@ export function gotoPlace(place: Place, from?: Place): void {
   player.x = backPlat ? back!.x - player.w / 2
     : arrive
     ? plat.x + plat.w / 2 - player.w / 2
-    : ground.x + ground.w / 2 - player.w / 2 + Math.round((Math.random() * 2 - 1) * SPAWN_SPREAD);
+    : ground.x + 2 * TILE - player.w / 2 + Math.round((Math.random() * 2 - 1) * SPAWN_SPREAD);
   player.y = plat.y - player.h;
   player.vx = 0; player.vy = 0;
   player.onGround = true; player.plat = plat;

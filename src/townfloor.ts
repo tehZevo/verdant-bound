@@ -22,12 +22,12 @@ export const townPlanFor = (town: string, ward?: string): TownPlan =>
 
 /**
  * A town (the stop after each area's floors, see world.ts): a designed
- * layout, not random, and no enemies. Ways up stand at the ends of the
- * ground (left and right where the path forks, the left end alone where it
- * doesn't, none at the top of a branch); the way down to the town below stands
+ * layout, not random, and no enemies. Ways up stand at the right end of the
+ * ground, stepping back from it where a town has more than one (none at the
+ * top of a branch); the way down to the town below stands
  * on the ground where the warp pedestal stands in a rest — a full town's way
  * back is the pedestal itself, so it keeps no free-standing way down. Players
- * arrive on the ground in the middle. The layout is one of TOWN_PLANS, by area id:
+ * arrive on the ground at its left end. The layout is one of TOWN_PLANS, by area id:
  *  - plaza: two decks over the ground (a balcony over the west one), the way down on the east one;
  *  - loft: the two decks, plus a loft over the west deck's right side holding the way down;
  *  - market: two stall decks either side, a bridge between them up top;
@@ -131,7 +131,8 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
 
 
 /** The castle town's wards, each a blue portal at either end of the ground
- *  (the left at x 32, the right at x 544, where a town's ways up stand). They
+ *  (the left at x 32, where players arrive, the right at x 544, where a
+ *  town's ways up stand). They
  *  loop: going right runs square, market, keep, square...; going left, back.
  *  - gate (the main square): the quest board and the stylist, the warp
  *    pedestal, a fountain and a knight statue;
@@ -234,11 +235,10 @@ function buildRest(k: TownKit): { x: number; y: number } {
   return { x: at(16) + T / 2, y: G };
 }
 
-/** The ground x a town's *i*th way up stands on: the first at the left end of
- *  the ground, the last at the right, any in between stepping back from the
- *  right end. Scales past the two doors the old two-element table allowed. */
-const doorX = (i: number): number =>
-  (i === 0 ? 2 * TILE : WORLD.w - 6 * TILE) - Math.max(0, i - 1) * 44;
+/** The ground x a town's *i*th way up stands on: the first at the right end of
+ *  the ground, any after it stepping back to the left — players arrive on the
+ *  left (#1530). Scales past the two doors the old two-element table allowed. */
+const doorX = (i: number): number => WORLD.w - 6 * TILE - i * 44;
 
 /** The chair merchant keeps shop in every third town, starting from the second. */
 export const hasChairs = (town: string): boolean => townIndex(town) % 3 === 1;
