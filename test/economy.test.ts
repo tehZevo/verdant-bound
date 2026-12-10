@@ -11,7 +11,7 @@ import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '.
 import { confirmUi } from '../src/confirm';
 import { setKey } from '../src/input';
 import { addPotion, addTrophy, clearInventory, itemLabel, potionCount, SLOTS, addFood, inventory } from '../src/inventory';
-import { FADE_CYCLE, FADE_T, compareLine, fadeAlpha, foodSlot, foodSlotCount, potionSlot, potionSlotCount, shopBox, shopCompareBox, walletLine } from '../src/economydraw';
+import { FADE_CYCLE, FADE_T, LIST_ROWS, compareLine, fadeAlpha, foodSlot, foodSlotCount, potionSlot, potionSlotCount, shopBox, shopCompareBox, shopListTop, walletLine } from '../src/economydraw';
 import { miniRect } from '../src/minimap';
 import { BASE_H } from '../src/viewsize';
 import { ICON } from '../src/icons';
@@ -478,6 +478,22 @@ describe('the shop', () => {
     expect(shop.selling).toBe(true);
     expect(sellList().length).toBe(SLOTS); // the whole bag lists, past the visible rows
     expect(shopBox().bh).toBeLessThanOrEqual(BASE_H); // 182px would clip a 180px screen
+  });
+
+  it('the sell list scrolls once the cursor passes the middle (#1542)', () => {
+    clearGear();
+    for (let i = 0; i < SLOTS; i++) inventory.push({ what: 'gear', gear: gearFor('weapon', 20) });
+    standAt(keeper());
+    tap('up');
+    tap('right');
+    expect(shop.selling).toBe(true);
+    expect(shopListTop()).toBe(0); // the top of the list starts at the top
+    shop.sel = LIST_ROWS >> 1;
+    expect(shopListTop()).toBe(0); // the middle row is still on screen
+    shop.sel = (LIST_ROWS >> 1) + 1;
+    expect(shopListTop()).toBe(1); // one row past the middle scrolls one row
+    shop.sel = SLOTS - 1;
+    expect(shopListTop()).toBe(SLOTS - LIST_ROWS); // the last row ends at the bottom
   });
 
   it('a gear row compares against the piece you wear; a potion row compares nothing (#1327)', () => {

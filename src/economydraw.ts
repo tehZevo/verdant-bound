@@ -273,14 +273,26 @@ export function drawPotions(): void {
  *  would grow the window to 182px, past the 180px screen (#1459). The rows
  *  run two pixels taller than the 12px icon each leads with (#1106), so the
  *  icons breathe instead of touching. */
-const LIST_ROWS = 7, ROW_H = 14;
+export const LIST_ROWS = 7, ROW_H = 14;
+
+/** How many of the list's rows are on screen: up to LIST_ROWS, and never
+ *  fewer than four, so a short stock's window shrinks to fit it. */
+const shopShown = (): number => Math.max(4, Math.min(LIST_ROWS, shopRows().length));
+
+/** The list's top row: it starts scrolling once the cursor passes the middle
+ *  of the rows on screen, the same rule the bag's list follows (#1542),
+ *  instead of waiting for the cursor to reach the last visible row. */
+export const shopListTop = (): number => {
+  const count = shopRows().length, shown = shopShown();
+  return clamp(shop.sel - (shown >> 1), 0, Math.max(0, count - shown));
+};
 
 /** The shop window's box (screen space), shared by the drawing and the
  *  click hit-test so a click lands where the window is drawn. Tiny font (#1461):
  *  the head holds the title and the tab bar, the foot one caption line. */
 export function shopBox(): { bx: number; by: number; bw: number; bh: number } {
   const { w, h } = game.view;
-  const shown = Math.max(4, Math.min(LIST_ROWS, shopRows().length));
+  const shown = shopShown();
   const head = 30, foot = 24;
   const bw = 208, bh = head + shown * ROW_H + foot;
   return { bx: Math.round((w - bw) / 2), by: Math.round((h - bh) / 2), bw, bh };
@@ -313,7 +325,7 @@ function rowItem(r: ShopRow): Item | undefined {
 export function drawShop(): void {
   const { w, h } = game.view;
   ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
-  const rows = shopRows(), shown = Math.max(4, Math.min(LIST_ROWS, rows.length));
+  const rows = shopRows(), shown = shopShown();
   const { bx, by, bw, bh } = shopBox();
   const head = 30;
   const buying = !shop.selling;
@@ -329,8 +341,8 @@ export function drawShop(): void {
   tinyText(ctx, 'SELL', shopTabX(bx, true), ty, buying ? DIM : GOLD, 'left');
   ctx.fillStyle = GOLD; ctx.fillRect(shopTabX(bx, !buying) - 3, ty + 7, tinyWidth(tab) + 6, 1);
 
-  // the list, scrolled to keep the cursor in view
-  const top = Math.max(0, Math.min(shop.sel - shown + 1, rows.length - shown));
+  // the list, scrolled once the cursor passes its middle (#1542)
+  const top = shopListTop();
   rows.slice(top, top + shown).forEach((r, i) => {
     const y = by + head + i * ROW_H, sel = shop.sel === top + i;
     if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 3.5, bw - 9, 13); }
