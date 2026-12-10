@@ -209,6 +209,20 @@ describe('every town', () => {
     t.rest = false;
   });
 
+  it("a rest's merchant stands in the open on the ground: no deck, ladder or house (#1533)", () => {
+    const t = TOWNS.find((x) => x.id === 'saltwick')!;
+    t.rest = true;
+    gotoPlace({ town: 'saltwick' });
+    const f = game.floor;
+    const shop = f.npcs?.find((n) => n.kind === 'shop');
+    expect(shop).toBeDefined();
+    expect(shop!.y).toBe(f.platforms[0].y); // on the ground, where the deck stood
+    // the deck's ladder is gone: the only climb left is the dummy's up its wall perch
+    expect(f.ladders.every((l) => l.x > f.dummy!.x)).toBe(true);
+    expect(f.decor?.some((d) => d.kind === 'house')).toBe(false);
+    t.rest = false;
+  });
+
   it('every ladder and rope joins two levels', () => {
     const bad: string[] = [];
     for (const id of towns) {
@@ -311,7 +325,8 @@ describe('every town', () => {
       gotoPlace({ town: id });
       const decor = game.floor.decor ?? [];
       for (const d of decor) if (blockAt(game.floor, d.x, d.y) === undefined) bad.push(`${id}: ${d.kind} in mid-air at ${d.x}`);
-      if (!decor.some((d) => d.kind === 'house' || d.kind === 'tower')) bad.push(`${id}: no buildings`);
+      // a rest keeps no buildings: its merchant stands in the open (#1533)
+      if (game.floor.layout !== 'rest' && !decor.some((d) => d.kind === 'house' || d.kind === 'tower')) bad.push(`${id}: no buildings`);
     }
     expect(bad).toEqual([]);
   });

@@ -26,8 +26,9 @@ export interface Town {
    *  unless set (the start town has no path in). Named for what it does — pick
    *  the look — so "area" stays free for a path's identity. */
   look?: string;
-  /** A rest: the small stop (a ground slab, a deck, a way up) rather than a
-   *  full town with its shop and stylist. See TOWN_PLANS in townfloor.ts. */
+  /** A rest: the small stop (a ground slab, a traveling merchant, a way up)
+   *  rather than a full town with its shop and stylist. See TOWN_PLANS in
+   *  townfloor.ts. */
   rest?: boolean;
   /** The job this town's sage advances you to (his look and name follow it).
    *  Each sage stands only in his own town: the others have none. */
