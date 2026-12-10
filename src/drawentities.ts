@@ -107,7 +107,8 @@ function drawDummy(m: Mob): void {
 export const fmtDps = (r: DpsRead): string => `${fmtNum(r.dps)}/S · ${r.len.toFixed(1)}S`;
 
 /** The training dummy's DPS meter, to its left (it stands against the right
- *  wall): the current combo's reading, with LAST and BEST under it. */
+ *  wall): the current combo's reading, with LAST and BEST under it. Tiny
+ *  font (#1545). */
 export function drawDummyDps(m: Mob): void {
   const meter = m.dps;
   if (!m.training || !meter) return;
@@ -116,7 +117,7 @@ export function drawDummyDps(m: Mob): void {
   if (meter.last) lines.push([`LAST ${fmtDps(meter.last)}`, '#c8c8c8']);
   if (meter.best) lines.push([`BEST ${fmtDps(meter.best)}`, '#ffd166']);
   labelShadow(ctx);
-  lines.forEach(([s, col], i) => text(ctx, s, x, m.y + i * 9, 1, col, 'right'));
+  lines.forEach(([s, col], i) => tinyText(ctx, s, x, m.y + i * 9, col, 'right'));
   labelShadow(ctx, false);
 }
 

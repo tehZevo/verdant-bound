@@ -7,7 +7,7 @@
 
 /** Each glyph's rows, '#' on; 5 rows, widths vary ('.' is one wide). The whole
  *  alphabet is here so mob names ("LV.3 BLUE CRAB") read on the HUD, plus the
- *  punctuation the message feed's sentences need. */
+ *  punctuation the message feed's sentences and the world labels' need. */
 const GLYPHS: Record<string, string[]> = {
   0: ['.###.', '#..##', '#.#.#', '##..#', '.###.'],
   1: ['.##..', '#.#..', '..#..', '..#..', '#####'],
@@ -60,6 +60,7 @@ const GLYPHS: Record<string, string[]> = {
   '.': ['.', '.', '.', '.', '#'],
   ' ': ['..', '..', '..', '..', '..'],
   '*': ['..#..', '#.#.#', '.###.', '#.#.#', '..#..'],
+  '·': ['.', '.', '#', '.', '.'],
 };
 
 export const TINY_H = 5;

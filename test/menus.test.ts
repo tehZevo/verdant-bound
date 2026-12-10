@@ -25,7 +25,9 @@ import { addPotion, addTrophy, clearInventory } from '../src/inventory';
 import { helpUi, isList, linkable, topicLines, TOPICS } from '../src/linkhelp';
 import { bannerMsg, game, player } from '../src/state';
 import type { SkillKey } from '../src/types';
-import { START } from '../src/world';
+import { mobLevel, PATHS, START, TOWNS } from '../src/world';
+import { sageName } from '../src/npcart';
+import { fmtDps } from '../src/drawentities';
 import { barIcons } from '../src/hud';
 import { sfx } from '../src/audio';
 import { shop, shopInput, SAGE_ITEMS, sellList, shopStock, trainer, trainerInput, wallet } from '../src/economy';
@@ -349,6 +351,20 @@ describe('HUD numbers', () => {
       ...Object.values(CHAIR_KINDS).map((c) => `${c.name} ${c.desc}`),
     ];
     for (const s of data) expect(tinyable(s), s).toBe(true);
+  });
+
+  it('the world labels and the HUD\'s name and gold are tinyable (#1545)', () => {
+    // NPC names, and the "UP:" prompt over the nearest one
+    const npcNames = ['SHOP', 'STYLIST', 'QUESTS', 'PETS', 'CHAIRS', ...[2, 3, 4].map(sageName)];
+    // portal labels: a town portal's "name · level+", an area portal's name
+    // with its floor, and the HUD's map name for the same places
+    const labels = [
+      ...TOWNS.flatMap((t) => [t.name, ...(t.wards ?? []).map((w) => w.name), `${t.name} · ${mobLevel({ town: t.id })}+`]),
+      ...PATHS.map((p) => `${p.name} 2`),
+    ];
+    // the HUD's gold, the portals' level line, the dummy's DPS meter
+    const rest = ['120G', 'LV.60+', fmtDps({ dps: 1234, len: 8.25 }), 'LAST 12.4K/S · 8.3S', 'BEST 1.2M/S · 99.9S'];
+    for (const s of [...npcNames, `UP: ${npcNames[0]}`, ...labels, ...rest]) expect(tinyable(s), s).toBe(true);
   });
 });
 

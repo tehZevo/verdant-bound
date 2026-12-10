@@ -34,7 +34,7 @@ import { drawSkillEditor, skillEditor } from './skilleditor';
 import { chat, logLines, wrap as wrapChat } from './chat';
 import { feedAlpha, feedLines } from './feed';
 import { STATUS } from './status';
-import { text, textWidth } from './font';
+import { text } from './font';
 import { TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { clamp, fmtNum } from './util';
 import type { SkillKey } from './types';
@@ -190,8 +190,8 @@ function drawTopLeft(pad: number): number {
   wifi(ix, ly, online);
   ix += WIFI_W + 4;
   const place = placeWithFloor(game.floor.place);
-  text(ctx, place, ix, ly, 1, '#8ea3c2', 'left');
-  if (DAY_NIGHT_ON) text(ctx, clockLabel(), ix + textWidth(place) + 4, ly, 1, '#8ea3c2', 'left'); // the in-game time, beside it
+  tinyText(ctx, place, ix, ly, '#8ea3c2'); // the map name, tiny (#1545)
+  if (DAY_NIGHT_ON) text(ctx, clockLabel(), ix + tinyWidth(place) + 4, ly, 1, '#8ea3c2', 'left'); // the in-game time, beside it
   ly += 9;
   if (online) {
     const n = playerCount();
@@ -207,7 +207,8 @@ function drawTopLeft(pad: number): number {
   const cheerMs = cheerLeftMs();
   if (cheerMs) { text(ctx, `Cheer +${CHEER.EXP * 100}% EXP ${minutes(cheerMs)}`, pad, ly, 1, '#ffb3e6', 'left'); ly += 9; }
   // coins and potions
-  text(ctx, walletLine(), pad, ly, 1, '#ffd166', 'left'); ly += 9;
+  tinyText(ctx, walletLine(), pad, ly, '#ffd166'); // tiny (#1545)
+  ly += 9;
   // active quests and their progress
   for (const [s, done] of questLines()) { text(ctx, s, pad, ly, 1, done ? '#9be89b' : '#c8d3e6', 'left'); ly += 9; }
   if (player.ap || player.sp) {
