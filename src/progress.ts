@@ -112,9 +112,9 @@ export function statsForLevel(level: number): { hpMax: number; mpMax: number; de
 export const AP_PER_LEVEL = 1;
 
 export const STAT_INFO: Record<StatKey, { name: string; desc: string }> = {
-  dex: { name: 'DEX', desc: 'Attack: weapon watt times DEX, evasion +1% a point, to 70%, and the weapon requirement' },
-  vit: { name: 'VIT', desc: 'Max HP +2% and the weapon requirement' },
-  wis: { name: 'WIS', desc: 'Max MP +2% and crit chance +2% a point, to 100%; extra points add crit damage' },
+  dex: { name: 'DEX', desc: 'Increases your attack and evasion.' },
+  vit: { name: 'VIT', desc: 'Increases your max HP and allows you to equip more powerful weapons.' },
+  wis: { name: 'WIS', desc: 'Increases your max MP and your critical chance. Extra points past the cap make critical hits hit harder.' },
 };
 
 export const STAT_KEYS = Object.keys(STAT_INFO) as StatKey[];
