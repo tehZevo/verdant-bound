@@ -155,6 +155,18 @@ function autotile(tiles: Platform[]): void {
   }
 }
 
+/** Re-autotile a built floor against the union of every platform's tiles
+ *  (#1515). A block sunk into the one below (#1464) overlaps it, and the
+ *  autotile each shape ran at build time knows only its own tiles — so the
+ *  buried tiles keep stale borders cutting across the other's body. Run once
+ *  the floor is placed, borders land only on genuinely exposed sides. The
+ *  ground slab is one wide platform drawn with its own pattern (see
+ *  floorlayer.ts's eachTile), so it stays out of the neighbour set and the
+ *  varied ground line keeps its undergrowth. */
+export function autotileAll(platforms: Platform[]): void {
+  autotile(platforms.filter((t) => t.w <= TILE));
+}
+
 /** Build a solid block from a named profile, anchored at (x, baseY) = the top
  *  of its bottom row, `width` tiles wide (6-10; see widen), optionally
  *  mirrored. `rng` picks which flat columns widen it. */

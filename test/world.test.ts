@@ -3,7 +3,8 @@ import { arena, climb, dummy, ground, release, SNAIL, step, tap } from './helper
 import { TOWN_MIN_H } from '../src/floorframe';
 import { miniRect, MINI_SCALE } from '../src/minimap';
 import { CAM, MOB_TYPES, P, TILE, WORLD } from '../src/config';
-import { generateFloor, groundBackX, LAYOUTS, type Layout } from '../src/floor';
+import { generateFloor, groundBackX, platformGroups, LAYOUTS, type Layout } from '../src/floor';
+import { NB } from '../src/nb';
 import { floorOverlaps } from '../src/overlap';
 import { net } from '../src/net';
 import { grip, ICE_GRIP } from '../src/move';
@@ -639,6 +640,61 @@ describe('floor layouts', () => {
         if (!sunk && (tiles < 2 || tiles > 3)) bad.push(`floor ${n} gap ${i}: ${tiles}`);
       });
     }
+    expect(bad).toEqual([]);
+  });
+
+  it('no two platform tops share a tile, on every path\'s floors in five channels (#1515)', () => {
+    const bad: string[] = [];
+    const channel = net.channel;
+    for (let ch = 1; ch <= 5; ch++) {
+      net.channel = ch; // each channel lays its floors out afresh
+      for (const p of PATHS) {
+        for (let floor = 1; floor <= p.floors; floor++) {
+          const f = generateFloor({ path: p.id, floor });
+          // each platform's top row: its tiles on its highest row (slopes
+          // included); a tile position owned by two of them breaks #1515
+          const owners = new Map<string, number>();
+          platformGroups(f.platforms).forEach((g, gi) => {
+            const minY = Math.min(...g.map((t) => t.y));
+            for (const t of g) if (t.y === minY)
+              owners.set(`${t.x},${t.y}`, (owners.get(`${t.x},${t.y}`) ?? 0) + 1);
+          });
+          for (const [k, n] of owners)
+            if (n > 1) bad.push(`${p.id} ${floor} (channel ${ch}): ${k} tops ${n} platforms`);
+        }
+      }
+    }
+    net.channel = channel;
+    expect(bad).toEqual([]);
+  });
+
+  it('every tile is autotiled against the whole floor, so overlaps carry no seams (#1515)', () => {
+    const bad: string[] = [];
+    const neighbours: [bit: number, dx: number, dy: number][] = [
+      [NB.N, 0, -1], [NB.E, 1, 0], [NB.S, 0, 1], [NB.W, -1, 0],
+      [NB.NE, 1, -1], [NB.SE, 1, 1], [NB.SW, -1, 1], [NB.NW, -1, -1],
+    ];
+    const channel = net.channel;
+    for (let ch = 1; ch <= 5; ch++) {
+      net.channel = ch; // each channel lays its floors out afresh
+      for (const p of PATHS) {
+        for (let floor = 1; floor <= p.floors; floor++) {
+          const f = generateFloor({ path: p.id, floor });
+          // the occupancy the floor's autotile reads: every tile but the wide
+          // ground slab, which keeps its own fixed pattern (floorlayer's
+          // eachTile) and stays out of the neighbour set (autotileAll)
+          const at = new Set(f.platforms.filter((t) => t.w <= TILE).map((t) => `${t.x},${t.y}`));
+          for (const t of f.platforms) {
+            if (t.slope || t.w > TILE) continue;
+            const want = neighbours.reduce((nb, [bit, dx, dy]) =>
+              (at.has(`${t.x + dx * TILE},${t.y + dy * TILE}`) ? nb | bit : nb), 0);
+            if (t.nb !== want)
+              bad.push(`${p.id} ${floor} (channel ${ch}): tile ${t.x},${t.y} nb ${t.nb} want ${want}`);
+          }
+        }
+      }
+    }
+    net.channel = channel;
     expect(bad).toEqual([]);
   });
 
