@@ -254,6 +254,13 @@ export const branchLocked = (key: SkillKey): boolean => {
   return !!base && upgradesOf(base).some((u) => u !== key && taken(u));
 };
 
+/** True while a skill's prerequisite skill is still unlearned: the skills menu
+ *  greys its row out and its NEEDS line goes red (#1540). */
+export const prereqLocked = (key: SkillKey): boolean => {
+  const req = SKILLS[key].requires;
+  return !!req && !player.ranks[req];
+};
+
 /** Spend one SP on the skill in a bar slot (its upgrade, if taken). */
 export const spendSp = (key: SkillKey): boolean => spendSkill(activeSkill(key).id);
 
@@ -295,10 +302,9 @@ export function skillRows(): SkillRow[] {
       if (unlocksAt(s.job) > player.job.job || (base && !player.ranks[base])) continue;
       // a prerequisite skill (e.g. Cyclone Sweep needs Skyward Assault) must be
       // learned first: the row shows what's needed until it is
-      const req = s.requires ? SKILLS[s.requires] : null;
-      if (req && !player.ranks[s.requires!]) {
+      if (prereqLocked(k)) {
         rows.push({ key: k, slot, name: s.name, learned: false, action: '',
-          need: `Needs ${req.name}: ${s.desc}` });
+          need: `Needs ${SKILLS[s.requires!].name}: ${s.desc}` });
         continue;
       }
       rows.push({ key: k, slot, name: s.name, learned: false,
@@ -328,8 +334,7 @@ export function spendSkill(key: SkillKey): boolean {
   // back. A prerequisite still has to be learned first, dev included
   // (#1124) — the row shows what's needed until it is.
   if (dev.on) {
-    const req = SKILLS[key].requires;
-    if (!player.ranks[key] && req && !player.ranks[req]) return false;
+    if (!player.ranks[key] && prereqLocked(key)) return false; // (#1124)
     player.ranks[key] = !player.ranks[key];
     player.sp += player.ranks[key] ? -1 : 1;
     return true;
