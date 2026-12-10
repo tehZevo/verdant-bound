@@ -93,7 +93,7 @@ export const P = {
   AQUA_FERVOR: 10,     // Aqua Barrier only holds above this many stacks
   TOSS_T: 0.2,        // s the toss takes, after the slide's use time and before the recovery (see castTime): the move is 0.7s end to end
   BLITZ_DIST: 128,     // px the blitz travels
-  BLITZ_BUILD: 0.2,    // s she stands while the bolt builds, before she's fired along it (part of the use time: the slide gets the rest)
+  BLITZ_BUILD: 0.1,    // s she stands while the bolt builds, before she's fired along it (part of the use time: the slide gets the rest)
   // Talon Dive: Q's air form. A diagonal plunge that carries enemies with you.
   DIVE_WINDUP: 0.1,    // s she coils before the plunge starts (the windup)
   DIVE_VX: 420,        // px/s forward (as fast as down: a 45° plunge)
