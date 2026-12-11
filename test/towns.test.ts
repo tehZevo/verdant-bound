@@ -9,13 +9,15 @@ import { net } from '../src/net';
 import { game, gotoPlace, player } from '../src/state';
 import { TOWN_PLANS } from '../src/townfloor';
 import { BASE_H, BASE_W } from '../src/viewsize';
-import type { Floor, Mob, Platform, Portal } from '../src/types';
+import type { DecorKind, Floor, Mob, Platform, Portal } from '../src/types';
 import { isPathEnd, isTown, roomOf, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, sageJob, START, TOWNS, townById, townDepth, townLevel } from '../src/world';
 import { sageFor } from '../src/npcart';
 import { floorOverlaps } from '../src/overlap';
 import { AREA_STYLE, decorKey } from '../src/towndecor';
 
 const SALTWICK = { town: 'saltwick' };
+/** The decor that reads as a building in a town's skyline. */
+const BUILDINGS: DecorKind[] = ['house', 'tower', 'shop', 'hall', 'library', 'sanctum'];
 const here = (): string => placeKey(game.floor.place);
 
 /** A town's ways up and down, ignoring the warp pedestal in its square. */
@@ -355,8 +357,8 @@ describe('every town', () => {
       gotoPlace({ town: id });
       const decor = game.floor.decor ?? [];
       for (const d of decor) if (blockAt(game.floor, d.x, d.y) === undefined) bad.push(`${id}: ${d.kind} in mid-air at ${d.x}`);
-      // a rest is open ground: its merchant stands in the open, no building (#1533)
-      if (!townById(id).rest && !decor.some((d) => d.kind === 'house' || d.kind === 'tower')) bad.push(`${id}: no buildings`);
+      // a house, a tower, or one of the buildings that lead indoors (#1479, #1480)
+      if (!townById(id).rest && !decor.some((d) => BUILDINGS.includes(d.kind))) bad.push(`${id}: no buildings`);
     }
     expect(bad).toEqual([]);
   });
@@ -647,9 +649,12 @@ describe('training dummy DPS meter', () => {
 });
 
 describe('each sage in his own town', () => {
-  /** The sage standing in a town's floor, if any. */
+  /** The sage in a town, if any: in the room his building's door leads into (#1480). */
   const sageIn = (town: string) => {
     gotoPlace({ town });
+    const door = game.floor.portals.find((p) => roomOf(p.to) && roomOf(p.to) !== 'shop');
+    if (!door) return undefined;
+    gotoPlace(door.to);
     return game.floor.npcs!.find((n) => n.kind === 'sage');
   };
 
@@ -794,5 +799,43 @@ describe('shop buildings (#1479)', () => {
     expect(game.floor.w).toBe(BASE_W);
     expect(game.floor.h).toBeGreaterThanOrEqual(BASE_H);
     expect(game.floor.h - BASE_H).toBeLessThan(TILE);
+  });
+});
+
+describe('sage buildings (#1480)', () => {
+  beforeEach(() => release());
+
+  /** The door in a place that leads into a room other than the shop. */
+  const sageDoor = (): Portal | undefined => game.floor.portals.find((p) => roomOf(p.to) && roomOf(p.to) !== 'shop');
+
+  it('no sage stands outdoors', () => {
+    for (const t of TOWNS) {
+      gotoPlace({ town: t.id });
+      expect(game.floor.npcs?.some((n) => n.kind === 'sage'), t.name).toBe(false);
+    }
+  });
+
+  it('each sage keeps his own room: the Training Hall, the Library, the Storm Sanctum', () => {
+    const rooms = ['reedmouth', 'mossgate', 'banneret'].map((town) => {
+      gotoPlace({ town });
+      return roomOf(sageDoor()!.to);
+    });
+    expect(rooms).toEqual(['hall', 'library', 'sanctum']);
+  });
+
+  it("a sageless town has no sage's building", () => {
+    gotoPlace(SALTWICK);
+    expect(sageDoor()).toBeUndefined();
+  });
+
+  it("the Sanctum's exit brings you back to its door in Banneret Keep's square", () => {
+    gotoPlace({ town: 'banneret' });
+    const door = sageDoor()!;
+    standAt(door);
+    tap('up');
+    expect(here()).toBe('banneret@sanctum');
+    tap('up');
+    expect(here()).toBe('banneret');
+    expect(Math.abs(player.x + player.w / 2 - door.x)).toBeLessThan(2);
   });
 });
