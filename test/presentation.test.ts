@@ -32,7 +32,7 @@ import { clearUnlocks, isBasic, isUnlocked, offeredAt, TOWN_LOOKS, UNCOVER_PRICE
 import { placeName, START, TOWNS } from '../src/world';
 import {
   achKey, achUi, bump, cleanRecord, clearAchievements, GOLD_OUTFIT, isDone, isWorn, openAchievements,
-  record, runBonus, toggleTitle, visitArea, wornTitle, wornTitleName } from '../src/achievements';
+  record, runBonus, titleOf, toggleTitle, visitArea, wornTitle, wornTitleName } from '../src/achievements';
 import { myName } from '../src/presence';
 import { damage } from '../src/combat';
 
@@ -552,6 +552,15 @@ describe('the stylist', () => {
           stylist.open = false;
           uncover(STYLE_FEE);
           expect(myLook().hat).toBe(0);
+        });
+
+        it('paying the 1M earns WAS IT WORTH IT? and its Independent title (#1591)', () => {
+          clearAchievements();
+          uncover(UNCOVER_PRICE + STYLE_FEE);
+          expect(isDone('uncover1')).toBe(true);
+          expect(titleOf('uncover1')).toBe('Independent');
+          expect(toggleTitle('uncover1')).toBe(true);
+          expect(wornTitleName()).toBe('Independent');
         });
       });
 
