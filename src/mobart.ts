@@ -14,7 +14,7 @@
    ============================================================ */
 
 import { VARIANT_ART } from './variantart';
-import { bat, bee, blossom, doll, fox, frog, horned, manta, moth, mouse, otter, rabbit, shroom, snowman, teddy, type Pose } from './mobcritters';
+import { bat, bee, bird, blossom, doll, fox, frog, golem, horned, manta, moth, mouse, otter, rabbit, shroom, snowman, teddy, type Pose } from './mobcritters';
 
 export type MobPaint = (x: number, y: number, col: string, w?: number, h?: number) => void;
 
@@ -374,6 +374,12 @@ const species = (kind: PlanKind, feat: Feats, paint: (q: MobPaint, s: Pose, L: L
   const s: Pose = { walk: f0 < FRAMES ? f0 : -1, hurt: f0 === HURT, idle: idleBeat(f0), air: f0 === JUMP };
   ringed(p, L.w, L.h, (q) => paint(q, s, L));
 });
+/** A bird (#1519): a flier painted side on (mobcritters.ts bird), its beak
+ *  marked for the flier's death. */
+const birdPlan = (f: Feats): Plan => species('flier', { beak: true, ...f }, (q, s, L) => bird(q, s, L, f));
+/** A golem (#1519): a biped painted as a hulking boulder (mobcritters.ts
+ *  golem), its arms marked for the biped's death. */
+const golemPlan = (f: Feats): Plan => species('biped', { arms: true, ...f }, (q, s, L) => golem(q, s, L, f));
 /** Paint fills (clipped to the w x h box), then ring the whole silhouette in
  *  one outline: the empty pixels touching it, 4-way. */
 export function ringed(p: MobPaint, w: number, h: number, paint: (q: MobPaint) => void): void {
@@ -403,7 +409,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   // Hills (and the Mountain)
   Goooat: { look: L(31, 20, '#e8e4dc', '#8a7a5a', '#ffffff', '#101010', '#b8a888'), plan: species('quad', { horns: true }, horned({})) },
   Reindeeeer: { look: L(31, 23, '#8a5a34', '#5a3a20', '#b8885a', '#101010', '#d8c8a0'), plan: species('quad', { horns: true, antlers: true }, horned({ antlers: true })) },
-  Hawk: { look: L(20, 13, '#8a5a34', '#f0c040', '#e8dcc8', '#101010', '#5a3a20'), plan: flier({ beak: true }) },
+  Hawk: { look: L(18, 12, '#8a5a34', '#5a3a20', '#e8dcc8', '#101010', '#f0c040'), plan: birdPlan({ hook: true }) },
   // Cave
   Bat: { look: L(18, 12, '#5a3a6a', '#3a2048', '#8a6a9a', '#ffd070', '#3a2048'), plan: species('flier', {}, bat) },
   'Rock Crawler': { look: L(18, 12, '#6a6878', '#44424e', '#9a98a8', '#ffd070', '#8a8898'), plan: bug({ spikes: true }) },
@@ -413,7 +419,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Mushling: { look: L(12, 12, '#b4508a', '#6a4a5a', '#e8dcc8', '#1a1010', '#f8c8e8'), plan: species('biped', { cap: true }, shroom) },
   'Spore Puff': { look: L(14, 14, '#c8a8f0', '#8a6ab8', '#f0e8ff', '#2a1a3a', '#9ff3ea'), plan: blob({ sparkle: true, spots: true }) },
   // Crystal Caverns
-  'Crystal Golem': { look: L(18, 24, '#7a6ac8', '#4a3a8a', '#b8a8f0', '#e8f8ff', '#c8f0ff'), plan: biped({ crystal: true, arms: true }) },
+  'Crystal Golem': { look: L(26, 24, '#7a6ac8', '#4a3a8a', '#b8a8f0', '#e8f8ff', '#c8f0ff'), plan: golemPlan({ crystal: true }) },
   Snowman: { look: L(18, 24, '#f0f6ff', '#a8c0dc', '#ffffff', '#1a1a24', '#f08a2a'), plan: species('biped', {}, snowman) },
   'Shard Bat': { look: L(18, 12, '#5a44b0', '#2a1a6a', '#d8ccff', '#a8e8ff', '#a890f0'), plan: flier({}) },
   // Sunken Ruins
@@ -421,7 +427,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Jellyfish: { look: L(12, 12, '#e8a0d8', '#b860a8', '#fff0fa', '#5a1a4a', '#f8d0f0'), plan: blob({ tentacles: true }) },
   // Clockwork Spire
   'Windup Soldier': { look: L(20, 24, '#a83a3a', '#6a2a2a', '#e86a5a', '#101010', '#d8b050'), plan: biped({ helm: true, key: true }) },
-  'Clockwork Bird': { look: L(20, 13, '#a8803a', '#6a5030', '#e8c870', '#101010', '#c8a050'), plan: flier({ beak: true, gear: true }) },
+  'Clockwork Bird': { look: L(18, 12, '#a8803a', '#6a5030', '#e8c870', '#101010', '#c8a050'), plan: birdPlan({ gear: true }) },
   // Dreamwood
   'Dream Moth': { look: L(20, 12, '#c8b0e8', '#8a70b0', '#fff0fa', '#1a1030', '#ffc8e8'), plan: species('flier', { antennae: true }, moth) },
   'Shadow Fox': { look: L(20, 15, '#3a2e4a', '#241a30', '#6a5a8a', '#ffd070', '#8a6ab8'), plan: quad({ ears: true, tail: true, snout: true }) },
@@ -442,7 +448,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Armor Knight': { look: L(16, 24, '#8a8e9c', '#4e5262', '#c8ccd8', '#ff5a3a', '#a83a3a'), plan: biped({ helm: true, arms: true }) },
   'Keep Rat': { look: L(16, 11, '#6a5a4a', '#3a2e24', '#a8988a', '#ff4a3a', '#d8a0a0'), plan: quad({ ears: true, tail: true, snout: true }) },
   // Chapel Spire
-  Gargoyle: { look: L(20, 14, '#7a7a84', '#4a4a54', '#a8a8b4', '#ff3a3a', '#5a5a64'), plan: flier({ beak: true }) },
+  Gargoyle: { look: L(18, 12, '#7a7a84', '#4a4a54', '#a8a8b4', '#ff3a3a', '#5a5a64'), plan: birdPlan({ horns: true }) },
   'Choir Spirit': { look: L(14, 18, '#fff0c8', '#c8a860', '#ffffff', '#3a2a10', '#f0c860'), plan: blob({ hood: true, tentacles: true }) },
   // Sky Reef
   'Reef Ray': { look: L(22, 13, '#5ad8c8', '#2a8a8a', '#d8fff8', '#0a2a2a', '#ff9ab8'), plan: species('flier', {}, manta({ spots: true })) },
@@ -477,7 +483,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Patchwork Doll': { look: L(28, 24, '#b48ad8', '#7a5a9a', '#f4e0c0', '#3a2a4a', '#8ac87a'), plan: species('biped', { plush: true }, doll) },
   'Bog Slime': { look: L(15, 12, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true }) },
   Toadstool: { look: L(22, 24, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true }) },
-  'Quartz Golem': { look: L(18, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: biped({ crystal: true, arms: true }) },
+  'Quartz Golem': { look: L(26, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: golemPlan({ crystal: true }) },
   'Ruin Sentinel': { look: L(17, 24, '#8a7a4a', '#5a4a2a', '#c8b070', '#ff6a5a', '#7af0e0'), plan: biped({ helm: true, arms: true }) },
   'Blue Jelly': { look: L(12, 12, '#70a8f0', '#3a6ac0', '#e0f0ff', '#1a2a5a', '#c8e0ff'), plan: blob({ tentacles: true }) },
   'Windup Captain': { look: L(17, 24, '#3a5aa8', '#1a2a6a', '#6a8ae8', '#101010', '#f0d060'), plan: biped({ helm: true, key: true, arms: true }) },
@@ -487,7 +493,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Thorn Blossom': { look: L(22, 24, '#d83a5a', '#1a4a2a', '#ff90a8', '#fff0a0', '#5a1a2a'), plan: species('bloom', {}, blossom({ thorns: true })) },
   'Magma Hound': { look: L(22, 12, '#a8401a', '#5a1a0a', '#ffb040', '#ffe070', '#ffe070'), plan: species('quad', { horns: true, tail: true, snout: true }, fox({ horns: true, embers: true })) },
   'Black Knight': { look: L(16, 24, '#2a2c34', '#14161c', '#4e5262', '#ff3a3a', '#8a1a1a'), plan: biped({ helm: true, arms: true, rocky: true }) },
-  'Bronze Gargoyle': { look: L(20, 14, '#a8803a', '#5a4418', '#f0c860', '#3ad8ff', '#6a4a20'), plan: flier({ beak: true, gear: true }) },
+  'Bronze Gargoyle': { look: L(18, 12, '#a8803a', '#5a4418', '#f0c860', '#3ad8ff', '#6a4a20'), plan: birdPlan({ horns: true, gear: true }) },
   'Storm Ray': { look: L(22, 13, '#3a4a7a', '#1a2448', '#8a9ac8', '#ffe870', '#ffe870'), plan: species('flier', {}, manta({ bolts: true })) },
   'Ice Yeti': { look: L(20, 24, '#7ab0e0', '#3a6ab8', '#e8f8ff', '#ffffff', '#c8e8ff'), plan: biped({ crystal: true, arms: true }) },
 };
