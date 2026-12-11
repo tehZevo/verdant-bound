@@ -916,7 +916,11 @@ function airborne(at = 160): Mob {
 
   it('from high up, runs out in the air after its distance and just drops, with no roll or strike', () => {
     const m = airborne();
-    player.y -= 190;
+    // High above the highest block, so the plunge has open air under it on any
+    // floor layout (#1668 changed Beach 1's blocks): it runs out of its
+    // distance in the air and just drops.
+    const top = Math.min(...game.floor.platforms.filter((p) => p.block !== undefined).map((p) => p.y));
+    player.y = top - player.h - 110;
     tap('q');
     let diveEndedInAir = false;
     for (let i = 0; i < 60 && !player.onGround; i++) {
