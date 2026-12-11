@@ -31,7 +31,7 @@ export function render(): void {
   ctx.clearRect(0, 0, w, h);
   const ts = tileset();
   const cam = cameraPixel();
-  const t = performance.now() / 1000; // one clock for the frame's live art, so it stays in step
+  const t = game.time; // one clock for the frame's live art, so it stays in step: the world's own, which holds still with it while a menu or window is open (#1615)
   drawBackground(ts, cam);
   ctx.save();
   ctx.translate(-cam.x, -cam.y);

@@ -33,7 +33,7 @@ export function drawBackground(ts: Tileset, cam: { x: number; y: number }): void
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   // the area's parallax layers and drifting particles (towns use the area below them)
-  drawBackdrop(ctx, own ?? ts.name, cam.x, cam.y, w, h, performance.now() / 1000);
+  drawBackdrop(ctx, own ?? ts.name, cam.x, cam.y, w, h, game.time); // the world's clock: the drift holds still with the world (#1615)
 }
 
 
@@ -76,7 +76,7 @@ export function portalTint(p: Portal): string {
  *  rift, the town warp spins blue, a way down spins red, the Jollyville trip's
  *  snowcapped spiral turns, and a sealed portal is dark. */
 function portalFrame(p: Portal): { s: HTMLCanvasElement; tinted: HTMLCanvasElement } {
-  const f = Math.floor((performance.now() / 1000) * PORTAL_FPS) % PORTAL_FRAMES;
+  const f = Math.floor(game.time * PORTAL_FPS) % PORTAL_FRAMES; // the world's clock: the spin holds still with the world (#1615)
   const key = festivePortal(p) ? `portal-xmas/${f}`
     : p.down || p.warp || p.gate ? `portal/${f}` : `portal-up/${f}`;
   const filter = portalTint(p);

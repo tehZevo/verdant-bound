@@ -44,7 +44,7 @@ export function drawPet(): void {
 /** Draw a pet of `kind` at a spot: ours, or another player's as the network
  *  tells us it moved (its flap runs off the local clock, so it needn't be sent).
  *  A flyer is centred on the spot; a ground pet stands on it. */
-export function drawPetKind(kind: PetKind, x: number, y: number, t = game.last / 1000, face = 1, motion: PetMotion = 'idle', hat = 0): void {
+export function drawPetKind(kind: PetKind, x: number, y: number, t = game.time, face = 1, motion: PetMotion = 'idle', hat = 0): void {
   const s = petSprite(kind, t, face < 0, motion);
   const top = isGround(kind) ? y - s.height : y - s.height / 2;
   const sx = Math.round(x - s.width / 2), sy = Math.round(top);

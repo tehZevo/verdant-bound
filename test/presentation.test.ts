@@ -9,6 +9,8 @@ import { newTrack } from '../src/ghost';
 import { cheerPlayer, gotCheer, roster, say } from '../src/net';
 import { snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
+import { ctx } from '../src/canvas';
+import { render } from '../src/render';
 import { poseCycle } from '../src/archer';
 import { HATS } from '../src/hatart';
 import {
@@ -19,7 +21,7 @@ import {
 import { BLINK_GAP_MAX, BLINK_GAP_MIN, BLINK_MS, blinking, EMOTE_MS, EMOTES, emoteFor } from '../src/emotes';
 import { hurtPlayer } from '../src/boss';
 import { dev } from '../src/dev';
-import { NPC_R, wallet } from '../src/economy';
+import { NPC_R, shop, wallet } from '../src/economy';
 import { BASIC, cleanLook, DEFAULT_LOOK, EYES, HAT_NAMES, LOOK_COUNTS, lookCount, myLook, SCARF_HAT, setMyLook, STYLE_NAMES, stepLook } from '../src/look';
 import { disabled, initMenu, items, lookLocked, menu, menuKey } from '../src/menu';
 import { npcFrame } from '../src/npcart';
@@ -1276,5 +1278,79 @@ describe('the flinch', () => {
     const now = performance.now();
     expect(emoteFor(SELF, now + EMOTE_MS - 50)).toBe('flinch');
     expect(emoteFor(SELF, now + EMOTE_MS + 1)).toBe(null);
+  });
+});
+
+// While a window holds the world still, the world's art holds still with it
+// (#1615): the render pass must read the world's clock, not the wall clock.
+describe('the world art holds still with the world (#1615)', () => {
+  /** The headless stub in setup.ts lacks the pixel APIs the art bakes use,
+   *  so the bakes' canvases and the shared context get the full set. */
+  const rich = (): Record<string, unknown> => {
+    const noop = (): void => {};
+    const imgData = (w: number, h: number): unknown =>
+      ({ data: new Uint8ClampedArray(Math.max(4, w * h * 4)), width: w, height: h });
+    return {
+      fillRect: noop, strokeRect: noop, clearRect: noop, drawImage: noop,
+      save: noop, restore: noop, translate: noop, scale: noop, setTransform: noop,
+      beginPath: noop, rect: noop, clip: noop, fill: noop, stroke: noop,
+      moveTo: noop, lineTo: noop, closePath: noop,
+      createLinearGradient: () => ({ addColorStop: noop }),
+      createRadialGradient: () => ({ addColorStop: noop }),
+      createImageData: imgData,
+      getImageData: (x: number, y: number, w: number, h: number): unknown => imgData(w, h),
+      putImageData: noop,
+      measureText: (s: string): { width: number } => ({ width: s.length * 4 }),
+      getTransform: () => ({}),
+    };
+  };
+
+  const doc = globalThis.document as { createElement: (tag: string) => unknown };
+  const realCreate = doc.createElement;
+  const c2d = ctx as unknown as { drawImage: (...a: unknown[]) => void };
+  const realDraw = c2d.drawImage;
+  let calls: { img: unknown; args: string }[] = [];
+  let wall = 1000;
+
+  beforeEach(() => {
+    arena(20);
+    doc.createElement = (tag: string): unknown =>
+      tag === 'canvas' ? { width: 0, height: 0, getContext: rich } : realCreate(tag);
+    Object.assign(ctx as unknown as Record<string, unknown>, rich());
+    calls = [];
+    c2d.drawImage = (...a: unknown[]): void => { calls.push({ img: a[0], args: a.slice(1).join() }); };
+    wall = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => wall);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    doc.createElement = realCreate;
+    c2d.drawImage = realDraw;
+    shop.open = false;
+  });
+
+  it('a window holding the world still holds its art still too', () => {
+    shop.open = true; // a window holds the world: its logic and its art freeze together
+    render();
+    expect(calls.length).toBeGreaterThan(0); // the window and the world's art really drew
+    const frozen = calls;
+    const at = game.time;
+
+    wall += 5000;
+    step(30);
+    expect(game.time).toBe(at); // the world's clock held still...
+
+    calls = [];
+    render();
+    expect(calls.length).toBe(frozen.length);
+    for (let i = 0; i < calls.length; i++) {
+      expect(calls[i].img).toBe(frozen[i].img); // ...so the frame is the same frame
+      expect(calls[i].args).toBe(frozen[i].args);
+    }
+
+    shop.open = false; // the window closes: the world and its art go on
+    step(30);
+    expect(game.time).toBeGreaterThan(at);
   });
 });
