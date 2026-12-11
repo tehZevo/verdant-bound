@@ -587,16 +587,16 @@ const KEY = [ // a wind-up key
 /** Every trophy, by name: its glyph and its mob's colour. */
 /* ---------------- event ---------------- */
 const SNOWFLAKE = [ // the Christmas event's drop and currency (#1580): six-armed, forked at the tips
-  '....d.....',
-  '.d.cdc.d..',
-  '..d.d.d...',
-  '.c.ddd.c..',
-  'ddddldddd.',
-  '.c.ddd.c..',
-  '..d.d.d...',
-  '.d.cdc.d..',
-  '....d.....',
-  '..........',
+  '....dd....',
+  '.d.cddc.d.',
+  '..d.dd.d..',
+  '.c.d..d.c.',
+  'ddddlldddd',
+  'ddddlldddd',
+  '.c.d..d.c.',
+  '..d.dd.d..',
+  '.d.cddc.d.',
+  '....dd....',
 ];
 
 export const TROPHIES: Record<string, Trophy> = {
