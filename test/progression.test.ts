@@ -333,7 +333,8 @@ describe('equipment', () => {
     tap('z'); // the menu over the row, now holding the Repeaters
     expect(game.pause!.menu?.slot).toBe(1);
     tap('down'); // down past EQUIP to TOSS
-    tap('z');
+    tap('z'); // the toss asks first (#1619)
+    tap('z'); // yes: the Repeaters goes
     expect(inventory).toHaveLength(1); // the Repeaters is tossed; the Lv.20 remains
     expect(levels(0)).toBe(20);
     expect(gear.weapon?.lvl).toBe(5);

@@ -1,5 +1,6 @@
 import { confirmed, pressed, repeated } from './input';
 import { sfx } from './audio';
+import { openConfirm } from './confirm';
 import { POTION_HEAL } from './economy';
 import { critChance, critMult, critOverflow } from './combat';
 import { ctx } from './canvas';
@@ -636,9 +637,21 @@ export function menuApply(m: PauseMenu): void {
   if (menuPick(m) === 'EQUIP') {
     // a piece too heavy for you stays in the bag, and the bag's foot says why
     if (!wear(i) && slot.what === 'gear') m.warn = whyNot(slot.gear);
-  } else { inventory.splice(i, 1); recalcStats(); }
+    closeItemMenu(m);
+  } else {
+    // the item goes for good, so the shared confirm dialog asks first (#1619)
+    openConfirm(`TOSS ${itemLabel(slot)}?`, () => {
+      inventory.splice(i, 1);
+      recalcStats();
+      closeItemMenu(m);
+    });
+  }
+}
+
+/** Close the item menu and keep the bag's cursor on a filled row: the slot
+ *  the piece left (equipped or tossed) may be empty now. */
+function closeItemMenu(m: PauseMenu): void {
   m.menu = null;
-  // the piece going on emptied this slot, so keep the cursor on a filled one
   m.row = Math.min(m.row, Math.max(0, bagRows() - 1));
 }
 
