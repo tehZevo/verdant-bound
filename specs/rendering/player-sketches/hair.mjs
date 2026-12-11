@@ -137,7 +137,7 @@ export const MALE = [
 /* ---------------- hers ----------------
    Her sketch's rows (fem.mjs: HEAD_F, a row above where they land). The
    states her poses put the hair in: */
-export const HAIR_KEYS = ['lag-1', 'lag0', 'lag1', 'lift0', 'lift1', 'tuck'];
+export const HAIR_KEYS = ['lag-1', 'lag0', 'lag1', 'lift0', 'lift1', 'tuck', 'prone'];
 
 /** Her crown and bangs (Long wavy's, without the lock over her shoulder),
  *  the back of it pulled in to `back` from row 7 to `to`. */
@@ -296,12 +296,22 @@ const DRILL_REAR = spiral(shade(join(spans([...REAR_CROWN, [10, 1, 16], [11, 2, 
 
 /** Her styles: each state's back and front layers (her sketch's rows), and
  *  the back of the head for the climb (head pixels; the second step mirrors it). */
+/** Prone (femprone.mjs), her hair is tucked as on the roll, but she lies on
+ *  the ground: its ends stop at the ground line, no row further under the
+ *  head's top than this (the frame's last row, with her head where prone
+ *  puts it: #1560). */
+const PRONE_FLOOR = 15;
+const onGround = ([x, y, rows]) => [x, y, rows.slice(0, Math.max(0, PRONE_FLOOR - y + 1))];
+const withProne = (style) => ({
+  ...style,
+  prone: { ...(style.tuck.back ? { back: onGround(style.tuck.back) } : {}), front: onGround(style.tuck.front) },
+});
 export const FEMALE = [
   { name: 'LONG', ...LONG, rear: LONG_REAR },
   { name: 'PONYTAIL', ...PONYTAIL, rear: PONY_REAR },
   { name: 'TWIN TAILS', ...TWIN_TAILS, rear: TWIN_REAR },
   { name: 'TWIN DRILLS', ...TWIN_DRILLS, rear: DRILL_REAR },
-];
+].map(withProne);
 
 /* ---------------- preview ----------------
    Each style on its body standing, from behind, and (hers) on the fall. */

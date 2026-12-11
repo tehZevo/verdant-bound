@@ -28,7 +28,7 @@ export const SIT = [{
 }];
 
 /* ---- prone ---- her head where his is (hers sit 2px under his: HEAD_DY + 1) */
-export const PRONE = { ...HIS_PRONE, head: [HIS_PRONE.head[0], HIS_PRONE.head[1] - 2], hair: 'tuck' };
+export const PRONE = { ...HIS_PRONE, head: [HIS_PRONE.head[0], HIS_PRONE.head[1] - 2], hair: 'prone' }; // tucked, its ends on the ground (hair.mjs)
 
 const withHead = ([x, y, rows], [dx, dy]) => [x + dx, y + HEAD_DY + dy, rows];
 const draw = ({ body: b, back, front, head, hair: key }) => { const hair = FEMALE[0][key]; return stackWide([

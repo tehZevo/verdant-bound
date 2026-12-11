@@ -60,7 +60,7 @@ const PRONE_ARMS = {
   back: [22, 22, FOLDED.map((r) => r.replace(/s/g, 'S').replace(/p/g, 'P').replace(/v/g, 'V'))], // the far arm, in shade, a pixel further on
   front: [20, 23, FOLDED],
 };
-export const PRONE = { body: PRONE_BODY, back: PRONE_ARMS.back, front: PRONE_ARMS.front, head: [5, 12], hands: [[23, 23], [21, 24]] };
+export const PRONE = { body: PRONE_BODY, back: PRONE_ARMS.back, front: PRONE_ARMS.front, head: [5, 13], hands: [[23, 23], [21, 24]] };
 
 /** Drawn on a canvas wide enough for prone: the frame's top-left at (OX, OY). */
 export const W = 36, H = 28, OX = 8, OY = 0;
