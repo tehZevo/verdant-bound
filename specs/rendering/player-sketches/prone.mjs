@@ -43,7 +43,7 @@ const PRONE_BODY = [-8, 19, [ // rows 19-27, from x -8
   'FfFpYYQQQQQQQQQQQQQX....',
   'FfFppppPYnnynnXvvvvvX...',
   'FfFppppPPPPPPPXVVVVVX...',
-  'FFF.FFFFYYYYYYYXXXXXXooooooo', // the belly flat on the ground, level with the boots, and the chin's outline on it (the head's last row is the chin itself)
+  'FFF.FFFFYYYYYYYXXXXXXXXXXXXX', // the belly flat on the ground, level with the boots, the outline running on under the chin (the head's last row is the chin itself)
 ]];
 const rows = ([x, y, r]) => [x, y, r.map(rle)];
 // Each arm folded flat on the ground ahead of the face, elbow forward: the
