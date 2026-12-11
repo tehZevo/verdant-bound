@@ -818,33 +818,37 @@ describe('shop buildings (#1479)', () => {
   });
 });
 
+/** The top you can stand on of the room's piece of furniture `kind`. */
+function topOf(kind: DecorKind): Platform {
+  const piece = game.floor.decor!.find((d) => d.kind === kind)!;
+  return game.floor.platforms.find((p) => p.bare && p.x < piece.x && piece.x < p.x + p.w)!;
+}
+
+/** Jump, then wait to land: where your feet come down. */
+function jumpAndLand(): number {
+  tap('jump');
+  for (let i = 0; i < 90 && !player.onGround; i++) step(1);
+  return player.y + player.h;
+}
+
 describe('standing on the shop furniture (#1698)', () => {
   beforeEach(() => {
     release();
     gotoPlace({ town: 'saltwick', room: 'shop' });
   });
 
-  /** The top you can stand on of the piece of furniture `kind`. */
-  const topOf = (kind: DecorKind): Platform => {
-    const piece = game.floor.decor!.find((d) => d.kind === kind)!;
-    return game.floor.platforms.find((p) => p.bare && p.x < piece.x && piece.x < p.x + p.w)!;
-  };
-
   /** Stand on `from`, then jump while holding left: where you land. */
   function jumpLeftFrom(from: Platform): number {
     standAt({ x: from.x + 2, y: from.y });
     setKey('left', true);
-    tap('jump');
-    for (let i = 0; i < 90 && !player.onGround; i++) step(1);
+    const landed = jumpAndLand();
     setKey('left', false);
-    return player.y + player.h;
+    return landed;
   }
 
   it('the counter is a jump up from the floor', () => {
     standAt({ x: topOf('counter').x + 10, y: ground().y });
-    tap('jump');
-    for (let i = 0; i < 90 && !player.onGround; i++) step(1);
-    expect(player.y + player.h).toBe(topOf('counter').y);
+    expect(jumpAndLand()).toBe(topOf('counter').y);
   });
 
   it('the crates are a jump up from the counter', () => {
@@ -861,6 +865,27 @@ describe('standing on the shop furniture (#1698)', () => {
     setKey('down', true);
     tap('jump');
     for (let i = 0; i < 90 && !(player.onGround && player.y + player.h > counter.y); i++) step(1);
+    setKey('down', false);
+    expect(player.y + player.h).toBe(ground().y);
+  });
+});
+
+describe("standing on the Training Hall's haybale (#1699)", () => {
+  beforeEach(() => {
+    release();
+    gotoPlace({ town: 'reedmouth', room: 'hall' });
+  });
+
+  it('the haybale is a jump up from the floor', () => {
+    standAt({ x: topOf('haybale').x + 10, y: ground().y });
+    expect(jumpAndLand()).toBe(topOf('haybale').y);
+  });
+
+  it('down and jump drops through it to the floor', () => {
+    standAt({ x: topOf('haybale').x + 10, y: topOf('haybale').y });
+    setKey('down', true);
+    tap('jump');
+    for (let i = 0; i < 90 && !(player.onGround && player.y + player.h > topOf('haybale').y); i++) step(1);
     setKey('down', false);
     expect(player.y + player.h).toBe(ground().y);
   });
