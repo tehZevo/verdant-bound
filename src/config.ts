@@ -254,7 +254,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   // arrows into the closest enemy ahead (see rapid.ts). mp is per shot.
   'gale-stream': { id: 'gale-stream', key: 'z', name: 'Gale Stream', job: 4,
        requires: 'bolt-flurry',
-       cd: 0, use: 0.1, mp: 50, dmg: 110, hits: 2, targets: 1,
+       cd: 0, use: 0.1, mp: 30, dmg: 110, hits: 2, targets: 1,
        desc: 'Hold Z after a shot: a stream of arrows into the closest enemy, and you can walk while firing' },
   'trefoil-tempest': { id: 'trefoil-tempest', key: 'r', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry', 'feather-step', 'crystal-tide', 'cyclone-sweep', 'trefoil-tempest'], keyed: true, bar: true, name: 'Trefoil Tempest', job: 4,
        requires: 'gale-stream',
