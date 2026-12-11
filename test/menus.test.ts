@@ -1496,12 +1496,22 @@ describe('the bag list', () => {
   });
 
   it('equipping a weapon you can\'t lift says which stat falls short', () => {
+    player.level = 35; // only the DEX falls short, not the level (#1629)
     equip(gearFor('weapon', 35));
     openPause('inventory');
     game.pause!.row = 0; // the Longshots: the only piece in the bag
     openItemMenu(game.pause!); // EQUIP is the first option
     menuApply(game.pause!);
     expect(game.pause!.warn).toBe('NEEDS 18 DEX TO EQUIP');
+  });
+
+  it('equipping a piece above your level says the level it needs (#1629)', () => {
+    equip(gearFor('armor', 30)); // armour gates on level alone
+    openPause('inventory');
+    game.pause!.row = 0; // the coat: the only piece in the bag
+    openItemMenu(game.pause!); // EQUIP is the first option
+    menuApply(game.pause!);
+    expect(game.pause!.warn).toBe('NEEDS 30 LV TO EQUIP');
   });
 
   it('the note goes once the cursor moves', () => {

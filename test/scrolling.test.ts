@@ -189,6 +189,7 @@ describe('scrolls in the save', () => {
   afterEach(() => { clearSave(); clearGear(); vi.unstubAllGlobals(); });
 
   it('applied scrolls survive a save and load', () => {
+    player.level = 30; // the Lv.30 goes on at its own level (#1629)
     equip(gearFor('armor', 30)); // two slots at Lv.30
     wear(0);
     applyScroll(gear.armor!, 'defense', '100');
