@@ -157,7 +157,7 @@ export const friendFps = (x: number, fps: number): number =>
  *  frames in its own rhythm, keyed to where it stands, like the decor's —
  *  a quarter-speed amble, each one's own (#1677). */
 export function drawFriends(): void {
-  const t = performance.now() / 1000;
+  const t = game.time; // the world's clock: the friends' idle holds still with it (#1615)
   for (const fr of game.floor.friends ?? []) {
     const a = mobAnim(fr.n);
     if (!a || !a.idle.length) continue;
@@ -176,14 +176,14 @@ export function drawMob(m: Mob): void {
     : m.atkCd > LUNGE_FROM && !m.dead ? lunge(a) : f.jump ? a.jump! : f.idle ? a.idle[f.i] : a.frames[f.i]);
   // a boss is its enemy grown huge; winding up an attack, it shakes and flashes
   const k = m.boss ? BOSS.SCALE : m.elite ? ELITE.SCALE : 1, wind = windingUp(m);
-  const shake = wind ? (Math.floor(performance.now() / 50) % 2 ? 1 : -1) : 0;
+  const shake = wind ? (Math.floor(game.time * 20) % 2 ? 1 : -1) : 0; // the world's clock (#1615)
   // Walkers animate through their frames; fliers also float. The HP bar and
   // stun star stay anchored to the mob's body position, so they never move with it.
   const bob = m.fly ? -Math.cos(m.anim * 1.6) * 3 : 0;
   ctx.save();
   ctx.globalAlpha = spawnAlpha(m); // a fresh arrival is see-through, hitstun dims it
   if (m.hitFlash > 0) ctx.globalAlpha *= 0.75;
-  if (wind && Math.floor(performance.now() / 100) % 2) ctx.filter = 'brightness(1.8) saturate(0.6)';
+  if (wind && Math.floor(game.time * 10) % 2) ctx.filter = 'brightness(1.8) saturate(0.6)'; // the world's clock (#1615)
 
   if (s) {
     // sprites face right: mirror them when the enemy heads left
@@ -206,7 +206,7 @@ export function drawMob(m: Mob): void {
   }
 
   // a burning enemy has little flames licking up over it while it lasts
-  if (hasStatus(m, 'burn')) drawLoop('burning', m.x, m.y + m.h / 2, performance.now() / 1000, 8);
+  if (hasStatus(m, 'burn')) drawLoop('burning', m.x, m.y + m.h / 2, game.time, 8); // the world's clock (#1615)
   // status effects: one coloured pip per effect over its head
   if (m.effects?.length) {
     let px = Math.round(m.x) - 1 - (m.effects.length - 1) * 2;
@@ -427,16 +427,16 @@ export function drawPlayer(): void {
   if (player.skillPose === 'vanish' && player.castT > 0) return; // Trefoil Tempest: she's gone for the whole cast
   // Electric Blitz: she's gone into the bolt for the rush, a spark riding it
   if (player.rush.t > 0 && player.rush.look === 'blitzRush') {
-    drawLoop('blitzRush', player.x, player.y + player.h, performance.now() / 1000, 16, Math.sign(player.vx) || player.face);
+    drawLoop('blitzRush', player.x, player.y + player.h, game.time, 16, Math.sign(player.vx) || player.face); // the world's clock (#1615)
     return;
   }
   const weapon = gear.weapon?.name;
-  if (player.diving && !player.rolling) drawDiveTrail(myLook(), player.x, player.y + player.h, player.face, performance.now() / 1000, invulnAlpha(), DIVE_TINT, weapon);
+  if (player.diving && !player.rolling) drawDiveTrail(myLook(), player.x, player.y + player.h, player.face, game.time, invulnAlpha(), DIVE_TINT, weapon); // the world's clock (#1615)
   // Twin Echoes: the shadow archer fights at your side, mirroring your pose
   const echo = echoPose();
   if (echo) {
     drawArcher(myLook(), player.x - player.face * ECHO_GAP, player.y + player.h, player.face, echo,
-      performance.now() / 1000, ECHO_ALPHA, castSince(), ECHO_TINT);
+      game.time, ECHO_ALPHA, castSince(), ECHO_TINT); // the world's clock (#1615)
   }
   // Rush Toss's streak grows behind her with the distance slid, its tail where she set off
   if (player.rush.t > 0 && player.rush.look === 'tossRush') {
@@ -444,9 +444,9 @@ export function drawPlayer(): void {
   }
   const pose = localPose();
   drawArcher(myLook(), player.x, seated(pose, chair.kind ?? 'stool', player.x, player.y + player.h, player.face), player.face, pose,
-    performance.now() / 1000, invulnAlpha(), castSince(), undefined, true, emoteFor(SELF, performance.now()), blinking(SELF, performance.now()), weapon);
+    game.time, invulnAlpha(), castSince(), undefined, true, emoteFor(SELF, performance.now()), blinking(SELF, game.time * 1000), weapon); // the sprite runs on the world's clock; the emote on its own (#1615)
   // Aqua Barrier: the shield bubble surrounds her for as long as the passive is learned
-  if (bubbleUp()) drawLoop('bubble', player.x, player.y + player.h, performance.now() / 1000, 6);
+  if (bubbleUp()) drawLoop('bubble', player.x, player.y + player.h, game.time, 6); // the world's clock (#1615)
   drawBubble(SELF, player.x, player.y + player.h - ARCHER_H - 2, performance.now()); // over the sprite's head
 }
 
@@ -475,6 +475,6 @@ function drawDeath(d: PlayerDeath, look: Look, face: number): void {
   // the ghost: her own sprite, rising off the stone and fading out
   if (rise > 0) {
     const alpha = 1 - rise;
-    drawArcher(look, d.x, d.y - 6 - rise * 34, face, 'idle', performance.now() / 1000, alpha * 0.85, undefined, washed('#cfe4ff'));
+    drawArcher(look, d.x, d.y - 6 - rise * 34, face, 'idle', game.time, alpha * 0.85, undefined, washed('#cfe4ff')); // the world's clock (#1615)
   }
 }
