@@ -18,373 +18,395 @@ export const NPC_W = 16, NPC_H = 24;
 /** Frames: 0 standing, 1 breathing in, 2 blinking, 3 waving. */
 export const NPC_FRAMES = 4;
 
-const OUT = '#0d1424';
+/* Every NPC is drawn to the archer's detail (#1704): a big round head, a face
+   laid out like hers (brows, 2x3 eyes with a pupil, a white glint, the
+   iris's dark top and a dark corner, a small mouth a row below), three
+   tones per material lit from the top left, and each part edged in its
+   own darkest shade inside the navy silhouette. */
 
-/* The merchant: stout, wide-brimmed hat with a gold band, a big
-   moustache, a blue shirt under a white apron, a coin pouch at the hip. */
-const SHOP = [
-  '................',
-  '......oooo......',
-  '.....ohhhHo.....',
-  '....ohhhhhHo....',
-  '....oggggggo....',
-  '..ooHhhhhhhHoo..',
-  '.oHHHHHHHHHHHHo.',
-  '..oossssssssoo..',
-  '...osessssseso..',
-  '...ossssSssssSo.',
-  '...ommmmmmmmmo..',
-  '....osssssssSo..',
-  '.....oSSSSSo....',
-  '...oocaaaaacoo..',
-  '..occcaaaaacCco.',
-  '..occaaaaaaaCco.',
-  '..osoaaaaaaaoso.',
-  '...oaaaaaaApApo.',
-  '...oaAaaaaaAppo.',
-  '...ooooooooooo..',
-  '....olll.lllo...',
-  '....olll.lllo...',
-  '...obbbo.obbbo..',
-  '...oooo...oooo..',
-];
-const SHOP_PAL: Record<string, string> = {
-  h: '#7a4bb8', H: '#5a3590', g: '#ffd166', s: '#f2d0a9', S: '#d9a47c', e: OUT, m: '#6b4428',
-  c: '#3f9fdc', C: '#2a6fa8', a: '#f4efe2', A: '#cfc6b0', p: '#c9952f', l: '#3d4f6e', b: '#5e3b1f',
+/** Letters every NPC shares: the outline, the face and the skin. */
+const BASE: Record<string, string> = {
+  o: '#1b2235', // outline, the archer's navy
+  e: '#000000', w: '#ffffff', K: '#1b2235', // pupil, glint, the eye's dark corner
+  m: '#6a3a2a', u: '#f0a49a', // mouth, blush
+  s: '#f2d0a9', S: '#d9a47c', D: '#9a6446', // skin, shadow, its own edge
 };
-/** The merchant's raised hand (cols 13-14, from the shoulder up), and the gap it leaves. */
-const SHOP_WAVE: [number, number, string][] = [
-  [14, 9, 'o'], [13, 10, 'o'], [14, 10, 's'], [15, 10, 'o'], [13, 11, 'o'], [14, 11, 'c'], [15, 11, 'o'],
-  [13, 12, 'o'], [14, 12, 'c'], [15, 12, 'o'], [14, 13, 'c'], [15, 13, 'o'], [14, 14, 'C'], [15, 14, '.'],
-  [12, 16, 'a'], [13, 16, 'o'], [14, 16, '.'], [14, 15, 'o'], [15, 15, '.'],
-];
+/** The eye's letters, which the blink frame paints over (see npcRows). */
+const EYE = /[ewJIK]/g;
 
-/* The stylist: slim and tall, pink hair piled into a bun with a comb
-   through it, a violet dress with a sash, scissors at her side. */
-const STYLIST = [
-  '......oooo......',
-  '.....ohhhHo.....',
-  '.....ohhhHo.....',
-  '...oooohHoooo...',
-  '..ohhhhhhhhhHo..',
-  '..ohhkkkkkkhHo..',
-  '..ohsssssssshHo.',
-  '..ohsesssssehHo.',
-  '..ohssssSsssHHo.',
-  '..oHsssrrsssHo..',
-  '...oHsssssssHo..',
-  '....ooSSSSSoo...',
-  '....oddDDddddo..',
-  '...odddDddddDdo.',
-  '...osoyyyyyyoso.',
-  '...oxodddddDoxo.',
-  '....odddddddDo..',
-  '...oddddddddDDo.',
-  '...odddddddddDo.',
-  '..oddddddddddDDo',
-  '..ooooooooooooo.',
-  '.....os...so....',
-  '....obbo.obbo...',
-  '....ooo...ooo...',
-];
-const STYLIST_PAL: Record<string, string> = {
-  h: '#f29ac0', H: '#c46a92', k: '#ffd166', s: '#f2d0a9', S: '#d9a47c', e: '#3a1f4a', r: '#d0506a',
-  d: '#b48ae6', D: '#7d5ab8', y: '#f4efe2', x: '#cfd8e6', b: '#5a3f8a',
+/** A frame's changed pixels: rows laid over the sprite from (x, y), where a
+ *  space keeps the pixel underneath. */
+interface Patch { x: number; y: number; rows: string[] }
+interface NpcArt {
+  rows: string[];
+  pal: Record<string, string>;
+  /** the eyes' top row (the eye is three rows: pupil and glint, the iris's dark top, the iris and corner) */
+  eyes: number;
+  /** the first body row under the head: breathing in sinks everything above it a pixel */
+  neck: number;
+  /** waving: the raised hand */
+  wave: Patch;
+}
+
+/* The merchant: stout, a wide-brimmed purple hat with a gold band, a big
+   handlebar moustache, a blue shirt under a white apron, a coin pouch. */
+const SHOP: NpcArt = {
+  rows: [
+    '................',
+    '.....oooooo.....',
+    '....oiihhhHo....',
+    '....oihhhhHo....',
+    '....oyggggGo....',
+    '.ooiihhhhhhHHoo.',
+    'oHHHHHHHHHHHHHHo',
+    '..oSSSSSSSSSSo..',
+    '..ossnnssnnsso..',
+    '..ossewssewsso..',
+    '..ossJessJesso..',
+    '..oSsIKssIKsSo..',
+    '.oMMMMnssnMMMMo.',
+    '..onMSsmmsSMno..',
+    '...oSSssssSSo...',
+    '..ookcaaaacCoo..',
+    '.okkcaaaaaacCCo.',
+    '.okcCaaaaaaACCo.',
+    '.okcCaaaaaaACCo.',
+    '.osSCaaaapPCsSo.',
+    '..ooAaaaaPPAoo..',
+    '...oAAAAAAAAo...',
+    '...obbBo.obbBo..',
+    '...oooo...oooo..',
+  ],
+  pal: {
+    h: '#7a4bb8', H: '#4e2e80', i: '#a07ad8', y: '#ffe48a', g: '#ffd166', G: '#c9952f',
+    n: '#6b4428', M: '#8a5a34', I: '#4a8ad8', J: '#2a5a9a',
+    k: '#7cc4f0', c: '#3f9fdc', C: '#2a6fa8', a: '#f4efe2', A: '#c8bea6',
+    p: '#c9952f', P: '#8a6420', b: '#6a4428', B: '#3a2410',
+  },
+  eyes: 9, neck: 15,
+  wave: { x: 12, y: 12, rows: ['  o.', ' sSo', ' sSo', ' cCo', ' cCo', ' cCo', 'Ao..', 'Co..', 'o...'] },
 };
-const STYLIST_WAVE: [number, number, string][] = [
-  [14, 9, 'o'], [13, 10, 'o'], [14, 10, 's'], [15, 10, 'o'], [13, 11, 'o'], [14, 11, 'd'], [15, 11, 'o'],
-  [14, 12, 'd'], [15, 12, 'o'], [14, 13, 'D'], [15, 13, 'o'], [14, 14, 'o'], [15, 14, '.'],
-  [13, 15, 'o'], [14, 15, '.'],
-];
+
+/* The stylist: slim, pink hair piled into a bun with a gold comb through
+   it, a sweeping fringe, red lips, a violet dress with a cream sash and
+   a pair of scissors hung at her hip. */
+const STYLIST: NpcArt = {
+  rows: [
+    '......oooo......',
+    '.....oihhHo.....',
+    '.....okkkko.....',
+    '...oooohHoooo...',
+    '..ohhiihhhhhHo..',
+    '.ohhihhhhhhhhHo.',
+    '.ohhsssshhhhhHo.',
+    '.ohssnnssnnshHo.',
+    '.ohssewssewshHo.',
+    '.ohssJessJeshHo.',
+    '.oHsuIKssIKuhHo.',
+    '.oHHsssrrsssHHo.',
+    '..oHHSssssSHHo..',
+    '...oHoSSSSoHo...',
+    '....oddDDddo....',
+    '...oddddddDDo...',
+    '..oddoddddoDDo..',
+    '..odoyyyyyyoDo..',
+    '..osodddddDoso..',
+    '..oxoddddddDox..',
+    '...odddddddDDo..',
+    '..odddddddddDDo.',
+    '..oooooooooooo..',
+    '....obo..obo....',
+  ],
+  pal: {
+    h: '#f29ac0', H: '#b85c88', i: '#ffd0e4', k: '#ffd166',
+    n: '#b85c88', I: '#3fa06a', J: '#1f6a44', r: '#d0506a',
+    d: '#b48ae6', D: '#6e4aa8', y: '#f4efe2', x: '#cfd8e6', b: '#4a2f6a',
+  },
+  eyes: 8, neck: 14,
+  wave: { x: 11, y: 10, rows: ['   o', '  osS', '  oSo', '  odo', '  odo', 'ooDo.', 'Do...', 'oDo..', 'Do...', 'Do...'] },
+};
 
 /* The trainer: broad and battle-worn, a red headband over cropped hair,
-   a short beard, a green tunic with a leather belt and bracers, a
-   wooden practice sword slung across his back. */
-const TRAINER = [
-  '.............ww.',
-  '.....oooooo.owo.',
-  '....ohhhhhhoowo.',
-  '...ohhhhhhhhwo..',
-  '...orrrrrrrrRo..',
-  '...osessssesow..',
-  '...ossssSssssw..',
-  '...oBssssssBow..',
-  '....oBBBBBBow...',
-  '.....oSSSSow....',
-  '..ooommmmmmooo..',
-  '.ommmmMmmmmMmmo.',
-  '.ommmmmMmmmmMmo.',
-  '.oSbmmmmmmmmbSo.',
-  '.oSbmmmmmmmmbSo.',
-  '.oSoLLLgLLLLoSo.',
-  '..o.mmmmmmmMo.o.',
-  '....mmmmmmmMo...',
-  '...oooooooooo...',
-  '....oll..llo....',
-  '....oll..llo....',
-  '...obbbo.obbbo..',
-  '...obbbo.obbbo..',
-  '...oooo...oooo..',
-];
-const TRAINER_PAL: Record<string, string> = {
-  h: '#4a3326', r: '#d04a3a', R: '#9a2a20', s: '#e0b48a', S: '#b8875e', e: OUT, B: '#5a3a26',
-  m: '#3f8f5a', M: '#2a6a40', b: '#7a5232', L: '#5e3b1f', g: '#ffd166', l: '#3d4f6e', w: '#b08850',
+   a scar and a short beard, a green tunic with a leather belt and
+   bracers, a wooden practice sword slung across his back. */
+const TRAINER: NpcArt = {
+  rows: [
+    '.............oo.',
+    '....oooooooo.oxo',
+    '...ohhihhhhhHoXo',
+    '..ohhhhhhhhhhHXo',
+    '..orrrrrrrrrrRo.',
+    '..oRRRRRRRRRRRo.',
+    '..ossnnsssnnsox.',
+    '..ossexssexssox.',
+    '..ossJessJesSox.',
+    '..oSsIKssIKsSox.',
+    '..oBssssssssBoX.',
+    '...oBBBmmBBBoXo.',
+    '....oBBBBBBoXo..',
+    '..oooSSSSSSooo..',
+    '.ottaaaAaaaaTTo.',
+    '.otaaaaAaaaaaTo.',
+    '.oLLaaaaAaaaLLo.',
+    '.oLLaaaaaaaaLLo.',
+    '.osSobbbgbbbosSo',
+    '..oo.aaaaaAo.oo.',
+    '....oaAaaaAAo...',
+    '...ooooooooooo..',
+    '...ollbo.ollbo..',
+    '...ooooo.ooooo..',
+  ],
+  pal: {
+    h: '#4a3326', H: '#2e1e14', i: '#6a4a36', r: '#d04a3a', R: '#8a241c',
+    n: '#2e1e14', I: '#7a5a3a', J: '#4a3220', B: '#5a3a26',
+    t: '#6cb47e', a: '#3f8f5a', A: '#245a38', T: '#2a6a40',
+    L: '#7a5232', b: '#5e3b1f', g: '#ffd166', l: '#3d4f6e', x: '#c49a5a', X: '#8a6638',
+  },
+  eyes: 7, neck: 13,
+  wave: { x: 12, y: 9, rows: ['ooo.', 'osSo', 'oSSo', 'oLLo', ' LLo', ' aao', ' aTo', ' aTo', ' oo.', '  ..', ' o..'] },
 };
-const TRAINER_WAVE: [number, number, string][] = [
-  [14, 8, 'o'], [13, 9, 'o'], [14, 9, 'S'], [15, 9, 'o'], [13, 10, 'o'], [14, 10, 'b'], [15, 10, 'o'],
-  [14, 11, 'm'], [15, 11, 'o'], [14, 12, 'm'], [15, 12, 'o'],
-  [13, 13, 'o'], [14, 13, 'o'], [13, 14, 'o'], [14, 14, '.'], [13, 15, 'o'], [14, 15, '.'],
-];
 
 /* The pet keeper: a green ranger's cap with a red feather, a long auburn
-   braid, a brown vest over a cream shirt, a treat pouch on her belt, and
-   a goldfinch perched on her shoulder. */
-const PETS = [
-  '................',
-  '.......oooo..r..',
-  '......occcco.rr.',
-  '.....occccccor..',
-  '....occccccccCo.',
-  '...oCCCCCCCCCCCo',
-  '....ohhhhhhhhho.',
-  '....ohsssssshho.',
-  '....ohsesssesho.',
-  '....ohssssSsshho',
-  '.oo.ohssrrssshho',
-  'oyyo.oSSSSSSo.ho',
-  'oykyooaaaaaaoo.o',
-  '.yyyovaaaaaavvo.',
-  '.oYovvaaaaaavvo.',
-  '..osovvaaaavvoso',
-  '...osovvvvvvoso.',
-  '...oommLmmLmmo..',
-  '....ommmppmmmo..',
-  '....ommmppmmmo..',
-  '....ommo..ommo..',
-  '....omm....mmo..',
-  '...obbbo..obbbo.',
-  '...oooo....oooo.',
-];
-const PETS_PAL: Record<string, string> = {
-  c: '#4f9a44', C: '#2e6a30', r: '#e0503a', h: '#a8522a', s: '#f2d0a9', S: '#d9a47c', e: OUT,
-  a: '#f4efe2', v: '#8a5a34', m: '#3f6a5a', L: '#ffd166', p: '#c9952f', b: '#5e3b1f',
-  y: '#ffd166', Y: '#e0a83a', k: OUT,
+   braid over her shoulder, freckles, a brown vest over a cream shirt, a
+   treat pouch on her belt, and a goldfinch perched on her shoulder. */
+const PETS: NpcArt = {
+  rows: [
+    '..........o.....',
+    '.....ooooorro...',
+    '....occiccorRo..',
+    '...occicccccCo..',
+    '..oCCCCCCCCCCCo.',
+    '..ohhhhhhhhhhhHo',
+    '..ohhssssssshhHo',
+    '..ohsnnssnnsshHo',
+    '..ohsewssewsshHo',
+    '..ohsJessJessHHo',
+    '..oHuIKssIKusHHo',
+    '..oHssssmmsssHHo',
+    'oo..oSSssSSoohHo',
+    'yyo.ooaaaaaoohHo',
+    'ykyovvaaaavvohho',
+    'oYYovvaaaavvoHo.',
+    '.osovvaaaavvoso.',
+    '..osovvvvvvoso..',
+    '...ooqqpLqqqo...',
+    '....oqPPqqqqo...',
+    '....oqqqqqqQo...',
+    '....oqqo.oQQo...',
+    '...obbbo.obbbo..',
+    '...oooo...oooo..',
+  ],
+  pal: {
+    c: '#4f9a44', C: '#2e6a30', i: '#86c86a', r: '#e0503a', R: '#9a2a20',
+    h: '#b0582c', H: '#7a3416', n: '#7a3416', I: '#4f9a44', J: '#2e6a30',
+    a: '#f4efe2', v: '#8a5a34', q: '#3f6a5a', Q: '#284a3e', L: '#ffd166',
+    p: '#c9952f', P: '#8a6420', b: '#5e3b1f',
+    y: '#ffd166', Y: '#d08a2a', k: '#000000',
+  },
+  eyes: 8, neck: 12,
+  wave: { x: 12, y: 9, rows: ['', '', '', '', '', '', ' os.', ' sSo', ' aao', ' vvo', 'ooo.', '...'] },
 };
-/** The keeper's raised hand (the right arm lifted off the vest). */
-const PETS_WAVE: [number, number, string][] = [
-  [14, 8, 'o'], [15, 8, 'o'], [14, 9, 's'], [15, 9, 'o'], [14, 10, 'a'], [15, 10, 'o'], [14, 11, 'a'], [15, 11, 'o'],
-  [14, 12, 'v'], [15, 12, 'o'], [14, 13, 'o'], [14, 15, 'o'], [15, 15, '.'], [13, 16, 'o'], [14, 16, '.'],
-];
 
 /* The Fleetfoot Sage (the Lv.10 advancement): a lean young runner with
    spiky red hair under a green headband whose tails flutter behind him,
-   a short green tunic, bare arms, wrapped shins and a wide stance. */
-const FLEET = [
-  '................',
-  '.....o.o.o......',
-  '....ohohohoo....',
-  '...ohhhhhhhhho..',
-  '...ohhhhhhhhho..',
-  '...oGGGGGGGGGoo.',
-  '...ohsssssssoGGo',
-  '...osesssseso.oo',
-  '...osssssSsso...',
-  '....osssssso....',
-  '.....oossoo.....',
-  '....oTttttTo....',
-  '...osTttttTso...',
-  '...osTttttTso...',
-  '...osTttttTso...',
-  '...osbbbbbbso...',
-  '...ooTttttToo...',
-  '....oooooooo....',
-  '....olloollo....',
-  '....olloollo....',
-  '....owwoowwo....',
-  '....owwoowwo....',
-  '...oBBBooBBBo...',
-  '...oooo..oooo...',
-];
-const FLEET_PAL: Record<string, string> = {
-  h: '#d8542c', G: '#3fa34d', s: '#f2d0a9', S: '#d9a47c', e: OUT, t: '#6cc46a', T: '#3d8a44',
-  b: '#7a4a2a', l: '#5a4030', w: '#e8dcc0', B: '#4a2f1a',
+   a grin, a short green tunic, bare arms, wrapped shins and a wide stance. */
+const FLEET: NpcArt = {
+  rows: [
+    '....o.o.o.......',
+    '...oioioio......',
+    '..ohihhhhhho....',
+    '..ohhhhhhhhhHo..',
+    '..oGgGGGGGGGGooo',
+    '..oGGGGGGGGGGGgo',
+    '..ohsnnssnnshoGo',
+    '..ohsewssewsho..',
+    '..oSsJessJeso...',
+    '..oSsIKssIKsSo..',
+    '...oSssmmmsSo...',
+    '....oSSSSSSo....',
+    '...ooTttttToo...',
+    '..osoTttttToso..',
+    '..osoTttttToso..',
+    '..oSoTttttToSo..',
+    '..osobbybbboso..',
+    '...ooTttttToo...',
+    '....oTTTTTTo....',
+    '....olloollo....',
+    '....owwoowwo....',
+    '....oWwoowWo....',
+    '...oBBBooBBBo...',
+    '...oooo..oooo...',
+  ],
+  pal: {
+    h: '#d8542c', H: '#9a3018', i: '#f08a4a', G: '#3fa34d', g: '#7ad06a',
+    n: '#9a3018', I: '#d07a2a', J: '#8a4a10',
+    t: '#6cc46a', T: '#3d8a44', b: '#7a4a2a', y: '#ffd166',
+    l: '#5a4030', w: '#e8dcc0', W: '#b8a88a', B: '#4a2f1a',
+  },
+  eyes: 7, neck: 12,
+  wave: { x: 0, y: 5, rows: ['.oo', 'osso', 'oSso', '.osso', '.oSso', '..oso', '..oso', '..oo', '..o', '..o', '..o', '..o.'] },
 };
-/** He throws his left arm up, high over his head. */
-const FLEET_WAVE: [number, number, string][] = [
-  [1, 6, 'o'], [0, 7, 'o'], [1, 7, 's'], [2, 7, 'o'], [0, 8, 'o'], [1, 8, 's'], [2, 8, 'o'],
-  [1, 9, 'o'], [2, 9, 's'], [3, 9, 'o'], [1, 10, 'o'], [2, 10, 's'], [3, 10, 'o'], [2, 11, 'o'], [3, 11, 's'],
-  [4, 12, 'o'], [3, 13, '.'], [4, 13, 'o'], [3, 14, '.'], [4, 14, 'o'], [3, 15, '.'], [4, 15, 'o'], [3, 16, '.'],
-];
 
 /* The Windrunner Sage (the Lv.30 advancement): a tall woman whose long
-   silver hair streams out to one side in a wind only she feels, in a teal
-   robe with a white sash down the front, its skirt blown the same way,
-   and a gold hem. */
-const WIND = [
-  '................',
-  '....oooooo......',
-  '...ohhhhhhoo....',
-  '..ohhhhhhhhhoo..',
-  '..ohhhhhhhhhhhoo',
-  '..ohhssssshhhhho',
-  '..ohsessseshhho.',
-  '..ohsssSssshhhho',
-  '..ohhssssshhhho.',
-  '..ohhhosohhhhho.',
-  '..oRrrrrrRhhhho.',
-  '.oRrrrwrrrRhhho.',
-  '.oRRrrwrrrRRo...',
-  '.oRRrrwrrrRRo...',
-  '.oRRrrwrrrRRo...',
-  '.ossggggggsso...',
-  '..oRrrwrrrRo....',
-  '..oRrrwrrrRo....',
-  '.oRrrrwrrrrRo...',
-  '.oRrrrwrrrrRo...',
-  '.oRrrrwrrrrRRo..',
-  'oRrrrrwrrrrrRRo.',
-  'oggggggggggggggo',
-  '..ooBBoooBBoo...',
-];
-const WIND_PAL: Record<string, string> = {
-  h: '#cfe0ee', s: '#f2d0a9', S: '#d9a47c', e: OUT, r: '#2f9c9a', R: '#1d6a6e', w: '#f4f4f0',
-  g: '#ffd166', B: '#3a3040',
+   silver hair streams out to one side in a wind only she feels, calm
+   eyes, a teal robe with a white sash down the front, its skirt blown the
+   same way, and a gold hem. */
+const WIND: NpcArt = {
+  rows: [
+    '....oooooo......',
+    '...oiiihhhoo....',
+    '..oihhhhhhhhoo..',
+    '..ohhhhhhhhhhhoo',
+    '..ohhssssshhhhHo',
+    '..ohsnnsnnshhHHo',
+    '..ohsewsewshhhHo',
+    '..ohsJesJeshhHo.',
+    '..oHuIKsIKuhhhHo',
+    '..oHhssmsshhHHo.',
+    '..oHHoSSSohhHHo.',
+    '..oRrrrwrrRHHo..',
+    '.oRrrrrwrrrRo...',
+    '.oRRrrrwrrrRRo..',
+    '.osRrrrwrrrRso..',
+    '.oDggggggggggo..',
+    '..oRrrrwrrrRo...',
+    '..oRrrrwrrrRRo..',
+    '.oRrrrrwrrrrRo..',
+    '.oRrrrrwrrrrRRo.',
+    '.oRrrrrwrrrrrRo.',
+    'oRrrrrrwrrrrrRRo',
+    'oggggggggggggggo',
+    '..ooBBoooBBoo...',
+  ],
+  pal: {
+    h: '#cfe0ee', H: '#8aa0b8', i: '#ffffff', n: '#8aa0b8', I: '#3a9ab8', J: '#1d5a78',
+    r: '#2f9c9a', R: '#1d6a6e', w: '#f4f4f0', g: '#ffd166', B: '#3a3040',
+  },
+  eyes: 6, neck: 11,
+  wave: { x: 0, y: 5, rows: ['.oo', 'osso', 'oSSo', 'oRRo', 'oRRo', 'oRo', 'oRo', '.oo', '', ' ', ' o'] },
 };
-/** She lifts her left hand beside her face. */
-const WIND_WAVE: [number, number, string][] = [
-  [1, 6, 'o'], [0, 7, 'o'], [1, 7, 's'], [0, 8, 'o'], [1, 8, 's'], [0, 9, 'o'], [1, 9, 'R'],
-  [0, 10, 'o'], [1, 10, 'R'], [0, 11, 'o'], [1, 11, 'R'],
-  [2, 12, 'o'], [1, 13, '.'], [2, 13, 'o'], [1, 14, '.'], [2, 14, 'o'], [1, 15, '.'], [2, 15, 'o'], [3, 15, 'R'],
-];
 
 /* The Stormcaller Sage (the Lv.60 advancement): an old man in a deep
-   storm-blue hooded robe with a gold-trimmed front and hem, a long white
-   beard, leaning on a gnarled staff topped with a crackling yellow crystal. */
-const SAGE = [
-  '.oo.............',
-  'oaao.....oo.....',
-  'oaAo....occo....',
-  '.oo....occcco...',
-  '.oWo..occcccco..',
-  '.oWo.occcccccco.',
-  '.oWo.ocssssssco.',
-  '.oWo.ocesssesco.',
-  '.oWo.ocssSsssco.',
-  '.oWo.ocwwwwwwco.',
-  '.oWo.oowwwwwwoo.',
-  'osWsocCowwwwoCco',
-  'osWsocCcowwocCco',
-  '.oWo.oCccgccCco.',
-  '.oWo.oCccgccCco.',
-  '.oWo.oCccgcccCo.',
-  '.oWo.oCccgcccCo.',
-  '.oWooCcccgcccCo.',
-  '.oWooCcccgccccCo',
-  '.oWoCccccgccccCo',
-  '.oWoCccccgccccCo',
-  '.oWoCccccgccccCo',
-  '.oWoGGGGGGGGGGGo',
-  '.ooo.ooooooooooo',
-];
-const SAGE_PAL: Record<string, string> = {
-  a: '#fff6b0', A: '#ffd23a', W: '#8a5f2a', c: '#3a3f8a', C: '#232660', s: '#f2d0a9', S: '#d9a47c',
-  e: OUT, w: '#f4f4f0', g: '#ffd166', G: '#c9952f',
+   storm-blue hooded robe with a gold-trimmed front and hem, bushy white
+   brows over old eyes, a long white beard, leaning on a gnarled staff
+   topped with a crackling yellow crystal. */
+const SAGE: NpcArt = {
+  rows: [
+    '.oo.............',
+    'oaao.....oo.....',
+    'oaAo...occco....',
+    '.oo...occccco...',
+    '.oWo.occcccccco.',
+    '.oWo.oCssssssCo.',
+    '.oWo.oCwwsswwCo.',
+    '.oWo.oCewsewsCo.',
+    '.oWo.oCJesJesCo.',
+    '.oWo.oCIKSIKSCo.',
+    '.oWo.oCwwmmwwCo.',
+    '.oWooCcwwwwwwcCo',
+    'osWsoCcwwwwwwcCo',
+    'oSWSoCcowwwwocCo',
+    '.oWo.oCccgcccCo.',
+    '.oWo.oCccgcccCo.',
+    '.oWo.oCccgcccCo.',
+    '.oWooCcccgccccCo',
+    '.oWooCcccgccccCo',
+    '.oWoCccccgccccCo',
+    '.oWoCccccgcccccC',
+    '.oWoCccccgccccCo',
+    '.oWoGGGGGGGGGGGo',
+    '.ooo.ooooooooooo',
+  ],
+  pal: {
+    a: '#fff6b0', A: '#ffd23a', W: '#8a5f2a', c: '#3a3f8a', C: '#232660',
+    w: '#f4f4f0', I: '#7a8ab8', J: '#3a4a7a', g: '#ffd166', G: '#c9952f',
+  },
+  eyes: 7, neck: 11,
+  wave: { x: 13, y: 7, rows: ['oo.', 'oso', 'sSo', 'CCo', 'Cco', 'cCo', 'cco'] },
 };
-/** The Stormcaller lifts his free hand in greeting. */
-const SAGE_WAVE: [number, number, string][] = [
-  [14, 7, 'o'], [15, 7, 'o'], [14, 8, 's'], [15, 8, 'o'], [14, 9, 'C'], [15, 9, 'o'], [14, 10, 'C'], [15, 10, 'o'],
-];
 
 /* The chair merchant: a carpenter in a red bandana, a bushy brown beard,
-   a tan work shirt under a leather apron with a pocket for his tools. */
-const CHAIRS = [
-  '................',
-  '.....oooooo.....',
-  '....orrrrrro....',
-  '...orrrrrrrRo...',
-  '...oRRRRRRRRo...',
-  '...ohsssssssho..',
-  '...ohsssssssho..',
-  '...osessssseso..',
-  '...ossssSsssso..',
-  '...osbbbbbbbso..',
-  '....obbbbbbbo...',
-  '.....obbbbbo....',
-  '...oottttttoo...',
-  '..otttttttttto..',
-  '..otaaaaaaaaato.',
-  '..otaaaaaaaaato.',
-  '..osaaaaAaaaaso.',
-  '...oaaaaaaaaao..',
-  '...oaaaaAAAaao..',
-  '...ooooooooooo..',
-  '....olll.lllo...',
-  '....olll.lllo...',
-  '...oBBBo.oBBBo..',
-  '...oooo...oooo..',
-];
-const CHAIRS_PAL: Record<string, string> = {
-  r: '#c8443a', R: '#8f2a22', h: '#6a4024', s: '#f2d0a9', S: '#d9a47c', e: OUT, b: '#8a5a34',
-  t: '#d9c08a', a: '#7a4a2a', A: '#5a3420', l: '#3d4f6e', B: '#4a2f1a',
+   a pencil behind one ear, a tan work shirt rolled at the sleeves under a
+   leather apron with a pocket for his tools. */
+const CHAIRS: NpcArt = {
+  rows: [
+    '................',
+    '.....oooooo.....',
+    '....orrirrro....',
+    '...orrrrrrrRo...',
+    '..oRRRRRRRRRRo..',
+    '..ohhsssssssho..',
+    '..ohssnnssnnso..',
+    '..ossewssewsso..',
+    '..ossJessJesso..',
+    '..oSsIKssIKsSo..',
+    '..obbssssssbbo..',
+    '..obbbbmmbbbbo..',
+    '...obbbbbbbbo...',
+    '...ootbbbbtoo...',
+    '..otttttttTTTo..',
+    '..otAaaaaaaaTo..',
+    '..otAaaaaaaaTo..',
+    '..osAaaxxaaaso..',
+    '..oDAaaxxaaaDo..',
+    '...oAaaaaaaao...',
+    '...oAAAAAAAAo...',
+    '....olllolllo...',
+    '...oBBBo.oBBBo..',
+    '...oooo...oooo..',
+  ],
+  pal: {
+    r: '#c8443a', R: '#8f2a22', i: '#e87a6a', h: '#6a4024', n: '#4a2a14',
+    I: '#5a7a3a', J: '#3a5020', y: '#ffd166', q: '#3a2414',
+    b: '#8a5a34', t: '#d9c08a', T: '#a88a58', a: '#7a4a2a', A: '#5a3420', x: '#a8743c',
+    l: '#3d4f6e', B: '#4a2f1a',
+  },
+  eyes: 7, neck: 13,
+  wave: { x: 12, y: 10, rows: [' oo.', ' sSo', 'osSo', 'osSo', 'TtTo', 'Too.', 'To..', 'ao..', 'Ao..'] },
 };
-/** The carpenter lifts his right hand off the apron. */
-const CHAIRS_WAVE: [number, number, string][] = [
-  [14, 7, 'o'], [13, 8, 'o'], [14, 8, 's'], [15, 8, 'o'], [14, 9, 't'], [15, 9, 'o'],
-  [13, 10, 'o'], [14, 10, 't'], [15, 10, 'o'], [13, 11, 'o'], [14, 11, 't'], [15, 11, 'o'],
-  [13, 12, 't'], [14, 12, 't'], [15, 12, 'o'],
-  [13, 14, 'o'], [14, 14, '.'], [13, 15, 'o'], [14, 15, '.'], [13, 16, 'o'], [14, 16, '.'],
-];
 
 /* The Christmas shopkeeper (#1580): Santa, the event town's merchant. A red
-   cap flopped over to one side with a white bobble, rosy cheeks, a big white
-   beard over a red coat trimmed in fur, a black belt with a gold buckle. */
-const SANTA = [
-  '.........ooo....',
-  '.......oowWwo...',
-  '.....oorroWWo...',
-  '....orrrrrooo...',
-  '...orrrrrrRo....',
-  '..owwwwwwwwwwo..',
-  '..oWwwwwwwwwWo..',
-  '...osssssssso...',
-  '...osesssseso...',
-  '...owsscncssWo..',
-  '..owwWWWWWWwwwo.',
-  '..owwwwwwwwwwwo.',
-  '...owwwwwwwwwo..',
-  '..oorwwwwwwwroo.',
-  '.orrrrwwwwwrrrro',
-  '.orrrrrwwwrrrrro',
-  '.osorrrrrrrrroso',
-  '..oBBBBBgBBBBo..',
-  '..orrrrrwrrrrro.',
-  '..owwwwwwwwwwwo.',
-  '...ooooooooooo..',
-  '....oKKo.oKKo...',
-  '...oKKKo.oKKKo..',
-  '...oooo...oooo..',
-];
-const SANTA_PAL: Record<string, string> = {
-  r: '#d8303a', R: '#9a1e28', w: '#f4f0e8', W: '#c8c4bc', s: '#f2d0a9', S: '#d9a47c', c: '#e8a090', n: '#e86a6a', e: OUT,
-  B: '#22222e', g: '#ffd166', K: '#2a1e1a',
+   cap flopped over to one side with a white bobble, rosy cheeks and
+   twinkling eyes, a big white beard over a red coat trimmed in fur, a
+   black belt with a gold buckle. */
+const SANTA: NpcArt = {
+  rows: [
+    '.........ooo....',
+    '.......oowiwo...',
+    '.....oorroWWo...',
+    '....orrirrooo...',
+    '...orrrrrrRo....',
+    '..owwiwwwwwwwo..',
+    '..oWWWWWWWWWWo..',
+    '..oswwsssswwso..',
+    '..ossewssewsso..',
+    '..ossJessJesso..',
+    '..ouwIKsnIKwuo..',
+    '.owwwwwwwwwwwwo.',
+    '.owwwwmmmmwwwWo.',
+    '..owwwwwwwwwWo..',
+    '..oowwwwwwwWoo..',
+    '.orrroWwWWorrRo.',
+    '.orrrrrrrrrrRRo.',
+    '.owworrrrrrRowwo',
+    '.oWwoBBBgBBBoWwo',
+    '..oorrrrwrrrRoo.',
+    '..owwwwwwwwwwWo.',
+    '...ooooooooooo..',
+    '...obbbo.obbbo..',
+    '...oooo...oooo..',
+  ],
+  pal: {
+    r: '#d8303a', R: '#9a1e28', i: '#f06a6a', w: '#f4f0e8', W: '#c8c4bc', n: '#e86a6a',
+    I: '#4a8ad8', J: '#2a5a9a', B: '#22222e', g: '#ffd166', b: '#2a1e1a',
+  },
+  eyes: 8, neck: 15,
+  wave: { x: 12, y: 11, rows: [' oo.', 'ooro', ' wWo', ' rRo', ' rro', ' rRo', 'o...', 'Woo.', 'o...'] },
 };
-/** Santa raises his right mitten from his belt. */
-const SANTA_WAVE: [number, number, string][] = [
-  [14, 9, 'o'], [13, 10, 'o'], [14, 10, 's'], [15, 10, 'o'], [14, 11, 'r'], [15, 11, 'o'],
-  [14, 12, 'r'], [15, 12, 'o'], [14, 13, 'r'], [15, 13, 'o'],
-  [13, 16, 'r'], [14, 16, 'o'], [15, 16, '.'], [15, 15, 'o'],
-];
 
-const ART: Record<NpcLook, { rows: string[]; pal: Record<string, string>; wave: [number, number, string][]; eyes: number }> = {
-  shop: { rows: SHOP, pal: SHOP_PAL, wave: SHOP_WAVE, eyes: 8 },
-  santa: { rows: SANTA, pal: SANTA_PAL, wave: SANTA_WAVE, eyes: 8 },
-  stylist: { rows: STYLIST, pal: STYLIST_PAL, wave: STYLIST_WAVE, eyes: 7 },
-  trainer: { rows: TRAINER, pal: TRAINER_PAL, wave: TRAINER_WAVE, eyes: 5 },
-  pets: { rows: PETS, pal: PETS_PAL, wave: PETS_WAVE, eyes: 8 },
-  'sage-fleetfoot': { rows: FLEET, pal: FLEET_PAL, wave: FLEET_WAVE, eyes: 7 },
-  'sage-windrunner': { rows: WIND, pal: WIND_PAL, wave: WIND_WAVE, eyes: 6 },
-  'sage-stormcaller': { rows: SAGE, pal: SAGE_PAL, wave: SAGE_WAVE, eyes: 7 },
-  chairs: { rows: CHAIRS, pal: CHAIRS_PAL, wave: CHAIRS_WAVE, eyes: 7 },
+const ART: Record<NpcLook, NpcArt> = {
+  shop: SHOP, santa: SANTA, stylist: STYLIST, trainer: TRAINER, pets: PETS,
+  'sage-fleetfoot': FLEET, 'sage-windrunner': WIND, 'sage-stormcaller': SAGE, chairs: CHAIRS,
 };
 
 /** A sage's look, by the job he advances you to (the 2nd: Fleetfoot, the
@@ -404,23 +426,33 @@ export const sageName = (job: number): string => SAGE_NAME[sageFor(job)];
 export function npcRows(kind: NpcLook, frame: number): string[] {
   const a = ART[kind], rows = a.rows.slice();
   if (frame === 1) {
-    // breathing in: head and shoulders sink a pixel into the neck
-    const neck = a.eyes + 5;
-    for (let r = neck; r > 0; r--) rows[r] = a.rows[r - 1];
+    // breathing in: the head and everything above the neck sink a pixel
+    for (let r = a.neck; r > 0; r--) rows[r] = a.rows[r - 1];
     rows[0] = '.'.repeat(NPC_W);
   }
-  if (frame === 2) rows[a.eyes] = rows[a.eyes].replace(/e/g, 'S'); // eyelids down
-  if (frame === 3) {
-    const g = rows.map((r) => [...r]);
-    for (const [x, y, ch] of a.wave) g[y][x] = ch;
-    return g.map((r) => r.join(''));
+  if (frame === 2) {
+    // eyelids down: the eye's top and bottom rows go to skin, a dark line across the middle
+    rows[a.eyes] = rows[a.eyes].replace(EYE, 's');
+    rows[a.eyes + 1] = rows[a.eyes + 1].replace(EYE, 'K');
+    rows[a.eyes + 2] = rows[a.eyes + 2].replace(EYE, 's');
   }
-  return rows;
+  return frame === 3 ? patched(rows, a.wave) : rows;
+}
+
+/** Rows with a patch laid over them (a space keeps the pixel underneath). */
+function patched(rows: string[], p: Patch): string[] {
+  return rows.map((row, y) => {
+    const over = p.rows[y - p.y];
+    if (!over) return row;
+    const cells = [...row];
+    [...over].forEach((ch, i) => { if (ch !== ' ') cells[p.x + i] = ch; });
+    return cells.join('');
+  });
 }
 
 /** An NPC's frame as pixels. */
 export function npcGrid(kind: NpcLook, frame: number): Grid {
-  const pal: Record<string, string> = { o: OUT, ...ART[kind].pal }, g = newGrid(NPC_W, NPC_H);
+  const pal: Record<string, string> = { ...BASE, ...ART[kind].pal }, g = newGrid(NPC_W, NPC_H);
   npcRows(kind, frame).forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) fillRect(g, x, y, 1, 1, pal[ch]); }));
   return g;
 }
