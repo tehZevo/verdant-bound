@@ -378,29 +378,87 @@ export function wreckTop(x: number): number {
 const paintWreck: Decor = (p) => {
   const { w, h } = DECOR_SIZE.wreck, W = HULL;
   const y = (above: number): number => h - above; // a height over the sand to a row
-  // the hull: planks 4px deep, outlined along the top, darker toward the sand
-  for (let x = 16; x < w; x++) {
+  /** A small fixed hash, so the weathering is the same every bake. */
+  const hash = (a: number, b: number): number => ((a * 73856093) ^ (b * 19349663)) >>> 0;
+
+  // --- the stern, broken off: bare ribs curving up out of the sand, loose
+  // planks laid across them for the steps (columns 1 and 2)
+  const rib = (x0: number, top: number): void => {
+    for (let r = y(top) + 3; r < h; r++) {
+      const bend = Math.round(((h - r) / top) ** 2 * 5); // curving inboard as it rises
+      p(x0 + bend - 1, r, W.out, 4, 1); p(x0 + bend, r, W.md, 2, 1); p(x0 + bend, r, W.lt, 1, 1);
+    }
+  };
+  rib(17, 16); rib(26, 16); rib(35, 32); rib(43, 32);
+  const plank = (x0: number, x1: number, top: number): void => {
+    p(x0, y(top), W.out, x1 - x0, 4); p(x0 + 1, y(top) + 1, W.lt, x1 - x0 - 2, 1); p(x0 + 1, y(top) + 2, W.md, x1 - x0 - 2, 1);
+  };
+  plank(15, 33, 16); plank(31, 49, 32);
+  p(15, y(16) + 4, W.out, 2, 3); p(47, y(32) + 4, W.out, 2, 2); // splintered plank ends
+
+  // --- the hull, from column 3 east: its side planks run with the deck's
+  // line (the hull lies tilted, its bow down in the sand), the gunwale on top
+  const X0 = 48;
+  /** Where each plank row breaks off on the west (a jagged end, not a cut). */
+  const breakAt = (row: number): number => row < 1 ? X0 : X0 + [0, 3, 7, 4, 10, 14, 9, 16, 12, 18, 15, 20][row % 12];
+  /** The belly: how far the hull's bottom stands off the sand at x. It
+   *  curves up toward the broken stern (props under it), buried amidships. */
+  const belly = (x: number): number => (x < 112 ? Math.round(22 * ((112 - x) / 64) ** 1.6) : 0);
+  /** The raked bow: each height over the sand ends further east the higher it is. */
+  const bowEnd = (above: number): number => w - 6 - Math.round((16 - Math.min(above, 16)) * 0.5);
+  // props under the lifted belly
+  rib(58, 20); rib(72, 12);
+  for (let x = X0; x < w - 5; x++) {
     const top = wreckTop(x);
-    if (!top) continue;
-    p(x, y(top), W.out, 1, 1);
-    for (let r = y(top) + 1; r < h; r++) {
-      const plank = (h - r) % 4 === 0 ? W.dk : r < y(top) + 3 ? W.lt : (h - r) < 8 ? W.dk : W.md;
-      p(x, r, plank, 1, 1);
+    for (let r = y(top); r < y(belly(x)); r++) {
+      const d = r - y(top), row = Math.floor((d - 3) / 4);
+      if (d >= 3 && x < breakAt(row + 1)) continue; // broken away: the ribs show behind
+      if (x >= bowEnd(h - r)) continue; // past the bow's rake
+      let col: string;
+      if (d === 0 || r === y(belly(x)) - 1 && belly(x) > 0 || x === bowEnd(h - r) - 1) col = W.out;
+      else if (d < 3) col = d === 1 ? W.lt : W.md; // the gunwale
+      else if ((d - 3) % 4 === 3) col = W.dk; // the seam under each plank
+      else {
+        const butt = (x + row * 11) % 37 === 0; // the planks' butt joints, staggered
+        const tone = hash(Math.floor((x + row * 11) / 37), row) % 5;
+        col = butt ? W.dk : tone === 0 ? W.lt : tone === 1 ? W.dk : W.md;
+      }
+      p(x, r, col, 1, 1);
     }
   }
-  // the hull's ends outlined, and the ribs standing up at the stern's steps
-  for (let c = 1; c <= 3; c++) p(c * 16, y(c * 16), W.out, 1, c * 16);
-  p(w - 1, y(16), W.out, 1, 16);
-  for (const x of [20, 36, 52]) p(x, y(wreckTop(x)) - 3, W.dk, 2, 3), p(x, y(wreckTop(x)) - 3, W.out, 2, 1);
-  // a hole stove in the side, and weed along the sand line
-  p(84, y(30), W.hole, 10, 6); p(86, y(31), W.hole, 6, 1); p(83, y(28), W.hole, 1, 3); p(94, y(29), W.hole, 1, 2);
-  p(150, y(20), W.hole, 6, 4);
-  for (const x of [22, 41, 70, 101, 133, 166, 190]) p(x, h - 2, W.weed, 3, 1), p(x + 1, h - 3, W.weed, 1, 1);
-  // the deck's broken rail: posts along the flat, one fallen
-  for (const x of [62, 74, 98]) p(x, y(48) - 6, W.out, 2, 6), p(x, y(48) - 6, W.lt, 1, 5);
-  p(80, y(48) - 2, W.md, 10, 1);
-  // the mast: from the deck at x 72 leaning west to the crow's nest over the
-  // first two columns, snapped a little above it
+  // the broken west end's outline along each plank's splintered tip
+  for (let row = 0; row < 12; row++) {
+    const r0 = y(48) + 3 + row * 4;
+    if (r0 >= h) break;
+    p(breakAt(row + 1) - 1, r0, W.out, 1, 4);
+  }
+  // a frame standing proud at the break, the hull's last rib
+  rib(X0 - 1, 48);
+  // the bow: a stem post up the rake, standing a little proud of the deck
+  for (let r = y(28); r < h; r++) {
+    const above = h - r, x = above > 16 ? bowEnd(16) + Math.round((above - 16) * 0.3) : bowEnd(above);
+    p(x - 2, r, W.out, 5, 1); p(x - 1, r, W.md, 3, 1); p(x - 1, r, W.lt, 1, 1);
+  }
+  // stove in amidships: a dark hole, a rib across it
+  const hx = 92, hy = y(36);
+  for (let r = 0; r < 14; r++) {
+    const half = Math.round(Math.sqrt(Math.max(0, 49 - (r - 7) ** 2)) * 1.4) + (hash(r, 3) % 3);
+    p(hx - half, hy + r, W.hole, half * 2, 1);
+  }
+  p(hx - 1, hy - 1, W.dk, 3, 16); p(hx, hy - 1, W.md, 1, 16);
+  // sand drifted against the hull, and weed along it
+  const SAND = ['#e9cf94', '#d9b97a'];
+  for (let x = 14; x < w; x++) {
+    const drift = 2 + Math.round(2 * Math.sin(x / 9) + (hash(x, 1) % 2));
+    p(x, h - drift, SAND[0], 1, drift); p(x, h - drift, SAND[1], 1, 1);
+  }
+  for (const x of [22, 70, 118, 151, 183]) p(x, h - 5, W.weed, 3, 1), p(x + 1, h - 6, W.weed, 1, 1);
+  // the deck's broken rail: a few posts along the flat, one beam fallen
+  for (const x of [58, 66, 98]) p(x, y(48) - 6, W.out, 2, 6), p(x, y(48) - 6, W.lt, 1, 5);
+  p(76, y(48) - 2, W.md, 10, 1); p(76, y(48) - 3, W.out, 10, 1);
+
+  // --- the mast: from the deck at x 72 leaning west to the crow's nest over
+  // the first two columns, snapped a little above it
   const foot = [73, y(48)], tip = [10, y(146)];
   for (let i = 0; i <= 160; i++) {
     const t = i / 160, mx = Math.round(foot[0] + (tip[0] - foot[0]) * t), my = Math.round(foot[1] + (tip[1] - foot[1]) * t);
@@ -418,9 +476,13 @@ const paintWreck: Decor = (p) => {
   // the crow's nest: a tub a tile deep under the perch's top (the bare tiles
   // over the first two columns), its rim the line you stand on
   const nest = y(128);
-  p(0, nest, W.out, 32, 16); p(1, nest + 1, W.lt, 30, 1); p(1, nest + 2, W.md, 30, 12);
-  for (const x of [6, 14, 22]) p(x, nest + 2, W.dk, 1, 12);
-  p(1, nest + 13, W.dk, 30, 2);
+  for (let r = 0; r < 16; r++) {
+    const inset = Math.floor(r / 4); // a tub, narrowing to its foot
+    p(inset, nest + r, W.out, 32 - 2 * inset, 1);
+    if (r > 0 && r < 15) p(inset + 1, nest + r, r === 1 ? W.lt : r === 2 || r === 11 ? W.dk : W.md, 30 - 2 * inset, 1);
+  }
+  for (const x of [8, 16, 24]) p(x, nest + 3, W.dk, 1, 8); // its staves
+  p(15, nest + 16, W.out, 3, 3); // the mast stub through its foot
 };
 
 export const DECOR: Record<DecorKind, Decor> = {
