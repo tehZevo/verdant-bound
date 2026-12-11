@@ -293,6 +293,19 @@ describe('the link cooldown shave', () => {
     // Feather Step is exempt from the shave, so the launcher comes back whole.
     expect(player.cd['rush-toss.air']).toBeGreaterThan(4);
   });
+
+  it('a link shaves a second off Trefoil Tempest\'s cooldown', () => {
+    learn(20, 'trefoil-tempest', 'double-shot');
+    dummy(150);
+    stockFervor();
+    tap('r'); // the storm starts, with its cooldown
+    step(6); // mid-cast, while the link is still open...
+    player.cd['trefoil-tempest'] = 5; // ...a known remainder for the link to shave
+    tap('z'); // Double Shot links off the storm
+    untilQueuedFires();
+    // The shave cuts into the remainder, so the combo brings the storm back early.
+    expect(player.cd['trefoil-tempest']).toBeLessThan(4);
+  });
 });
 
 describe('a chained Q carries instead of tossing', () => {

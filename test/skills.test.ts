@@ -1115,7 +1115,16 @@ describe('Trefoil Tempest (R)', () => {
     step(STORM_FRAMES);
     expect(a.hp).toBeLessThan(1e6);
     expect(b.hp).toBeLessThan(1e6);
-    expect(player.cd['trefoil-tempest']).toBe(0); // and has no cooldown
+  });
+
+  it('starts a 10s cooldown when it fires', () => {
+    learn(25, 'trefoil-tempest');
+    dummy(130);
+    stockFervor();
+    tap('r');
+    expect(player.cd['trefoil-tempest']).toBe(P.TEMPEST_CD);
+    step(Math.ceil(P.TEMPEST_CD / P.STEP) + 1); // the full cooldown runs out...
+    expect(player.cd['trefoil-tempest']).toBe(0); // ...and the storm is ready again
   });
 
   it('does nothing with fewer than 10 Fervor', () => {
