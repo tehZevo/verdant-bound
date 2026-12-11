@@ -97,7 +97,7 @@ export interface SkillRank {
 
 
 /** Esc menu cursor. */
-/** col 2 is the SETTINGS button (top right), col 3 the AWARDS button (top left). */
+/** col 2 is the SETTINGS button (top right), col 3 the ACHIEVEMENTS button (top left). */
 /** The Esc menu's pages, opened from its rail and floating over the frozen
  *  world (see pausemenu.ts). */
 export type PausePage = 'stats' | 'inventory' | 'upgrade' | 'skills' | 'map' | 'settings' | 'awards' | 'help';

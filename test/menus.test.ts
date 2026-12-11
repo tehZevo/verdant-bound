@@ -609,7 +609,7 @@ describe('the Esc menu\'s rail and pages', () => {
     arena(30);
     const time = game.time;
     openPause();
-    tap('down'); // the BAG entry
+    tap('down'); tap('down'); // the BAG entry: STATS → SKILLS → BAG
     tap('z');
     expect(game.pause!.page).toBe('inventory');
     expect(game.pause!.layer).toBe(0); // the page's own list, where the cursor starts
@@ -651,11 +651,11 @@ describe('the Esc menu\'s rail and pages', () => {
   it('Esc on a page returns to the rail, on the entry it was', () => {
     arena(30);
     openPause();
-    tap('down');
+    tap('down'); tap('down'); // to the BAG entry: STATS → SKILLS → BAG
     tap('z'); // opens the BAG
     tap('escape'); // the page closes
     expect(game.pause!.page).toBeNull();
-    expect(game.pause!.row).toBe(1); // the rail waits on the BAG entry
+    expect(game.pause!.row).toBe(2); // the rail waits on the BAG entry
     tap('z');
     expect(game.pause!.page).toBe('inventory');
     tap('escape');
@@ -671,7 +671,7 @@ describe('the Esc menu\'s rail and pages', () => {
     tap('down');
     expect(game.pause!.layer).toBe(0); // in the bag's list
     tap('escape'); // back to the rail, on the BAG entry
-    tap('down'); tap('down');
+    tap('up'); // up to the SKILLS entry
     tap('z'); // the SKILLS entry, opened
     expect(game.pause!.page).toBe('skills');
     expect(game.pause!.layer).toBe(0); // the skill list, below the tiers (1)
@@ -1259,10 +1259,12 @@ describe('settings', () => {
     expect(menu.open).toBe(true);
   });
 
-  it('in the Esc menu, Down four times and Z open SETTINGS, with the game still paused', () => {
+  it('in the Esc menu, Down six times and Z open SETTINGS, with the game still paused', () => {
     arena();
     const time = game.time;
     tap('escape'); // the rail
+    tap('down');
+    tap('down');
     tap('down');
     tap('down');
     tap('down');

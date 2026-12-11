@@ -1199,7 +1199,7 @@ describe('achievements', () => {
       expect(wornTitle()).toBe('');
       achKey('escape');
       tap('escape'); // the rail, on STATS
-      tap('up'); tap('up'); tap('up'); // round the rail to AWARDS
+      tap('up'); tap('up'); tap('up'); // round the rail to ACHIEVEMENTS
       tap('z'); // opens it
       expect(game.pause?.page).toBe('awards');
       tap('z'); // wear its title from the Esc menu too (the first award is picked)
@@ -1225,7 +1225,7 @@ describe('achievements', () => {
   });
 
   describe('the achievements list', () => {
-    it('Up three times from the rail opens AWARDS, Down walks it, Esc resumes', () => {
+    it('Up three times from the rail opens ACHIEVEMENTS, Down walks it, Esc resumes', () => {
       tap('escape');
       tap('up');
       tap('up');
@@ -1239,7 +1239,7 @@ describe('achievements', () => {
       expect(game.pause).toBeFalsy();
     });
 
-    it('the main menu has an AWARDS row', () => {
+    it('the main menu has an ACHIEVEMENTS row', () => {
       expect(items()).toContain('awards');
     });
   });
