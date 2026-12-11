@@ -71,13 +71,14 @@ function stackFor(kind: PotionKind, tier: PotionTier): PotionStack | null {
 }
 
 /** Drop a stack that has run dry, so the bag never shows an empty entry. */
-const prune = (stack: PotionStack | FoodStack): void => {
+const prune = (stack: PotionStack | FoodStack | ScrollStack): void => {
   if (stack.count <= 0) inventory.splice(inventory.indexOf(stack), 1);
 };
 
-/** Take one potion (or pet food) off a stack: drunk, eaten or sold, every
- *  path goes through here, so the last one always takes the slot with it. */
-export function useOne(stack: PotionStack | FoodStack): void {
+/** Take one potion, pet food or scroll off a stack: drunk, eaten, spent or
+ *  sold, every path goes through here, so the last one always takes the slot
+ *  with it. */
+export function useOne(stack: PotionStack | FoodStack | ScrollStack): void {
   stack.count--;
   prune(stack);
 }
@@ -202,6 +203,15 @@ export const scrollCount = (line: ScrollLine, tier: ScrollTier): number => inven
 export const addScroll = (line: ScrollLine, tier: ScrollTier, n = 1): boolean =>
   addToStack(isScroll(line, tier), () => ({ what: 'scroll', line, tier, count: 0 }), n);
 
+/** Take one scroll off its stack (the last takes the slot): spent on a piece
+ *  of gear, every path goes through here. False when you carry none. */
+export function takeScroll(line: ScrollLine, tier: ScrollTier): boolean {
+  const stack = inventory.find(isScroll(line, tier));
+  if (!stack || stack.count <= 0) return false;
+  useOne(stack);
+  return true;
+}
+
 /** The colour each kind of loot wears (the placeholder for the art pass, #751). */
 export function lootColour(item: FloorItem): string {
   if (item.what === 'trophy') return '#7fc97f';
@@ -225,7 +235,7 @@ export const itemLabel = (i: Item): string =>
 const cap = (w: string): string => w[0].toUpperCase() + w.slice(1);
 
 /** A scroll's name: its line, then its chance (a dark one says so). */
-function scrollLabel(line: ScrollLine, tier: ScrollTier): string {
+export function scrollLabel(line: ScrollLine, tier: ScrollTier): string {
   const dark = tier.startsWith('dark');
   return `${dark ? 'Dark ' : ''}${cap(line)} Scroll ${dark ? tier.slice(4) : tier}%`;
 }

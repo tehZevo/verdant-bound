@@ -161,7 +161,7 @@ describe('a save from before the twelve areas', () => {
   const oldSave = (): ReturnType<typeof snapshot> => ({ ...snapshot(), v: 4, ranks: { z: true, 'ground-q': true, eb: true } });
 
   it('starts over: the map it was made on is gone', () => {
-    expect(migrate(oldSave())).toEqual({ v: 10, level: 1, exp: 0, ap: 0, sp: 0, stats: {}, ranks: {}, town: 'driftwood' });
+    expect(migrate(oldSave())).toEqual({ v: 11, level: 1, exp: 0, ap: 0, sp: 0, stats: {}, ranks: {}, town: 'driftwood' });
   });
 });
 

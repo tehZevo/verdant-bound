@@ -21,6 +21,7 @@ import { drawWorldMap } from './worldmapdraw';
 import { closeKeys, keysUi } from './keys';
 import { drawSkillScreen, resetSkillScreen, skillRowAt, skillScreen, skillScreenKey, skillTabAt, SKILLS_H, SKILLS_W, tabSkills, visibleTabs } from './skillscreen';
 import { drawHelp, helpUi, isList, linkable, resetHelp, TOPICS } from './linkhelp';
+import { drawUpgrades, resetUpgrades, scrollStacks, upgradesTap, upgradesUi, UPG_W, upgH } from './upgrades';
 import { tinyText, tinyWidth } from './tinyfont';
 import { fmtNum } from './util';
 import { BASE_H, BASE_W } from './viewsize';
@@ -30,16 +31,16 @@ import type { PauseMenu, PausePage, StatKey } from './types';
 
 /* ---------------- the Esc menu (#1537) ----------------
    The world stays on screen, frozen: Esc opens a vertical menu — a rail on
-   the right listing the seven pages, STATS, BAG, SKILLS, SETTINGS, AWARDS,
-   MAP and HELP — and Z opens the picked entry as a floating panel over the
+   the right listing the eight pages, STATS, BAG, UPGRADE, SKILLS, SETTINGS,
+   AWARDS, MAP and HELP — and Z opens the picked entry as a floating panel over the
    frozen world, sized to its content. Esc closes in steps: an open item
    menu peels off first, then the page back to the rail, then the rail
    resumes the world. Drawn over the frozen game by hud.ts; this module also
    owns the menu's tap/click input, since both share the layout. */
 
 /** The pages the rail offers, in rail order. */
-export const PAGES: PausePage[] = ['stats', 'inventory', 'skills', 'settings', 'awards', 'map', 'help'];
-const PAGE_NAMES: Record<PausePage, string> = { stats: 'STATS', inventory: 'BAG', skills: 'SKILLS', map: 'MAP', settings: 'SETTINGS', awards: 'AWARDS', help: 'HELP' };
+export const PAGES: PausePage[] = ['stats', 'inventory', 'upgrade', 'skills', 'settings', 'awards', 'map', 'help'];
+const PAGE_NAMES: Record<PausePage, string> = { stats: 'STATS', inventory: 'BAG', upgrade: 'UPGRADE', skills: 'SKILLS', map: 'MAP', settings: 'SETTINGS', awards: 'AWARDS', help: 'HELP' };
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', FAINT = '#5d708f', BG = '#0a1120';
 
@@ -92,6 +93,7 @@ const PAGE_INNER: Partial<Record<PausePage, { w: number; h: number }>> = {
 function pageSize(page: PausePage): { w: number; h: number } {
   if (page === 'settings') return { w: SET_W, h: setH() };
   if (page === 'awards') return { w: ACH_W, h: achH() };
+  if (page === 'upgrade') return { w: UPG_W, h: upgH() };
   return PAGE_INNER[page]!;
 }
 
@@ -104,10 +106,10 @@ export function panelBox(page: PausePage): Box {
 }
 
 /* ---- the page's stack of layers (see nav.ts) ----
-   The page's list at the bottom, and on the skills and help pages their own
-   tab row above it (the job tiers, the topics). Each layer is a view onto
-   where that page keeps its selection, so the arrow keys drive the page
-   exactly as they always did. */
+   The page's list at the bottom, and on the skills, upgrade and help pages
+   their own tab row above it (the job tiers, the worn pieces, the topics).
+   Each layer is a view onto where that page keeps its selection, so the
+   arrow keys drive the page exactly as they always did. */
 
 /** Show a job tier with no skill picked: its list is a different one, so the
  *  row you had (and the one remembered) doesn't carry over. */
@@ -133,6 +135,15 @@ const topicLayer = (): Layer => ({
   set: (i) => { helpUi.tab = i; helpUi.sel = 0; },
   tabs: true,
   vertical: true,
+});
+
+/** The upgrade page's worn pieces, above its list. Left/Right switch the
+ *  piece the scrolls go on. */
+const pieceLayer = (): Layer => ({
+  count: () => 2,
+  get: () => upgradesUi.piece,
+  set: (i) => { upgradesUi.piece = i; upgradesUi.note = undefined; },
+  tabs: true,
 });
 
 /** The row a page's list was last left on during a visit to it. Pages open
@@ -167,6 +178,12 @@ function listLayer(m: PauseMenu): Layer {
         if (n) { m.row = clamp(at + d, 0, n - 1); lastRow[m.page!] = m.row; }
       },
     };
+    case 'upgrade': return {
+      count: () => scrollStacks().length,
+      get: () => m.row,
+      set: (i) => { m.row = i; if (i >= 0) lastRow[m.page!] = i; upgradesUi.note = undefined; },
+      home: () => homeRow(m.page!, scrollStacks().length),
+    };
     case 'skills': return {
       count: () => tabSkills(skillScreen.tab).length,
       get: () => skillScreen.sel, set: (i) => { skillScreen.sel = i; if (i >= 0) lastRow.skills = i; },
@@ -191,6 +208,7 @@ function listLayer(m: PauseMenu): Layer {
 /** The page's layers, bottom (its list) first. */
 export const stack = (m: PauseMenu): Nav => {
   const layers = m.page === 'skills' ? [listLayer(m), tierLayer()]
+    : m.page === 'upgrade' ? [listLayer(m), pieceLayer()]
     : m.page === 'help' ? [listLayer(m), topicLayer()]
     : [listLayer(m)];
   // clamp: a stale layer index from a taller page must not run off the end
@@ -226,6 +244,7 @@ function enterPage(page: PausePage): void {
   for (const k of Object.keys(lastRow)) delete lastRow[k as PausePage];
   if (page === 'skills') resetSkillScreen();
   if (page === 'settings') { settingsUi.sel = 0; closeKeys(); }
+  if (page === 'upgrade') resetUpgrades();
   if (page === 'awards') achUi.sel = 0;
   if (page === 'map') mapUi.sel = -1;
   if (page === 'help') resetHelp();
@@ -652,6 +671,7 @@ function drawPage(m: PauseMenu, w: number, h: number): void {
   switch (m.page) {
     case 'stats': drawStats(m, w, h); break;
     case 'inventory': drawBag(m, w, h); break;
+    case 'upgrade': drawUpgrades(m, w, h); break;
     case 'skills': drawSkillScreen(m, w, h); break;
     case 'settings': drawSettings(w, h, true); break;
     case 'map': drawWorldMap(w, h); break;
@@ -705,6 +725,7 @@ export function bindMenuClicks(canvas: HTMLCanvasElement): void {
     const px = x - pb.x - PANEL_PAD, py = y - pb.y - PANEL_PAD;
     if (m.page === 'settings') { settingsTap(px, py, SET_W, setH(), pageSettingsKey); return; }
     if (m.page === 'skills') { skillsTap(px, py, m); return; }
+    if (m.page === 'upgrade') { upgradesTap(px, py, m); return; }
     // the bag: a click picks a cell, a second click on it opens its menu
     if (m.page === 'inventory') {
       const row = bagRowAt(px, py);

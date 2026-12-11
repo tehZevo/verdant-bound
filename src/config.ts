@@ -576,6 +576,22 @@ export const SCROLL_TIERS: Record<ScrollTier, { success: number; gain: number; d
 };
 export const SCROLL_TIER_LIST = Object.keys(SCROLL_TIERS) as ScrollTier[];
 
+/** What one applied scroll of each line is worth at the 100% tier, before the
+ *  tier's gain multiplies it (#1500). Placeholders until the upgrade screen is
+ *  tuned in play. The attack line rides the gear curve (see gear.gearCurve) so
+ *  its flat points keep pace with the watt curve; the rest are flat. Defense
+ *  is a share of the armour's DEF; lifesteal, crit, evasion and status are
+ *  shares or chances; stats are flat points to DEX, VIT and WIS each. */
+export const SCROLL_BONUS: Record<ScrollLine, number> = {
+  attack: 5,
+  defense: 0.05,
+  stats: 2,
+  lifesteal: 0.03,
+  crit: 0.02,
+  evasion: 0.03,
+  status: 0.05,
+};
+
 /** Animation length of each effect; an effect's lifetime t must not exceed it. */
 export const FX_DUR: Record<Fx['type'], number> = {
   tracer: 0.14, levelUp: 1.1, jobUp: 1.6,

@@ -1,11 +1,11 @@
-import { GEAR_POOL, INVASION, P, POTION_POOL } from './config';
+import { GEAR_POOL, INVASION, P, POTION_POOL, SCROLL_BONUS, SCROLL_TIERS } from './config';
 import { MAX_LEVEL, recalcStats, statTotal } from './progress';
 import { COIN_LIFE, coinOnce, fallDrop, flight, potionStock, queueDrop, type DropFlight } from './economy';
 import { addGear, addPotion, addTrophy, CARRY_MAX, clearInventory, invFull, inventory, itemLabel, potionCount, type FloorItem } from './inventory';
 import { game, player } from './state';
 import { FEED_ITEM, feedMsg } from './feed';
 import { pressed } from './input';
-import type { Floor, LootRates, Mob } from './types';
+import type { Floor, LootRates, Mob, ScrollLine, ScrollTier } from './types';
 
 /* ============================================================
  * Equipment: a weapon and an armor piece, one equipped per slot,
@@ -21,12 +21,25 @@ import type { Floor, LootRates, Mob } from './types';
 
 export type GearKind = 'weapon' | 'armor';
 
+/** One scroll applied to a piece (#1500): its line and tier, and whether the
+ *  attempt succeeded. A failed scroll still took its slot and granted nothing;
+ *  the piece is never destroyed by either outcome. */
+export interface AppliedScroll {
+  line: ScrollLine;
+  tier: ScrollTier;
+  /** True when the attempt succeeded and the bonus is live. */
+  ok: boolean;
+}
+
 export interface GearItem {
   kind: GearKind;
   /** The name shown in the menu, e.g. "Windlaces". */
   name: string;
   /** Its step on the ladder; everything about it scales off this. */
   lvl: number;
+  /** The scrolls applied to it, in the order they went on (#1500); a piece
+   *  holds at most `scrollSlots` of them, spent ones included. */
+  scrolls?: AppliedScroll[];
 }
 
 /** Every piece there is, per slot: one item per five-level step, lowest
@@ -68,10 +81,16 @@ export function gearDropFor(kind: GearKind, lvl: number): GearItem {
   return { kind, name: steps[next].name, lvl: steps[next].lvl };
 }
 
+/** The gear curve: how much stronger a piece made for a higher level is, 1 at
+ *  Lv.1 rising exponentially to 20 at Lv.100. The weapon's watt and the
+ *  attack scrolls' bonus both ride it (see SCROLL_BONUS), so a flat bonus
+ *  keeps its share of the attack at every level. */
+export const gearCurve = (lvl: number): number =>
+  (P.WATT_MAX / P.WATT_BASE) ** ((lvl - 1) / (MAX_LEVEL - 1));
+
 /** A weapon's watt: its attack stat, 10 at Lv.1 scaling exponentially to 100 at
  *  Lv.100. The whole base attack is this × DEX (see combat.baseAttack). */
-export const weaponWatt = (i: GearItem): number =>
-  P.WATT_BASE * (P.WATT_MAX / P.WATT_BASE) ** ((i.lvl - 1) / (MAX_LEVEL - 1));
+export const weaponWatt = (i: GearItem): number => P.WATT_BASE * gearCurve(i.lvl);
 
 /** An armour piece's DEF: the flat amount of damage it takes off a hit. It
  *  scales exponentially with the level it's made for — 4 at Lv.1, 1200 at
@@ -89,6 +108,47 @@ export const gear: { weapon: GearItem | null; armor: GearItem | null } = {
 /** True when `item` beats what is in its slot (the bag's sort order). */
 export const isUpgrade = (item: GearItem): boolean =>
   (gear[item.kind]?.lvl ?? 0) < item.lvl;
+
+/* ---------------- Applied scrolls (#1500) ----------------
+   A piece holds scrolls in its own slots — one below Lv.30, two at Lv.30-55,
+   three at Lv.60 and up — and each piece keeps only its own: swapping to a
+   fresh piece is a clean slate. Applying rolls the tier's success chance;
+   win or lose the scroll and one slot are spent and the piece survives. */
+
+/** How many scrolls a piece holds, by its ladder step (#1500): 1 below
+ *  Lv.30, 2 at Lv.30-55, 3 at Lv.60 and up. */
+export const scrollSlots = (i: GearItem): number => (i.lvl >= 60 ? 3 : i.lvl >= 30 ? 2 : 1);
+
+/** The bonus one line's successful scrolls on a piece add: each scroll's tier
+ *  gain times the line's value (see SCROLL_BONUS). The attack line rides the
+ *  gear curve so its flat points keep pace with the watt curve; the rest are
+ *  level-independent. 0 when the line holds none. */
+export const wornBonus = (i: GearItem | null, line: ScrollLine): number => {
+  if (!i) return 0;
+  const gains = i.scrolls?.filter((s) => s.line === line && s.ok)
+    .reduce((n, s) => n + SCROLL_TIERS[s.tier].gain, 0) ?? 0;
+  if (!gains) return 0;
+  return gains * (line === 'attack' ? SCROLL_BONUS.attack * gearCurve(i.lvl) : SCROLL_BONUS[line]);
+};
+
+/** The total of one line's successful scroll bonuses across the pieces you
+ *  wear (see wornBonus). */
+export const wornScroll = (line: ScrollLine): number =>
+  wornBonus(gear.weapon, line) + wornBonus(gear.armor, line);
+
+/** Apply one scroll of `line` and `tier` to a piece: the tier rolls its own
+ *  success chance. Success records the scroll with its bonus live; failure
+ *  records it spent, granting nothing. Either way the scroll and one slot are
+ *  consumed and the piece is never destroyed. False when the piece holds no
+ *  free slot, in which case the scroll is not spent. */
+export function applyScroll(item: GearItem, line: ScrollLine, tier: ScrollTier): boolean {
+  const slots = item.scrolls ??= [];
+  if (slots.length >= scrollSlots(item)) return false;
+  const ok = Math.random() < SCROLL_TIERS[tier].success;
+  slots.push({ line, tier, ok });
+  recalcStats(); // whatever went on is live now
+  return ok;
+}
 
 /** The stats a weapon asks for (#1243). */
 export type GearReq = { dex: number; vit: number };
@@ -257,4 +317,6 @@ export function takeGear(d: GearDrop, byPet = false): boolean {
 /** The equipped weapon's watt (10 with no weapon): the base attack's attack
  *  term. Multiplied by DEX in combat.baseAttack. */
 export const baseWatt = (): number => (gear.weapon ? weaponWatt(gear.weapon) : P.WATT_BASE);
-export const gearDef = (): number => (gear.armor ? armorDef(gear.armor) : 0);
+/** The equipped armour's DEF plus its applied defense scrolls' share. */
+export const gearDef = (): number =>
+  (gear.armor ? armorDef(gear.armor) : 0) * (1 + wornScroll('defense'));
