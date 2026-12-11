@@ -643,7 +643,7 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('no two platform tops share a tile, on every path\'s floors in five channels (#1515)', () => {
+  it('no two platform top edges share or touch a tile, on every path\'s floors in five channels (#1515, #1517)', () => {
     const bad: string[] = [];
     const channel = net.channel;
     for (let ch = 1; ch <= 5; ch++) {
@@ -651,16 +651,24 @@ describe('floor layouts', () => {
       for (const p of PATHS) {
         for (let floor = 1; floor <= p.floors; floor++) {
           const f = generateFloor({ path: p.id, floor });
-          // each platform's top row: its tiles on its highest row (slopes
-          // included); a tile position owned by two of them breaks #1515
-          const owners = new Map<string, number>();
-          platformGroups(f.platforms).forEach((g, gi) => {
-            const minY = Math.min(...g.map((t) => t.y));
-            for (const t of g) if (t.y === minY)
-              owners.set(`${t.x},${t.y}`, (owners.get(`${t.x},${t.y}`) ?? 0) + 1);
-          });
-          for (const [k, n] of owners)
-            if (n > 1) bad.push(`${p.id} ${floor} (channel ${ch}): ${k} tops ${n} platforms`);
+          // each platform's top tiles: the tiles on its highest row (slopes
+          // included). Two platforms' top edges touch when a tile of one sits
+          // on the same row as a tile of the other within one tile — sharing
+          // (#1515) or merely abutting (#1517 review) — joining the two edges
+          // into one unbroken line. A tile of air between them keeps each top
+          // edge its own. The ground slab is out: the terrain's bottom row
+          // covers its top row (#1517), so its surface is buried, not a
+          // competing top.
+          const tops = platformGroups(f.platforms)
+            .filter((g) => !g.some((t) => t.w > TILE)) // the slab
+            .map((g) => {
+              const minY = Math.min(...g.map((t) => t.y));
+              return g.filter((t) => t.y === minY);
+            });
+          for (let i = 0; i < tops.length; i++) for (let j = i + 1; j < tops.length; j++)
+            for (const a of tops[i]) for (const b of tops[j])
+              if (a.y === b.y && Math.abs(a.x - b.x) <= TILE)
+                bad.push(`${p.id} ${floor} (channel ${ch}): top tiles ${a.x},${a.y} and ${b.x},${b.y} share or touch`);
         }
       }
     }
@@ -668,7 +676,34 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('every tile is autotiled against the whole floor, so overlaps carry no seams (#1515)', () => {
+  it('no rope or ladder passes through another platform, on every path\'s floors in five channels (#1517 review)', () => {
+    const bad: string[] = [];
+    const channel = net.channel;
+    for (let ch = 1; ch <= 5; ch++) {
+      net.channel = ch;
+      for (const p of PATHS) {
+        for (let floor = 1; floor <= p.floors; floor++) {
+          const f = generateFloor({ path: p.id, floor });
+          for (const c of [...f.ropes, ...f.ladders]) {
+            // the rows of tiles the climb crosses above its foot (the slab is out)
+            const rows = new Set(f.platforms
+              .filter((t) => t.w === TILE && t.x <= c.x && c.x < t.x + TILE && t.y >= c.y1 && t.y + TILE <= c.y2)
+              .map((t) => t.y));
+            // its own body runs unbroken down from its top: after the first
+            // row of air, any more tiles belong to a platform it passes through
+            let y = c.y1;
+            while (rows.has(y)) y += TILE;
+            const past = [...rows].filter((r) => r > y);
+            if (past.length) bad.push(`${p.id} ${floor} (channel ${ch}): climb at x=${c.x} ${c.y1}-${c.y2} passes tiles at y=${past.join(',')}`);
+          }
+        }
+      }
+    }
+    net.channel = channel;
+    expect(bad).toEqual([]);
+  });
+
+  it('each platform is autotiled against its own tiles only, so platforms never adjust for each other (#1515 review)', () => {
     const bad: string[] = [];
     const neighbours: [bit: number, dx: number, dy: number][] = [
       [NB.N, 0, -1], [NB.E, 1, 0], [NB.S, 0, 1], [NB.W, -1, 0],
@@ -680,16 +715,24 @@ describe('floor layouts', () => {
       for (const p of PATHS) {
         for (let floor = 1; floor <= p.floors; floor++) {
           const f = generateFloor({ path: p.id, floor });
-          // the occupancy the floor's autotile reads: every tile but the wide
-          // ground slab, which keeps its own fixed pattern (floorlayer's
-          // eachTile) and stays out of the neighbour set (autotileAll)
-          const at = new Set(f.platforms.filter((t) => t.w <= TILE).map((t) => `${t.x},${t.y}`));
-          for (const t of f.platforms) {
-            if (t.slope || t.w > TILE) continue;
-            const want = neighbours.reduce((nb, [bit, dx, dy]) =>
-              (at.has(`${t.x + dx * TILE},${t.y + dy * TILE}`) ? nb | bit : nb), 0);
-            if (t.nb !== want)
-              bad.push(`${p.id} ${floor} (channel ${ch}): tile ${t.x},${t.y} nb ${t.nb} want ${want}`);
+          // every platform's edges are decided by its own tiles alone: no
+          // platform looks at another's to set its borders, so stacked or
+          // overlapping platforms keep their own outlines (#1515 review)
+          const slabY = f.platforms[0].y;
+          for (const g of platformGroups(f.platforms)) {
+            if (g.some((t) => t.w > TILE)) continue; // the slab keeps its own pattern
+            const at = new Set(g.map((t) => `${t.x},${t.y}`));
+            for (const t of g) {
+              if (t.slope) continue;
+              // the terrain's bottom row lies inside the slab's body, so it
+              // carries the slab's buried-side borders by shape, not by
+              // reading another platform (see groundShape)
+              if (t.ground && t.y === slabY) continue;
+              const want = neighbours.reduce((nb, [bit, dx, dy]) =>
+                (at.has(`${t.x + dx * TILE},${t.y + dy * TILE}`) ? nb | bit : nb), 0);
+              if (t.nb !== want)
+                bad.push(`${p.id} ${floor} (channel ${ch}): tile ${t.x},${t.y} nb ${t.nb} want ${want}`);
+            }
           }
         }
       }
@@ -1240,10 +1283,10 @@ describe('the safe platform', () => {
   });
 });
 
-describe('the varied ground line', () => {
+describe('the continuous ground terrain', () => {
   const pathFloors = Array.from({ length: 32 }, (_, i) => i + 1).filter((n) => !isTown(climb(n)));
 
-  /** The floor's ground: the slab plus the varied run's tiles (ground, no
+  /** The floor's ground: the slab plus the terrain's tiles (ground, no
    *  block). The safe platform and the blocks are not ground. */
   const grounds = (): Platform[] => game.floor.platforms.filter((p) => p.ground);
 
@@ -1254,33 +1297,79 @@ describe('the varied ground line', () => {
     return best;
   };
 
-  /** The ground line as one number per column — tiles of raised ground over
-   *  the slab. Measured off the slab's own y, so the trim's shift cancels and
-   *  one floor's line compares with another's. */
-  const groundLine = (): number[] => {
-    const gs = grounds(), s = game.floor.platforms[0].y;
-    return Array.from({ length: WORLD.w / TILE }, (_, i) => {
-      const t = topAt(gs, i * TILE);
-      return t ? Math.round((s - t.y) / TILE) : 0;
-    });
-  };
-
   it('the ground line changes from floor to floor', () => {
-    const seen = new Set(pathFloors.map((n) => { gotoPlace(climb(n)); return groundLine().join(','); }));
+    const seen = new Set(pathFloors.map((n) => {
+      gotoPlace(climb(n));
+      const gs = grounds(), s = game.floor.platforms[0].y;
+      return Array.from({ length: WORLD.w / TILE }, (_, i) =>
+        Math.round((s - topAt(gs, i * TILE)!.y) / TILE)).join(',');
+    }));
     expect(seen.size).toBeGreaterThan(1);
   });
 
-  it('the varied ground rises over the slab and uses the engine\'s slopes', () => {
+  it('the terrain spans the full width, every column solid from its surface down', () => {
     const bad: string[] = [];
-    let raised = 0, sloped = 0;
     for (const n of pathFloors) {
       gotoPlace(climb(n));
-      const gs = grounds(), s = game.floor.platforms[0].y;
-      if (gs.some((p) => p !== game.floor.platforms[0] && p.y < s)) raised++;
-      if (gs.some((p) => p.slope)) sloped++;
+      const gs = grounds(), slab = game.floor.platforms[0];
+      const covered = (x: number, y: number): boolean =>
+        gs.some((p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
+      for (let i = 0; i < WORLD.w / TILE; i++) {
+        const x = i * TILE;
+        const t = topAt(gs, x);
+        if (!t) { bad.push(`floor ${n}: no ground at ${x}`); continue; }
+        if (!gs.some((p) => p.w === TILE && x >= p.x && x < p.x + p.w))
+          bad.push(`floor ${n}: no terrain tile at ${x}`);
+        // solid mass from the column's topmost tile down through the slab
+        for (let y = t.y; y < slab.y + slab.h; y += TILE)
+          if (!covered(x, y)) { bad.push(`floor ${n}: a gap at ${x},${y}`); break; }
+      }
     }
-    if (raised !== pathFloors.length) bad.push(`${pathFloors.length - raised} floors with flat ground only`);
-    if (sloped === 0) bad.push('no floor\'s ground uses a slope');
+    expect(bad).toEqual([]);
+  });
+
+  it('the surface never jumps between columns — every change of level is a slope', () => {
+    const bad: string[] = [];
+    for (const n of pathFloors) {
+      gotoPlace(climb(n));
+      const gs = grounds();
+      let prev: number | null = null;
+      for (let i = 0; i < WORLD.w / TILE; i++) {
+        const x = i * TILE;
+        const t = topAt(gs, x);
+        if (!t) { bad.push(`floor ${n}: no ground at ${x}`); continue; }
+        const y = surfaceYAt(t, x);
+        // the steepest slope is 2:1 — eight pixels over one tile
+        if (prev !== null && Math.abs(y - prev) > TILE / 2)
+          bad.push(`floor ${n}: the surface jumps ${y - prev} at ${x}`);
+        prev = y;
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('the ground rolls on most floors, and a flat floor stays a valid outcome', () => {
+    let rolling = 0, flat = 0;
+    for (const n of pathFloors) {
+      gotoPlace(climb(n));
+      if (grounds().some((p) => p.slope)) rolling++; else flat++;
+    }
+    expect(rolling).toBeGreaterThan(0); // the undulation happens
+    expect(flat).toBeGreaterThan(0);    // ...and never stops a floor being flat
+  });
+
+  it('the terrain stays flat under the safe platform, so the first hop keeps its ground', () => {
+    const bad: string[] = [];
+    for (const n of pathFloors) {
+      gotoPlace(climb(n));
+      const gs = grounds(), slab = game.floor.platforms[0];
+      const xs = game.floor.arrive!.map((t) => t.x);
+      for (let x = Math.min(...xs); x <= Math.max(...xs); x += TILE) {
+        const top = topAt(gs, x);
+        if (!top || top.slope || top.y !== slab.y)
+          bad.push(`floor ${n}: the ground under the safe platform at ${x}`);
+      }
+    }
     expect(bad).toEqual([]);
   });
 
@@ -1301,6 +1390,25 @@ describe('the varied ground line', () => {
         }
       }
     }
+    expect(bad).toEqual([]);
+  });
+
+  it('the way down stands on ground flat across its whole footprint', () => {
+    const bad: string[] = [];
+    let onGround = 0;
+    for (const n of pathFloors) {
+      gotoPlace(climb(n));
+      const gs = grounds();
+      const back = game.floor.portals.find((q) => q.down)!;
+      if (back.y === game.floor.arrive![0].y) continue; // it stands on the safe platform
+      onGround++;
+      for (const dx of [-TILE, 0, TILE]) {
+        const top = topAt(gs, back.x + dx);
+        if (!top || top.slope || top.y !== back.y)
+          bad.push(`floor ${n}: the way down at ${back.x} stands on nothing flat`);
+      }
+    }
+    if (!onGround) bad.push('no floor\'s way down stands on the ground');
     expect(bad).toEqual([]);
   });
 

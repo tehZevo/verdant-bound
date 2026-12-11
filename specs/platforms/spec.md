@@ -42,7 +42,7 @@ An area floor never has a wide gap in it that is hard to reach. The open space b
 - Each block is placed near the one below it (the zigzag layout hugs alternate sides of the map), so a block's edge and the summit it is reached from are never far apart horizontally.
 - No floor leaves an empty band wider than the platforms it separates: from the summit you stand on, the next block's foot is within a normal jump, and the ground to the first block is no harder than any later climb.
 
-The rope/ladder between platforms is centred on a flat summit tile of the upper platform (x at the tile centre, snapped to the 16px grid) and hangs down from that tile's surface, through its own platform, to the first walkable surface beneath it on another platform or the ground.
+The rope/ladder between platforms is centred on a flat summit tile of the upper platform (x at the tile centre, snapped to the 16px grid) and hangs down from that tile's surface, through its own platform, to the first walkable surface beneath it on another platform or the ground. A rope or ladder never passes through any other platform: between its top and its foot it crosses only its own platform's body, never another platform's tiles or a gap of air followed by more platform.
 
 ## Connectors
 

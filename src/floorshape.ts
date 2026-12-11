@@ -4,8 +4,8 @@ import { NB } from './nb';
 import type { Platform, SlopeRun } from './types';
 
 /* Platform shapes: the per-column profile DSL a floor's blocks are built
-   from, the varied ground line a climb floor's slab carries (groundRun),
-   and the autotile mask each tile is drawn by. */
+   from, the continuous ground terrain a climb floor's slab carries
+   (groundShape), and the autotile mask each tile is drawn by. */
 
 /** A slope tile's place in its slope: rising right (dir 1) or left (-1),
  *  over `run` tiles, `part` counted from the low end. */
@@ -146,25 +146,16 @@ const NEIGHBOURS: [bit: number, dx: number, dy: number][] = [
 
 /** Autotile: set each flat tile's `nb` to the NB bits of its solid neighbours
  *  (slope tiles count), so tileset.ts draws borders only on exposed sides,
- *  with rounded corners. */
+ *  with rounded corners. The neighbours are the platform's own tiles only: a
+ *  platform never looks at another platform to decide its own edges, so
+ *  platforms keep their own outlines and overlaps are resolved by drawing
+ *  order alone — one platform simply sits behind the other (#1515 review). */
 function autotile(tiles: Platform[]): void {
   const at = new Set(tiles.map((t) => `${t.x},${t.y}`));
   for (const t of tiles) {
     if (t.slope) continue;
     t.nb = NEIGHBOURS.reduce((nb, [bit, dx, dy]) => (at.has(`${t.x + dx * TILE},${t.y + dy * TILE}`) ? nb | bit : nb), 0);
   }
-}
-
-/** Re-autotile a built floor against the union of every platform's tiles
- *  (#1515). A block sunk into the one below (#1464) overlaps it, and the
- *  autotile each shape ran at build time knows only its own tiles — so the
- *  buried tiles keep stale borders cutting across the other's body. Run once
- *  the floor is placed, borders land only on genuinely exposed sides. The
- *  ground slab is one wide platform drawn with its own pattern (see
- *  floorlayer.ts's eachTile), so it stays out of the neighbour set and the
- *  varied ground line keeps its undergrowth. */
-export function autotileAll(platforms: Platform[]): void {
-  autotile(platforms.filter((t) => t.w <= TILE));
 }
 
 /** Build a solid block from a named profile, anchored at (x, baseY) = the top
@@ -180,51 +171,83 @@ export function makeShape(kind: string, x: number, baseY: number, width: number,
   return { tiles, w: cols.length * TILE, baseY, baseX: x };
 }
 
-/* ---- the varied ground line of a climb floor ---- */
+/* ---- the continuous ground terrain of a climb floor ---- */
 
-/** The varied ground line of a climb floor: the slab keeps its full width
- *  underneath, and this lays the floor's varied ground over its middle —
- *  flat stretches joined by the engine's own slopes, built exactly the way
- *  blocks are. Every slope keeps a flat column on either side, and no two
- *  slopes are chained — a flat run separates them. A plain floor is one flat
- *  stretch one to three tiles over the slab; a hump rises over a two-tile
- *  plateau; a dip falls back to the slab between two one-tile stretches. A
- *  hump or a dip starts and ends a tile over the slab, so its ends are
- *  one-tile steps, never walls (a plain stretch above one tile ends square).
- *  `baseY` is the top of the bottom row (one tile over the slab's top; see
- *  floor.ts). The tiles carry no `ground` flag — the caller sets it. */
-export function groundRun(x: number, width: number, baseY: number, rng: Rng): Shape {
-  const cols = groundCols(width, rng);
-  const tiles = columnTiles(cols, x, baseY);
-  autotile(tiles);
-  return { tiles, w: cols.length * TILE, baseY, baseX: x };
+/** The same columns read right to left: every slope rises and falls the other
+ *  way round, its parts keeping their place from the low end. */
+function mirrorCols(cols: Col[]): Col[] {
+  return [...cols].reverse().map((c) =>
+    c.top === 'flat' ? c : { ...c, top: { dir: (c.top.dir === 1 ? -1 : 1) as 1 | -1, run: c.top.run, part: c.top.part } });
 }
 
-/** One floor's ground run as columns (see groundRun for the rules). Levels
- *  are tiles over the slab; a level-0 column is the slab itself. */
-function groundCols(width: number, rng: Rng): Col[] {
+/** One floor's ground terrain (#1517): a full-width continuous surface, built
+ *  exactly the way blocks are — flat stretches joined by the engine's own
+ *  slopes. The ground has no gaps and no sudden height differences: every
+ *  change of level is a slope (2:1 or 4:1), and every slope starts and ends
+ *  on a flat column. A floor's ground may be flat end to end — the undulation
+ *  is optional. The first `pocket` columns — against the wall the safe
+ *  platform stands against (mirrored by `mirror`) — stay flat at level 1, so
+ *  the safe platform's foot and the way back down keep their flat ground.
+ *  A level is how many tiles of ground a column carries over the slab's
+ *  surface: level 1 is flush with it. `baseY` is the top of the bottom row —
+ *  the slab's own surface, so the terrain's bottom row covers the slab's top
+ *  row and the slab's grass line never shows (see floor.ts). The tiles carry
+ *  no `ground` flag — the caller sets it. */
+export function groundShape(width: number, baseY: number, pocket: number, mirror: boolean, rng: Rng): Shape {
+  let cols = groundCols(width, pocket, rng);
+  if (mirror) cols = mirrorCols(cols);
+  const tiles = columnTiles(cols, 0, baseY);
+  autotile(tiles);
+  // The bottom row lies inside the ground slab's body — the slab fills beneath
+  // and beside it, as its own top row did before the terrain existed — so it
+  // carries no bottom or side borders and no roots hanging into the slab.
+  for (const t of tiles) if (t.y === baseY) t.nb = (t.nb ?? 0) | NB.S | NB.W | NB.E;
+  return { tiles, w: cols.length * TILE, baseY, baseX: 0 };
+}
+
+/** One floor's ground terrain as columns (see groundShape for the rules).
+ *  Levels are 1-3 tiles of ground over the slab's surface; a level-1 column
+ *  is flush with it. The pocket stays flat at level 1; the rest stays flat
+ *  end to end, or rolls a hill or a plateau, a mesa (two rises to a higher
+ *  top), or a valley between two hills. Every slope keeps flat columns on
+ *  either side, and no two slopes meet without one between. */
+function groundCols(width: number, pocket: number, rng: Rng): Col[] {
   for (;;) {
     const cols: Col[] = [];
-    let level = 1; // the run always starts and ends a tile over the slab
+    let level = 1;
     const flat = (n: number): void => { for (let i = 0; i < n; i++) cols.push({ level, top: 'flat' }); };
-    const slope = (up: boolean, run: SlopeRun): void => {
-      if (!up) level--;
-      cols.push(...slopeCols(up ? 1 : -1, run, level));
-      if (up) level++;
-    };
-    if (chance(rng, 0.4)) {
-      level = intIn(rng, 1, 3); // a plain flat run
-      flat(width);
-    } else {
-      const r1 = chance(rng, 0.5) ? 2 : 4, r2 = chance(rng, 0.5) ? 2 : 4;
-      const f0 = intIn(rng, 3, 6), f2 = intIn(rng, 3, 6);
-      const f1 = width - r1 - r2 - f0 - f2;
-      if (f1 < 3) continue; // the flats keep their room; roll again
-      flat(f0);
-      if (chance(rng, 0.5)) { slope(true, r1); flat(f1); slope(false, r2); } // a hump
-      else { slope(false, r1); flat(f1); slope(true, r2); }                  // a dip
-      flat(f2);
+    const rise = (s: SlopeRun): void => { cols.push(...slopeCols(1, s, level)); level++; };
+    const fall = (s: SlopeRun): void => { level--; cols.push(...slopeCols(-1, s, level)); };
+    const slopeRun = (): SlopeRun => (chance(rng, 0.5) ? 2 : 4);
+    for (let i = 0; i < pocket; i++) cols.push({ level: 1, top: 'flat' });
+    const span = width - pocket;
+    if (chance(rng, 0.3)) { flat(span); return cols; } // flat end to end
+    // The flats keep their room, or the roll starts over.
+    const roll = rng();
+    if (roll < 0.25) {
+      // a mesa: two rises to a three-tile-high top, then back down
+      const r1 = slopeRun(), r2 = slopeRun(), r3 = slopeRun(), r4 = slopeRun();
+      const f0 = intIn(rng, 2, 3), fm = intIn(rng, 1, 2), ft = intIn(rng, 2, 4), fb = intIn(rng, 1, 2);
+      const rest = span - r1 - r2 - r3 - r4 - f0 - fm - ft - fb;
+      if (rest < 2) continue;
+      flat(f0); rise(r1); flat(fm); rise(r3); flat(ft); fall(r2); flat(fb); fall(r4); flat(rest);
+      return cols;
     }
+    if (roll < 0.5) {
+      // a valley between two hills: up, down into the dip, up, down
+      const r1 = slopeRun(), r2 = slopeRun(), r3 = slopeRun(), r4 = slopeRun();
+      const f0 = intIn(rng, 2, 3), f1 = intIn(rng, 3, 5), f2 = intIn(rng, 3, 5), f3 = intIn(rng, 3, 5);
+      const rest = span - r1 - r2 - r3 - r4 - f0 - f1 - f2 - f3;
+      if (rest < 2) continue;
+      flat(f0); rise(r1); flat(f1); fall(r2); flat(f2); rise(r3); flat(f3); fall(r4); flat(rest);
+      return cols;
+    }
+    // a hill or a plateau: up onto the top, back down
+    const r1 = slopeRun(), r2 = slopeRun();
+    const f0 = intIn(rng, 2, 4), f2 = intIn(rng, 2, 4);
+    const f1 = span - r1 - r2 - f0 - f2;
+    if (f1 < 3) continue;
+    flat(f0); rise(r1); flat(f1); fall(r2); flat(f2);
     return cols;
   }
 }
