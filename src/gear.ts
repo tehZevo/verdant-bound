@@ -1,6 +1,6 @@
 import { GEAR_POOL, INVASION, P, POTION_POOL, SCROLL_BONUS, SCROLL_TIERS } from './config';
 import { MAX_LEVEL, recalcStats, statTotal } from './progress';
-import { COIN_LIFE, coinOnce, fallDrop, flight, potionStock, queueDrop, wallet, type DropFlight } from './economy';
+import { COIN_LIFE, coinOnce, fallDrop, flight, potionTierFor, queueDrop, wallet, type DropFlight } from './economy';
 import { christmasOn, SNOWFLAKE, SNOW_RATE } from './event';
 import { addGear, addPotion, addTrophy, CARRY_MAX, clearInventory, invFull, inventory, itemLabel, potionCount, type FloorItem } from './inventory';
 import { game, player } from './state';
@@ -285,9 +285,9 @@ export function dropGear(m: Mob): void {
   for (const kind of ['weapon', 'armor'] as const)
     if (pick(GEAR_POOL[kind], t.gear)) drop({ what: 'gear', gear: gearDropFor(kind, m.level) });
   const p = pick(POTION_POOL, t.potion);
-  // the tier a mob leaves is the one made for its floor, so a Blue Crab drops
-  // a Tiny and an Ice Yeti a Huge (see #726)
-  if (p) drop({ what: 'potion', potion: p.potion, tier: potionStock(m.level)[0], count: p.count ?? 1 });
+  // the tier a mob leaves is the one made for you where you stand (#1627), so
+  // a kill at your level leaves a potion that tops half your pool up
+  if (p) drop({ what: 'potion', potion: p.potion, tier: potionTierFor(p.potion, player.level), count: p.count ?? 1 });
 }
 
 /** Fade the pieces left on the floor and pick up (with X) the ones under you. */
