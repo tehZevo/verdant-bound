@@ -30,19 +30,27 @@ const drop = (rows: string[], dy: number): string[] =>
 
 /* ---------------- Red Snail ----------------
    A tall spiralled shell on a peach foot, eyes up on stalks. It glides: the
-   foot ripples and the stalks sway. */
+   foot ripples and the stalks sway. The tallest of the Woods snails (#1524):
+   its shell stands a row above the Garden Snail's. */
 const SNAIL = [
-  '...............',
   '..oooooo.......',
-  '.oSSsssSo......',
-  'oSSsSSSSSooBBo.',
-  'oSsSdddSSoBBBBo',
-  'oSsdSSdSSoBBBmo',
-  'oSsdSdSdSoBBBo.',
-  'oSSdSSdSSoBBBo.',
-  '.oSSddSSo.BBo..',
+  'oSSsssSSo......',
+  'oSsddddSSo.....',
+  'oSdSSSSdSo.....',
+  'oSdSddSdSooBBo.',
+  'oSdSdSSdSoBBBBo',
+  'oSdSSddSSoBBBmo',
+  'oSSdSSSSdoBBBo.',
+  '.oSSddddSoBBBo.',
+  '..oSSSSo..BBo..',
   'oBBBBBBBBBBBBo.',
 ];
+/** How many rows a shell stands above the Black Snail's (the build the
+ *  stalk and face marks below are drawn for). */
+const rise = (shell: string[]): number => shell.length - 10;
+/** Marks moved down by `dy` rows. */
+const lower = (marks: [number, number, string][], dy: number): [number, number, string][] =>
+  marks.map(([x, y, c]) => [x, y + dy, c]);
 /** A shelled snail's walk frames: its shell and head rows over a rippling
  *  foot, the eyes up on swaying stalks. */
 const shelledRows = (shell: string[]) => (f: number): string[] => {
@@ -51,19 +59,19 @@ const shelledRows = (shell: string[]) => (f: number): string[] => {
     ...shell,
     'o' + Array.from({ length: 12 }, (_, x) => (x % 2 === ripple ? 'b' : 'B')).join('') + 'o.',
     '.oooooooooooo..',
-  ], [[10 + sway, 0, 'k'], [13 + sway, 0, 'k'], [10, 1, 'b'], [13, 1, 'b'], [10, 2, 'b'], [12, 2, 'b']]);
+  ], lower([[10 + sway, 0, 'k'], [13 + sway, 0, 'k'], [10, 1, 'b'], [13, 1, 'b'], [10, 2, 'b'], [12, 2, 'b']], rise(shell)));
 };
 /** A shelled snail from its rows and palette: it glides at 6fps; hurt, the
  *  stalks snap down into the head and the eyes screw shut; idle, its foot
  *  still, the stalks draw in, stand up, then lean back to look round. */
 const shelledSnail = (shell: string[], pal: Record<string, string>): VariantArt => {
-  const rows = shelledRows(shell);
+  const rows = shelledRows(shell), dy = rise(shell);
   return {
-    w: 15, h: 12, fps: 6, pal, rows,
-    hurt: () => mark(rows(0), [[10, 0, '.'], [13, 0, '.'], [10, 1, '.'], [13, 1, '.'], [10, 2, '.'], [12, 2, '.'], [11, 4, 'k'], [12, 4, 'k'], [13, 5, 'k'], [12, 6, 'k']]),
-    idle: (i) => mark(rows(0), [
+    w: 15, h: shell.length + 2, fps: 6, pal, rows,
+    hurt: () => mark(rows(0), lower([[10, 0, '.'], [13, 0, '.'], [10, 1, '.'], [13, 1, '.'], [10, 2, '.'], [12, 2, '.'], [11, 4, 'k'], [12, 4, 'k'], [13, 5, 'k'], [12, 6, 'k']], dy)),
+    idle: (i) => mark(rows(0), lower(([
       [], [[10, 0, '.'], [13, 0, '.'], [10, 1, 'k'], [13, 1, 'k']], [], [[10, 0, '.'], [13, 0, '.'], [9, 0, 'k'], [12, 0, 'k']],
-    ][i] as [number, number, string][]),
+    ][i] as [number, number, string][]), dy)),
   };
 };
 const RED_SNAIL = shelledSnail(SNAIL, { o: '#2a1010', S: '#d8402a', s: '#ff8a5a', d: '#8a1a10', B: '#f0c8a0', b: '#c8946a', k: '#0d1424', m: '#8a4a3a' });
@@ -87,16 +95,15 @@ const BLACK_SHELL = [
 const BLACK_SNAIL = shelledSnail(BLACK_SHELL, { o: '#08080e', S: '#363650', s: '#8a6ac8', d: '#101016', x: '#b8b4c8', B: '#646a7c', b: '#40455a', k: '#ff5a3c', m: '#1c1e28' });
 
 /* ---------------- Green Snail ----------------
-   The smallest enemy: a tall cone of a shell, whorls running up it to the
-   tip, over a little pale foot. Its one eye stalk bobs as it glides. */
+   The smallest enemy: a cone of a shell, whorls running up it to the tip,
+   over a little pale foot. Its one eye stalk bobs as it glides. The shortest
+   of the Woods snails (#1524): two rows under the Garden Snail. */
 const CONE = [
-  '....o.......',
-  '...ogo......',
-  '...oGGo.....',
-  '..ogDDo.....',
-  '..oGGGDo....',
-  '.ogDDGGo....',
-  '.oGGGDDGo...',
+  '...o........',
+  '..ogo.......',
+  '..oGDo......',
+  '.ogDGGo.....',
+  '.oGGDDGo....',
   'ogDDGGGDo...',
   'oGGGGDDGGo..',
 ];
@@ -109,18 +116,18 @@ const coneRows = (f: number): string[] => {
     '.oooooooooo.',
   ], [
     // the head and its stalk, nodding a pixel
-    [11, 3 + bob, 'k'], [11, 4, 'b'], [11, 5, 'b'], [10, 5, 'o'],
-    [10, 6, 'B'], [11, 6, 'B'], [9, 7, 'B'], [10, 7, 'B'], [11, 7, 'm'], [10, 8, 'B'], [11, 8, 'B'],
+    [11, 1 + bob, 'k'], [11, 2, 'b'], [11, 3, 'b'], [10, 3, 'o'],
+    [10, 4, 'B'], [11, 4, 'B'], [9, 5, 'B'], [10, 5, 'B'], [11, 5, 'm'], [10, 6, 'B'], [11, 6, 'B'],
   ]);
 };
 const GREEN_SNAIL: VariantArt = {
-  w: 12, h: 12, fps: 6,
+  w: 12, h: CONE.length + 3, fps: 6,
   pal: { o: '#12301a', G: '#4aa84a', g: '#9ae07a', D: '#2a6a2a', B: '#d8e8a0', b: '#a8b870', w: '#f4fae0', k: '#0d1424', m: '#6a7a3a' },
   rows: coneRows,
   // the stalk ducks down and the eye screws shut
-  hurt: () => mark(coneRows(0), [[11, 3, '.'], [11, 4, '.'], [11, 5, 'o'], [11, 6, 'k'], [10, 6, 'k'], [11, 7, 'k']]),
+  hurt: () => mark(coneRows(0), [[11, 1, '.'], [11, 2, '.'], [11, 3, 'o'], [11, 4, 'k'], [10, 4, 'k'], [11, 5, 'k']]),
   // its foot still, the eye peeks: the stalk ducks a pixel for two beats, then pops back up
-  idle: (i) => mark(coneRows(0), i === 1 || i === 2 ? [[11, 3, '.'], [11, 4, 'k']] : []),
+  idle: (i) => mark(coneRows(0), i === 1 || i === 2 ? [[11, 1, '.'], [11, 2, 'k']] : []),
 };
 
 /* ---------------- Blue Crab ----------------

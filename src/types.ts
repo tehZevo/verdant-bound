@@ -172,6 +172,9 @@ export interface MobType {
   /** Its body shape (MOB_BODIES), which sets how wide it is drawn for its
    *  tier's height. Every mob with a tier has one. */
   body?: MobBody;
+  /** Drawn this many px taller (negative: shorter) than its tier, so a
+   *  family's ladder reads by height (#1524). Absent: exactly its tier. */
+  dh?: number;
   spd: number;
   dmg: number;
   col: string;
