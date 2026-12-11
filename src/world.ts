@@ -39,6 +39,8 @@ export interface Town {
   sky?: string;
   /** Its decor palette (an index into TOWN_PALS), over the one its place on the map picks. */
   pal?: number;
+  /** A climbable shipwreck on a strip of beach west of the town (#1304). */
+  wreck?: boolean;
 }
 
 /** Layout weights for a path's floors (missing layouts never roll). */
@@ -75,7 +77,7 @@ export type Place = { town: string; ward?: string } | { path: string; floor: num
 // layout and palette (see townPlanFor, townPal).
 export const TOWNS: readonly Town[] = [
   // the start: a beach whose way up is the Shore, toward the port
-  { id: 'driftwood', name: 'Driftwood Rest', look: 'Sunlit Shore' },
+  { id: 'driftwood', name: 'Driftwood Rest', look: 'Sunlit Shore', wreck: true },
   { id: 'saltwick', name: 'Saltwick Port', look: 'Harbor' },
   { id: 'reedmouth', name: 'Reedmouth Village', sage: 2 },
   { id: 'fernwick', name: 'Bower Hamlet', rest: true },

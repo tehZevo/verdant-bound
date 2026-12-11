@@ -328,8 +328,10 @@ describe('every town', () => {
   it('a rest is half the width of a full town, and a combat floor keeps the full width (#1538)', () => {
     for (const t of TOWNS) {
       gotoPlace({ town: t.id });
-      expect(game.floor.w, t.id).toBe(t.rest ? REST_W : FLOOR_W);
-      expect(ground().w, t.id).toBe(t.rest ? REST_W : FLOOR_W);
+      // Driftwood's wreck adds 15 tiles of beach on the west (#1304)
+      const width = t.rest ? REST_W : FLOOR_W + (t.wreck ? 15 * TILE : 0);
+      expect(game.floor.w, t.id).toBe(width);
+      expect(ground().w, t.id).toBe(width);
     }
     gotoPlace(climb(2)); // the first path's first floor
     expect(game.floor.w).toBe(FLOOR_W);
@@ -681,6 +683,62 @@ describe('each sage in his own town', () => {
     expect(sageJob('reedmouth')).toBe(2);
     expect(sageJob('mossgate')).toBe(3);
     expect(sageJob('banneret')).toBe(4);
+  });
+});
+
+describe('the Driftwood shipwreck (#1304)', () => {
+  /** The wreck's tiles: bare blocks west of the town. */
+  const wreckTiles = (): Platform[] => game.floor.platforms.filter((p) => p.bare && p.x < 15 * TILE);
+  /** The hull's top in column `col` (the ground's top if none). The hull
+   *  stands at most 3 tiles high; anything over that is the crow's nest. */
+  const topAt = (col: number): number => {
+    const hull = wreckTiles().filter((p) => p.x === col * TILE && p.y >= ground().y - 3 * TILE);
+    return hull.length ? Math.min(...hull.map((p) => p.y)) : ground().y;
+  };
+  /** The crow's nest's top: the wreck's highest tile. */
+  const nestTop = (): number => Math.min(...wreckTiles().map((p) => p.y));
+
+  beforeEach(() => gotoPlace({ town: 'driftwood' }));
+
+  it('only Driftwood has a wreck', () => {
+    const withWreck = TOWNS.filter((t) => t.wreck).map((t) => t.id);
+    expect(withWreck).toEqual(['driftwood']);
+  });
+
+  it('the wreck is drawn as one piece of decor', () => {
+    const wrecks = (game.floor.decor ?? []).filter((d) => d.kind === 'wreck');
+    expect(wrecks.length).toBe(1);
+  });
+
+  it('its stern steps up one tile at a time', () => {
+    const G = ground().y;
+    expect(topAt(1)).toBe(G - TILE);
+    expect(topAt(2)).toBe(G - 2 * TILE);
+    expect(topAt(3)).toBe(G - 3 * TILE);
+  });
+
+  it('its east side is a slope down to the sand', () => {
+    const slopes = wreckTiles().filter((p) => p.slope);
+    expect(slopes.length).toBe(4);
+    const allFall = slopes.every((p) => p.dir === -1);
+    expect(allFall).toBe(true);
+  });
+
+  it('a rope runs from the sand up to the crow\'s nest', () => {
+    const rope = game.floor.ropes.find((r) => r.x < TILE);
+    expect(rope).toBeDefined();
+    expect(rope!.y2).toBe(ground().y);
+    expect(rope!.y1).toBe(nestTop());
+  });
+
+  it('the crow\'s nest stands well over the deck', () => {
+    const deck = topAt(4);
+    expect(deck - nestTop()).toBeGreaterThan(4 * TILE);
+  });
+
+  it('players arrive just east of the wreck, on the dais', () => {
+    expect(player.x).toBeGreaterThanOrEqual(15 * TILE);
+    expect(player.x).toBeLessThan(15 * TILE + 200);
   });
 });
 

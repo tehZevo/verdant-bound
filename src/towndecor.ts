@@ -23,12 +23,12 @@ export const DECOR_SIZE: Record<DecorKind, { w: number; h: number }> = {
   sign: { w: 14, h: 18 }, awning: { w: 28, h: 30 }, fence: { w: 32, h: 10 },
   banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
   fountain: { w: 40, h: 24 }, brazier: { w: 10, h: 22 }, hedge: { w: 20, h: 20 },
-  cypress: { w: 20, h: 40 }, dais: { w: 64, h: 17 },
+  cypress: { w: 20, h: 40 }, dais: { w: 64, h: 17 }, wreck: { w: 208, h: 150 },
 };
 /** Frames of each piece's ambient animation (1: still), and its frame rate. */
 export const DECOR_FRAMES: Record<DecorKind, number> = {
   house: 1, tower: 1, lamp: 4, bench: 1, crate: 1, barrel: 1, flowers: 4, well: 1, sign: 4, awning: 4, fence: 1,
-  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1, dais: 1,
+  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1, dais: 1, wreck: 1,
 };
 export const DECOR_FPS = 4;
 /** Chimney smoke over a house: its frames, size, and where it sits on the house (its bottom-left). */
@@ -355,11 +355,79 @@ const paintDais: Decor = (p) => {
   for (const [x, y] of [[4, top + 10], [27, top + 15], [51, top + 10]]) p(x, y, DAIS.moss, 2, 1); // dark moss in the seams
 };
 
+/** The shipwreck (#1304): a broken hull half sunk in the sand, its stern
+ *  stepping up rib by rib on the west, its deck tilting down to the beach on
+ *  the east, the mast snapped and leaning west with the crow's nest at its
+ *  tip. Painted over bare tiles (see WRECK in townfloor.ts): the hull's
+ *  surface here follows those tiles' tops exactly, column by column. */
+const HULL = { out: '#2e2118', dk: '#4a3322', md: '#6b4a30', lt: '#8a6440', hole: '#1c140e', sail: '#d8cfb4', sailDk: '#aa9f84', weed: '#4f6b3c' };
+/** The hull's surface over the sand at x (px from the wreck's west end), or
+ *  0 where there is no hull: column heights 1,2,3,3,3,3, a 2:1 slope 3 to 2,
+ *  2, a 2:1 slope 2 to 1, 1 (the profile WRECK.hull spells). */
+export function wreckTop(x: number): number {
+  const c = x >> 4, f = x & 15;
+  if (c < 1 || c > 12) return 0;
+  if (c <= 6) return Math.min(c, 3) * 16;
+  if (c === 7) return 48 - (f >> 1);
+  if (c === 8) return 40 - (f >> 1);
+  if (c === 9) return 32;
+  if (c === 10) return 32 - (f >> 1);
+  if (c === 11) return 24 - (f >> 1);
+  return 16;
+}
+const paintWreck: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.wreck, W = HULL;
+  const y = (above: number): number => h - above; // a height over the sand to a row
+  // the hull: planks 4px deep, outlined along the top, darker toward the sand
+  for (let x = 16; x < w; x++) {
+    const top = wreckTop(x);
+    if (!top) continue;
+    p(x, y(top), W.out, 1, 1);
+    for (let r = y(top) + 1; r < h; r++) {
+      const plank = (h - r) % 4 === 0 ? W.dk : r < y(top) + 3 ? W.lt : (h - r) < 8 ? W.dk : W.md;
+      p(x, r, plank, 1, 1);
+    }
+  }
+  // the hull's ends outlined, and the ribs standing up at the stern's steps
+  for (let c = 1; c <= 3; c++) p(c * 16, y(c * 16), W.out, 1, c * 16);
+  p(w - 1, y(16), W.out, 1, 16);
+  for (const x of [20, 36, 52]) p(x, y(wreckTop(x)) - 3, W.dk, 2, 3), p(x, y(wreckTop(x)) - 3, W.out, 2, 1);
+  // a hole stove in the side, and weed along the sand line
+  p(84, y(30), W.hole, 10, 6); p(86, y(31), W.hole, 6, 1); p(83, y(28), W.hole, 1, 3); p(94, y(29), W.hole, 1, 2);
+  p(150, y(20), W.hole, 6, 4);
+  for (const x of [22, 41, 70, 101, 133, 166, 190]) p(x, h - 2, W.weed, 3, 1), p(x + 1, h - 3, W.weed, 1, 1);
+  // the deck's broken rail: posts along the flat, one fallen
+  for (const x of [62, 74, 98]) p(x, y(48) - 6, W.out, 2, 6), p(x, y(48) - 6, W.lt, 1, 5);
+  p(80, y(48) - 2, W.md, 10, 1);
+  // the mast: from the deck at x 72 leaning west to the crow's nest over the
+  // first two columns, snapped a little above it
+  const foot = [73, y(48)], tip = [10, y(146)];
+  for (let i = 0; i <= 160; i++) {
+    const t = i / 160, mx = Math.round(foot[0] + (tip[0] - foot[0]) * t), my = Math.round(foot[1] + (tip[1] - foot[1]) * t);
+    p(mx - 1, my, W.out, 4, 1); p(mx, my, W.md, 2, 1); p(mx, my, W.lt, 1, 1);
+  }
+  p(8, y(146) - 1, W.lt, 2, 1); p(11, y(147), W.out, 1, 2); // the splintered tip
+  // a yard across it with the torn sail hanging off it
+  const yx = 44, yy = y(88);
+  p(yx - 14, yy, W.out, 30, 3); p(yx - 13, yy + 1, W.md, 28, 1);
+  for (let r = 0; r < 26; r++) {
+    const span = Math.max(0, 22 - r - (r % 5 === 3 ? 3 : 0));
+    if (span) p(yx - 10, yy + 3 + r, r % 6 === 5 ? W.sailDk : W.sail, span, 1);
+  }
+  p(yx - 10, yy + 3, W.sailDk, 1, 20); p(yx + 2, yy + 18, W.sailDk, 4, 1);
+  // the crow's nest: a tub a tile deep under the perch's top (the bare tiles
+  // over the first two columns), its rim the line you stand on
+  const nest = y(128);
+  p(0, nest, W.out, 32, 16); p(1, nest + 1, W.lt, 30, 1); p(1, nest + 2, W.md, 30, 12);
+  for (const x of [6, 14, 22]) p(x, nest + 2, W.dk, 1, 12);
+  p(1, nest + 13, W.dk, 30, 2);
+};
+
 export const DECOR: Record<DecorKind, Decor> = {
   house: paintHouse, tower: paintTower, lamp: paintLamp, bench: paintBench, crate: paintCrate,
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
   banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
-  cypress: paintCypress, dais: paintDais,
+  cypress: paintCypress, dais: paintDais, wreck: paintWreck,
 };
 
 /* ---- Emissive pixels: the day/night cycle's light mask ----
