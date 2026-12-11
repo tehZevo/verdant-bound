@@ -3,7 +3,8 @@ import { WORLD } from './config';
 import { GEN_H, groundSlab } from './floorframe';
 import { outside, placeName, sageJob, type Place, type Room } from './world';
 import { sageName } from './npcart';
-import type { Decor, DecorKind, Floor, Npc, Portal } from './types';
+import { ROOM_DECOR_SIZE, STANDABLE } from './roomart';
+import type { Decor, DecorKind, Floor, Npc, Platform, Portal, RoomDecorKind } from './types';
 
 /* ============================================================
    ROOMS (#1479, #1480)
@@ -14,8 +15,10 @@ import type { Decor, DecorKind, Floor, Npc, Portal } from './types';
    floorboards over the bare ground slab, its furniture standing
    on the floor in front.
    - the shop: an adventurer's general store, one design for every
-     town — shelves of potions, the counter, a weapon rack and an
-     armor stand; the shopkeeper stands at the counter;
+     town — shelves of potions, a stack of crates, the counter, a
+     weapon rack and an armor stand; the shopkeeper stands at the
+     counter. The counter, the crates and the shelves' tops are steps
+     you can climb (STANDABLE, #1698);
    - each sage's own, escalating with the job he gives: the Training
      Hall (practice dummies, a target, a rack of plain bows, straw),
      the Library (tall bookcases, a reading desk with maps, a case of
@@ -38,15 +41,18 @@ const EXIT_X = 24;
  *  piece mirrored if `flip`), and who keeps it and where they stand. */
 interface RoomPlan {
   shell: DecorKind;
-  furniture: { kind: DecorKind; x: number; flip?: boolean }[];
+  furniture: { kind: RoomDecorKind; x: number; flip?: boolean }[];
   keeper: { kind: 'shop' | 'sage'; x: number };
 }
 
 const ROOMS: Record<Room, RoomPlan> = {
   shop: {
     shell: 'shoproom',
-    furniture: [{ kind: 'shelves', x: 72 }, { kind: 'counter', x: 124 }, { kind: 'weaponrack', x: 196 }, { kind: 'armorstand', x: 224 }],
-    keeper: { kind: 'shop', x: 162 },
+    furniture: [
+      { kind: 'shelves', x: 60 }, { kind: 'cratestack', x: 92 }, { kind: 'counter', x: 132 },
+      { kind: 'weaponrack', x: 196 }, { kind: 'armorstand', x: 224 },
+    ],
+    keeper: { kind: 'shop', x: 172 },
   },
   hall: {
     shell: 'hallroom',
@@ -70,6 +76,16 @@ const ROOMS: Record<Room, RoomPlan> = {
   },
 };
 
+/** The top of a piece of furniture you can stand on (see STANDABLE), as a
+ *  platform the piece's art draws: jump up onto it, or drop down through it
+ *  (its own block). None for a piece you can't. */
+function furnitureTop(kind: RoomDecorKind, x: number, ground: number, block: number): Platform[] {
+  const top = STANDABLE[kind];
+  if (!top) return [];
+  const h = ROOM_DECOR_SIZE[kind].h - top.y;
+  return [{ x: x - top.w / 2, y: ground - h, w: top.w, h, bare: true, block }];
+}
+
 /** A room's floor, in the town (or ward) `place` names. */
 export function roomFloor(place: Place & { town: string; room: Room }): Floor {
   WORLD.w = ROOM_W;
@@ -87,7 +103,7 @@ export function roomFloor(place: Place & { town: string; room: Room }): Floor {
   ];
   return {
     place, town: true, w: ROOM_W, h: GEN_H, layout: place.room,
-    platforms: [ground], ladders: [], ropes: [], spawns: [], arrive: [ground],
+    platforms: [ground, ...plan.furniture.flatMap((f, i) => furnitureTop(f.kind, f.x, G, i + 1))], ladders: [], ropes: [], spawns: [], arrive: [ground],
     portal: exit, portals: [exit], npcs, decor,
   };
 }

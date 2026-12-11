@@ -603,7 +603,7 @@ export type DecorKind = 'house' | 'tower' | 'lamp' | 'bench' | 'crate' | 'barrel
 /** The buildings that lead indoors, the rooms inside them and their furniture (see roomart.ts). */
 export type RoomDecorKind = 'shop' | 'hall' | 'library' | 'sanctum'
   | 'shoproom' | 'hallroom' | 'libraryroom' | 'sanctumroom'
-  | 'shelves' | 'counter' | 'weaponrack' | 'armorstand'
+  | 'shelves' | 'counter' | 'cratestack' | 'weaponrack' | 'armorstand'
   | 'strawdummy' | 'haybale' | 'targetboard' | 'bowrack'
   | 'bookcase' | 'readingdesk' | 'bowcase'
   | 'conduit' | 'armillary' | 'legendcase';
