@@ -25,13 +25,13 @@ export const DECOR_SIZE: Record<DecorKind, { w: number; h: number }> = {
   sign: { w: 14, h: 18 }, awning: { w: 28, h: 30 }, fence: { w: 32, h: 10 },
   banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
   fountain: { w: 40, h: 24 }, brazier: { w: 10, h: 22 }, hedge: { w: 20, h: 20 },
-  cypress: { w: 20, h: 40 }, dais: { w: 64, h: 17 }, wreck: { w: 224, h: 130 },
+  cypress: { w: 20, h: 40 }, dais: { w: 64, h: 17 }, wreck: { w: 224, h: 130 }, xmastree: { w: 28, h: 40 },
   ...ROOM_DECOR_SIZE,
 };
 /** Frames of each piece's ambient animation (1: still), and its frame rate. */
 export const DECOR_FRAMES: Record<DecorKind, number> = {
   house: 1, tower: 1, lamp: 4, bench: 1, crate: 1, barrel: 1, flowers: 4, well: 1, sign: 4, awning: 4, fence: 1,
-  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1, dais: 1, wreck: 1,
+  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1, dais: 1, wreck: 1, xmastree: 4,
   ...Object.fromEntries(Object.keys(ROOM_DECOR_SIZE).map((k) => [k, ROOM_ART[k as keyof typeof ROOM_ART].frames ?? 1])),
 } as Record<DecorKind, number>;
 export const DECOR_FPS = 4;
@@ -286,6 +286,37 @@ const paintHedge: Decor = (p) => {
 
 /** The hedge's tall sister: a clipped cypress, a pointed oval twice its height,
  *  in the same terracotta pot. */
+/** Jollyville's Christmas tree (#1580): three tiers of fir stepping out to a
+ *  wide skirt, a gold star on top, baubles, and a string of lights that
+ *  twinkle through red, gold and blue; two wrapped presents at its foot. */
+const paintXmasTree: Decor = (p, _c, f) => {
+  const { w, h } = DECOR_SIZE.xmastree, cx = w / 2;
+  const FIR = '#2a7a3a', FIR_D = '#1a5a2a', FIR_L = '#4aa84a';
+  p(cx - 2, h - 6, OUT, 4, 6); p(cx - 1, h - 6, '#6a4a2a', 2, 5); // the trunk
+  // the tiers, top to bottom: [top row, rows, half-width at the top, at the bottom]
+  const tiers: [number, number, number, number][] = [[5, 9, 1, 6], [11, 10, 3, 9], [18, 12, 5, 12]];
+  for (const [top, rows, w0, w1] of tiers) {
+    for (let r = 0; r < rows; r++) {
+      const half = Math.round(w0 + (w1 - w0) * r / (rows - 1));
+      p(cx - half - 1, top + r, OUT, 2 * half + 2, 1);
+      p(cx - half, top + r, r === rows - 1 ? FIR_D : FIR, 2 * half, 1);
+      p(cx - half, top + r, FIR_L, 1, 1); // the light down its left edge
+    }
+    p(cx - w1 - 1, top + rows, OUT, 2 * w1 + 2, 1); // the tier's underside
+  }
+  // the star
+  p(cx - 1, 1, '#ffd84a', 2, 4); p(cx - 3, 2, '#ffd84a', 6, 2); p(cx - 1, 0, OUT, 2, 1); p(cx, 2, '#fff8c0');
+  // baubles (still) and lights (twinkling)
+  for (const [x, y, c] of [[-3, 14, '#d8303a'], [4, 19, '#4a8ae8'], [-6, 25, '#ffd84a'], [6, 27, '#d8303a'], [0, 23, '#c8c8e0']] as const)
+    p(cx + x, y, c, 2, 2);
+  const HUES = ['#ff5a5a', '#ffe070', '#7ab8ff'];
+  [[1, 8], [-2, 11], [2, 13], [-4, 17], [1, 17], [5, 21], [-2, 20], [-8, 24], [3, 26], [-4, 28], [9, 29], [-10, 29]]
+    .forEach(([x, y], i) => p(cx + x, y, HUES[(i + f) % 3], 1, 1));
+  // presents
+  p(1, h - 7, OUT, 9, 7); p(2, h - 6, '#d8303a', 7, 6); p(5, h - 6, '#ffd84a', 1, 6); p(2, h - 4, '#ffd84a', 7, 1);
+  p(w - 9, h - 5, OUT, 8, 5); p(w - 8, h - 4, '#4a8ae8', 6, 4); p(w - 6, h - 4, '#f4f0e8', 1, 4);
+};
+
 const paintCypress: Decor = (p) => {
   const { h } = DECOR_SIZE.cypress, G1 = '#2a5420', G2 = '#447e34', G3 = '#64a646';
   p(5, h - 6, OUT, 10, 6); p(6, h - 5, '#b8603a', 8, 4); p(6, h - 5, '#d8805a', 8, 1); p(4, h - 6, OUT, 12, 1); // the pot
@@ -468,7 +499,7 @@ export const DECOR: Record<DecorKind, Decor> = {
   house: paintHouse, tower: paintTower, lamp: paintLamp, bench: paintBench, crate: paintCrate,
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
   banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
-  cypress: paintCypress, dais: paintDais, wreck: paintWreck,
+  cypress: paintCypress, dais: paintDais, wreck: paintWreck, xmastree: paintXmasTree,
   ...Object.fromEntries(Object.entries(ROOM_ART).map(([k, a]) => [k, a.paint])),
 } as Record<DecorKind, Decor>;
 

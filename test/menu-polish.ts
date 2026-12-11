@@ -308,7 +308,7 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
   check('stepping a look wraps around', stepLook(DEFAULT_LOOK, 'style', -1).style === lookCount('style', DEFAULT_LOOK.body) - 1);
   check('the elf ear follows the skin tone', lookPalette({ ...DEFAULT_LOOK, skin: 3 }).k === lookPalette({ ...DEFAULT_LOOK, skin: 3 }).s);
   // town stylists: each town offers its own extra, which seeing unlocks everywhere
-  const towns = TOWNS.map((t) => t.name);
+  const towns = TOWNS.filter((t) => !t.gate).map((t) => t.name); // an event town has no stylist (#1580)
   check('every town\'s stylist has an extra', towns.every((t) => TOWN_LOOKS[t]?.length), towns.filter((t) => !TOWN_LOOKS[t]?.length).join(', '));
   const extras = Object.values(TOWN_LOOKS).flat().map((e) => (e.k === 'style' ? `style:${e.body}:${e.i}` : `${e.k}:${e.i}`));
   const hairExtras = extras.filter((x) => !x.startsWith('eyes:'));

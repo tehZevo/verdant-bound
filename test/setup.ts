@@ -4,6 +4,7 @@
 import { beforeEach } from 'vitest';
 import { resetSeed } from './seed';
 import { resetTestBudget } from './budget';
+import { xmas } from '../src/event';
 
 // The tests run in plain node, so the drawing modules' module-level
 // document.createElement('canvas') needs somewhere to land. runtime.ts picks
@@ -28,6 +29,7 @@ if (typeof globalThis.document === 'undefined') {
   } as never;
 }
 
+beforeEach(() => { xmas.force = false; }); // the Christmas event off unless a test turns it on (#1580)
 beforeEach(() => {
   resetSeed();
   resetTestBudget();

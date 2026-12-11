@@ -1,3 +1,4 @@
+import { christmasOn } from './event';
 import { ctx } from './canvas';
 import { game, player } from './state';
 import { pet, petOut } from './pets';
@@ -9,7 +10,7 @@ import { TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { miniRect } from './minimap';
 import { drawItemIcon, itemTile } from './itemicons';
 import { foodCount, inventory, type FloorItem, type Item, type PotionKind } from './inventory';
-import { drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopCompare, shopRows, stockCount, trainer, wallet, type ShopCompare, type ShopRow } from './economy';
+import { affords, drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopCompare, shopRows, stockCount, trainer, wallet, type ShopCompare, type ShopRow } from './economy';
 import { board, boardRows, isDone, QUEST_MAX, questProgress, questTarget, quests, REROLL_PRICE } from './quests';
 import type { Npc } from './types';
 import { art } from './artsheets';
@@ -21,7 +22,7 @@ import { clamp } from './util';
 
 /* Coins, town NPCs and the shop window (drawing only; see economy.ts). */
 
-const GOLD = '#ffd166', DARK_GOLD = '#c9952f', HI = '#eaf2ff', DIM = '#8ea3c2', BLUE = '#5fb8f0';
+const GOLD = '#ffd166', DARK_GOLD = '#c9952f', HI = '#eaf2ff', DIM = '#8ea3c2', BLUE = '#5fb8f0', SNOW = '#9ad8ff';
 /** The dark plate behind a number that sits over a sprite, so light digits
  *  don't lose themselves in the potion's liquid (see hud.ts's bars). */
 const PLATE = '#0a112090', PLATE_PAD = 2;
@@ -140,7 +141,7 @@ export function nameLines(name: string): string[] {
 /** A town NPC's sprite: idling, or waving when you can talk to them; the
  *  quest board just stands there. */
 function npcSprite(n: Npc, near: boolean): ReturnType<typeof art> {
-  const look = n.kind === 'sage' ? sageFor(hereSage()!) : n.kind;
+  const look = n.look ?? (n.kind === 'sage' ? sageFor(hereSage()!) : n.kind);
   return n.kind === 'board' ? art('npc/board')
     : art(`npc/${look}/${npcFrame(performance.now() / 1000, near, (n.x * 0.37) % 4)}`);
 }
@@ -209,7 +210,8 @@ export const questLines = (): [string, boolean][] =>
   quests.map((q) => [isDone(q) ? `${questTarget(q)} DONE` : `${questTarget(q)} ${questProgress(q)}/${q.need}`, isDone(q)]);
 
 /** The wallet line for the HUD: the gold. The potions have their own slots. */
-export const walletLine = (): string => `${wallet.coins}G`;
+/** Your coins, and while the Christmas event runs (or you still hold some) your snowflakes (#1580). */
+export const walletLine = (): string => `${wallet.coins}G` + (christmasOn() || wallet.snow ? `  ${wallet.snow} SNOWFLAKES` : '');
 
 /* The pet food and potion slots in the top-right corner, left of the minimap
    (#975): you can see what you're drinking, what your pet would eat, and how
@@ -345,7 +347,7 @@ export function drawShop(): void {
   ctx.fillStyle = '#101a2e'; ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
   tinyText(ctx, 'SHOP', w / 2, by + 5, GOLD, 'center');
-  tinyText(ctx, `${wallet.coins}G`, bx + bw - 6, by + 5, GOLD, 'right');
+  tinyText(ctx, rows.some((r) => r.snow) ? `${wallet.snow} SNOW ${wallet.coins}G` : `${wallet.coins}G`, bx + bw - 6, by + 5, GOLD, 'right');
 
   // the two lists, shown as a tab bar under the title: the one showing wears
   // an underline, the same as the Esc menu's strip
@@ -365,7 +367,7 @@ export function drawShop(): void {
     const name = buying && r.key ? `${r.name} - ${keyName(r.key)}` : r.name;
     tinyText(ctx, name, bx + (item ? 20 : 9), y + 1, HI, 'left');
     tinyText(ctx, `x${r.count ?? stockCount(r)}`, bx + 140, y + 1, DIM, 'left');
-    tinyText(ctx, `${r.price}G`, bx + bw - 9, y + 1, buying && wallet.coins < r.price ? '#e07a8a' : GOLD, 'right');
+    tinyText(ctx, r.snow ? `${r.price} SNOW` : `${r.price}G`, bx + bw - 9, y + 1, buying && !affords(r) ? '#e07a8a' : r.snow ? SNOW : GOLD, 'right');
   });
   if (!rows.length) tinyText(ctx, 'YOUR BAG IS EMPTY', w / 2, by + head + 6, DIM, 'center');
 

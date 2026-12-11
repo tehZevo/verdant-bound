@@ -981,7 +981,8 @@ describe('the world map (Esc menu MAP page)', () => {
   });
 
   it('every town and area is on the map', () => {
-    expect(MAP.length).toBe(TOWNS.length + PATHS.length);
+    // the event town is seasonal, off the climb, and not on the map (#1580)
+    expect(MAP.length).toBe(TOWNS.filter((t) => !t.gate).length + PATHS.length);
   });
 
   it('a place you haven\'t been to is not shown', () => {

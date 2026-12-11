@@ -31,11 +31,12 @@ afterEach(() => {
 describe('the chair merchant', () => {
   it('keeps shop in about a third of the towns', () => {
     // a castle town counts if any of its wards has him
-    const withMerchant = TOWNS.filter((t) => [undefined, ...(t.wards ?? []).map((w) => w.id)].some((ward) => {
+    const climb = TOWNS.filter((t) => !t.gate); // not the event town (#1580)
+    const withMerchant = climb.filter((t) => [undefined, ...(t.wards ?? []).map((w) => w.id)].some((ward) => {
       gotoPlace(ward ? { town: t.id, ward } : { town: t.id });
       return (game.floor.npcs ?? []).some((n) => n.kind === 'chairs');
     }));
-    expect(withMerchant.length).toBe(Math.round(TOWNS.length / 3));
+    expect(withMerchant.length).toBe(Math.round(climb.length / 3));
   });
 
   it('the Porcelain Throne tops the list, the dearest chair', () => {

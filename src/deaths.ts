@@ -1,3 +1,4 @@
+import { mobLook } from './event';
 import { WORLD } from './config';
 import { surfaceBetween } from './physics';
 import { game } from './state';
@@ -130,7 +131,7 @@ export function addCorpse(m: Mob, k: number): void {
   const under = m.fly ? surfaceBetween(m.x, m.w, feet, WORLD.h) : null;
   const drop = under ? Math.max(0, under.y - feet) : 0;
   corpses.push({
-    name: m.type.n, recipe: deathOf(m.type),
+    name: mobLook(m.type.n), recipe: deathOf(m.type),
     x: m.x, feet, w: m.w, h: m.h, k, dir: m.dir < 0 ? -1 : 1, drop,
     age: 0, seed: (Math.random() * 1e9) | 0,
   });

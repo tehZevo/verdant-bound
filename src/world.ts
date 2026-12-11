@@ -17,6 +17,7 @@
    ============================================================ */
 
 import { BACKDROPS } from './backdrop';
+import { christmasOn } from './event';
 
 /** A town: its id, its name, and (only where no path leads in) the look it takes. */
 export interface Town {
@@ -41,6 +42,9 @@ export interface Town {
   pal?: number;
   /** A climbable shipwreck on a strip of beach west of the town (#1304). */
   wreck?: boolean;
+  /** An event town (#1580): off the climb, reached only while its event runs,
+   *  through a portal in this town (and back down to it). See event.ts. */
+  gate?: string;
 }
 
 /** Layout weights for a path's floors (missing layouts never roll). */
@@ -96,6 +100,9 @@ export const TOWNS: readonly Town[] = [
   // or up the chapel tower and the sky reef to an abbey
   { id: 'hollowmere', name: 'Hollowmere Town', look: 'Haunted Mansion' }, // a manor town, past the mansion
   { id: 'bellcourt', name: 'Bellcourt Abbey' },
+  // the Christmas event's stop (#1580), through a portal in Mossgate in December;
+  // last, so the towns before it keep their layouts and palettes
+  { id: 'jollyville', name: 'Jollyville', look: 'Craggy Mountains', rest: true, gate: 'mossgate' },
 ];
 
 // The straight 1-60: twelve areas of two to five floors each (the shortest at
@@ -149,6 +156,8 @@ export const isWarpable = (p: Path): boolean => p.name in BACKDROPS;
 
 /** The paths a town leads up into, left to right (backdrop-less ones hidden). */
 export const pathsFrom = (town: string): Path[] => PATHS.filter((p) => p.from.includes(town) && isWarpable(p));
+/** The event towns whose portal stands in a town (see Town.gate). */
+export const eventTowns = (town: string): Town[] => TOWNS.filter((t) => t.gate === town);
 /** The paths that end at a town (each gives it a way back down to the path's start). */
 export const pathsInto = (town: string): Path[] => PATHS.filter((p) => p.to.includes(town));
 
@@ -207,6 +216,8 @@ for (let q = [START_TOWN]; q.length;) {
   }
   q = next;
 }
+// an event town sits a step past the town its portal stands in
+for (const t of TOWNS) if (t.gate) DEPTH.set(t.id, (DEPTH.get(t.gate) ?? 0) + 1);
 /** How many paths up from the start a town is (the start is 0). */
 export const townDepth = (id: string): number => DEPTH.get(id) ?? 0;
 
@@ -245,6 +256,9 @@ export function cleanPlace(v: unknown): Place | null {
   const o = v as Record<string, unknown>;
   if (typeof o.town === 'string') {
     if (!isTownId(o.town)) return null;
+    // an event town out of season: back to the town its portal stands in
+    const gate = townById(o.town).gate;
+    if (gate && !christmasOn()) return { town: gate };
     const ward = typeof o.ward === 'string' && townById(o.town).wards?.some((w) => w.id === o.ward) ? o.ward : undefined;
     const room = typeof o.room === 'string' && o.room in ROOM_NAMES ? o.room as Room : undefined;
     return { town: o.town, ...(ward ? { ward } : {}), ...(room ? { room } : {}) };
@@ -301,6 +315,8 @@ export function nextPlace(p: Place): Place {
  *  its floors. In a town, the level of the floors just around it. */
 export function mobLevel(p: Place): number {
   if (isTown(p)) {
+    const gate = townById(p.town).gate;
+    if (gate) return mobLevel({ town: gate }); // an event town: its portal's town's
     const up = pathsFrom(p.town)[0], into = pathsInto(p.town)[0];
     return up ? up.lvl[0] : into ? into.lvl[1] : 1;
   }

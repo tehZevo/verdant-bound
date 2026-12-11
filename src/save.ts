@@ -1,5 +1,6 @@
 import { cheer, loadCheer } from './cheer';
 import { resetWallet, START_POTIONS, wallet } from './economy';
+import { EVENT_GEAR } from './event';
 import { cleanPlace, lastTown, START, START_TOWN, type Place } from './world';
 import { loadQuests, quests } from './quests';
 import type { Quest } from './quests';
@@ -42,6 +43,8 @@ export interface SaveData {
   town: string;
   /** Coins (absent in older saves: start empty). The potions are a stack in `inv`. */
   coins?: number;
+  /** Snowflakes, the Christmas event's currency (#1580); absent in older saves. */
+  snow?: number;
   /** v5 and earlier: the potions, before the grid held them as stacks. */
   potions?: { hp: number; mp: number };
   /** Active quests (absent in older saves: none). */
@@ -90,6 +93,7 @@ export function snapshot(): SaveData {
     stats: { ...player.stats }, ranks: { ...player.ranks }, job: player.job.job,
     town: lastTown(game.floor.place),
     coins: wallet.coins,
+    snow: wallet.snow,
     quests: quests.map((q) => ({ ...q })),
     petLicense: pet.licensed, petKind: pet.kind, petCustoms: pet.customs, petBought: [...pet.bought], petHats: [...pet.hats], petHat: pet.hat, petFed: pet.fed,
     chairs: [...chair.owned],
@@ -108,7 +112,9 @@ export function snapshot(): SaveData {
 const cleanGear = (v: unknown, kind: GearKind): GearItem | null => {
   const i = v as GearItem | undefined;
   if (!i || i.kind !== kind || !i.name) return null;
-  const item = gearFor(kind, int(i.lvl, 1, MAX_LEVEL, 1));
+  // an event piece (#1580) keeps its own name; the rest are rebuilt off the ladder
+  const own = EVENT_GEAR.find((g) => g.kind === kind && g.name === i.name);
+  const item: GearItem = own ? { ...own } : gearFor(kind, int(i.lvl, 1, MAX_LEVEL, 1));
   item.scrolls = cleanScrolls(i.scrolls, item);
   return item;
 };
@@ -212,6 +218,7 @@ export function apply(d: unknown): Place | null {
   recalcStats();
   player.hp = player.hpMax; player.mp = player.mpMax;
   wallet.coins = int(s.coins, 0, 1e9, 0);
+  wallet.snow = int(s.snow, 0, 1e9, 0);
   loadQuests(s.quests);
   loadPets(s.petLicense, s.petKind, s.petCustoms, s.petBought, s.petHats, s.petHat, s.petFed);
   loadChair(s.chairs ?? (s.chair ? [s.chair] : []), s.chair);

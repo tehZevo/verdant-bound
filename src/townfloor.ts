@@ -1,9 +1,11 @@
 import { NPC_R } from './economy';
 import { FLOOR_W, REST_W, WORLD, TILE } from './config';
-import { pathsFrom, pathsInto, placeName, ROOM_NAMES, SAGE_ROOMS, sageJob, townById, townIndex, type Place, type Room } from './world';
+import { christmasOn } from './event';
+import { eventTowns, pathsFrom, pathsInto, placeName, ROOM_NAMES, SAGE_ROOMS, sageJob, townById, townIndex, type Place, type Room } from './world';
 import { DOOR_W } from './roomfloor';
 import type { Rng } from './rng';
 import { makeShape } from './floorshape';
+import { climbBox, npcBox, overlaps, portalBox } from './overlap';
 import { GEN_H, groundSlab } from './floorframe';
 import type { Climbable, Decor, DecorKind, Floor, Npc, Platform, Portal } from './types';
 
@@ -67,6 +69,9 @@ interface TownKit {
   /** The sage's building (#1480), in the town that has a sage: its facade at
    *  (x, y), its doorway leading in to him. False where the town has none. */
   sage: (x: number, y: number) => boolean;
+  /** Santa, the event town's shopkeeper (#1580), standing outdoors with a
+   *  Christmas tree beside him. False (and nobody placed) in any other town. */
+  santa: (x: number, y: number) => boolean;
 }
 
 /** Lay out one town plan's decks, climbs, NPCs and decor, returning where its
@@ -244,8 +249,9 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
  *  way down stands on the dais, where a full town's warp would (#1310, #1547
  *  — the rest has no warp). */
 function buildRest(k: TownKit): { x: number; y: number } {
-  const { G, T, at, deco, shop } = k;
-  shop(at(11) + 4, G);
+  const { G, T, at, deco, shop, santa } = k;
+  // an event town's shopkeeper stands out in the open (#1580): no building
+  if (!santa(at(11) + 4, G)) shop(at(11) + 4, G);
   deco('lamp', at(4), G); deco('flowers', at(14) + 4, G); deco('bench', at(16), G);
   return { x: at(16) + T / 2, y: G };
 }
@@ -322,6 +328,12 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     gates.push({ ...P(x, y, inside, ROOM_NAMES[room]), w: DOOR_W, gate: true });
   };
   const shop = (x: number, y: number): void => building('shop', x, y);
+  const santa = (x: number, y: number): boolean => {
+    if (!townById(town).gate) return false;
+    npcs.push({ x, y, kind: 'shop', name: 'SANTA', look: 'santa' });
+    deco('xmastree', x - 2 * T, y);
+    return true;
+  };
   const sage = (x: number, y: number): boolean => {
     const job = sageJob(town);
     if (job) building(SAGE_ROOMS[job], x, y);
@@ -341,16 +353,32 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   const dummyLadder: Climbable = { x: at(COLS - 1), y1: perchTop, y2: stepTop };
 
   // The plan's decks, climbs, NPCs and decor, and where its way down sits.
-  const downAt = buildPlan(plan, { G, T, level, at, ladder, rope, npc, deco, gate, shaped, shop, sage });
+  const downAt = buildPlan(plan, { G, T, level, at, ladder, rope, npc, deco, gate, shaped, shop, sage, santa });
   // ways up, one per area that starts here, each labelled with where it leads
   // and the level of the enemies on the first floor: along the ground (see
   // doorX), or where the plan puts them (a castle's gates hold its ground).
   // An area entered at a no-stop seam (`next`) is reached by climbing through the
   // area below it, not by a door of its own, so it gets no way up here.
-  const ups = (main ? pathsFrom(town) : []).filter((p) => !p.next).map((p, i) => {
+  const ups: Portal[] = (main ? pathsFrom(town) : []).filter((p) => !p.next).map((p, i) => {
     const to: Place = { path: p.id, floor: 1 }, spot = downAt.ups?.[i] ?? { x: doorX(i), y: G };
     return { ...P(spot.x, spot.y, to, placeName(to)), lvl: p.lvl[0] };
   });
+  // while an event runs, its town's portal stands along the ground after the
+  // ways up (#1580): a blue pad, like a ward's gate
+  // (or the nearest spot left of there that is clear of everyone and everything)
+  if (main && christmasOn()) {
+    for (const t of eventTowns(town)) {
+      const to: Place = { town: t.id };
+      const at = (x: number): Portal => ({ ...P(x, G, to, placeName(to)), gate: true });
+      const clear = (q: Portal): boolean =>
+        !npcs.some((n) => overlaps(portalBox(q), npcBox(n)))
+        && ![...ladders, ...ropes, dummyLadder].some((c) => overlaps(portalBox(q), climbBox(c)))
+        && ![...ups, ...gates].some((o) => overlaps(portalBox(q), portalBox(o)));
+      let x = doorX(ups.length);
+      while (x > T && !clear(at(x))) x -= 4;
+      ups.push(at(x));
+    }
+  }
   // a way down to the town below, once per distinct town: the two areas of a gap
   // both climb down to the same start town, so a second way down would be a
   // duplicate door (the start town is the bottom of the world: none). Only
@@ -358,8 +386,9 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // finds (#1310) — a full town's way back is its warp (#1476), so
   // the plan's spot on the highest level goes unused there.
   const rest = plan === 'rest';
-  const downTowns = rest
-    ? [...new Set((main ? pathsInto(town) : []).map((p) => p.from[0]))]
+  const eventGate = townById(town).gate;
+  const downTowns = eventGate ? [eventGate] // an event town's way back: to its portal's town
+    : rest ? [...new Set((main ? pathsInto(town) : []).map((p) => p.from[0]))]
     : [];
   // The dais (#1547): a stone platform four tiles wide and one high in the
   // middle of the square, that the town's warp and its arrivals share. You

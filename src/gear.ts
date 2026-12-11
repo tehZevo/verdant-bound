@@ -1,6 +1,7 @@
 import { GEAR_POOL, INVASION, P, POTION_POOL, SCROLL_BONUS, SCROLL_TIERS } from './config';
 import { MAX_LEVEL, recalcStats, statTotal } from './progress';
-import { COIN_LIFE, coinOnce, fallDrop, flight, potionStock, queueDrop, type DropFlight } from './economy';
+import { COIN_LIFE, coinOnce, fallDrop, flight, potionStock, queueDrop, wallet, type DropFlight } from './economy';
+import { christmasOn, SNOWFLAKE, SNOW_RATE } from './event';
 import { addGear, addPotion, addTrophy, CARRY_MAX, clearInventory, invFull, inventory, itemLabel, potionCount, type FloorItem } from './inventory';
 import { game, player } from './state';
 import { FEED_ITEM, feedMsg } from './feed';
@@ -272,6 +273,8 @@ export function dropGear(m: Mob): void {
   // Each trophy on the mob's list rolls on its own, at the game's trophy rate.
   for (const trophy of m.type.drops ?? ['Trophy'])
     if (Math.random() < t.trophy) drop({ what: 'trophy', trophy, count: 1 });
+  // in December every enemy may drop a snowflake, the event's currency (#1580)
+  if (christmasOn() && !m.training && Math.random() < SNOW_RATE) drop({ what: 'trophy', trophy: SNOWFLAKE, count: 1 });
   // Gear and potions come from the game's shared pools, not the mob's row,
   // and a piece of gear is made for the mob that drops it (#1572).
   for (const kind of ['weapon', 'armor'] as const)
@@ -309,6 +312,7 @@ export function takeGear(d: GearDrop, byPet = false): boolean {
   if (!takeable(d.item)) return false;
   if (d.item.what === 'gear') equip(d.item.gear);
   else if (d.item.what === 'potion') addPotion(d.item.potion, d.item.count, d.item.tier);
+  else if (d.item.trophy === SNOWFLAKE) wallet.snow += d.item.count; // currency: to the wallet, not the bag
   else addTrophy(d.item.trophy, d.item.count);
   gearDrops.splice(gearDrops.indexOf(d), 1);
   carrying.push({ x: d.x, y: d.y, item: d.item, t: 0, byPet });
