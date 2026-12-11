@@ -399,7 +399,8 @@ export const itemDesc = (item: Sellable): string =>
         : `DEF ${Math.round(armorDef(item.gear))}`;
 
 /** The shop's sell list: everything in the bag, in the grid's own order, so a
- *  mob's drop sells in any town. A stack sells whole, in one tap. */
+ *  mob's drop sells in any town. A stack's rows carry its count; a quantity
+ *  picks how many peel. */
 export function sellList(): ShopRow[] {
   const rows: ShopRow[] = [];
   inventory.forEach((item, slot) => {
@@ -530,9 +531,9 @@ export function shopCompare(): ShopCompare | null {
 
 /** Z on a sell row: gear that would beat what you wear asks first (#1221),
  *  and spare gear, potions and trophies sell straight away. `n` is the
- *  quantity dialog's count (#1516): a potion or pet food stack peels one at
- *  a time, up to what the bag holds; gear and trophy stacks sell as the
- *  single transaction they are. */
+ *  quantity dialog's count (#1516): a potion, pet food or trophy stack peels
+ *  one at a time, up to what the bag holds; gear sells as the single
+ *  transaction it is. */
 function sellRow(row: ShopRow, n = 1): void {
   const g = row.item;
   if (g && beatsEquipped(g)) {
@@ -542,13 +543,13 @@ function sellRow(row: ShopRow, n = 1): void {
   for (let i = 0; i < n; i++) if (!sell(row)) break;
 }
 
-/** Sell one of the row's item: a whole piece off the grid, one potion off its
- *  stack. The rows come from the bag, so the row is there as long as the
- *  window's cursor points at it. */
+/** Sell one of the row's item: a whole piece off the grid, one potion, food
+ *  or trophy off its stack. The rows come from the bag, so the row is there
+ *  as long as the window's cursor points at it. */
 export function sell(row: ShopRow): boolean {
   const slot = inventory[row.slot ?? -1];
   if (!slot) return false;
-  if (slot.what === 'potion' || slot.what === 'food') {
+  if (slot.what === 'potion' || slot.what === 'food' || slot.what === 'trophy') {
     if (slot.count <= 0) return false;
     useOne(slot); // the last one sold takes the slot with it
   } else inventory.splice(row.slot!, 1);
@@ -609,14 +610,15 @@ export function shopInput(dt: number): void {
 }
 
 /** The most the quantity dialog can take for a row (#1516): gear is a single
- *  item; on the sell side a potion or pet food stack peels one at a time, up
- *  to what the bag holds, and anything sold whole (a trophy stack) is one;
- *  on the buy side the wallet caps it at what it can cover. At most 99. */
+ *  item; on the sell side a potion, pet food or trophy stack peels one at a
+ *  time, up to what the bag holds; on the buy side the wallet caps it at what
+ *  it can cover. At most 99. */
 export function qtyMax(row: ShopRow): number {
   if (row.item) return 1;
   if (shop.selling) {
     const item = row.slot !== undefined ? inventory[row.slot] : undefined;
-    return item?.what === 'potion' || item?.what === 'food' ? Math.min(99, row.count ?? 1) : 1;
+    return item?.what === 'potion' || item?.what === 'food' || item?.what === 'trophy'
+      ? Math.min(99, row.count ?? 1) : 1;
   }
   return Math.min(99, Math.floor(wallet.coins / row.price));
 }
