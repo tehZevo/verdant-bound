@@ -6,6 +6,7 @@ import { chance, hashStr, intIn, pick, range, seeded } from './rng';
 import { surfaceYAt } from './surface';
 import { makeShape, groundShape, SHAPES, type Shape } from './floorshape';
 import { GEN_H, groundSlab, trim } from './floorframe';
+import { shopRoom } from './roomfloor';
 import { townFloor } from './townfloor';
 import { climbBox, overlaps, portalBox } from './overlap';
 import type { Climbable, Floor, MobType, Platform, Portal, Spawn } from './types';
@@ -571,6 +572,7 @@ export function generateFloor(place: Place): Floor {
   // player in a channel gets the same layout. Everything below draws from it
   // in a fixed order: that order is part of the layout.
   const rng = seeded(hashStr(seedId));
+  if (isTown(place) && place.room) return trim(shopRoom(place));
   if (isTown(place)) return trim(townFloor(place.town, rng, place.ward));
   WORLD.w = FLOOR_W; // the floor before may have been a rest's, narrower (#1538)
   const ground = groundSlab();

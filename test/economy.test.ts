@@ -406,7 +406,7 @@ describe('the shop', () => {
     release();
     arena(5);
     emptyWallet();
-    gotoPlace(START);
+    gotoPlace({ ...START, room: 'shop' }); // the shopkeeper keeps shop indoors (#1479)
   });
   afterEach(() => {
     if (shop.qtyOpen) tap('escape');
@@ -414,7 +414,7 @@ describe('the shop', () => {
     release();
   });
 
-  it('every town has a shopkeeper, standing clear of portals, ladders and ropes', () => {
+  it('the shopkeeper stands clear of the shop\'s exit', () => {
     const f = game.floor;
     const busy = [
       ...f.portals.map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]),

@@ -54,8 +54,9 @@ describe('quest boards', () => {
       const f = game.floor, b = f.npcs?.find((n) => n.kind === 'board');
       if (t.rest) { expect(b, t.name).toBeUndefined(); continue; }
       expect(b, t.name).toBeTruthy();
+      // a portal on a deck over the board (the market's shop door) stands clear of it
       const busy = [
-        ...f.portals.map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]),
+        ...f.portals.filter((q) => q.y === b!.y).map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]),
         ...f.ladders.map((l) => [l.x - 7, l.x + 7]),
         ...f.ropes.map((r) => [r.x - 7, r.x + 7]),
       ];
