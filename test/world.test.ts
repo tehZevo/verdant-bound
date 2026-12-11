@@ -120,6 +120,29 @@ describe('physics', () => {
     expect(failures).toEqual([]);
   });
 
+  it('every shape ends in two flat columns each side and its summit row peaks in a flat pair, both ways and mirrored (#1672)', () => {
+    const failures: string[] = [];
+    for (const kind of SHAPES) for (const mirror of [false, true]) {
+      const shape = makeShape(kind, 64, 400, 0, mirror, seeded(1));
+      const colTop = (x: number): Platform | undefined =>
+        shape.tiles.filter((t) => t.x === x).sort((a, b) => a.y - b.y)[0];
+      const lo = Math.min(...shape.tiles.map((t) => t.x));
+      const hi = Math.max(...shape.tiles.map((t) => t.x));
+      // two flat columns at each end of the mass
+      for (const x of [lo, lo + TILE, hi - TILE, hi]) {
+        const t = colTop(x);
+        if (!t || t.slope) failures.push(`${kind}${mirror ? ' mirrored' : ''}: column x=${x} does not end in a flat tile`);
+      }
+      // the summit row peaks in a pair of flat tiles, so a climb topping off
+      // anywhere on it always has a flat tile beside it (#1149, #1672)
+      const minY = Math.min(...shape.tiles.map((t) => t.y));
+      const summit = shape.tiles.filter((t) => t.y === minY && !t.slope && !t.inner);
+      const paired = summit.some((t) => summit.some((n) => n !== t && Math.abs(n.x - t.x) === TILE));
+      if (!paired) failures.push(`${kind}${mirror ? ' mirrored' : ''}: summit row has no flat pair`);
+    }
+    expect(failures).toEqual([]);
+  });
+
   it('a down-jump then Glide never falls back through the platform you dropped from', () => {
     const failures: string[] = [];
     for (const n of [1, 2, 4]) {
@@ -530,7 +553,7 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('climbs top off a tile with a flat tile beside it, when the top has a pair', () => {
+  it('climbs top off a tile with a flat tile beside it, on every path\'s floors (#1149, unconditional since #1672)', () => {
     const bad: string[] = [];
     for (const n of pathFloors) {
       gotoPlace(climb(n));
@@ -546,12 +569,12 @@ describe('floor layouts', () => {
         // rule below is about flat summits only
         if (top.slope) continue;
         // the block's on-screen flat summit row (what the generator picks from),
-        // not just the tile the climb hangs from
+        // not just the tile the climb hangs from. Every profile's summit row
+        // carries a flat pair (#1672), so this holds unconditionally.
         const row = f.platforms.filter((t) => t.block === top!.block && t.y === top!.y && !t.slope
           && t.x >= 0 && t.x + TILE <= WORLD.w);
         const hasNeighbour = row.some((t) => t !== top && Math.abs(t.x - top!.x) === TILE);
-        const anyPair = row.some((a) => row.some((b) => b !== a && Math.abs(a.x - b.x) === TILE));
-        if (anyPair && !hasNeighbour) bad.push(`floor ${n}: block ${top!.block} top at x=${top!.x}`);
+        if (!hasNeighbour) bad.push(`floor ${n}: block ${top!.block} top at x=${top!.x}`);
       }
     }
     expect(bad).toEqual([]);
