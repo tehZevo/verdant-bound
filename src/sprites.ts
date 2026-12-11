@@ -73,6 +73,26 @@ const snailHurt = (): Sprite => grid(marked(snailRows(0), [
   [11, 4, 'k'], [12, 4, 'k'], [13, 4, 'k'], [13, 5, 'k'], [13, 6, 'k'],
 ]), SNAIL_PAL);
 
+/* Festive Snail (#1580): the Garden Snail for the Christmas event, a string
+   of lights looped over its shell, the bulbs twinkling through red, gold and
+   green as it glides. */
+const FESTIVE_BULBS = [[1, 1], [4, 0], [7, 1], [2, 4], [5, 5], [7, 3]] as const;
+const FESTIVE_WIRE: [number, number][] = [[2, 1], [3, 1], [5, 1], [6, 1], [1, 2], [1, 3], [3, 5], [4, 5], [6, 4], [7, 2]];
+const FESTIVE_HUES = ['r', 'y', 'g'];
+const festiveRows = (rows: string[], beat: number): string[] => marked(rows, [
+  ...FESTIVE_WIRE.map(([x, y]): [number, number, string] => [x, y + 1, 'v']),
+  ...FESTIVE_BULBS.map(([x, y], i): [number, number, string] => [x, y + 1, FESTIVE_HUES[(i + beat) % 3]]),
+]);
+const FESTIVE_PAL = { ...SNAIL_PAL, v: '#1e4a2a', r: '#ff4a4a', y: '#ffd84a', g: '#5aff7a' };
+const festiveSprite = (f: number): Sprite => grid(festiveRows(snailRows(f), f), FESTIVE_PAL);
+const festiveIdle = (i: number): Sprite => grid(festiveRows(marked(snailRows(0), [
+  [], [[11, 0, '.'], [13, 0, '.'], [11, 1, 'k'], [13, 1, 'k']], [], [[11, 0, '.'], [13, 0, '.'], [10, 0, 'k'], [12, 0, 'k']],
+][i] as [number, number, string][]), i), FESTIVE_PAL);
+const festiveHurt = (): Sprite => grid(festiveRows(marked(snailRows(0), [
+  [11, 0, '.'], [13, 0, '.'], [11, 1, '.'], [13, 1, '.'], [11, 2, '.'], [13, 2, '.'],
+  [11, 4, 'k'], [12, 4, 'k'], [13, 4, 'k'], [13, 5, 'k'], [13, 6, 'k'],
+]), 0), FESTIVE_PAL);
+
 /** A four-legged trotter: on a stride the body lifts 1px and the legs splay. */
 function quadruped(s: Sprite, f: number, legs: [number, number], legY: number, legW: number, col: string): number {
   const up = f % 2, lean = f === 1 ? 1 : f === 3 ? -1 : 0;
@@ -338,6 +358,7 @@ const artMob = (name: string, fps: number): MobAnim => {
 /** Every base enemy's painter: its frames in order, how fast they play, and its hurt pose. */
 export const MOB_GEN: Record<string, () => MobAnim> = {
   'Garden Snail': () => anim(snailSprite, 4, 6, snailHurt, snailIdle),
+  'Festive Snail': () => anim(festiveSprite, 4, 6, festiveHurt, festiveIdle),
   'Boar': () => anim(pigSprite, 4, 9, pigHurt),
   'Wisp': () => anim(wispSprite, 4, 8, wispHurt),
   'Iron Hog': () => anim(hogSprite, 4, 7, hogHurt),
