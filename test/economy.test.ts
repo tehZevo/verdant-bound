@@ -616,6 +616,23 @@ describe('the shop', () => {
     expect(inventory).toHaveLength(1); // the stack stays in the grid
   });
 
+  it('a stack sale chirps once, not once per item (#1626)', () => {
+    clearGear();
+    addPotion('hp', 5);
+    const chirp = vi.spyOn(sfx, 'coin').mockImplementation(() => {});
+    standAt(keeper());
+    tap('up');
+    tap('right'); // the SELL side: the potion stack is row one
+    tap('z'); // the dialog opens at 01
+    tap('up'); tap('up');
+    expect(shop.qty).toBe(3);
+    wallet.coins = 0;
+    tap('z');
+    expect(wallet.coins).toBe(3 * sellList()[0].price); // three items leave the bag
+    expect(chirp).toHaveBeenCalledTimes(1); // ...and the sale chirps once
+    vi.restoreAllMocks();
+  });
+
   it('selling the last one off a stack takes the slot with it', () => {
     clearGear();
     addPotion('hp', 1);
@@ -654,6 +671,7 @@ describe('the shop', () => {
     const bow = gearFor('weapon', 20);
     inventory.push({ what: 'gear', gear: bow });
     gear.weapon = gearFor('weapon', 10); // what you wear is the worse piece
+    const chirp = vi.spyOn(sfx, 'coin').mockImplementation(() => {});
     standAt(keeper());
     tap('up');
     tap('right'); // over to the SELL side: the bow is your whole bag
@@ -666,6 +684,8 @@ describe('the shop', () => {
     expect(confirmUi.open).toBe(false);
     expect(wallet.coins).toBe(Math.round(gearPrice(20, 'weapon') / 2));
     expect(inventory).toHaveLength(0);
+    expect(chirp).toHaveBeenCalledTimes(1); // the confirmed sale chirps once
+    vi.restoreAllMocks();
   });
 
   it('saying no to the warning sells nothing, and armour warns in DEF', () => {

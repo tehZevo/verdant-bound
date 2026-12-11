@@ -532,14 +532,21 @@ export function shopCompare(): ShopCompare | null {
  *  and spare gear, potions and trophies sell straight away. `n` is the
  *  quantity dialog's count (#1516): a potion or pet food stack peels one at
  *  a time, up to what the bag holds; gear and trophy stacks sell as the
- *  single transaction they are. */
+ *  single transaction they are. The sale chirps once, not once per item (#1626). */
 function sellRow(row: ShopRow, n = 1): void {
   const g = row.item;
   if (g && beatsEquipped(g)) {
-    openConfirm(`SELL THIS GEAR? IT WOULD RAISE YOUR ${g.kind === 'weapon' ? 'WATT' : 'DEF'}`, () => { sell(row); });
+    openConfirm(`SELL THIS GEAR? IT WOULD RAISE YOUR ${g.kind === 'weapon' ? 'WATT' : 'DEF'}`, () => {
+      if (sell(row)) sfx.coin();
+    });
     return;
   }
-  for (let i = 0; i < n; i++) if (!sell(row)) break;
+  let sold = false;
+  for (let i = 0; i < n; i++) {
+    if (!sell(row)) break;
+    sold = true;
+  }
+  if (sold) sfx.coin();
 }
 
 /** Sell one of the row's item: a whole piece off the grid, one potion off its
@@ -553,7 +560,6 @@ export function sell(row: ShopRow): boolean {
     useOne(slot); // the last one sold takes the slot with it
   } else inventory.splice(row.slot!, 1);
   wallet.coins += row.price;
-  sfx.coin();
   return true;
 }
 
