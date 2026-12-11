@@ -378,7 +378,10 @@ export const MOB_TYPES: MobType[] = [
   // Sunken Ruins (the ruins, Lv.36-40)
   { n: 'Ruin Guardian', lvl: 36, hp: 125, ...mobSize('Ruin Guardian'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#5a7a7a', drops: ['Ruin Brick'] },
   { n: 'Ruin Sentinel', lvl: 40, hp: 150, ...mobSize('Ruin Sentinel'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#8a7a4a', drops: ['Sentinel Sigil'] },
-  // Craggy Mountains
+  // The Hawk is shelved (#1647): Craggy Mountains was its only area and it is
+  // the area's only flying mob. It stays in the registry — stats, drops and art
+  // intact — but no area names it (AREA_MOBS below), so it fields nowhere
+  // until an area takes it.
   { n: 'Hawk', lvl: 36, hp: 90, ...mobSize('Hawk'), tier: 'S', body: 'wide', spd: 110, dmg: 2.8, col: '#8a5a34', fly: true, drops: ['Hawk Feather'] },
   // Dreamwood (the moth and fox, Lv.41-45)
   { n: 'Dream Moth', lvl: 41, hp: 80, ...mobSize('Dream Moth'), tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#c8b0e8', fly: true, drops: ['Dream Dust'] },
@@ -455,7 +458,7 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Canopy Climb': ['Canopy Slime', 'Vine Slime'],
   'Heartwood Hollow': ['Sap Slime', 'Borer Beetle', 'Glowmoth'],
   'Misty Riverbank': ['Frog', 'Otter', 'Poison Frog'],
-  'Craggy Mountains': ['Goooat', 'Raaaam', 'Hawk'],
+  'Craggy Mountains': ['Goooat', 'Raaaam'],
   'Murky Swamp': ['Slime', 'Bog Slime'],
   'Mushroom Grotto': ['Mushling', 'Spore Puff', 'Toadstool'],
   'Sunken Ruins': ['Ruin Guardian', 'Ruin Sentinel'],
