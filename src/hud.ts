@@ -11,7 +11,7 @@ import { drawWarp } from './warpdraw';
 import { deathUi, drawDeath } from './deathui';
 import { drawBoard, drawPotions, drawShop, drawTrainer, questLines, walletLine } from './economydraw';
 import { board } from './quests';
-import { P, SKILLS, SKILL_BAR } from './config';
+import { INVASION, P, SKILLS, SKILL_BAR } from './config';
 import { AIR_FORM } from './castrules';
 import { READY_FLASH, USE_FLASH } from './state';
 import { placeWithFloor } from './world';
@@ -206,6 +206,9 @@ function drawTopLeft(pad: number): number {
   // someone cheered us: +10% EXP for a while
   const cheerMs = cheerLeftMs();
   if (cheerMs) { text(ctx, `Cheer +${CHEER.EXP * 100}% EXP ${minutes(cheerMs)}`, pad, ly, 1, '#ffb3e6', 'left'); ly += 9; }
+  // an invasion runs: its elites are on the floor and every drop is multiplied
+  const inv = game.invasion;
+  if (inv) { text(ctx, `INVASION ${INVASION.DROP_MULT}x LOOT ${Math.ceil(inv.t)}s`, pad, ly, 1, '#ff9f9f', 'left'); ly += 9; }
   // coins and potions
   tinyText(ctx, walletLine(), pad, ly, '#ffd166'); // tiny (#1545)
   ly += 9;

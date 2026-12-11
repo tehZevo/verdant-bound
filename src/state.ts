@@ -1,6 +1,6 @@
-import { CAM, ELITE, FX_DUR, MOB_BY_NAME, MOB_TYPES, P, SKILLS, SKILL_ORDER, startsLearned, TILE, WORLD } from './config';
-import { areaOf, isIcy, isTown, samePlace, sageTown, START, type Place } from './world';
-import { generateFloor } from './floor';
+import { CAM, ELITE, FX_DUR, INVASION, MOB_BY_NAME, MOB_TYPES, P, SKILLS, SKILL_ORDER, startsLearned, TILE, WORLD } from './config';
+import { areaOf, isIcy, isTown, relatedAreas, samePlace, sageTown, START, type Place } from './world';
+import { areaMobs, generateFloor } from './floor';
 import { expToNext, jobForLevel, mobExp, nextJob, recalcStats, SKILL_PICK_EVERY, statsForLevel } from './progress';
 import { baseWatt } from './gear';
 import { FEED_ITEM, feedMsg } from './feed';
@@ -91,6 +91,11 @@ export const game = {
   time: 0,
   /** Seconds since the last enemy wave. */
   waveT: 0,
+  /** The running invasion (see startInvasion): the related area whose elites
+   *  flood this floor, their roster, and the seconds it has left. */
+  invasion: null as { area: string; mobs: MobType[]; t: number } | null,
+  /** Seconds until the next invasion can strike (see tickInvasion). */
+  invasionT: 0,
   kills: 0,
   /** Areas whose boss you've beaten: their way up stays open, so re-entering
    *  the area doesn't put the boss back (see boss.ts). Saved. */
@@ -107,6 +112,10 @@ export const game = {
   pause: null as PauseMenu | null,
   view: { w: 1280, h: 720, sx: 1, sy: 1 },
 };
+
+// The first invasion's roll (see tickInvasion): the timer counts down from
+// here while no invasion is running.
+rollInvasion(INVASION.FIRST);
 
 /** How far a mob's centre may go: its platform's walkable extent (tile
  *  edges), inside the map. */
@@ -214,6 +223,61 @@ export function spawnWave(): void {
     spawnGroup(room[Math.floor(Math.random() * room.length)], 1);
     left--;
   }
+  // an invasion's elites ride along with the floor's own waves until it ends
+  const inv = game.invasion;
+  if (inv) for (let i = 0; i < INVASION.PER_WAVE; i++) spawnInvader(inv.mobs);
+}
+
+/* ---------------- invasions (#1578) ----------------
+   Now and then a floor is struck by an invasion: elites of a related area
+   (see relatedAreas in world.ts) flood its platforms, and the whole map's
+   drop rates are multiplied for its duration (see dropTable in gear.ts).
+   The roll is random and runs on the fixed step (see tickWaves in
+   update.ts); a town, with no platforms of its own to field the invaders,
+   is passed over and the roll comes again. */
+
+/** Set the next invasion's roll: a random wait within the range. */
+function rollInvasion(range: readonly [number, number]): void {
+  game.invasionT = range[0] + Math.random() * (range[1] - range[0]);
+}
+
+/** Drop one elite of an invasion's roster onto a random platform. */
+function spawnInvader(mobs: MobType[]): void {
+  const zones = game.floor.spawns;
+  if (!zones.length) return;
+  const z = zones[Math.floor(Math.random() * zones.length)];
+  spawnMob(z, mobs[Math.floor(Math.random() * mobs.length)], true);
+}
+
+/** An invasion strikes this floor: a flood of the invader's elites across its
+ *  platforms, and the whole map's drop rates multiplied while it runs. */
+function startInvasion(): void {
+  const candidates = relatedAreas(game.floor.place)
+    .map((area) => ({ area, mobs: areaMobs(area) }))
+    .filter((c) => c.mobs.length >= 2);
+  if (!game.floor.spawns.length || !candidates.length) { rollInvasion(INVASION.EVERY); return; }
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  game.invasion = { area: pick.area, mobs: pick.mobs, t: INVASION.DUR };
+  // the flood: a surge of the invader's elites, a share of the floor's budget
+  const n = Math.max(INVASION.FLOOD_MIN, Math.round(floorBudget() * INVASION.FLOOD_FRAC));
+  for (let i = 0; i < n; i++) spawnInvader(pick.mobs);
+  bannerMsg('AN INVASION!', `${pick.area.toUpperCase()} ELITES - ${INVASION.DROP_MULT}x LOOT`);
+  feedMsg(`Elites of ${pick.area} flood the floor!`);
+}
+
+/** The invasion clock, on the fixed step: while no invasion runs, a random
+ *  timer counts down to the next strike; while one runs, its duration counts
+ *  down to the waves returning to normal (and the next roll being set). */
+export function tickInvasion(dt: number): void {
+  const inv = game.invasion;
+  if (inv) {
+    if ((inv.t -= dt) > 0) return;
+    game.invasion = null;
+    feedMsg(`${inv.area} elites fall back - the waves are normal again.`);
+    rollInvasion(INVASION.EVERY);
+    return;
+  }
+  if ((game.invasionT -= dt) <= 0) startInvasion();
 }
 
 /** Replace the current floor with a freshly generated one and populate mobs. */
@@ -255,6 +319,9 @@ export function gotoPlace(place: Place, from?: Place): void {
   game.timers.length = 0;
   game.dmgNums.length = 0;
   game.waveT = 0;
+  // an invasion is this floor's: leaving ends it, and the next roll is set
+  // (the countdown only runs between invasions, see tickInvasion)
+  if (game.invasion) { game.invasion = null; rollInvasion(INVASION.EVERY); }
   spawnStart();
   spawnBoss();
   spawnDummy();

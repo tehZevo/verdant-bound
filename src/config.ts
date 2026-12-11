@@ -499,6 +499,21 @@ export const NIGHT_TABLES: Record<string, string[]> = {};
 export const DUMMY_DPS = { GAP: 2, MIN_T: 1, BEST_MIN: 3 } as const;
 export const ELITE = { CHANCE: 1 / 25, SCALE: 1, SPD: 1.2, HP: 5, DMG: 1.5, EXP: 5, COINS: 5 } as const; // rarer, tougher, quicker, richer: 1/25, the same size, 20% faster, 5x HP, 1.5x damage, 5x EXP, 5 piles (#1022)
 
+/* ---------------- invasions (#1578) ----------------
+   Now and then a floor is struck by an invasion: elites of a related area
+   (see relatedAreas in world.ts) flood its platforms, and the whole map's
+   drop rates are multiplied while they run. The roll is random — there is
+   no summon item — and the waves return to normal once the duration is up. */
+export const INVASION = {
+  FIRST: [120, 240] as [number, number], // s before the first invasion can strike (random within the range)
+  EVERY: [180, 360] as [number, number], // s between one invasion ending and the next being able to strike
+  DUR: 60,         // s an invasion lasts before the waves return to normal
+  DROP_MULT: 5,    // the whole map's drop rates are multiplied by this while it runs
+  FLOOD_MIN: 4,    // the fewest elites the initial flood brings...
+  FLOOD_FRAC: 1 / 3, // ...and a share of the floor's mob budget beyond that
+  PER_WAVE: 1,     // extra invader elites each normal wave brings while it runs
+} as const;
+
 /* ============================================================
    POWDERS AND SCROLLS (#821)
    The scrolling system's items. A trophy melts into the powder of its

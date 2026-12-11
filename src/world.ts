@@ -153,6 +153,33 @@ export const seamFrom = (p: Path): Path | undefined => (p.next ? pathById(p.next
 /** The paths whose last floor leads into a path's first, at a no-stop seam. */
 export const seamInto = (p: Path): Path[] => PATHS.filter((q) => q.next === p.id);
 
+/** Two paths share a town: one's from or to list names a town the other's does. */
+const sharesTown = (a: Path, b: Path): boolean =>
+  [...a.from, ...a.to].some((t) => b.from.includes(t) || b.to.includes(t));
+
+/** The paths neighbouring a path: those sharing a town with it, and those
+ *  meeting it at a no-stop seam (`next` names the path whose last floor leads
+ *  into this one's first, so a seam runs in both directions). */
+function pathNeighbours(p: Path): Path[] {
+  return PATHS.filter((q) => q.id !== p.id && (sharesTown(q, p) || q.next === p.id || p.next === q.id));
+}
+
+/** The areas related to a place's own: the areas of the paths that touch its
+ *  town — a floor's own path, or a town's ways up and down — and the paths
+ *  meeting those at a no-stop seam. Its own area is never among them.
+ *  Invasions field their elites from these (see #1578). */
+export function relatedAreas(p: Place): string[] {
+  const own = areaOf(p);
+  const touching: Path[] = isTown(p)
+    ? PATHS.filter((q) => q.from.includes(p.town) || q.to.includes(p.town))
+    : [pathById(p.path)].filter((q): q is Path => q !== undefined);
+  const out: string[] = [];
+  for (const q of touching)
+    for (const r of [q, ...pathNeighbours(q)])
+      if (r.name !== own && !out.includes(r.name)) out.push(r.name);
+  return out;
+}
+
 /** The level you reach a town at: the top of the band of the paths that end
  *  there (the start town is Lv.1). */
 export const townLevel = (id: string): number => Math.max(1, ...pathsInto(id).map((p) => p.lvl[1]));
