@@ -14,7 +14,7 @@
    ============================================================ */
 
 import { VARIANT_ART } from './variantart';
-import { bat, bee, blossom, doll, fox, frog, horned, manta, moth, mouse, otter, rabbit, shroom, teddy, type Pose } from './mobcritters';
+import { bat, bee, blossom, doll, fox, frog, horned, manta, moth, mouse, otter, rabbit, shroom, snowman, teddy, type Pose } from './mobcritters';
 
 export type MobPaint = (x: number, y: number, col: string, w?: number, h?: number) => void;
 
@@ -402,6 +402,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Otter: { look: L(22, 12, '#8a5a34', '#6a4024', '#e8d0b0', '#101010', '#6a4024'), plan: species('quad', { tail: true, snout: true }, otter) },
   // Hills (and the Mountain)
   Goooat: { look: L(31, 20, '#e8e4dc', '#8a7a5a', '#ffffff', '#101010', '#b8a888'), plan: species('quad', { horns: true }, horned({})) },
+  Reindeeeer: { look: L(31, 23, '#8a5a34', '#5a3a20', '#b8885a', '#101010', '#d8c8a0'), plan: species('quad', { horns: true, antlers: true }, horned({ antlers: true })) },
   Hawk: { look: L(20, 13, '#8a5a34', '#f0c040', '#e8dcc8', '#101010', '#5a3a20'), plan: flier({ beak: true }) },
   // Cave
   Bat: { look: L(18, 12, '#5a3a6a', '#3a2048', '#8a6a9a', '#ffd070', '#3a2048'), plan: species('flier', {}, bat) },
@@ -413,6 +414,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Spore Puff': { look: L(14, 14, '#c8a8f0', '#8a6ab8', '#f0e8ff', '#2a1a3a', '#9ff3ea'), plan: blob({ sparkle: true, spots: true }) },
   // Crystal Caverns
   'Crystal Golem': { look: L(18, 24, '#7a6ac8', '#4a3a8a', '#b8a8f0', '#e8f8ff', '#c8f0ff'), plan: biped({ crystal: true, arms: true }) },
+  Snowman: { look: L(18, 24, '#f0f6ff', '#a8c0dc', '#ffffff', '#1a1a24', '#f08a2a'), plan: species('biped', {}, snowman) },
   'Shard Bat': { look: L(18, 12, '#5a44b0', '#2a1a6a', '#d8ccff', '#a8e8ff', '#a890f0'), plan: flier({}) },
   // Sunken Ruins
   'Ruin Guardian': { look: L(17, 24, '#5a7a7a', '#3a5a5a', '#8aaaaa', '#7af0e0', '#c8a040'), plan: biped({ helm: true, arms: true }) },

@@ -204,6 +204,20 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
       '..ooMmo...',
       '....oo....',
     ], [[6, 1, 'k'], [6, 2, 'a'], [6, 3, 'k'], [5, 4, 'a'], [5, 5, 'k'], [4, 6, 'a'], [4, 7, 'k'], [3, 8, 'a']]),
+    // Lv.60, the Christmas event's (#1580): a candy cane of a crossbow,
+    // striped stock to tip, its upper limb curled over into the cane's crook.
+    'Candy Canes': tier({ w: '#f2cfc8', r: '#e02a34' }, [
+      '.ooo...oo.',
+      'orwro.owro',
+      'owowo.orwo',
+      'oro.oowro.',
+      'owo.orwo..',
+      'orwowro...',
+      '.owrwo....',
+      '.orwro....',
+      '..oowro...',
+      '....oo....',
+    ]),
   },
   armor: {
     // a plain linen shirt

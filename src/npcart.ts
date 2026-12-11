@@ -10,7 +10,7 @@ import { fillRect, newGrid, type Grid } from './grid';
    rest of the scenery (artsheets.ts: npc/<kind>/<frame>).
    ============================================================ */
 
-export type NpcLook = 'shop' | 'stylist' | 'trainer' | 'pets' | SageLook | 'chairs';
+export type NpcLook = 'shop' | 'santa' | 'stylist' | 'trainer' | 'pets' | SageLook | 'chairs';
 /** The three sages, one per job advancement (see sageFor). */
 export const SAGE_LOOKS = ['sage-fleetfoot', 'sage-windrunner', 'sage-stormcaller'] as const;
 export type SageLook = typeof SAGE_LOOKS[number];
@@ -335,8 +335,49 @@ const CHAIRS_WAVE: [number, number, string][] = [
   [13, 14, 'o'], [14, 14, '.'], [13, 15, 'o'], [14, 15, '.'], [13, 16, 'o'], [14, 16, '.'],
 ];
 
+/* The Christmas shopkeeper (#1580): Santa, the event town's merchant. A red
+   cap flopped over to one side with a white bobble, rosy cheeks, a big white
+   beard over a red coat trimmed in fur, a black belt with a gold buckle. */
+const SANTA = [
+  '.........ooo....',
+  '.......oowWwo...',
+  '.....oorroWWo...',
+  '....orrrrrooo...',
+  '...orrrrrrRo....',
+  '..owwwwwwwwwwo..',
+  '..oWwwwwwwwwWo..',
+  '...osssssssso...',
+  '...osesssseso...',
+  '...owsscncssWo..',
+  '..owwWWWWWWwwwo.',
+  '..owwwwwwwwwwwo.',
+  '...owwwwwwwwwo..',
+  '..oorwwwwwwwroo.',
+  '.orrrrwwwwwrrrro',
+  '.orrrrrwwwrrrrro',
+  '.osorrrrrrrrroso',
+  '..oBBBBBgBBBBo..',
+  '..orrrrrwrrrrro.',
+  '..owwwwwwwwwwwo.',
+  '...ooooooooooo..',
+  '....oKKo.oKKo...',
+  '...oKKKo.oKKKo..',
+  '...oooo...oooo..',
+];
+const SANTA_PAL: Record<string, string> = {
+  r: '#d8303a', R: '#9a1e28', w: '#f4f0e8', W: '#c8c4bc', s: '#f2d0a9', S: '#d9a47c', c: '#e8a090', n: '#e86a6a', e: OUT,
+  B: '#22222e', g: '#ffd166', K: '#2a1e1a',
+};
+/** Santa raises his right mitten from his belt. */
+const SANTA_WAVE: [number, number, string][] = [
+  [14, 9, 'o'], [13, 10, 'o'], [14, 10, 's'], [15, 10, 'o'], [14, 11, 'r'], [15, 11, 'o'],
+  [14, 12, 'r'], [15, 12, 'o'], [14, 13, 'r'], [15, 13, 'o'],
+  [13, 16, 'r'], [14, 16, 'o'], [15, 16, '.'], [15, 15, 'o'],
+];
+
 const ART: Record<NpcLook, { rows: string[]; pal: Record<string, string>; wave: [number, number, string][]; eyes: number }> = {
   shop: { rows: SHOP, pal: SHOP_PAL, wave: SHOP_WAVE, eyes: 8 },
+  santa: { rows: SANTA, pal: SANTA_PAL, wave: SANTA_WAVE, eyes: 8 },
   stylist: { rows: STYLIST, pal: STYLIST_PAL, wave: STYLIST_WAVE, eyes: 7 },
   trainer: { rows: TRAINER, pal: TRAINER_PAL, wave: TRAINER_WAVE, eyes: 5 },
   pets: { rows: PETS, pal: PETS_PAL, wave: PETS_WAVE, eyes: 8 },

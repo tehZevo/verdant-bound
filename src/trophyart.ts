@@ -585,8 +585,23 @@ const KEY = [ // a wind-up key
 ];
 
 /** Every trophy, by name: its glyph and its mob's colour. */
+/* ---------------- event ---------------- */
+const SNOWFLAKE = [ // the Christmas event's drop and currency (#1580): six-armed, forked at the tips
+  '....d.....',
+  '.d.cdc.d..',
+  '..d.d.d...',
+  '.c.ddd.c..',
+  'ddddldddd.',
+  '.c.ddd.c..',
+  '..d.d.d...',
+  '.d.cdc.d..',
+  '....d.....',
+  '..........',
+];
+
 export const TROPHIES: Record<string, Trophy> = {
   'Blue Shell': { col: '#5fb8f0', rows: SQUARE_SHELL },
+  Snowflake: { col: '#6ab8f0', rows: SNOWFLAKE },
   'Hermit Shell': { col: '#e8b48a', rows: HERMIT_SHELL },
   'Crab Claw': { col: '#e8643c', rows: CLAW },
   'Green Shell': { col: '#4aa84a', rows: CONE_SHELL },

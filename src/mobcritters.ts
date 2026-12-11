@@ -138,8 +138,11 @@ export function otter(q: MobPaint, s: Pose, L: Look): void {
  *  diagonal pairs stride together, swinging from the hip so a leg never parts
  *  from the body. */
 export function horned(feat: Feats) {
-  return (q: MobPaint, s: Pose, L: Look): void => {
-    const { w, h } = L, wool = !!feat.wool;
+  return (q0: MobPaint, s: Pose, L: Look): void => {
+    // a reindeer's antlers need headroom: it stands lower in a taller box
+    const deer = !!feat.antlers, oy = deer ? 3 : 0;
+    const q: MobPaint = (x, y, col, gw, gh) => q0(x, y + oy, col, gw, gh);
+    const { w } = L, h = L.h - oy, wool = !!feat.wool;
     const up = s.air ? 2 : s.walk === 1 || s.walk === 3 ? 1 : 0;
     const sniff = s.idle === 1 || s.idle === 2 ? 2 : 0, flick = s.idle === 3 ? 1 : 0;
     const fur = wool ? L.l : L.c, by = 8 - up, chest = w - 15, light = wool ? '#ffffff' : L.l;
@@ -153,6 +156,7 @@ export function horned(feat: Feats) {
     q(4, by, light, 5, 1); q(9, by + 1, light, w - 26, 1); // the light along its rump and back
     q(2, by + 2, L.d, 1, 3); q(6, by + 6, L.d, w - 20, 1); // the shade behind its haunch and under its belly
     if (wool) for (let x = 4; x < w - 9; x += 3) { q(x, by - 2, fur, 2, 1); q(x + 1, by + 7, fur); } // the fleece's curls
+    else if (deer) { q(1, by - flick, '#f0e8dc', 2, 2); q(5, by + 5, '#d8c0a0', w - 22, 1); } // a white scut, and a pale belly
     else { q(1, by - 1 - flick, L.c, 2, 2); q(1, by - 2 - flick, L.d); } // a goat's tail, flicked up
     // the neck and head
     const hurt = s.hurt ? 1 : 0, hx = w - 8 - hurt, hy = (wool ? 3 : 4) + sniff - up - hurt;
@@ -171,6 +175,15 @@ export function horned(feat: Feats) {
     if (wool) { // a horn curled round the ear: back, down, forward
       q(hx, hy - 1, L.a, 3, 1); q(hx - 2, hy, L.a, 3, 1); q(hx - 3, hy + 1, L.a, 1, 3); q(hx - 2, hy + 4, L.a, 2, 1);
       q(hx - 1, hy, OUT); // the ridge on the curl
+    } else if (deer) { // branching antlers, a red nose, and a bell on its collar
+      const a = L.a, t = s.hurt ? 1 : 0;
+      q(hx + 1, hy - 1, a); q(hx, hy - 2, a); q(hx, hy - 3, a); q(hx - 1, hy - 4, a); q(hx - 2, hy - 5, a); q(hx - 3, hy - 5, a); // the beam, swept back
+      q(hx + 1, hy - 3, a); q(hx + 2, hy - 4 + t, a); // the brow tine, forward
+      q(hx, hy - 5, a); q(hx, hy - 6, a); // the top tine
+      q(hx - 3, hy - 4, a); // the back tine
+      q(hx - 1, hy - 2, L.d); q(hx - 2, hy - 1, a); q(hx - 3, hy - 2, a); // the far antler, behind
+      q(hx + 6, hy + 2, '#ff3a3a', 2, 2); q(hx + 6, hy + 2, '#ffb0a0'); // the nose, aglow
+      q(hx - 1, hy + 5, '#c8302a', 4, 1); q(hx + 1, hy + 6, '#ffd84a', 2, 2); q(hx + 1, hy + 7, '#b8901a'); // the collar and its bell
     } else { // horns swept up and back, ridged, and a beard
       q(hx + 1, hy - 1, L.a, 2, 1); q(hx, hy - 2, L.a, 2, 1); q(hx - 1, hy - 3, L.a, 2, 1); q(hx - 2, hy - 3, L.a);
       q(hx + 1, hy - 1, L.d); q(hx, hy - 3, L.d);
@@ -538,4 +551,36 @@ export function doll(q: MobPaint, s: Pose, L: Look, limp = 0): void {
   if (dead) { q(ex + 1, my, L.e, 6, 1); return; } // its stitches gone slack
   q(ex + 1, my, L.e, 6, 1);
   for (let x = ex + 2; x < ex + 7; x += 2) q(x, my - 1, L.e, 1, 3);
+}
+
+/** Snowman (#1580), the Crystal Golem's Christmas stand-in: three packed
+ *  snowballs, a coal-eyed head with a carrot nose under a top hat, a red
+ *  scarf, twig arms. It shuffles: the upper balls rock and bob on the
+ *  bottom one. Hurt, its head and hat knock back and its arms fling up;
+ *  idle, it glances back, blinks, then settles a pixel. */
+export function snowman(q: MobPaint, s: Pose, L: Look): void {
+  const SCARF = '#c83a3a', SCARF_D = '#8a2228', HAT = '#2a2a3a', HAT_L = '#4a4a5e', TWIG = '#6a4a2a', COAL = '#1a1a24';
+  const rock = s.walk === 1 ? 1 : s.walk === 3 ? -1 : 0, bob = s.walk === 1 || s.walk === 3 ? 1 : 0;
+  const settle = s.idle === 3 ? 1 : 0, back = s.hurt ? -1 : 0, glance = s.idle === 1 ? -1 : 0;
+  // the bottom ball, packed on the ground
+  ell(q, 2, 14, 14, 9, L.c); q(4, 15, L.l, 4, 1); q(3, 21, L.d, 12, 1); q(2, 18, L.d, 1, 3);
+  // the middle ball, rocking on it, with coal buttons
+  const my = 10 + bob + settle, mx = 4 + rock;
+  ell(q, mx, my, 10, 7, L.c); q(mx + 1, my + 1, L.l, 3, 1); q(mx, my + 3, L.d, 1, 2);
+  q(mx + 6, my + 2, COAL); q(mx + 6, my + 4, COAL);
+  // twig arms: up on the stride, flung up when hurt
+  const ay = my + 2, lift = s.hurt ? 3 : rock !== 0 ? 1 : 0;
+  q(mx - 1, ay, TWIG); q(mx - 2, ay - 1 - lift, TWIG, 1, 1 + lift); q(mx - 3, ay - 2 - lift, TWIG); q(mx - 3, ay - lift, TWIG);
+  q(mx + 10, ay, TWIG); q(mx + 11, ay - 1 - lift, TWIG, 1, 1 + lift); q(mx + 12, ay - 2 - lift, TWIG); q(mx + 12, ay - lift, TWIG);
+  // the head
+  const hx = 5 + rock + back, hy = 5 + bob + settle;
+  ell(q, hx, hy, 8, 6, L.c); q(hx + 1, hy + 1, L.l, 2, 1);
+  if (s.hurt) { eye(q, hx + 4, hy + 2, L, true); eye(q, hx + 6, hy + 2, L, true); q(hx + 5, hy + 4, COAL); }
+  else if (s.idle === 2) { q(hx + 4 + glance, hy + 2, L.d); q(hx + 6 + glance, hy + 2, L.d); }
+  else { q(hx + 4 + glance, hy + 2, COAL); q(hx + 6 + glance, hy + 2, COAL); }
+  q(hx + 7, hy + 3, L.a, 2, 1); q(hx + 9, hy + 3, '#c86a1a'); // the carrot
+  // the top hat, cocked back when hurt
+  q(hx, hy - 1, HAT, 8, 1); q(hx + 1, hy - 4, HAT, 6, 3); q(hx + 2, hy - 4, HAT_L, 1, 3); q(hx + 1, hy - 2, SCARF, 6, 1);
+  // the scarf round its neck, a tail hanging down its front
+  q(hx, hy + 5, SCARF, 8, 2); q(hx + 1, hy + 6, SCARF_D, 6, 1); q(hx + 1 - rock, hy + 7, SCARF, 2, 3); q(hx + 1 - rock, hy + 9, SCARF_D, 2, 1);
 }
