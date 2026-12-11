@@ -161,7 +161,8 @@ export const HIT_IFRAMES = 1.5;
 
 /** Hurt the player (unless they're still flashing from the last hit). True if it landed.
  *  Hit by something at `fromX`, they're bumped a little up and back, away from it (on top of their own momentum)
- *  (not while climbing, hovering in Skyward Assault, or in the middle of a Q). The attacker's level sets
+ *  (not while climbing, hovering in Skyward Assault, in the middle of a Q, or while the Aqua Barrier bubble
+ *  is up — the bubble holds her footing). The attacker's level sets
  *  how often it misses (see missChance), and your DEX adds evasion on top
  *  (see evasion) unless the hit declares itself unavoidable (`canEvade` off,
  *  a fall's hard landing); the gear's evasion scrolls add on top too; `def` off (a fall, say) takes the hit
@@ -179,7 +180,7 @@ export function hurtPlayer(dmg: number, fromX?: number, attackerLvl = 0, def = t
     player.invulnQuiet = true;
     return false;
   }
-  if (fromX !== undefined && !player.climb && player.hang.t <= 0 && !qAttack()) {
+  if (fromX !== undefined && !player.climb && player.hang.t <= 0 && !qAttack() && !bubbleUp()) {
     const away = Math.sign(player.x - fromX) || -player.face;
     // added to the momentum you already had, but capped at the knockback's own
     // speed (like Ember Rain's hop): already going that fast that way, it adds nothing
