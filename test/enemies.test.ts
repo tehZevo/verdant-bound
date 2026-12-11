@@ -759,6 +759,10 @@ describe('size tiers (#1292)', () => {
     }
   });
 
+  it('Goooat and Raaaam stand 20px tall, about 15% under the standard size (#1528)', () => {
+    expect(['Goooat', 'Raaaam'].map((n) => drawnSize(n).h)).toEqual([20, 20]);
+  });
+
   it('the Woods snails read their level by height: green, then garden, then red (#1524)', () => {
     const [green, garden, red] = ['Green Snail', 'Garden Snail', 'Red Snail'].map((n) => drawnSize(n).h);
     expect([green, garden, red]).toEqual([10, 12, 13]);
@@ -770,9 +774,9 @@ describe('size tiers (#1292)', () => {
     }
   });
 
-  it('a mob is drawn as wide as its body shape allows for its tier', () => {
+  it('a mob is drawn as wide as its body shape allows for its height (its tier, give or take its dh)', () => {
     for (const t of tiered) {
-      const [min, max] = MOB_BODIES[t.body!], ratio = drawnSize(t.n).w / MOB_TIERS[t.tier!];
+      const [min, max] = MOB_BODIES[t.body!], ratio = drawnSize(t.n).w / (MOB_TIERS[t.tier!] + (t.dh ?? 0));
       expect(ratio, t.n).toBeGreaterThanOrEqual(min);
       expect(ratio, t.n).toBeLessThanOrEqual(max);
     }

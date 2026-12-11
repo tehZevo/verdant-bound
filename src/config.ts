@@ -366,8 +366,8 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Otter', lvl: 23, hp: 150, ...mobSize('Otter'), tier: 'S', body: 'wide', spd: 85, dmg: 4.5, col: '#8a5a34', drops: ['Otter Pelt'], jump: true },
   { n: 'Poison Frog', lvl: 25, hp: 80, ...mobSize('Poison Frog'), tier: 'S', body: 'wide', spd: 85, dmg: 2.4, status: 'poison', col: '#3a6ae0', drops: ['Poison Gland'], jump: true },
   // Craggy Mountains (the goats, Lv.26-30)
-  { n: 'Goooat', lvl: 26, hp: 115, ...mobSize('Goooat'), tier: 'M', body: 'wide', spd: 75, dmg: 3.4, col: '#e8e4dc', drops: ['Goooat Horn'], jump: true },
-  { n: 'Raaaam', lvl: 30, hp: 125, ...mobSize('Raaaam'), tier: 'M', body: 'wide', spd: 68, dmg: 3.8, col: '#8a8478', drops: ['Raaaam Horn'], jump: true },
+  { n: 'Goooat', lvl: 26, hp: 115, ...mobSize('Goooat'), tier: 'M', dh: -4, body: 'wide', spd: 75, dmg: 3.4, col: '#e8e4dc', drops: ['Goooat Horn'], jump: true },
+  { n: 'Raaaam', lvl: 30, hp: 125, ...mobSize('Raaaam'), tier: 'M', dh: -4, body: 'wide', spd: 68, dmg: 3.8, col: '#8a8478', drops: ['Raaaam Horn'], jump: true },
   // Parked for Phase 2 (#1023): the themes the straight 1-60 does not field
   { n: 'Slime', lvl: 26, hp: 115, ...mobSize('Slime'), tier: 'S', body: 'round', spd: 50, dmg: 3.4, status: 'poison', col: '#7ac04a', drops: ['Slime Goo'], jump: true },
   { n: 'Bog Slime', lvl: 30, hp: 150, ...mobSize('Bog Slime'), tier: 'S', body: 'round', spd: 42, dmg: 4.5, status: 'poison', col: '#7a5a8a', drops: ['Bog Goo'], jump: true },
