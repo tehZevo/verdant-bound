@@ -6,7 +6,7 @@ import { damage } from '../src/combat';
 import { portalTint } from '../src/drawworld';
 import { LAYOUTS } from '../src/floor';
 import { net } from '../src/net';
-import { game, gotoPlace, player } from '../src/state';
+import { game, gotoPlace, player, ARRIVE_SPREAD } from '../src/state';
 import { TOWN_PLANS } from '../src/townfloor';
 import { BASE_H, BASE_W } from '../src/viewsize';
 import type { DecorKind, Floor, Mob, Platform, Portal } from '../src/types';
@@ -325,6 +325,19 @@ describe('every town', () => {
       expect(onIt, id).toBe(true);
       expect(player.y + player.h, id).toBe(dais[0].y);
     }
+  });
+
+  it('arrivals land near the centre of the dais, not on its edge tiles (#1662)', () => {
+    const bad: string[] = [];
+    for (const id of towns)
+      for (let i = 0; i < 8; i++) {
+        gotoPlace({ town: id });
+        const dais = game.floor.arrive!;
+        const centre = (Math.min(...dais.map((t) => t.x)) + Math.max(...dais.map((t) => t.x + t.w))) / 2;
+        if (Math.abs(player.x + player.w / 2 - centre) > ARRIVE_SPREAD)
+          bad.push(`${id}: feet at ${player.x + player.w / 2}, centre at ${centre}`);
+      }
+    expect(bad).toEqual([]);
   });
 
   it('a rest is half the width of a full town, and a combat floor keeps the full width (#1538)', () => {
