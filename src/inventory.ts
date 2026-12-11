@@ -71,14 +71,14 @@ function stackFor(kind: PotionKind, tier: PotionTier): PotionStack | null {
 }
 
 /** Drop a stack that has run dry, so the bag never shows an empty entry. */
-const prune = (stack: PotionStack | FoodStack | ScrollStack): void => {
+const prune = (stack: PotionStack | FoodStack | ScrollStack | TrophyStack): void => {
   if (stack.count <= 0) inventory.splice(inventory.indexOf(stack), 1);
 };
 
-/** Take one potion, pet food or scroll off a stack: drunk, eaten, spent or
- *  sold, every path goes through here, so the last one always takes the slot
- *  with it. */
-export function useOne(stack: PotionStack | FoodStack | ScrollStack): void {
+/** Take one potion, pet food, scroll or trophy off a stack: drunk, eaten,
+ *  spent, sold or traded, every path goes through here, so the last one
+ *  always takes the slot with it. */
+export function useOne(stack: PotionStack | FoodStack | ScrollStack | TrophyStack): void {
   stack.count--;
   prune(stack);
 }

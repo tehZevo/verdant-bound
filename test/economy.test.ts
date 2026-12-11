@@ -5,8 +5,9 @@ import { ELITE, MOB_POWDER, MOB_TYPES, P, SCROLL_RECIPES } from '../src/config';
 import { JOBS, MAX_LEVEL } from '../src/progress';
 import { killMob } from '../src/combat';
 import {
-  buy, closeDropSlots, COIN_LIFE, coinBase, coinValue, drops, DROP_FLY_T, DROP_FLY_APEX, fallDrop, FLY_T, flying, gearPrice, NPC_R, openDropSlots, POTION_HEAL, potionPrice, potionStock, queueDrop,
+  buy, closeDropSlots, COIN_LIFE, coinBase, coinValue, drops, DROP_FLY_T, DROP_FLY_APEX, fallDrop, FLY_T, flying, gearPrice, NPC_R, openDropSlots, POTION_HEAL, potionPrice, potionStock, qtyMax, queueDrop,
   RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopCompare, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
+import type { TrophyStack } from '../src/inventory';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
 import { setKey } from '../src/input';
@@ -658,12 +659,13 @@ describe('the shop', () => {
     expect(row.name).toBe('Blue Shell');
     expect(row.count).toBe(7);
     expect(row.price).toBe(Math.round(2.5 * coinBase(1)));
-    // one confirm takes the whole stack: a trophy sells as the single transaction it is
+    expect(qtyMax(row)).toBe(7); // the quantity dialog picks 1..stack, like potions
+    // one confirm peels one trophy and pays for it (#1617), like potions and pet food
     wallet.coins = 0;
     tap('x');
     tap('z');
     expect(wallet.coins).toBe(row.price);
-    expect(inventory).toHaveLength(0);
+    expect((inventory[0] as TrophyStack).count).toBe(6); // the stack stays in the grid, one peeled
   });
 
   it('selling gear that would raise your WATT asks first, and yes sells it', () => {
