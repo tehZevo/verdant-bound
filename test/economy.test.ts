@@ -409,6 +409,7 @@ describe('the shop', () => {
     gotoPlace({ ...START, room: 'shop' }); // the shopkeeper keeps shop indoors (#1479)
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     if (shop.qtyOpen) tap('escape');
     if (shop.open) tap('escape');
     release();
@@ -770,6 +771,20 @@ describe('the shop', () => {
       expect(shop.open).toBe(true); // the window stays; only the dialog closes
       expect(wallet.coins).toBe(100);
       expect(potionCount('hp')).toBe(0);
+    });
+
+    it('a buy row you cannot afford a single one of plays the back-out sound instead of opening (#1663)', () => {
+      clearGear();
+      const { stock, row } = hpStock();
+      wallet.coins = row.price - 1;
+      standAt(keeper());
+      tap('up');
+      shop.sel = stock.indexOf(row);
+      const cancel = vi.spyOn(sfx, 'cancel');
+      tap('z');
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(shop.qtyOpen).toBe(false); // the dialog stays shut, nothing trades
+      expect(wallet.coins).toBe(row.price - 1);
     });
 
     it('Up and Down step the count by one, wrapping at both ends', () => {
