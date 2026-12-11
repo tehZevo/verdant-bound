@@ -26,12 +26,14 @@ export const DECOR_SIZE: Record<DecorKind, { w: number; h: number }> = {
   banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
   fountain: { w: 40, h: 24 }, brazier: { w: 10, h: 22 }, hedge: { w: 20, h: 20 },
   cypress: { w: 20, h: 40 }, dais: { w: 64, h: 17 }, wreck: { w: 224, h: 130 }, xmastree: { w: 28, h: 40 },
+  giftBig: { w: 28, h: 22 }, giftSmall: { w: 14, h: 12 },
   ...ROOM_DECOR_SIZE,
 };
 /** Frames of each piece's ambient animation (1: still), and its frame rate. */
 export const DECOR_FRAMES: Record<DecorKind, number> = {
   house: 1, tower: 1, lamp: 4, bench: 1, crate: 1, barrel: 1, flowers: 4, well: 1, sign: 4, awning: 4, fence: 1,
   banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1, dais: 1, wreck: 1, xmastree: 4,
+  giftBig: 1, giftSmall: 1,
   ...Object.fromEntries(Object.keys(ROOM_DECOR_SIZE).map((k) => [k, ROOM_ART[k as keyof typeof ROOM_ART].frames ?? 1])),
 } as Record<DecorKind, number>;
 export const DECOR_FPS = 4;
@@ -292,7 +294,7 @@ const paintHedge: Decor = (p) => {
 const paintXmasTree: Decor = (p, _c, f) => {
   const { w, h } = DECOR_SIZE.xmastree, cx = w / 2;
   const FIR = '#2a7a3a', FIR_D = '#1a5a2a', FIR_L = '#4aa84a';
-  p(cx - 2, h - 6, OUT, 4, 6); p(cx - 1, h - 6, '#6a4a2a', 2, 5); // the trunk
+  p(cx - 2, h - 10, OUT, 4, 10); p(cx - 1, h - 10, '#6a4a2a', 2, 9); // the trunk, reaching up under the lowest tier
   // the tiers, top to bottom: [top row, rows, half-width at the top, at the bottom]
   const tiers: [number, number, number, number][] = [[5, 9, 1, 6], [11, 10, 3, 9], [18, 12, 5, 12]];
   for (const [top, rows, w0, w1] of tiers) {
@@ -315,6 +317,35 @@ const paintXmasTree: Decor = (p, _c, f) => {
   // presents
   p(1, h - 7, OUT, 9, 7); p(2, h - 6, '#d8303a', 7, 6); p(5, h - 6, '#ffd84a', 1, 6); p(2, h - 4, '#ffd84a', 7, 1);
   p(w - 9, h - 5, OUT, 8, 5); p(w - 8, h - 4, '#4a8ae8', 6, 4); p(w - 6, h - 4, '#f4f0e8', 1, 4);
+};
+
+/** A big wrapped present (#1580): red paper, a gold ribbon and bow, snow
+ *  drifted along its lid. Stands on the ground in Jollyville's square. */
+const paintGiftBig: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.giftBig, cx = Math.floor(w / 2), y0 = h - 15;
+  p(cx - 11, y0 - 1, OUT, 22, 16); // the outline
+  p(cx - 10, y0, '#d8303a', 20, 14); // the box
+  p(cx + 8, y0, '#a02030', 2, 14); // its shaded side
+  p(cx - 10, y0, '#f06070', 18, 1); // the lit top edge
+  p(cx - 10, y0 + 6, '#ffd84a', 20, 2); // the ribbon across
+  p(cx - 1, y0, '#ffd84a', 2, 14); // the ribbon down
+  p(cx - 5, y0 - 3, OUT, 5, 3); p(cx + 1, y0 - 3, OUT, 5, 3); // the bow's outline
+  p(cx - 4, y0 - 2, '#ffd84a', 3, 2); p(cx + 2, y0 - 2, '#ffd84a', 3, 2); // its loops
+  p(cx - 1, y0 - 2, '#c89828', 2, 2); // its knot
+  p(cx - 10, y0 - 1, '#f4f8fd', 20, 1); // snow along the lid
+};
+
+/** A small wrapped present (#1580): icy blue with a white ribbon — the big
+ *  one's little sibling, in the other festive colour. */
+const paintGiftSmall: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.giftSmall, cx = Math.floor(w / 2), y0 = h - 8;
+  p(cx - 6, y0 - 1, OUT, 12, 9); // the outline
+  p(cx - 5, y0, '#4a8ae8', 10, 7); // the box
+  p(cx + 4, y0, '#2a5aa8', 1, 7); // its shaded side
+  p(cx - 5, y0, '#7ab8ff', 9, 1); // the lit top edge
+  p(cx - 5, y0 + 3, '#f4f8fd', 10, 1); // the ribbon across
+  p(cx - 1, y0, '#f4f8fd', 2, 7); // the ribbon down
+  p(cx - 3, y0 - 2, '#f4f8fd', 2, 2); p(cx + 1, y0 - 2, '#f4f8fd', 2, 2); // a little bow
 };
 
 const paintCypress: Decor = (p) => {
@@ -369,6 +400,49 @@ const paintDais: Decor = (p) => {
   // faint runes cut in the upper course, one block in two
   for (const x of [10, 34, 58]) { p(x, top + 7, DAIS.rune, 1, 2); p(x + 1, top + 7, DAIS.rune, 1, 1); p(x + 2, top + 8, DAIS.rune, 1, 1); }
   for (const [x, y] of [[4, top + 10], [27, top + 15], [51, top + 10]]) p(x, y, DAIS.moss, 2, 1); // dark moss in the seams
+};
+
+/* The dais under snow (#1580): Jollyville's warp stands on the same worn
+   stone, cold blue in the winter light, with snow drifted over its cap,
+   piled in its seams and banked against its foot. */
+const SNOWY = { lip: '#b8c8dc', face: '#7a8aa4', body: '#5c6c88', dark: '#42506a', mortar: '#303c52', rune: '#6aa0e0', drift: '#f4f8fd', driftSh: '#ccdaea' };
+const paintSnowDais: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.dais, top = 1;
+  const CHIPS = [13, 14, 38, 51];
+  for (let x = 3; x < w - 3; x++) if (!CHIPS.includes(x)) p(x, top, OUT, 1, 1);
+  p(1, top + 1, OUT, 2, 1); p(w - 3, top + 1, OUT, 2, 1);
+  p(0, top + 2, OUT, w, h - top - 2);
+  p(3, top + 1, SNOWY.lip, w - 6, 1);
+  p(1, top + 2, SNOWY.face, w - 2, 2); p(1, top + 2, SNOWY.lip, 2, 1); p(w - 3, top + 2, SNOWY.lip, 2, 1);
+  for (const x of CHIPS) p(x, top + 1, OUT, 1, 1), p(x, top + 2, SNOWY.lip, 1, 1);
+  p(1, top + 4, SNOWY.dark, w - 2, 1);
+  for (let x = 17; x < w - 1; x += 16) p(x, top + 2, SNOWY.mortar, 1, 2); // the capstone's joints
+  const course = (y: number, hgt: number, off: number): void => {
+    p(1, y, SNOWY.body, w - 2, hgt);
+    p(1, y, SNOWY.face, w - 2, 1); // each block's top edge
+    for (let x = off; x < w - 1; x += 12) p(x, y, SNOWY.mortar, 1, hgt);
+  };
+  course(top + 5, 5, 6);
+  p(1, top + 10, SNOWY.mortar, w - 2, 1);
+  course(top + 11, 4, 12);
+  p(1, h - 1, SNOWY.dark, w - 2, 1); // its foot in shadow
+  // the runes, cut in ice-blue now
+  for (const x of [10, 34, 58]) { p(x, top + 7, SNOWY.rune, 1, 2); p(x + 1, top + 7, SNOWY.rune, 1, 1); p(x + 2, top + 8, SNOWY.rune, 1, 1); }
+  // snow drifted over the cap: an uneven white band, deeper in places
+  for (let x = 2; x < w - 2; x++) {
+    const d = 1 + (x % 7 < 2 ? 1 : 0) + ((x * 5) % 11 < 2 ? 1 : 0);
+    p(x, top - 1, '#ffffff', 1, 1);
+    p(x, top, SNOWY.drift, 1, d);
+    if ((x * 3) % 13 < 2) p(x, top + 1 + d, SNOWY.driftSh, 1, 1); // the shadow under a clump
+  }
+  // snow piled in the capstone's joints and along the courses' seams
+  for (const x of [16, 32, 48]) p(x, top + 1, SNOWY.drift, 3, 2);
+  for (const x of [5, 17, 29, 41, 53]) p(x, top + 9, SNOWY.drift, 3, 2);
+  // a drift banked against its foot
+  for (let x = 0; x < w; x++) {
+    const d = (x % 11 < 4 ? 1 : 0) + ((x * 7) % 9 < 2 ? 1 : 0);
+    if (d) { p(x, h - 1 - d, SNOWY.drift, 1, d + 1); p(x, h - 1 - d, '#ffffff', 1, 1); }
+  }
 };
 
 /** The shipwreck (#1304): not a whole ship but its pieces, washed up on the
@@ -500,6 +574,7 @@ export const DECOR: Record<DecorKind, Decor> = {
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
   banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
   cypress: paintCypress, dais: paintDais, wreck: paintWreck, xmastree: paintXmasTree,
+  giftBig: paintGiftBig, giftSmall: paintGiftSmall,
   ...Object.fromEntries(Object.entries(ROOM_ART).map(([k, a]) => [k, a.paint])),
 } as Record<DecorKind, Decor>;
 
@@ -614,12 +689,13 @@ const paintToyStall: Decor = (p, _c, f) => {
 };
 
 /** Town styles: a set of themed pieces standing in for the palette ones. */
-export type TownStyle = 'toy';
+export type TownStyle = 'toy' | 'xmas';
 export const STYLE_DECOR: Record<TownStyle, Partial<Record<DecorKind, Decor>>> = {
   toy: { house: paintBrickHouse, tower: paintClockTower, awning: paintToyStall },
+  xmas: { dais: paintSnowDais },
 };
 /** The style a town takes from its look (the area it wears), if any. */
-export const AREA_STYLE: Record<string, TownStyle> = { 'Toy Block Towers': 'toy' };
+export const AREA_STYLE: Record<string, TownStyle> = { 'Toy Block Towers': 'toy', Jollyville: 'xmas' };
 
 /** The baked art key of a decoration's frame in a town of palette `pal` and style `style`. */
 export const decorKey = (kind: DecorKind, pal: number, style: TownStyle | undefined, f: number): string =>

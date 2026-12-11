@@ -145,6 +145,19 @@ export function drawMobBar(m: Mob): void {
   }
 }
 
+/** Town friends (#1580): the idle enemy standing in Jollyville's square —
+ *  a Reindeeeer or a Snowman that is nobody's enemy. It cycles its idle's
+ *  frames in its own rhythm, keyed to where it stands, like the decor's. */
+export function drawFriends(): void {
+  const t = performance.now() / 1000;
+  for (const fr of game.floor.friends ?? []) {
+    const a = mobAnim(fr.n);
+    if (!a || !a.idle.length) continue;
+    const f = a.idle[(Math.floor(t * a.fps) + Math.abs(Math.round(fr.x * 0.13))) % a.idle.length];
+    ctx.drawImage(f.c, Math.round(fr.x - f.w / 2), Math.round(fr.y - f.h));
+  }
+}
+
 export function drawMob(m: Mob): void {
   if (m.training) { drawDummy(m); return; }
   const a = mobAnim(mobLook(m.type.n)); // a Christmas stand-in's look in December (#1580)

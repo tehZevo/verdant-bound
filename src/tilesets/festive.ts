@@ -52,27 +52,29 @@ const jolly: Tileset = {
   name: 'Jollyville',
   sky: ['#4a86c8', '#9ac4ec', '#eef8ff'],          // a bright winter's day
   fill(x, y, v) {
-    // packed snow: soft drift bands with a sparkle in them, no rock at all
-    const band = Math.floor((y + x * 0.3 + v * 2) / 5) % 3;
-    let col = ['#e8f0fa', '#dce8f6', '#f0f6fd'][band];
-    if (hash(x, y, v + 80) < 0.05) col = '#ffffff';
+    // packed snow all the way down: smooth, cooling with depth, with the odd
+    // faint drift seam — Craggy's snow lip over a body of snow, no rock at all
+    let col = y < 8 ? '#d8e4f2' : '#ccdaea';
+    if (((y + x * 0.4 + v * 3) % 6) < 0.4) col = y < 8 ? '#ccd9e8' : '#c2d0e0';
     return col;
   },
   surface(x, d, v) {
-    // snow all the way down: bright at the top, cooling with depth,
-    // with drift ripples and sparkles in it
-    let col = d < 4 ? '#f2f7fd' : d < 9 ? '#e6eef9' : '#dae6f4';
-    const k = (x + d * 2 + v * 3) % 6;
-    if (k === 0) col = d < 4 ? '#e2ecf8' : '#d0ddef';
-    else if (k === 1) col = '#ffffff';
-    return col;
+    // Craggy Mountains' packed-snow lip: white on top, cooling down, its
+    // lower edge wavy and blue-shadowed. Below it the packed-snow body goes
+    // on (see fill) — there is no rock here for it to sit over.
+    if (d === 0) return '#ffffff';
+    if (d <= 2) return '#eef4fa';
+    const lip = 3 + Math.round(1.2 * Math.sin(x * 0.9 + v));
+    if (d < lip) return '#dce8f4';
+    if (d === lip) return '#a8bcd4';
+    return null;
   },
-  edge: { outer: '#5a7aa4', inner: '#9ab4d4', surfOuter: '#a8c4e0', surfInner: '#f0f6fd', style: 'round', r: 2 },
+  edge: { outer: '#6a84a8', inner: '#9ab4d4', surfOuter: '#a8bcd4', surfInner: '#eef4fa', style: 'round', r: 2 },
   top(p, v, w, e) {
     const y = TOP_Y;
-    // snow drifts pile over exposed ends
-    if (w) { p(0, y - 1, '#ffffff', 4, 2); p(0, y + 1, '#dce8f6', 2, 1); }
-    if (e) { p(16, y - 1, '#ffffff', 4, 2); p(18, y + 1, '#dce8f6', 2, 1); }
+    // snow drifts pile over exposed ends, as Craggy's do
+    if (w) { p(0, y - 1, '#ffffff', 3, 1); p(0, y, '#eef4fa', 2, 2); p(0, y + 2, '#a8bcd4', 1, 1); }
+    if (e) { p(17, y - 1, '#ffffff', 3, 1); p(18, y, '#eef4fa', 2, 2); p(19, y + 2, '#a8bcd4', 1, 1); }
     if (v === 1) candyCane(p, y);
     if (v === 2) gift(p, y);
     if (v === 3) snowman(p, y);

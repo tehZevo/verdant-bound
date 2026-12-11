@@ -130,6 +130,39 @@ describe('the Christmas event (#1580)', () => {
     it('nothing in it overlaps', () => {
       expect(floorOverlaps(game.floor)).toEqual([]);
     });
+
+    it('has no training dummy', () => {
+      expect(game.floor.dummy).toBeUndefined();
+    });
+
+    it('has pets and chairs merchants', () => {
+      expect(game.floor.npcs?.some((n) => n.kind === 'pets')).toBe(true);
+      expect(game.floor.npcs?.some((n) => n.kind === 'chairs')).toBe(true);
+    });
+
+    it('has gifts in two colours and two sizes', () => {
+      expect(game.floor.decor?.some((d) => d.kind === 'giftBig')).toBe(true);
+      expect(game.floor.decor?.some((d) => d.kind === 'giftSmall')).toBe(true);
+    });
+
+    it('has friendly onlookers — Reindeeeers and a Snowman, not real mobs', () => {
+      const friends = game.floor.friends ?? [];
+      expect(friends.length).toBe(3);
+      expect(friends.filter((f) => f.n === 'Reindeeeer').length).toBe(2);
+      expect(friends.filter((f) => f.n === 'Snowman').length).toBe(1);
+      expect(game.mobs.length).toBe(0); // they are not enemies: nothing spawns to fight
+    });
+
+    it('the Christmas tree stands clear of the dais', () => {
+      const tree = game.floor.decor?.find((d) => d.kind === 'xmastree')!;
+      const dais = game.floor.decor?.find((d) => d.kind === 'dais')!;
+      expect(tree).toBeDefined();
+      expect(dais).toBeDefined();
+      // the tree stands in the square's middle, the dais hard by the west
+      // border, one tile in from the edge — and they are far apart (#1580)
+      expect(tree.x).toBe(160);
+      expect(dais.x).toBe(48);
+    });
   });
 
   describe("Santa's shop", () => {

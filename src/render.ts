@@ -13,7 +13,7 @@ import { settings } from './settings';
 import { drawBackground, drawPortal, drawPortalLabel, tileset } from './drawworld';
 import { dev } from './dev';
 import { drawBoxes } from './hitboxes';
-import { drawCorpse, drawDummyDps, drawGhosts, drawMob, drawMobBar, drawPlayer, drawPlayerDeath } from './drawentities';
+import { drawCorpse, drawDummyDps, drawFriends, drawGhosts, drawMob, drawMobBar, drawPlayer, drawPlayerDeath } from './drawentities';
 import { drawDmg, drawFx, drawQuake, drawShot, UNDER_FX } from './drawfx';
 
 export function resize(): void {
@@ -41,6 +41,7 @@ export function render(): void {
   drawTopsLive(ctx, ts, t, cam.x, cam.y, cam.x + game.view.w, cam.y + game.view.h); // ...and swaying plants
   game.floor.portals.forEach(drawPortal);
   drawNpcs();
+  drawFriends(); // the town's friendly onlookers stand with its people (#1580)
   corpses.forEach(drawCorpse);
   game.fx.filter((f) => UNDER_FX.has(f.type)).forEach(drawFx); // behind the tiles they rise out of
   ctx.drawImage(layers.tiles, 0, 0);
