@@ -12,7 +12,7 @@ import type { SkillKey } from './types';
    their own rooms (every room id gets a -dev suffix, so testers never
    mix with players) and unlocks the dev keys:
    `  dev menu: warp to the start or any town
-   \  max out, max the core stats (VIT to lift the best bow, rest DEX), 1M gold and 30 Fervor (see buildStats)
+   \  max out, max the core stats (VIT to lift the best bow, rest DEX), 1M gold, 1000 snowflakes and 30 Fervor (see buildStats)
    [  level up
    ]  warp to the next place (the next floor, or the path's town)
    /  toggle 1 damage mode (every hit you deal does exactly 1)
@@ -54,10 +54,12 @@ export const devTag = (): string => (dev.on ? '-dev' : '');
 
 /** What `\` fills the wallet with: enough to buy a shop dry while testing. */
 export const DEV_GOLD = 1_000_000;
+/** Snowflakes the max-out hands you, enough for the Candy Canes many times over (#1580). */
+export const DEV_SNOW = 1000;
 
 /** Max the player out for testing: level 100 (with its job and a stack of
  *  ability points), a Lv.100 weapon, every skill learned except Haste and
- *  Overdraw, every cooldown reset, every charge restored, and a million coins. The job is the
+ *  Overdraw, every cooldown reset, every charge restored, a million coins and 1000 snowflakes. The job is the
  *  top of JOBS, not the level's, so this reaches the 4th job the ladder's
  *  third rung stops at. */
 export const maxOut = (): void => {
@@ -70,6 +72,7 @@ export const maxOut = (): void => {
   player.hp = player.hpMax;
   player.mp = player.mpMax;
   wallet.coins = DEV_GOLD;
+  wallet.snow = DEV_SNOW;
   equip(gearFor('weapon', MAX_LEVEL)); // the best bow, so the watt scales too
   for (const k of Object.keys(SKILLS) as SkillKey[]) {
     if (k !== 'haste' && k !== 'overdraw') player.ranks[k] = true;
