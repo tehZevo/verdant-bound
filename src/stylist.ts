@@ -1,4 +1,5 @@
 import { sfx } from './audio';
+import { bump } from './achievements';
 import { lookKey, myLook, setMyLook, startHat, stepLook, type Look } from './look';
 import { offeredAt, UNCOVER_PRICE, uncoverLocked, unboughtExtras, unlockExtras, unlockUncovered } from './townlooks';
 import { wallet } from './economy';
@@ -74,7 +75,7 @@ function done(): void {
   if (cost) {
     if (wallet.coins < cost) { stylist.note = `NEED ${cost} GOLD`; return; }
     wallet.coins -= cost;
-    if (firstUncover()) unlockUncovered();
+    if (firstUncover()) { unlockUncovered(); bump('uncovered'); } // pays for WAS IT WORTH IT? (#1591)
     unlockExtras(unboughtExtras(stylist.town, stylist.draft!), stylist.draft!.body);
     setMyLook(stylist.draft!);
   }

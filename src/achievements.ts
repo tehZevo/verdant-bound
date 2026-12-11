@@ -6,22 +6,26 @@ import { sfx } from './audio';
 /* ============================================================
    ACHIEVEMENTS
    Milestones counted across every run on this device (kills,
-   elites, bosses, floors climbed, coins earned, areas visited).
+   elites, bosses, floors climbed, coins earned, areas visited,
+   going uncovered).
    They live in localStorage apart from the progress save, so a
    progress reset keeps them. Some unlock something:
    - run bonuses, given at the start of each new run (a fresh save):
      starting coins and potions
    - a cosmetic: the gold outfit at the stylist
-   Every achievement's title (its name) is earned with it: the player
-   wears one at a time, on their name tag and in chat lines (#1588).
+   - a title with a name of its own (#1591)
+   Every achievement's title is earned with it — its name, or the
+   title it rewards: the player wears one at a time, on their name
+   tag and in chat lines (#1588).
    The list opens from the main menu and the Esc menu.
    ============================================================ */
 
-export type StatId = 'kills' | 'elites' | 'bosses' | 'floors' | 'coins' | 'areas';
+export type StatId = 'kills' | 'elites' | 'bosses' | 'floors' | 'coins' | 'areas' | 'uncovered';
 export type Reward =
   | { kind: 'coins'; n: number }
   | { kind: 'potions'; n: number }
-  | { kind: 'outfit' };
+  | { kind: 'outfit' }
+  | { kind: 'title'; name: string };
 
 export interface Achievement { id: string; name: string; desc: string; stat: StatId; goal: number; reward?: Reward }
 
@@ -39,6 +43,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'coin20k', name: 'TYCOON', desc: 'Earn 20000 coins', stat: 'coins', goal: 20000, reward: { kind: 'coins', n: 500 } },
   { id: 'area5', name: 'WANDERER', desc: 'Visit 5 areas', stat: 'areas', goal: 5 },
   { id: 'area12', name: 'CARTOGRAPHER', desc: 'Visit 12 areas', stat: 'areas', goal: 12 },
+  { id: 'uncover1', name: 'WAS IT WORTH IT?', desc: 'Pay 1,000,000 gold to go uncovered', stat: 'uncovered', goal: 1, reward: { kind: 'title', name: 'Independent' } },
 ];
 
 /** The gold outfit: the last one, locked until WARDEN. */
@@ -49,12 +54,13 @@ export function rewardText(r?: Reward): string {
   if (!r) return '';
   if (r.kind === 'coins') return `NEW RUNS START WITH +${r.n}G`;
   if (r.kind === 'potions') return `NEW RUNS START WITH +${r.n} HP POTIONS`;
+  if (r.kind === 'title') return `UNLOCKS THE ${r.name.toUpperCase()} TITLE`;
   return 'UNLOCKS THE GOLD OUTFIT';
 }
 
 interface Record_ { stats: Record<StatId, number>; areas: string[]; done: string[]; worn: string }
 const STORE = 'archer-game:achievements';
-const empty = (): Record_ => ({ stats: { kills: 0, elites: 0, bosses: 0, floors: 0, coins: 0, areas: 0 }, areas: [], done: [], worn: '' });
+const empty = (): Record_ => ({ stats: { kills: 0, elites: 0, bosses: 0, floors: 0, coins: 0, areas: 0, uncovered: 0 }, areas: [], done: [], worn: '' });
 
 /** Validate a stored record (bad fields reset to 0 / empty). */
 export function cleanRecord(v: unknown): Record_ {
@@ -85,12 +91,16 @@ export const isDone = (id: string): boolean => record.done.includes(id);
 export const progress = (a: Achievement): number => Math.min(a.goal, record.stats[a.stat]);
 
 /* ---------------- titles ----------------
-   Every achievement's title is its name. Titles are earned with the
+   Every achievement's title is its name, unless the achievement rewards
+   a title with a name of its own (#1591). Titles are earned with the
    achievement and kept on the device with it; the player wears one at a
    time, shown on their name tag and in their chat lines (#1588). */
 
-/** An achievement's title's name: its name itself ('' for an unknown id). */
-export const titleOf = (id: string): string => ACHIEVEMENTS.find((a) => a.id === id)?.name ?? '';
+/** An achievement's title's name: the title it rewards, or its own name ('' for an unknown id). */
+export const titleOf = (id: string): string => {
+  const a = ACHIEVEMENTS.find((x) => x.id === id);
+  return a ? (a.reward?.kind === 'title' ? a.reward.name : a.name) : '';
+};
 
 /** The id of the title being worn ('' = none). */
 export const wornTitle = (): string => record.worn;
@@ -141,7 +151,7 @@ export function runBonus(): { coins: number; potions: number } {
   const out = { coins: 0, potions: 0 };
   for (const a of ACHIEVEMENTS) {
     const r = a.reward;
-    if (!r || r.kind === 'outfit' || !isDone(a.id)) continue;
+    if (!r || r.kind === 'outfit' || r.kind === 'title' || !isDone(a.id)) continue;
     out[r.kind] += r.n;
   }
   return out;
