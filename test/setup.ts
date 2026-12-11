@@ -9,7 +9,19 @@ import { resetTestBudget } from './budget';
 // document.createElement('canvas') needs somewhere to land. runtime.ts picks
 // its headless canvas off the same global, so keep getElementById there too.
 if (typeof globalThis.document === 'undefined') {
-  const canvas = () => ({ width: 0, height: 0, getContext: () => ({}) });
+  // A no-op 2d context: drawing functions run headless, and tests that watch
+  // draws replace the methods they observe (see net.test.ts).
+  const ctx = (): Record<string, unknown> => {
+    const noop = (): void => {};
+    return {
+      fillRect: noop, strokeRect: noop, clearRect: noop, drawImage: noop,
+      save: noop, restore: noop, translate: noop, scale: noop, setTransform: noop,
+      beginPath: noop, rect: noop, clip: noop,
+      createLinearGradient: () => ({ addColorStop: noop }),
+      getTransform: () => ({}),
+    };
+  };
+  const canvas = () => ({ width: 0, height: 0, getContext: ctx });
   globalThis.document = {
     createElement: (tag: string) => (tag === 'canvas' ? canvas() : {}),
     getElementById: () => canvas(),

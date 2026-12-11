@@ -51,6 +51,7 @@ export function drawMinimap(): void {
   ctx.drawImage(miniLayer(), r.x - s.x, r.y - s.y); // the floor's layout, baked once
 
   for (const pt of game.floor.portals) dot(pt.x, pt.y - 4, pt.down ? '#8fe3c4' : '#c9a6ff', 2);
+  for (const npc of game.floor.npcs ?? []) dot(npc.x, npc.y, '#ffffff');
   for (const m of game.mobs) dot(m.x, m.y + m.h / 2, '#ff6b6b');
   const now = performance.now();
   for (const [id, tr] of roster.tracks) {
