@@ -232,12 +232,17 @@ describe('equipment', () => {
       expect(gearFor('weapon', 9).lvl).toBe(5);
     });
 
-    it('the weapons top out at the Lv.60 Auroras', () => {
-      expect(gearFor('weapon', 90)).toEqual({ kind: 'weapon', name: 'Auroras', lvl: 60 });
+    it('the weapons top out at the Lv.100 Evergreens', () => {
+      expect(gearFor('weapon', 100)).toEqual({ kind: 'weapon', name: 'Evergreens', lvl: 100 });
     });
 
-    it('the armour tops out at the Lv.60 Radiant Surcoat', () => {
-      expect(gearFor('armor', 90)).toEqual({ kind: 'armor', name: 'Radiant Surcoat', lvl: 60 });
+    it('the armour tops out at the Lv.100 Evergreen Regalia', () => {
+      expect(gearFor('armor', 100)).toEqual({ kind: 'armor', name: 'Evergreen Regalia', lvl: 100 });
+    });
+
+    it('the verdant tier sits at Lv.80', () => {
+      expect(gearFor('weapon', 84).name).toBe('Verdant Repeaters');
+      expect(gearFor('armor', 84).name).toBe('Verdant Raiment');
     });
   });
 
