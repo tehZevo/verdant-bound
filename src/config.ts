@@ -195,7 +195,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
         desc: 'Each link builds a Fervor stack (up to 20): 1% crit chance each. They fade 10s after your last link' },
   // The air forms of Q, W and E: their own rows and unlock levels, each with
   // no cooldown (use time only) and chaining into its ground form.
-  'talon-dive': { id: 'talon-dive', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'crystal-tide', 'double-shot', 'bolt-flurry'], name: 'Talon Dive', job: 3,
+  'talon-dive': { id: 'talon-dive', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'crystal-tide', 'double-shot', 'bolt-flurry', 'trefoil-tempest'], name: 'Talon Dive', job: 3,
        cd: 2, use: 0.3, delay: 0.5, mp: 40, dmg: 140, hits: 1, targets: 6, requires: 'rush-toss',
        desc: 'Mid-air Q: rake down on golden talons, then roll into the ground rush' },
   'skyward-assault': { id: 'skyward-assault', key: 'w', linksInto: ['cyclone-sweep', 'talon-dive', 'trefoil-tempest', 'double-shot', 'bolt-flurry', 'rush-toss', 'ember-rain', 'feather-step'], upgrades: 'rising-arrows', name: 'Skyward Assault', job: 3,
@@ -231,7 +231,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   'electric-blitz': { id: 'electric-blitz', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'double-shot', 'bolt-flurry', 'crystal-tide', 'trefoil-tempest'], upgrades: 'rush-toss', name: 'Electric Blitz', job: 4,
        cd: 0, use: 0.5, delay: 0.5, mp: 120, dmg: 380, hits: 2, targets: 10, rushHits: 2,
        desc: 'A charged rush that carries enemies with you (2 charges), +30% vs stunned' },
-  'cyclone-sweep': { id: 'cyclone-sweep', key: 'w', linksInto: ['feather-step', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry'], name: 'Cyclone Sweep', job: 4,
+  'cyclone-sweep': { id: 'cyclone-sweep', key: 'w', linksInto: ['feather-step', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry', 'trefoil-tempest'], name: 'Cyclone Sweep', job: 4,
        cd: P.SPIN_CD, use: 0.6, delay: 0.4, mp: 200, dmg: 200, hits: 4, targets: 8, requires: 'ember-rain',
        desc: 'Mid-air W: a 360-degree sweep around you' },
   'crystal-tide': { id: 'crystal-tide', key: 'e', linksInto: ['rush-toss', 'electric-blitz', 'double-shot', 'bolt-flurry', 'trefoil-tempest'], keyed: true, bar: true, name: 'Crystal Tide', job: 4,
