@@ -20,7 +20,8 @@ import type { Decor, DecorKind, Floor, Npc, Platform, Portal, RoomDecorKind } fr
      counter. The counter, the crates and the shelves' tops are steps
      you can climb (STANDABLE, #1698);
    - each sage's own, escalating with the job he gives: the Training
-     Hall (practice dummies, a target, a rack of plain bows, straw),
+     Hall (practice dummies with a haybale between them you can stand
+     on, a target, a rack of plain bows, straw),
      the Library (tall bookcases, a reading desk with maps, a case of
      finer bows) and the Storm Sanctum (crystal lightning conduits, an
      armillary sphere, the legendary bow on its plinth).

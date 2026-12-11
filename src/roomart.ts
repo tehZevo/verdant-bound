@@ -1,4 +1,4 @@
-import { ASH_DK, ASH_LT, ASH_MD, GLASS, GLOW, GOLD, GOLD_DK, IRON, OUT, roof, STONE, STONE_DK, WOOD, WOOD_DK, type Decor, type DecorPaint } from './decorkit';
+import { ASH_DK, ASH_LT, ASH_MD, GLASS, GLOW, GOLD, GOLD_DK, IRON, IRON_LT, OUT, roof, STONE, STONE_DK, WOOD, WOOD_DK, type Decor, type DecorPaint } from './decorkit';
 import { mix } from './grid';
 import type { RoomDecorKind } from './types';
 
@@ -219,24 +219,39 @@ const WOOD_SHELL: ShellLook = {
   stone: '#6a6058', stoneLt: '#7e746a', mortar: '#3e3830', arch: GREY_STONE,
 };
 
-/** The shop's lights: its two lanterns (x, y of the flame) and the window
- *  (its left edge, bottom and width), whose daylight falls down and to the
+/** A room's lights: its lanterns (the x, y of each flame) and its window
+ *  (its frame's top-left and size), whose daylight falls down and to the
  *  left across the wall in a shaft. */
-const SHOP_LANTERNS = [[54, 26], [210, 26]] as const;
-const SHOP_WINDOW = { x: 150, y: 30, w: 28, h: 32 };
+interface RoomLights { lanterns: readonly (readonly [number, number])[]; window: { x: number; y: number; w: number; h: number } }
 
-/** How lit the shop's wall is at (x, y): 0 (the room's shade), 1 (in a
+/** How lit a room's wall is at (x, y): 0 (the room's shade), 1 (in a
  *  lantern's glow or the shaft's edge) or 2 (close to a flame, or in the
  *  shaft), dithered a pixel at each step so the light falls off softly. */
-function shopLight(x: number, y: number): number {
+function lightAt(l: RoomLights, x: number, y: number): number {
   const dither = (x + y) % 2 ? 0.5 : 0;
   let glow = 0;
-  for (const [lx, ly] of SHOP_LANTERNS) glow = Math.max(glow, 2.6 - Math.hypot(x - lx, (y - ly) * 1.2) / 11);
-  const { x: wx, y: wy, w, h } = SHOP_WINDOW, drop = y - (wy + h);
+  for (const [lx, ly] of l.lanterns) glow = Math.max(glow, 2.6 - Math.hypot(x - lx, (y - ly) * 1.2) / 11);
+  const { x: wx, y: wy, w, h } = l.window, drop = y - (wy + h);
   const inShaft = drop > 0 && x > wx - drop * 0.6 + 2 && x < wx + w - drop * 0.6 - 2;
   const shaft = inShaft ? 2 - drop / 50 : 0;
   return Math.max(0, Math.min(2, Math.floor(Math.max(glow, shaft) + dither)));
 }
+
+/** Paint a room's back wall, `w` by `h`, a pixel at a time from `wallAt`,
+ *  warmed where its lights fall. */
+function litWall(p: DecorPaint, w: number, h: number, l: RoomLights, wallAt: (x: number, y: number) => string): void {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const col = wallAt(x, y), k = lightAt(l, x, y);
+    p(x, y, k ? mix(col, '#f0c078', k * 0.11) : col);
+  }
+}
+
+/** The lanterns hung from the beam, each `drop` px below it. */
+function lanterns(p: DecorPaint, l: RoomLights, drop: number): void {
+  for (const [lx] of l.lanterns) lantern(p, lx - 3, drop);
+}
+
+const SHOP_LIGHTS: RoomLights = { lanterns: [[54, 26], [210, 26]], window: { x: 150, y: 30, w: 28, h: 32 } };
 
 /** The shop: walls of uneven planks, nailed top and bottom, over a stone
  *  wainscot with a rail; the lanterns' warm glow and the window's shaft of
@@ -245,34 +260,25 @@ function shopLight(x: number, y: number): number {
  *  crossed arrows on the wall, and a chalk price board. */
 const paintShopRoom: Decor = (p) => {
   const { w } = S.shoproom, fy = S.shoproom.h - ROOM_FLOOR, wy = fy - 34;
-  const WARM = '#f0c078', BOARDS = ['#6e4a30', '#74503a', '#684429'];
-  const STONES = ['#8a8478', '#847e72', '#928c80'];
-  const lit = (col: string, x: number, y: number): string => {
-    const l = shopLight(x, y);
-    return l ? mix(col, WARM, l * 0.11) : col;
-  };
-  for (let y = 0; y < fy; y++) for (let x = 0; x < w; x++) {
-    let col: string;
+  const BOARDS = ['#6e4a30', '#74503a', '#684429'], STONES = ['#8a8478', '#847e72', '#928c80'];
+  litWall(p, w, fy, SHOP_LIGHTS, (x, y) => {
     if (y < wy) {
       // the planks: a seam and its lit edge, then each board's own tone with a streak of grain
       const board = Math.floor(x / 12), bx = x % 12;
-      col = bx === 0 ? '#4e3220' : bx === 1 ? '#7e5838' : BOARDS[board % 3];
-      if (bx === 4 + (board * 5) % 6 && (y + board * 13) % 37 < 22) col = mix(col, '#4e3220', 0.45);
-      if ((bx === 3 || bx === 9) && (y === 12 || y === wy - 4)) col = '#2e2016'; // the nails
-    } else if (y < wy + 3) {
-      col = [OUT, WOOD_LT, WOOD][y - wy]; // the rail
-    } else {
-      // the wainscot: courses of stone, offset each course, each stone its own tone
-      const yy = y - wy - 3, row = Math.floor(yy / 8), sx = x + 10 - (row % 2) * 10, stone = Math.floor(sx / 20);
-      const mortar = yy % 8 === 0 || sx % 20 === 0 || sx % 20 === 19;
-      col = mortar ? '#5a544c' : yy % 8 === 1 ? '#a8a294' : STONES[(stone + row * 2) % 3];
+      if ((bx === 3 || bx === 9) && (y === 12 || y === wy - 4)) return '#2e2016'; // the nails
+      const col = bx === 0 ? '#4e3220' : bx === 1 ? '#7e5838' : BOARDS[board % 3];
+      return bx === 4 + (board * 5) % 6 && (y + board * 13) % 37 < 22 ? mix(col, '#4e3220', 0.45) : col;
     }
-    p(x, y, lit(col, x, y));
-  }
+    if (y < wy + 3) return [OUT, WOOD_LT, WOOD][y - wy]; // the rail
+    // the wainscot: courses of stone, offset each course, each stone its own tone
+    const yy = y - wy - 3, row = Math.floor(yy / 8), sx = x + 10 - (row % 2) * 10, stone = Math.floor(sx / 20);
+    if (yy % 8 === 0 || sx % 20 === 0 || sx % 20 === 19) return '#5a544c';
+    return yy % 8 === 1 ? '#a8a294' : STONES[(stone + row * 2) % 3];
+  });
   // knots in the planks
   for (const [x, y] of [[29, 40], [87, 22], [136, 70], [194, 48], [222, 80], [64, 84]]) { p(x, y, '#4e3220', 2, 2); p(x, y, '#5e3e24'); }
   // the window: frame, sky and its glint, the cross bars, curtains tied back, the sill and a pot of flowers
-  const { x: wx, y: wy0, w: ww, h: wh } = SHOP_WINDOW;
+  const { x: wx, y: wy0, w: ww, h: wh } = SHOP_LIGHTS.window;
   p(wx, wy0, OUT, ww, wh); p(wx + 1, wy0 + 1, WOOD_DK, ww - 2, wh - 2); p(wx + 3, wy0 + 3, SKY, ww - 6, wh - 6);
   p(wx + 3, wy0 + 3, SKY_LT, ww - 6, 3); p(wx + 5, wy0 + 7, '#ffffff', 3, 1); p(wx + 4, wy0 + 8, '#ffffff');
   p(wx + 19, wy0 + 18, '#ffffff', 2, 1); // a cloud's glint
@@ -323,36 +329,81 @@ const paintShopRoom: Decor = (p) => {
     p(bx + lx, by + ly, col, lw, 1);
   }
   shellFrame(p, WOOD_SHELL);
-  for (const [lx] of SHOP_LANTERNS) lantern(p, lx - 3, 14);
+  lanterns(p, SHOP_LIGHTS, 14);
 };
 
-/** The Training Hall: rough boards, straw heaped along the foot of the wall,
- *  a green pennant with an arrow on it, a shuttered window. Humble. */
+const HALL_LIGHTS: RoomLights = { lanterns: [[73, 24], [222, 24]], window: { x: 178, y: 34, w: 22, h: 22 } };
+
+/** The Training Hall's boards: long planks laid across, staggered at their
+ *  joints, each its own tone with a line of grain, nailed at both ends. */
+function hallBoardAt(x: number, y: number): string {
+  const TONES = ['#8a6440', '#84603c', '#906a46'];
+  const row = Math.floor((y - 4) / 10), ry = (((y - 4) % 10) + 10) % 10;
+  const sx = x + 40 - (((row % 2) + 2) % 2) * 20, seg = Math.floor(sx / 40), jx = sx % 40;
+  if (ry === 0 || jx === 0) return '#5e4228';
+  if (ry === 1 || jx === 1) return '#9e7650';
+  if ((jx === 3 || jx === 37) && ry === 5) return '#3e2818'; // the nails
+  const col = TONES[(seg * 7 + row * 3 + 30) % 3];
+  return ry === 3 + ((seg + row + 10) % 5) && (x + seg * 9) % 23 < 14 ? mix(col, '#5e4228', 0.4) : col;
+}
+
+/** The Training Hall: rough boards in the lanterns' glow and the window's
+ *  light, straw heaped along the foot of the wall with a pitchfork in it, a
+ *  green pennant with an arrow on it, a shuttered window, a coil of rope on
+ *  a peg and a chalk tally of scores. Humble. */
 const paintHallRoom: Decor = (p) => {
   const { w } = S.hallroom, fy = S.hallroom.h - ROOM_FLOOR;
-  p(0, 0, '#8a6440', w, fy);
-  for (let y = 4, row = 0; y < fy; y += 10, row++) {
-    p(0, y, '#5e4228', w, 1); p(0, y + 1, '#9e7650', w, 1);
-    for (let x = (row % 2) * 20; x < w; x += 40) p(x, y + 1, '#5e4228', 1, 9); // the joints, staggered
-  }
-  for (const [x, y] of [[30, 26], [88, 52], [170, 18], [214, 74], [120, 86]]) p(x, y, '#5e4228', 2, 2); // knots
-  // the pennant, hung from the beam
-  p(130, 12, OUT, 20, 30); p(131, 12, '#4a8a3a', 18, 28); p(131, 12, '#6aaa5a', 18, 1);
+  litWall(p, w, fy, HALL_LIGHTS, hallBoardAt);
+  for (const [x, y] of [[30, 26], [88, 52], [170, 18], [214, 74], [120, 86]]) { p(x, y, '#5e4228', 2, 2); p(x, y, '#6e4e30'); } // knots
+  // the pennant on its rod: gold-edged, an arrow on it, tasselled points
+  p(127, 10, OUT, 26, 3); p(128, 11, IRON, 24, 1); p(127, 10, GOLD, 1, 1); p(152, 10, GOLD, 1, 1);
+  p(130, 13, OUT, 20, 29); p(131, 13, '#4a8a3a', 18, 27); p(131, 13, '#6aaa5a', 18, 1); p(131, 14, '#6aaa5a', 1, 26); p(148, 14, '#2e6a28', 1, 26);
+  p(132, 15, GOLD_DK, 16, 1); p(132, 37, GOLD_DK, 16, 1);
   for (let i = 0; i < 4; i++) { p(131 + i, 40 + i, OUT, 1, 1); p(148 - i, 40 + i, OUT, 1, 1); p(135 + i, 40 + i, '#4a8a3a', 10 - 2 * i, 1); }
-  p(139, 18, '#f4ecd8', 2, 16); p(137, 20, '#f4ecd8', 6, 1); p(138, 19, '#f4ecd8', 4, 1); // the arrow, point up
-  p(137, 32, '#f4ecd8', 1, 2); p(142, 32, '#f4ecd8', 1, 2);
-  // the window and its open shutters
-  p(178, 34, OUT, 22, 22); p(179, 35, SKY, 20, 20); p(179, 35, SKY_LT, 20, 4); p(188, 35, WOOD_DK, 2, 20);
-  p(171, 34, WOOD, 7, 22); p(201, 34, WOOD, 7, 22); p(171, 34, WOOD_DK, 1, 22); p(207, 34, WOOD_DK, 1, 22);
-  p(176, 56, WOOD, 26, 2);
-  // straw along the foot of the wall, in tufts
-  for (let x = 6; x < w - 6; x++) {
-    const hgt = 2 + ((x * 7) % 5) + (((x * 13) % 11) === 0 ? 3 : 0);
-    p(x, fy - hgt, x % 3 ? STRAW : STRAW_DK, 1, hgt);
-    if (x % 4 === 0) p(x, fy - hgt, STRAW_LT, 1, 1);
+  for (const x of [131, 148]) { p(x, 41, GOLD, 1, 3); p(x, 44, GOLD_DK, 1, 1); } // the tassels
+  p(139, 19, '#f4ecd8', 2, 15); p(137, 21, '#f4ecd8', 6, 1); p(138, 20, '#f4ecd8', 4, 1); p(139, 18, '#f4ecd8', 2, 1); // the arrow, point up
+  p(137, 32, '#f4ecd8', 1, 3); p(142, 32, '#f4ecd8', 1, 3); p(138, 33, '#c8dcc0', 1, 2); p(141, 33, '#c8dcc0', 1, 2);
+  // the window, its shutters open on iron hinges, and its sill
+  const { x: wx, y: wy, w: ww, h: wh } = HALL_LIGHTS.window;
+  p(wx, wy, OUT, ww, wh); p(wx + 1, wy + 1, SKY, ww - 2, wh - 2); p(wx + 1, wy + 1, SKY_LT, ww - 2, 4);
+  p(wx + 4, wy + 7, '#ffffff', 4, 1); p(wx + 13, wy + 12, '#ffffff', 3, 1); // clouds' glints
+  p(wx + 10, wy + 1, WOOD_DK, 2, wh - 2); p(wx + 1, wy + 10, WOOD_DK, ww - 2, 1);
+  for (const sx of [wx - 8, wx + ww + 1]) {
+    p(sx, wy, OUT, 7, wh); p(sx + 1, wy + 1, WOOD, 5, wh - 2);
+    for (let y = wy + 4; y < wy + wh - 1; y += 4) p(sx + 1, y, WOOD_DK, 5, 1); // the slats
+    p(sx + 1, wy + 1, WOOD_LT, 1, wh - 2);
+    for (const hy of [wy + 3, wy + wh - 5]) p(sx === wx - 8 ? sx + 5 : sx, hy, IRON, 2, 2); // hinges
   }
+  p(wx - 2, wy + wh, OUT, ww + 4, 3); p(wx - 1, wy + wh, WOOD_LT, ww + 2, 1); p(wx - 1, wy + wh + 1, WOOD, ww + 2, 1);
+  // a coil of rope on a peg
+  p(29, 44, IRON, 2, 2);
+  for (const [r, col] of [[7, '#8a6a40'], [6, '#b89a6a'], [4, '#8a6a40'], [3, '#b89a6a']] as const)
+    for (let a = 0; a < 40; a++) p(30 + Math.round(Math.cos(a * Math.PI / 20) * r * 0.8), 54 + Math.round(Math.sin(a * Math.PI / 20) * r), col);
+  p(28, 46, '#b89a6a', 1, 3); p(31, 46, '#8a6a40', 1, 3);
+  p(34, 60, '#b89a6a', 1, 5); p(35, 64, '#8a6a40', 1, 2); // its loose end
+  // the score board: a slate with chalk tallies, three names' worth
+  const [bx, by] = [84, 40];
+  p(bx, by, OUT, 26, 18); p(bx + 1, by + 1, WOOD, 24, 16); p(bx + 1, by + 1, WOOD_LT, 24, 1); p(bx + 3, by + 3, '#2e3a36', 20, 12);
+  for (let r = 0; r < 3; r++) {
+    p(bx + 5, by + 5 + r * 3, '#c8d0c8', 4, 1);
+    const marks = [7, 4, 6][r];
+    for (let m = 0; m < marks; m++) p(bx + 11 + m + Math.floor(m / 5), by + 4 + r * 3, '#e8e4d8', 1, 2);
+    if (marks >= 5) p(bx + 10, by + 5 + r * 3, '#e8e4d8', 6, 1); // the fifth, struck across
+  }
+  // straw along the foot of the wall: a darker heap behind, tufts in front, stray stalks
+  for (let x = 6; x < w - 6; x++) {
+    const back = 4 + ((x * 5) % 4) + (((x * 11) % 13) === 0 ? 4 : 0), hgt = 2 + ((x * 7) % 5) + (((x * 13) % 11) === 0 ? 3 : 0);
+    p(x, fy - back, STRAW_DK, 1, back);
+    p(x, fy - hgt, x % 3 ? STRAW : '#c8a450', 1, hgt);
+    if (x % 4 === 0) p(x, fy - hgt, STRAW_LT, 1, 1);
+    if (x % 9 === 0) p(x + 1, fy - back - 2, STRAW_LT, 1, 2);
+  }
+  // a pitchfork stood in the straw against the wall
+  for (let i = 0; i < 44; i++) { const x = 168 + Math.floor(i / 11); p(x - 1, fy - 4 - i, OUT, 3, 1); p(x, fy - 4 - i, i % 3 ? WOOD_LT : WOOD, 1, 1); }
+  const tx = 171, ty = fy - 52;
+  p(tx - 3, ty + 4, IRON_LT, 8, 1); for (const dx of [-3, 0, 4]) p(tx + dx, ty, IRON_LT, 1, 4);
   shellFrame(p, { ...WOOD_SHELL, plank: '#9a6e46', plankLt: '#b88a5a', stone: '#7a6a50', stoneLt: '#8a7a5e', mortar: '#4a3e2e' });
-  lantern(p, 70, 12);
+  lanterns(p, HALL_LIGHTS, 12);
   for (const x of [20, 66, 132, 190, 226]) p(x, S.hallroom.h - ROOM_FLOOR + 1, STRAW, 3, 1); // straw scattered on the boards
 };
 
@@ -558,48 +609,70 @@ const paintArmorStand: Decor = (p) => {
 
 /* ---- The Training Hall's furniture ---- */
 
-/** A straw practice dummy on a post: a sack head stitched with an X, a
- *  bundled body tied with rope, straw arms out. Not the town's hittable
- *  dummy: this one is decor. */
+/** A straw practice dummy on a post: a sack head stitched with an X and
+ *  patched, a bundled body tied with rope with a red ring painted on its
+ *  chest and an arrow stuck in it, straw arms out. Shaded on its right.
+ *  Not the town's hittable dummy: this one is decor. */
 const paintStrawDummy: Decor = (p) => {
   const { w, h } = S.strawdummy, cx = w / 2;
-  p(cx - 6, h - 2, OUT, 12, 2); p(cx - 5, h - 2, WOOD_DK, 10, 1); // the foot
-  p(cx - 1, 10, OUT, 3, h - 12); p(cx, 10, WOOD, 1, h - 12); // the post
-  p(cx - 6, 21, OUT, 13, 9); p(cx - 5, 22, STRAW, 11, 7); p(cx - 5, 22, STRAW_LT, 11, 1); // the body
-  for (const x of [cx - 4, cx - 1, cx + 2]) p(x, 23, STRAW_DK, 1, 5);
-  p(cx - 5, 25, '#8a6a40', 11, 1); // the rope
-  p(1, 19, OUT, w - 2, 4); p(2, 20, STRAW, w - 4, 2); p(1, 21, STRAW_DK, 2, 3); p(w - 3, 21, STRAW_DK, 2, 3); // the arms
-  p(cx - 4, 8, OUT, 9, 11); p(cx - 3, 9, '#c8b48e', 7, 9); p(cx - 3, 9, '#e0d0a8', 7, 1); // the head
+  p(cx - 6, h - 3, OUT, 12, 3); p(cx - 5, h - 3, WOOD, 10, 1); p(cx - 5, h - 2, WOOD_DK, 10, 1); // the foot
+  p(cx - 1, 10, OUT, 3, h - 12); p(cx, 10, WOOD_LT, 1, h - 12); // the post
+  p(cx - 6, 21, OUT, 13, 9); p(cx - 5, 22, STRAW, 11, 7); p(cx - 5, 22, STRAW_LT, 11, 1); p(cx + 4, 23, STRAW_DK, 2, 6); // the body
+  for (const x of [cx - 4, cx - 1]) p(x, 23, STRAW_DK, 1, 5);
+  p(cx - 5, 28, '#8a6a40', 11, 1); // the rope
+  p(cx - 2, 23, '#c84040', 3, 1); p(cx - 3, 24, '#c84040', 1, 2); p(cx + 1, 24, '#c84040', 1, 2); p(cx - 2, 26, '#c84040', 3, 1); // the ring
+  p(cx - 1, 25, '#3e2818', 1, 1); p(cx, 24, WOOD_LT, 4, 1); p(cx + 4, 23, '#e8e0c8', 1, 3); // the arrow, in the middle
+  p(1, 19, OUT, w - 2, 4); p(2, 20, STRAW, w - 4, 2); p(2, 20, STRAW_LT, w - 4, 1); p(1, 21, STRAW_DK, 2, 3); p(w - 3, 21, STRAW_DK, 2, 3); // the arms
+  p(0, 22, STRAW_LT, 1, 1); p(w - 1, 21, STRAW, 1, 2); // stray stalks at the hands
+  p(cx - 4, 8, OUT, 9, 11); p(cx - 3, 9, '#c8b48e', 7, 9); p(cx - 3, 9, '#e0d0a8', 7, 1); p(cx + 2, 10, '#a8946e', 1, 8); // the head
   p(cx - 2, 12, '#5e3e24'); p(cx, 12, '#5e3e24'); p(cx - 1, 13, '#5e3e24'); p(cx - 2, 14, '#5e3e24'); p(cx, 14, '#5e3e24');
-  p(cx - 3, 6, STRAW, 2, 3); p(cx + 1, 5, STRAW_LT, 1, 4); p(cx + 2, 7, STRAW, 2, 2); // tufts out of the top
+  p(cx - 3, 16, '#8a7a5a', 3, 2); p(cx - 3, 16, '#6a5a3a'); // a patch
+  p(cx - 3, 6, STRAW, 2, 3); p(cx + 1, 5, STRAW_LT, 1, 4); p(cx + 2, 7, STRAW, 2, 2); p(cx - 1, 6, STRAW_DK, 1, 2); // tufts out of the top
 };
 
+/** A bale of hay, bound with two twines, its top lit and ragged and its
+ *  stalks running along it; you can stand on it (STANDABLE). */
 const paintHayBale: Decor = (p) => {
   const { w, h } = S.haybale;
-  p(0, 0, OUT, w, h); p(1, 1, STRAW, w - 2, h - 2); p(1, 1, STRAW_LT, w - 2, 1); p(1, h - 2, STRAW_DK, w - 2, 1);
-  for (let x = 2; x < w - 2; x += 3) p(x, 3 + (x % 2), STRAW_DK, 1, 4);
-  for (const x of [6, 17]) p(x, 1, '#8a6a40', 1, h - 2); // the twine
+  p(0, 1, OUT, w, h - 1); p(1, 2, STRAW, w - 2, h - 3); p(1, 2, STRAW_LT, w - 2, 2); p(1, h - 3, STRAW_DK, w - 2, 2);
+  for (let x = 1; x < w - 1; x += 2) p(x, 1, x % 4 ? STRAW_LT : OUT, 1, 1); // the ragged top
+  for (let x = 2; x < w - 2; x += 3) p(x, 5 + (x % 3), STRAW_DK, 2, 1); // stalks lying along it
+  for (let x = 3; x < w - 3; x += 5) p(x, 8 + (x % 2), '#c8a450', 3, 1);
+  p(1, 2, '#f8e8b0', 1, h - 5); p(w - 2, 2, STRAW_DK, 1, h - 4); // its lit and shaded ends
+  for (const x of [6, 17]) { p(x, 2, '#8a6a40', 1, h - 3); p(x, 2, '#6a4a28', 1, 1); } // the twine
+  p(16, 6, '#8a6a40', 3, 2); p(15, 8, '#8a6a40', 1, 2); // a knot, its end hanging
+  p(w - 1, 6, STRAW, 1, 2); p(0, 9, STRAW_LT, 1, 1); // stray stalks
 };
 
-/** A round target on an easel, two arrows in it. */
+/** A round target on an easel braced across its legs, two arrows in it. */
 const paintTargetBoard: Decor = (p) => {
   const { w, h } = S.targetboard, cx = w / 2, cy = 14;
-  p(4, 20, WOOD_DK, 2, h - 20); p(w - 6, 20, WOOD_DK, 2, h - 20); p(cx - 1, 24, WOOD_DK, 2, h - 24); // the legs
-  ring(p, cx, cy, 11, ['#f4ecd8', '#c84040', '#c84040', '#f4ecd8', '#f4ecd8', '#c84040', '#c84040', '#f4ecd8', '#f4ecd8', '#f0c040', '#f0c040', '#f0c040']);
-  for (const [x, y] of [[cx + 2, cy - 1], [cx - 5, cy + 4]]) { p(x, y, WOOD_LT, 6, 1); p(x + 6, y - 1, '#e8e0c8', 1, 3); }
+  for (const x of [4, w - 6]) { p(x - 1, 20, OUT, 4, h - 20); p(x, 20, WOOD, 2, h - 20); p(x, 20, WOOD_LT, 1, h - 20); } // the legs
+  p(cx - 2, 24, OUT, 4, h - 24); p(cx - 1, 24, WOOD_DK, 2, h - 24);
+  p(4, h - 9, OUT, w - 8, 3); p(5, h - 8, WOOD, w - 10, 1); // the brace
+  ring(p, cx, cy, 12, [OUT, '#f4ecd8', '#c84040', '#c84040', '#f4ecd8', '#f4ecd8', '#c84040', '#c84040', '#f4ecd8', '#f4ecd8', '#f0c040', '#f0c040', '#fff4c0']);
+  for (const [x, y] of [[cx + 2, cy - 1], [cx - 5, cy + 4]]) {
+    p(x, y, '#3e2818', 1, 1); p(x + 1, y, WOOD_LT, 5, 1); p(x + 6, y - 1, '#e8e0c8', 1, 3); p(x + 7, y - 1, '#c84040', 1, 3);
+  }
+  p(cx - 8, cy - 7, '#ffffff', 2, 1); // the glint on its face
 };
 
-/** A rack of three plain bows on pegs. */
+/** A rack of three plain bows on pegs, strung, under a shelf of arrows. */
 const paintBowRack: Decor = (p) => {
   const { w, h } = S.bowrack;
-  p(0, 4, OUT, w, 3); p(1, 5, WOOD, w - 2, 1); // the peg board
-  p(1, h - 2, OUT, w - 2, 2);
-  for (const x of [2, w - 4]) { p(x, 4, OUT, 2, h - 4); p(x, 5, WOOD_DK, 1, h - 7); }
+  p(0, 3, OUT, w, 4); p(1, 4, WOOD, w - 2, 1); p(1, 4, WOOD_LT, w - 2, 1); p(1, 5, WOOD_DK, w - 2, 1); // the peg board
+  for (let i = 0; i < 6; i++) { p(4 + i * 3, 0, '#e8e0c8', 1, 3); p(4 + i * 3, 0, i % 2 ? '#c84040' : '#4a8a3a', 1, 1); } // arrows on the shelf
+  p(1, h - 2, OUT, w - 2, 2); p(2, h - 2, WOOD_DK, w - 4, 1);
+  for (const x of [2, w - 4]) { p(x, 4, OUT, 2, h - 4); p(x, 5, WOOD_DK, 1, h - 7); p(x + 1, 6, WOOD, 1, h - 8); }
   for (let i = 0; i < 3; i++) {
     const x0 = 6 + i * 6;
-    p(x0, 8, '#e8e0c8', 1, h - 14);
-    for (let y = 7; y < h - 5; y++) p(x0 + Math.round(3 * Math.sin(Math.PI * (y - 7) / (h - 12))), y, i === 1 ? WOOD : WOOD_LT, 1, 1);
-    p(x0 + 2, 6, IRON, 2, 2); // its peg
+    p(x0, 8, '#e8e0c8', 1, h - 14); // the string
+    for (let y = 7; y < h - 5; y++) {
+      const x = x0 + Math.round(3 * Math.sin(Math.PI * (y - 7) / (h - 12)));
+      p(x, y, OUT, 1, 1); p(x + 1, y, i === 1 ? WOOD : WOOD_LT, 1, 1);
+    }
+    p(x0 + 3, Math.round(h / 2) - 2, '#c84040', 1, 3); // the grip's wrap
+    p(x0 + 2, 6, IRON, 2, 2); p(x0 + 2, 6, IRON_LT); // its peg
   }
 };
 
@@ -741,6 +814,7 @@ export const ROOM_ART: Record<RoomDecorKind, RoomArt> = {
  *  stands above it). */
 export const STANDABLE: Partial<Record<RoomDecorKind, { w: number; y: number }>> = {
   shelves: { w: S.shelves.w, y: 0 }, counter: { w: S.counter.w, y: 10 }, cratestack: { w: S.cratestack.w - 4, y: 0 },
+  haybale: { w: S.haybale.w, y: 1 },
 };
 
 /** Each room piece's canvas size. */
