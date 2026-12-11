@@ -31,8 +31,9 @@ export const SIT = [{
 
 /* ---- prone ----
    On his belly, flat on the ground: the mantle over his back, the belt and trousers behind,
-   the boots at the far end, toes down. The head is propped up at the front
-   on his fists, the near elbow on the ground. */
+   the boots at the far end, toes down. The head lies on the ground at the
+   front, nothing propped up, and the arms lie folded flat on the ground
+   ahead of it, elbows forward, fists closed by the chin (#1560). */
 const PRONE_BODY = [-8, 19, [ // rows 19-27, from x -8
   '...............ZrrZ.....',
   '.........QQQQQQZRrZ.....',
@@ -45,11 +46,21 @@ const PRONE_BODY = [-8, 19, [ // rows 19-27, from x -8
   'FFF.FFFFYYYYYYYXXXXXX...', // the belly flat on the ground, level with the boots
 ]];
 const rows = ([x, y, r]) => [x, y, r.map(rle)];
+// Each arm folded flat on the ground ahead of the face, elbow forward: the
+// upper arm along the ground out to the elbow, the forearm folded back on
+// top of it, the closed fist resting by the chin.
+const FOLDED = [
+  '.DD.....',
+  'DssDYYY.', // the fist, and the forearm's bracer folded back over...
+  'DSSDpppY',
+  'XDDvvvvX', // ...the shirt sleeve along the ground
+  'XXXXXXX.',
+];
 const PRONE_ARMS = {
-  back: [17, 22, ['.DD.', 'DssD', 'DSSD', '.DD.']], // the far fist beside the near one, under the chin
-  front: [10, 22, ['5. 2D .', '4. D 2s D', '3. Y p S s D', '2. Y p Y 2D .', '. Y p Y 4.', '4Y 4.']], // the near forearm up from its elbow on the ground, the fist under the chin
+  back: [22, 22, FOLDED.map((r) => r.replace(/s/g, 'S').replace(/p/g, 'P').replace(/v/g, 'V'))], // the far arm, in shade, a pixel further on
+  front: [20, 23, FOLDED],
 };
-export const PRONE = { body: PRONE_BODY, back: PRONE_ARMS.back, front: rows(PRONE_ARMS.front), head: [7, 8], hands: [[18, 23], [15, 23]] };
+export const PRONE = { body: PRONE_BODY, back: PRONE_ARMS.back, front: PRONE_ARMS.front, head: [5, 12], hands: [[23, 23], [21, 24]] };
 
 /** Drawn on a canvas wide enough for prone: the frame's top-left at (OX, OY). */
 export const W = 36, H = 28, OX = 8, OY = 0;
