@@ -464,9 +464,9 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
   menu.open = false;
   // from the Esc menu: down the rail to SETTINGS, and Z opens it
   arena();
-  tap('escape'); tap('down'); tap('down'); tap('down'); tap('down');
+  tap('escape'); tap('down'); tap('down'); tap('down'); tap('down'); tap('down'); tap('down');
   tap('z');
-  check('Down four times and Z in the Esc menu opens SETTINGS', game.pause?.page === 'settings');
+  check('Down six times and Z in the Esc menu opens SETTINGS', game.pause?.page === 'settings');
   const sv = settings.sound;
   tap('left');
   check('the arrows edit the setting on the page, over the paused game', settings.sound === sv - 1 && !!game.pause);

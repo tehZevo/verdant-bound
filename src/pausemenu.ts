@@ -31,22 +31,24 @@ import type { PauseMenu, PausePage, StatKey } from './types';
 
 /* ---------------- the Esc menu (#1537) ----------------
    The world stays on screen, frozen: Esc opens a vertical menu — a rail on
-   the right listing the eight pages, STATS, BAG, UPGRADE, SKILLS, SETTINGS,
-   AWARDS, MAP and HELP — and Z opens the picked entry as a floating panel over the
-   frozen world, sized to its content. Esc closes in steps: an open item
+   the right listing the eight pages, STATS, SKILLS, BAG, UPGRADE, MAP,
+   ACHIEVEMENTS, SETTINGS and HELP — and Z opens the picked entry as a floating
+   panel over the frozen world, sized to its content. Esc closes in steps: an open item
    menu peels off first, then the page back to the rail, then the rail
    resumes the world. Drawn over the frozen game by hud.ts; this module also
    owns the menu's tap/click input, since both share the layout. */
 
 /** The pages the rail offers, in rail order. */
-export const PAGES: PausePage[] = ['stats', 'inventory', 'upgrade', 'skills', 'settings', 'awards', 'map', 'help'];
-const PAGE_NAMES: Record<PausePage, string> = { stats: 'STATS', inventory: 'BAG', upgrade: 'UPGRADE', skills: 'SKILLS', map: 'MAP', settings: 'SETTINGS', awards: 'AWARDS', help: 'HELP' };
+export const PAGES: PausePage[] = ['stats', 'skills', 'inventory', 'upgrade', 'map', 'awards', 'settings', 'help'];
+const PAGE_NAMES: Record<PausePage, string> = { stats: 'STATS', inventory: 'BAG', upgrade: 'UPGRADE', skills: 'SKILLS', map: 'MAP', settings: 'SETTINGS', awards: 'ACHIEVEMENTS', help: 'HELP' };
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', FAINT = '#5d708f', BG = '#0a1120';
 
 /* ---- the rail: the vertical menu on the right ---- */
 
-const RAIL_W = 55, RAIL_ROW = 11, RAIL_PAD = 4;
+/* The rail's width clears the longest page name with a margin — ACHIEVEMENTS
+ * is 71px in the tiny font; RAIL_ROW and RAIL_PAD are its spacing. */
+const RAIL_W = 75, RAIL_ROW = 11, RAIL_PAD = 4;
 const railH = (): number => PAGES.length * RAIL_ROW + RAIL_PAD * 2;
 /** The rail's box: against the right edge, vertically centred. */
 const railBox = (): Box => ({ x: BASE_W - RAIL_W - 3, y: Math.round((BASE_H - railH()) / 2), w: RAIL_W, h: railH() });
