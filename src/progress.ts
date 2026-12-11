@@ -1,6 +1,6 @@
 import type { JobDef, SkillDef, SkillKey, SkillRank, StatKey } from './types';
 import { OVERDRAW_SKILLS, SKILLS, P } from './config';
-import { baseWatt } from './gear';
+import { baseWatt, wornScroll } from './gear';
 import { player } from './state';
 import { dev } from './dev';
 import { sfx } from './audio';
@@ -120,9 +120,14 @@ export const STAT_INFO: Record<StatKey, { name: string; desc: string }> = {
 export const STAT_KEYS = Object.keys(STAT_INFO) as StatKey[];
 
 /** A stat as you see it: the STAT_START every character begins with, plus
- *  every AP spent on it (the pool in `player.stats`, and what the pause menu
- *  shows). DEX's share of this is the multiplier in recalcStats. */
-export const statTotal = (key: StatKey): number => P.STAT_START + player.stats[key];
+ *  every AP spent on it (the pool in `player.stats`), plus the flat points the
+ *  gear's stat scrolls add (see gear.wornBonus). DEX's share of this is the
+ *  multiplier in recalcStats. */
+export const statTotal = (key: StatKey): number => P.STAT_START + player.stats[key] + gearStats();
+
+/** The flat stat points the gear's applied stat scrolls add to every stat
+ *  (#1500): they count like AP points everywhere a stat is read. */
+export const gearStats = (): number => wornScroll('stats');
 
 /** Per-point contribution of each stat. DEX is the raw attack multiplier, so
  *  a point buys a full point of it (see recalcStats). WIS is a % of the base
@@ -133,14 +138,16 @@ export const STAT_GAIN: Record<StatKey, number> = { dex: 1, vit: 0.02, wis: 0.02
 export function recalcStats(): void {
   const base = statsForLevel(player.level);
   const s = player.stats;
-  player.dex = base.dex + s.dex;
-  // base attack is the weapon's watt × your DEX: a stronger bow and every
-  // point of DEX both scale the whole number (see gear.baseWatt)
-  player.war = baseWatt() * player.dex;
+  const gs = gearStats(); // the gear's stat scrolls count like AP points
+  player.dex = base.dex + s.dex + gs;
+  // base attack is the weapon's watt × your DEX, plus the attack scrolls' own
+  // bonus (see gear.wornScroll): a stronger bow and every point of DEX both
+  // scale the whole number (see gear.baseWatt)
+  player.war = baseWatt() * player.dex + wornScroll('attack');
   // the Sage's job advancements add a flat amount to both pools (see JOBS)
   const bonus = player.job?.hpmp ?? 0;
-  player.hpMax = Math.round(base.hpMax * (1 + s.vit * STAT_GAIN.vit)) + bonus; // VIT is a % bonus so it keeps pace with level
-  player.mpMax = Math.round(base.mpMax * (1 + s.wis * STAT_GAIN.wis)) + bonus;
+  player.hpMax = Math.round(base.hpMax * (1 + (s.vit + gs) * STAT_GAIN.vit)) + bonus; // VIT is a % bonus so it keeps pace with level
+  player.mpMax = Math.round(base.mpMax * (1 + (s.wis + gs) * STAT_GAIN.wis)) + bonus;
 }
 
 /** Spend one AP to raise a core stat. */

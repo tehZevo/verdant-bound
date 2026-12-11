@@ -5,7 +5,7 @@ import { loadQuests, quests } from './quests';
 import type { Quest } from './quests';
 import { clearPets, loadPets, pet, type PetCustoms, type PetKind } from './pets';
 import { chair, clearChair, loadChair, type ChairKind } from './chairs';
-import { gear, gearFor } from './gear';
+import { gear, gearFor, scrollSlots, type AppliedScroll } from './gear';
 import { CARRY_MAX, inventory, SLOTS } from './inventory';
 import type { GearSlot, Item } from './inventory';
 import type { GearItem, GearKind } from './gear';import { runBonus } from './achievements';
@@ -25,7 +25,7 @@ import type { SkillKey } from './types';
    ============================================================ */
 
 const KEY = 'archer-game:save';
-const VERSION = 10; // 6: the bag is a 30-slot grid; 7: SPI and LUK merge into WIS; 8: potions are one of four tiers; 9: the 1-60 is six ten-level paths; 10: the 1-60 is twelve five-level areas
+const VERSION = 11; // 6: the bag is a 30-slot grid; 7: SPI and LUK merge into WIS; 8: potions are one of four tiers; 9: the 1-60 is six ten-level paths; 10: the 1-60 is twelve five-level areas; 11: gear carries its applied scrolls (#1500)
 export const SAVE_EVERY = 5; // s between autosaves
 
 export interface SaveData {
@@ -103,11 +103,27 @@ export function snapshot(): SaveData {
 }
 
 /** Rebuild a saved piece of gear, discarding anything malformed. It snaps
- *  down to its step on the ladder (a level 7 Spanners is the level 5 pair). */
+ *  down to its step on the ladder (a level 7 Spanners is the level 5 pair)
+ *  and keeps the scrolls applied to it, truncated to its step's slots. */
 const cleanGear = (v: unknown, kind: GearKind): GearItem | null => {
   const i = v as GearItem | undefined;
   if (!i || i.kind !== kind || !i.name) return null;
-  return gearFor(kind, int(i.lvl, 1, MAX_LEVEL, 1));
+  const item = gearFor(kind, int(i.lvl, 1, MAX_LEVEL, 1));
+  item.scrolls = cleanScrolls(i.scrolls, item);
+  return item;
+};
+
+/** Rebuild a piece's saved scrolls, discarding anything malformed and
+ *  anything past its step's slot count. */
+const cleanScrolls = (v: unknown, item: GearItem): AppliedScroll[] | undefined => {
+  if (!Array.isArray(v)) return undefined;
+  const out: AppliedScroll[] = [];
+  for (const s of v as AppliedScroll[]) {
+    if (out.length >= scrollSlots(item)) break;
+    if (s && SCROLL_LINES.includes(s.line) && SCROLL_TIER_LIST.includes(s.tier))
+      out.push({ line: s.line, tier: s.tier, ok: !!s.ok });
+  }
+  return out.length ? out : undefined;
 };
 
 /** Rebuild one inventory slot (a piece of gear, or a stack). An

@@ -16,6 +16,7 @@ import { keysUi } from './keys';
 import { helpKey } from './linkhelp';
 import { openSkillEditor, skillEditor, skillEditorInput } from './skilleditor';
 import { skillScreenKey } from './skillscreen';
+import { applyPicked } from './upgrades';
 import { closePage, menuInput, move, openMenu, openPause, pageSettingsKey, railInput, spendRow } from './pausemenu';
 import type { PauseMenu } from './types';
 
@@ -124,6 +125,7 @@ function pauseInput(m: PauseMenu, dt: number): void {
   const go = confirmed();
   if (m.page === 'stats') { if (go) spendRow(m); }
   else if (m.page === 'inventory') { if (go) openMenu(m); }
+  else if (m.page === 'upgrade') { if (go) applyPicked(m); }
   else if (m.page === 'skills') { if (go) skillScreenKey('enter'); }
   else if (m.page === 'settings') { if (go) pageSettingsKey('enter'); }
   else if (m.page === 'help') { if (go) helpKey('enter'); }

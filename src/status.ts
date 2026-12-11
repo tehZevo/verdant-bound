@@ -9,7 +9,7 @@ import type { Mob, MobType, Status, StatusKind } from './types';
    Every mob type carries one element, and its touch sometimes
    inflicts it on you. It is the mob's own, not the floor's: the
    same Beast in two areas does the same thing in both. Your
-   attacks do not inflict it.
+   attacks carry it only through a status scroll (#1500).
    - poison: damage every second, a long while
    - burn: heavier damage every second
    - chill: slows movement

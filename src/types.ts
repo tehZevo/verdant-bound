@@ -100,7 +100,7 @@ export interface SkillRank {
 /** col 2 is the SETTINGS button (top right), col 3 the AWARDS button (top left). */
 /** The Esc menu's pages, opened from its rail and floating over the frozen
  *  world (see pausemenu.ts). */
-export type PausePage = 'stats' | 'inventory' | 'skills' | 'map' | 'settings' | 'awards' | 'help';
+export type PausePage = 'stats' | 'inventory' | 'upgrade' | 'skills' | 'map' | 'settings' | 'awards' | 'help';
 /** The open Esc menu (#1537): a right-side rail listing the pages, or one
  *  page's floating panel over the frozen world. `page` null: the rail shows,
  *  and `row` is the entry it has picked. With a page open, `row` is that
