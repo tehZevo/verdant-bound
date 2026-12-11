@@ -1,5 +1,5 @@
 import { bump } from './achievements';
-import { P, startsLearned } from './config';
+import { P, startsLearned, TILE } from './config';
 import { game, levelCurve, player } from './state';
 import { confirmed, pressed, repeated } from './input';
 import { surfaceBetween, surfaceYAt } from './physics';
@@ -92,6 +92,26 @@ export const DROP_FLY_T = 0.4, DROP_FLY_APEX = 26;
 export const flight = (x0: number, y0: number, x1: number, y1: number): DropFlight =>
   ({ t: 0, dur: DROP_FLY_T, x0, y0, x1, y1, apex: DROP_FLY_APEX });
 
+/** The surface height of the terrain mass a point at (x, y) is inside: a
+ *  column's mass tops out at its highest tile, and a drop buried in the mass
+ *  lies on that tile's surface. Null when no tile box holds the point (open
+ *  air) or the point already sits at or above the mass's surface — a drop
+ *  there falls to its slot as before. A slot up a slope starts buried in the
+ *  slope's mass (#1642). */
+function buriedSurfaceY(x: number, y: number): number | null {
+  const plats = game.floor.platforms;
+  const tile = plats.find((p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
+  if (!tile) return null;
+  let top = tile;
+  for (;;) {
+    const above = plats.find((p) => p.x === top.x && p.y === top.y - TILE);
+    if (!above) break;
+    top = above;
+  }
+  const sy = surfaceYAt(top, x);
+  return sy < y ? sy : null;
+}
+
 export function fallDrop(o: Dropped, dt: number, lift = 0): void {
   if (o.landed) return;
   if (o.fly) {
@@ -103,6 +123,12 @@ export function fallDrop(o: Dropped, dt: number, lift = 0): void {
     o.y = v * v * f.y0 + 2 * v * u * (Math.min(f.y0, f.y1) - f.apex) + u * u * f.y1;
     if (u < 1) return;
     o.fly = undefined;
+    // a slot up a slope starts the drop below the slope's surface, and the
+    // landing sweep below only sees surfaces crossing the drop's fall: a
+    // buried drop would keep falling through the block (#1642). Land it on
+    // the surface of the mass its slot is inside instead.
+    const buried = buriedSurfaceY(o.x, o.y);
+    if (buried !== null) { o.y = buried - lift; o.vy = 0; o.landed = true; return; }
     o.vy = 30; // at its slot: gravity takes over and settles it onto the surface
   }
   const prev = o.y + lift;
