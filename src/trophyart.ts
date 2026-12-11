@@ -586,16 +586,16 @@ const KEY = [ // a wind-up key
 
 /** Every trophy, by name: its glyph and its mob's colour. */
 /* ---------------- event ---------------- */
-const SNOWFLAKE = [ // the Christmas event's drop and currency (#1580): six arms with branches, a pale heart
+const SNOWFLAKE = [ // the Christmas event's drop and currency (#1580): six arms with branches, a pale heart, glints of light
   '..d....d..',
-  '.cdc..cdc.',
+  '.clc..cdc.',
   '...d..d...',
-  'c.cdccdc.c',
-  'dddcllcddd',
-  'dddcllcddd',
-  'c.cdccdc.c',
+  'c.cdlcdc.c',
+  'dldcllcddd',
+  'dddcllcdld',
+  'c.cdcldc.c',
   '...d..d...',
-  '.cdc..cdc.',
+  '.cdc..clc.',
   '..d....d..',
 ];
 
