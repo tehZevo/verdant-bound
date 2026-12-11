@@ -349,7 +349,8 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
   // the town stylist
   let townN = 1; while (gotoPlace(climb(townN)), !game.floor.town) townN++;
   const st = game.floor.npcs?.find((n) => n.kind === 'stylist');
-  const zones = game.floor.portals.map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]).concat(game.floor.ladders.map((l) => [l.x - 7, l.x + 7]), game.floor.ropes.map((l) => [l.x - 7, l.x + 7]));
+  // a portal on a deck over the board (the market's shop door) stands clear of it
+    const zones = game.floor.portals.filter((q) => q.y === b?.y).map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]).concat(game.floor.ladders.map((l) => [l.x - 7, l.x + 7]), game.floor.ropes.map((l) => [l.x - 7, l.x + 7]));
   check('towns have a stylist, clear of portals, ladders and ropes', !!st && zones.every(([lo, hi]) => st.x + NPC_R <= lo || st.x - NPC_R >= hi));
   release(); setMyLook(DEFAULT_LOOK);
   player.x = st!.x; player.y = st!.y - player.h; player.vx = player.vy = 0; player.onGround = true; player.climb = null;
@@ -376,7 +377,8 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
     gotoPlace({ town: a.id });
     const b = game.floor.npcs?.find((n) => n.kind === 'board');
     if (a.rest) { check(`${a.town} keeps no quest board`, !b); continue; }
-    const zones = game.floor.portals.map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]).concat(game.floor.ladders.map((l) => [l.x - 7, l.x + 7]), game.floor.ropes.map((l) => [l.x - 7, l.x + 7]));
+    // a portal on a deck over the board (the market's shop door) stands clear of it
+    const zones = game.floor.portals.filter((q) => q.y === b?.y).map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]).concat(game.floor.ladders.map((l) => [l.x - 7, l.x + 7]), game.floor.ropes.map((l) => [l.x - 7, l.x + 7]));
     if (!b || !zones.every(([lo, hi]) => b.x + NPC_R <= lo || b.x - NPC_R >= hi)) { check(`${a.town} has a clear quest board`, false); break; }
     const offers = boardOffers(a.id), ups = pathsFrom(a.id);
     const want = new Set((ups.length ? ups.map((p) => p.name) : [areaOf({ town: a.id })]).flatMap((n) => areaMobs(n).map((m) => m.n)));

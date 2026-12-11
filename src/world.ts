@@ -71,7 +71,10 @@ export interface Path {
   icy?: boolean;
 }
 
-export type Place = { town: string; ward?: string } | { path: string; floor: number };
+/** A room inside a town (#1479): its own small floor, entered through a
+ *  building's doorway portal. The shop is the one so far. */
+export type Room = 'shop';
+export type Place = { town: string; ward?: string; room?: Room } | { path: string; floor: number };
 
 // Towns in map order (left branches first): the order picks each town's
 // layout and palette (see townPlanFor, townPal).
@@ -212,10 +215,21 @@ export const townDepth = (id: string): number => DEPTH.get(id) ?? 0;
  *  own. (Shown in the dev menu's area list.) */
 export const placeTier = (p: Place): number => townDepth(lastTown(p)) + 1;
 
-export const isTown = (p: Place): p is { town: string; ward?: string } => 'town' in p;
+export const isTown = (p: Place): p is { town: string; ward?: string; room?: Room } => 'town' in p;
 
-/** A place's short id, for room names and seeds: "woods-3", or a town's own id. */
-export const placeKey = (p: Place): string => (isTown(p) ? (p.ward ? `${p.town}~${p.ward}` : p.town) : `${p.path}-${p.floor}`);
+/** A room inside a town (the shop's interior), if the place is one. */
+export const roomOf = (p: Place): Room | undefined => (isTown(p) ? p.room : undefined);
+
+/** The town square or ward a room stands in (a place that is no room: itself). */
+export const outside = (p: Place): Place => (isTown(p) && p.room ? (p.ward ? { town: p.town, ward: p.ward } : { town: p.town }) : p);
+
+/** A place's short id, for room names and seeds: "woods-3", or a town's own id
+ *  ("banneret~market", and "saltwick@shop" for a room). */
+export function placeKey(p: Place): string {
+  if (!isTown(p)) return `${p.path}-${p.floor}`;
+  const base = p.ward ? `${p.town}~${p.ward}` : p.town;
+  return p.room ? `${base}@${p.room}` : base;
+}
 
 /** A town ward's name ("Market Row"), if the place is one. */
 export const wardName = (p: Place): string | undefined =>
@@ -232,7 +246,8 @@ export function cleanPlace(v: unknown): Place | null {
   if (typeof o.town === 'string') {
     if (!isTownId(o.town)) return null;
     const ward = typeof o.ward === 'string' && townById(o.town).wards?.some((w) => w.id === o.ward) ? o.ward : undefined;
-    return ward ? { town: o.town, ward } : { town: o.town };
+    const room = o.room === 'shop' ? o.room : undefined;
+    return { town: o.town, ...(ward ? { ward } : {}), ...(room ? { room } : {}) };
   }
   const path = typeof o.path === 'string' ? pathById(o.path) : undefined;
   const floor = Number(o.floor);
@@ -249,8 +264,14 @@ export const areaOf = (p: Place): string => (isTown(p) ? townArea(p.town) : path
  *  No live area is cold yet: flag a path `icy` when a cold one (Frozen Summit) joins the map. */
 export const isIcy = (p: Place): boolean => !isTown(p) && !!pathById(p.path)?.icy;
 
+/** What a room is called, after its town's name ("Saltwick Port Shop"). */
+export const ROOM_NAMES: Record<Room, string> = { shop: 'Shop' };
 /** What players call a place: "Whispering Woods 3", or the town's name. */
-export const placeName = (p: Place): string => (isTown(p) ? wardName(p) ?? townById(p.town).name : areaOf(p));
+export const placeName = (p: Place): string => {
+  if (!isTown(p)) return areaOf(p);
+  const name = wardName(p) ?? townById(p.town).name;
+  return p.room ? `${name} ${ROOM_NAMES[p.room]}` : name;
+};
 /** A place with its floor of the area, for the HUD ("Sunlit Shore 3"); a town is just its name. */
 export const placeWithFloor = (p: Place): string => (isTown(p) ? placeName(p) : `${placeName(p)} ${p.floor}`);
 

@@ -24,18 +24,21 @@ export const DECOR_SIZE: Record<DecorKind, { w: number; h: number }> = {
   banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
   fountain: { w: 40, h: 24 }, brazier: { w: 10, h: 22 }, hedge: { w: 20, h: 20 },
   cypress: { w: 20, h: 40 }, dais: { w: 64, h: 17 }, wreck: { w: 224, h: 130 },
+  shop: { w: 64, h: 56 }, shoproom: { w: 240, h: 192 }, shelves: { w: 44, h: 58 }, counter: { w: 56, h: 30 },
+  weaponrack: { w: 30, h: 38 }, armorstand: { w: 22, h: 38 },
 };
 /** Frames of each piece's ambient animation (1: still), and its frame rate. */
 export const DECOR_FRAMES: Record<DecorKind, number> = {
   house: 1, tower: 1, lamp: 4, bench: 1, crate: 1, barrel: 1, flowers: 4, well: 1, sign: 4, awning: 4, fence: 1,
   banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1, dais: 1, wreck: 1,
+  shop: 1, shoproom: 1, shelves: 1, counter: 1, weaponrack: 1, armorstand: 1,
 };
 export const DECOR_FPS = 4;
 /** Chimney smoke over a house: its frames, size, and where it sits on the house (its bottom-left). */
 export const SMOKE = { frames: 8, w: 12, h: 22, x: 37, y: 2, fps: 5 };
 
 /** Big pieces stand behind the town's levels; the rest stand in front of them (but behind people). */
-export const BACK_DECOR: ReadonlySet<DecorKind> = new Set(['house', 'tower', 'well', 'statue']);
+export const BACK_DECOR: ReadonlySet<DecorKind> = new Set(['house', 'tower', 'well', 'statue', 'shop', 'shoproom']);
 
 export interface TownPal { roof: string; roofDk: string; wall: string; wallDk: string; cloth: string; cloth2: string }
 /** Town palettes, picked by area id. */
@@ -479,11 +482,206 @@ const paintWreck: Decor = (p) => {
   for (const x of [26, 58, 120, 150, 196]) p(x, h - 4, W.weed, 3, 1), p(x + 1, h - 5, W.weed, 1, 1);
 };
 
+/* ---- The shop (#1479): the building in town, and its interior ----
+   The facade is a house in the town's palette, with an awning over a stone
+   arched doorway that the blue portal stands in, a hanging potion sign and a
+   display window. The interior is one adventurer's general store for every
+   town, so its pieces keep fixed colours: a warm wood-and-stone room (the
+   room piece draws the back wall, the exit's doorway and the floorboards
+   over the bare ground slab), shelves of potions, the counter, a weapon rack
+   and an armor stand. */
+
+const WOOD_LT = '#a87a4e', DOORWAY = '#241a2a';
+const POTION_COLS = ['#e04848', '#4a7ae8', '#58c058', '#f0c040'];
+
+/** A potion bottle 3 wide and 5 tall, its top-left at (x, y): a cork, then a
+ *  glass body with a glint. */
+function bottle(p: DecorPaint, x: number, y: number, col: string): void {
+  p(x + 1, y, WOOD_LT);
+  p(x, y + 1, col, 3, 4); p(x, y + 4, OUT, 3, 1); p(x, y + 1, '#ffffff');
+}
+
+/** An arched opening `w` wide from x, its top at y down to `bottom`: a ring of
+ *  stone `ring` px thick round a dark doorway. */
+function arch(p: DecorPaint, x: number, y: number, w: number, bottom: number, ring: number): void {
+  const inset = [5, 2, 1];
+  for (let r = 0; y - ring + r < bottom; r++) {
+    const ins = inset[r] ?? 0, row = y - ring + r;
+    p(x - ring - 1 + ins, row, OUT, w + 2 * ring + 2 - 2 * ins, 1);
+    p(x - ring + ins, row, r === 0 ? '#c8c4cc' : STONE, w + 2 * ring - 2 * ins, 1);
+  }
+  for (let r = 0; y + r < bottom; r++) {
+    const ins = inset[r] ?? 0;
+    p(x + ins, y + r, DOORWAY, w - 2 * ins, 1);
+  }
+  p(x + w / 2 - 1, y - ring - 1, STONE_DK, 2, ring + 1); // the keystone
+}
+
+const paintShop: Decor = (p, c) => {
+  const { w, h } = DECOR_SIZE.shop, wy = 14;
+  p(4, wy, OUT, 56, h - wy); p(5, wy, c.wall, 54, h - wy); p(5, h - 3, c.wallDk, 54, 1);
+  p(5, wy, c.wallDk, 54, 1);
+  for (const [x, y] of [[9, 12], [41, 6], [54, 22], [16, 30], [12, 4]]) p(x, wy + y, c.wallDk, 2, 1); // scuffs
+  for (const x of [5, 58]) p(x, wy, WOOD_DK, 1, h - wy); // corner timbers
+  roof(p, 0, 0, w, wy, c);
+  // the doorway the portal stands in (20 by 30: the opening fits it)
+  arch(p, 21, 26, 22, h, 2);
+  // the awning over it, striped in the town's cloth, its edge scalloped
+  for (let x = 14; x < 50; x++) {
+    const col = Math.floor((x - 14) / 4) % 2 ? c.cloth2 : c.cloth;
+    p(x, 17, col, 1, 5);
+    if ((x - 14) % 4 < 3) p(x, 22, col, 1, (x - 14) % 4 === 1 ? 2 : 1);
+  }
+  p(13, 16, OUT, 38, 1); p(13, 16, OUT, 1, 6); p(50, 16, OUT, 1, 6);
+  // the hanging sign on its bracket: a red potion on a board
+  p(6, 26, IRON, 10, 1); p(8, 27, IRON, 1, 2); p(13, 27, IRON, 1, 2);
+  p(6, 29, OUT, 10, 10); p(7, 30, WOOD, 8, 8); p(7, 30, WOOD_LT, 8, 1); p(7, 37, WOOD_DK, 8, 1);
+  p(10, 31, WOOD_LT, 2, 1); p(9, 32, '#e04848', 4, 4); p(9, 32, '#ffffff'); p(9, 35, '#a02828', 4, 1);
+  // the display window, potions on its sill
+  p(45, 28, WOOD_DK, 12, 13); p(46, 29, GLASS, 10, 11); p(47, 30, GLOW, 2, 2);
+  p(51, 29, WOOD_DK, 1, 11); p(46, 33, WOOD_DK, 10, 1);
+  bottle(p, 47, 35, '#4a7ae8'); bottle(p, 52, 35, '#e04848');
+  p(44, 41, WOOD, 14, 1); p(44, 42, WOOD_DK, 14, 1);
+  p(4, h - 2, STONE_DK, 56, 2); // the footing
+};
+
+/** The shop's room: the back wall (wood planks over a stone wainscot, a beam
+ *  across the top, lanterns hanging from it, a window), the exit's doorway,
+ *  and the floor's edge with the stone footing under it. Its floor is ROOM_FLOOR
+ *  up from its bottom: the ground slab's top. */
+const ROOM_FLOOR = 64;
+const paintShopRoom: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.shoproom, fy = h - ROOM_FLOOR;
+  // the planks, each 12 wide, lit down its left side, with a knot here and there
+  p(0, 0, '#6e4a30', w, fy);
+  for (let x = 0; x < w; x += 12) {
+    p(x, 0, '#4e3220', 1, fy); p(x + 1, 0, '#7e5838', 1, fy);
+    p(x + 5, 20 + ((x * 7) % 50), '#4e3220', 2, 1);
+  }
+  // the beam across the top, its joists' ends showing
+  p(0, 0, '#3e2818', w, 8); p(0, 7, WOOD_DK, w, 1);
+  for (let x = 16; x < w; x += 40) { p(x, 8, '#3e2818', 6, 4); p(x, 11, WOOD_DK, 6, 1); }
+  // the wainscot: courses of warm stone under a wooden rail
+  const wy = fy - 34;
+  p(0, wy, OUT, w, 1); p(0, wy + 1, WOOD_LT, w, 1); p(0, wy + 2, WOOD, w, 1);
+  for (let y = wy + 3, row = 0; y < fy; y += 8, row++) {
+    p(0, y, '#5a544c', w, 8);
+    for (let x = (row % 2) * 10 - 10; x < w; x += 20) { p(x + 1, y + 1, '#8a8478', 18, 7); p(x + 1, y + 1, '#a8a294', 18, 1); }
+  }
+  // the corner posts
+  for (const x of [0, w - 6]) { p(x, 0, '#3e2818', 6, fy); p(x + 1, 0, WOOD_DK, 1, fy); }
+  // a window over the counter's end, daylight in its panes
+  p(150, 30, OUT, 28, 32); p(151, 31, WOOD_DK, 26, 30); p(153, 33, '#9fd4f4', 22, 26);
+  p(153, 33, '#d4f0ff', 22, 3); p(155, 37, '#ffffff', 3, 1); p(163, 31, WOOD_DK, 2, 30); p(151, 45, WOOD_DK, 26, 2);
+  p(148, 62, WOOD, 32, 2); p(148, 63, WOOD_DK, 32, 1);
+  // the lanterns, on chains from the beam
+  for (const x of [52, 208]) {
+    p(x + 2, 8, IRON, 1, 14);
+    p(x, 22, OUT, 6, 9); p(x + 1, 23, GLASS, 4, 6); p(x + 2, 24, GLOW, 2, 3); p(x - 1, 21, OUT, 8, 1);
+  }
+  // the exit's doorway on the left, where its portal stands
+  arch(p, 12, fy - 32, 24, fy, 3);
+  // the floor: a plank's edge on top, then the stone footing under it
+  p(0, fy, WOOD_LT, w, 1); p(0, fy + 1, WOOD, w, 4); p(0, fy + 5, '#3e2818', w, 2);
+  for (let x = 0; x < w; x += 24) p(x + (x % 48 ? 12 : 0), fy + 1, WOOD_DK, 1, 4);
+  p(0, fy + 7, '#3e3830', w, h - fy - 7);
+  for (let y = fy + 7, row = 0; y < h; y += 10, row++)
+    for (let x = (row % 2) * 8 - 8; x < w; x += 16) { p(x + 1, y + 1, '#6a6058', 14, 9); p(x + 1, y + 1, '#7e746a', 14, 1); }
+};
+
+/** Tall shelves stocked with potions, then scrolls and jars, then boxes. */
+const paintShelves: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.shelves;
+  p(0, 0, OUT, w, h); p(1, 1, '#3e2818', w - 2, h - 2);
+  p(1, 1, WOOD, 3, h - 2); p(w - 4, 1, WOOD, 3, h - 2); p(1, 1, WOOD_LT, 1, h - 2); // the sides
+  p(0, 0, OUT, w, 4); p(1, 1, WOOD, w - 2, 2); p(1, 1, WOOD_LT, w - 2, 1); // the top board
+  const shelf = (y: number): void => { p(1, y, WOOD_LT, w - 2, 1); p(1, y + 1, WOOD, w - 2, 1); p(4, y + 2, OUT, w - 8, 1); };
+  // the potions, a row of each colour in turn
+  for (let i = 0; i < 6; i++) bottle(p, 6 + i * 6, 12, POTION_COLS[i % 4]);
+  shelf(17);
+  // scrolls, rolled and tied, beside two big jars
+  for (let i = 0; i < 3; i++) { p(6, 26 - i * 2, '#e8dcc0', 10, 2); p(6, 26 - i * 2, '#c8b48e', 1, 2); p(11, 26 - i * 2, '#c84040', 1, 2); }
+  for (const [x, col] of [[22, '#58c058'], [31, '#4a7ae8']] as const) {
+    p(x + 2, 21, WOOD_LT, 3, 1); p(x, 22, OUT, 7, 6); p(x + 1, 22, col, 5, 5); p(x + 1, 23, '#ffffff', 1, 2);
+  }
+  shelf(28);
+  // boxes and a tied sack
+  p(6, 34, OUT, 10, 8); p(7, 35, WOOD, 8, 6); p(7, 35, WOOD_LT, 8, 1); p(11, 35, WOOD_DK, 1, 6);
+  p(18, 37, OUT, 8, 5); p(19, 38, WOOD, 6, 4); p(19, 38, WOOD_LT, 6, 1);
+  p(29, 35, '#b8a684', 9, 7); p(30, 34, '#b8a684', 7, 1); p(32, 33, '#8a7a5a', 3, 1); p(29, 41, '#8a7a5a', 9, 1);
+  shelf(42);
+  for (let i = 0; i < 4; i++) bottle(p, 8 + i * 8, 50, POTION_COLS[(i + 2) % 4]);
+  p(0, h - 4, OUT, w, 4); p(1, h - 3, WOOD, w - 2, 2); p(1, h - 3, WOOD_LT, w - 2, 1); // the plinth
+};
+
+/** The counter: a panelled front under a lit top, with scales, a stack of
+ *  coins, a potion and the open ledger on it. */
+const paintCounter: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.counter, top = 10;
+  p(0, top, OUT, w, h - top); p(1, top + 1, WOOD_LT, w - 2, 1); p(1, top + 2, WOOD, w - 2, 2);
+  p(2, top + 4, OUT, w - 4, 1);
+  p(2, top + 5, WOOD, w - 4, h - top - 8);
+  for (let x = 5; x < w - 6; x += 16) { p(x, top + 7, WOOD_DK, 13, 9); p(x + 1, top + 8, '#6e4a30', 11, 7); p(x + 1, top + 15, WOOD_LT, 12, 1); } // the panels
+  p(1, h - 3, WOOD_DK, w - 2, 3);
+  // the scales: a post, its beam and two pans
+  p(9, 2, GOLD_DK, 1, 8); p(4, 2, GOLD, 11, 1); p(4, 3, GOLD_DK, 1, 3); p(14, 3, GOLD_DK, 1, 3);
+  p(2, 6, GOLD, 5, 1); p(12, 6, GOLD, 5, 1); p(7, 9, GOLD_DK, 5, 1);
+  // coins, stacked
+  for (let i = 0; i < 3; i++) { p(21, 8 - i * 2, GOLD_DK, 6, 2); p(21, 8 - i * 2, GOLD, 6, 1); }
+  p(28, 8, GOLD_DK, 6, 2); p(28, 8, GOLD, 6, 1);
+  bottle(p, 37, 5, '#e04848');
+  // the ledger, open
+  p(42, 7, OUT, 12, 3); p(43, 7, '#f4ecd8', 4, 2); p(48, 7, '#f4ecd8', 4, 2); p(47, 7, '#c8b48e', 1, 2);
+  p(44, 8, '#8a7a5a', 2, 1); p(49, 8, '#8a7a5a', 2, 1);
+};
+
+/** A weapon rack: a bow, a spear and a sword standing in a wooden frame. */
+const paintWeaponRack: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.weaponrack;
+  // the bow: a curved limb with its string straight behind it
+  p(6, 3, '#e8e0c8', 1, h - 8);
+  for (let y = 2; y < h - 4; y++) {
+    const x = 6 + Math.round(3 * Math.sin(Math.PI * (y - 2) / (h - 7)));
+    p(x, y, WOOD_LT, 2, 1); p(x + 1, y, WOOD_DK, 1, 1);
+  }
+  p(7 + 3, Math.round((h - 2) / 2) - 1, '#c84040', 2, 3); // the grip's wrap
+  // the spear
+  p(15, 5, WOOD, 1, h - 7); p(15, 0, STONE_DK, 1, 6); p(14, 2, STONE, 3, 3); p(15, 1, '#c8c4cc');
+  // the sword, point up: blade, gold guard, leather grip, pommel
+  p(21, 4, '#c8ccd8', 2, 20); p(21, 3, '#c8ccd8', 1, 1); p(22, 5, '#8a8e9c', 1, 19);
+  p(18, 24, GOLD, 8, 2); p(18, 25, GOLD_DK, 8, 1); p(21, 26, '#5e3e24', 2, 5); p(20, 31, GOLD, 4, 2);
+  // the frame: two uprights, two rails, and its feet
+  for (const x of [1, w - 3]) { p(x, 6, OUT, 2, h - 6); p(x, 7, WOOD, 1, h - 9); }
+  for (const y of [9, 27]) { p(1, y, OUT, w - 2, 3); p(2, y + 1, WOOD, w - 4, 1); }
+  p(0, h - 2, OUT, w, 2); p(1, h - 2, WOOD_DK, w - 2, 1);
+};
+
+/** An armor stand: a helmet with a plume over a breastplate on a cross, on a post. */
+const paintArmorStand: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.armorstand, cx = w / 2;
+  p(cx - 7, h - 3, OUT, 14, 3); p(cx - 6, h - 3, WOOD, 12, 1); // the base
+  p(cx - 1, 12, OUT, 2, h - 14); p(cx - 1, 12, WOOD, 1, h - 15); // the post
+  p(cx - 9, 13, OUT, 18, 2); p(cx - 8, 13, WOOD_DK, 16, 1); // the cross arm
+  // the breastplate, narrowing to the waist, a belt round it
+  for (let y = 0; y < 13; y++) {
+    const half = y < 8 ? 6 : 6 - (y - 7);
+    p(cx - half - 1, 14 + y, OUT, half * 2 + 2, 1);
+    p(cx - half, 14 + y, ASH_MD, half * 2, 1); p(cx - half, 14 + y, ASH_LT, 2, 1); p(cx + half - 1, 14 + y, ASH_DK, 1, 1);
+  }
+  p(cx - 4, 23, '#5e3e24', 8, 1); p(cx - 1, 23, GOLD, 2, 1);
+  for (const x of [cx - 9, cx + 5]) { p(x, 12, OUT, 4, 4); p(x + 1, 13, ASH_LT, 2, 2); } // the pauldrons
+  // the helmet: a dome with a visor slit, a red plume on top
+  p(cx - 4, 3, OUT, 8, 9); p(cx - 3, 4, ASH_MD, 6, 7); p(cx - 3, 4, ASH_LT, 2, 4); p(cx - 3, 7, IRON, 6, 1);
+  p(cx - 1, 0, '#c84040', 2, 3); p(cx, 0, '#e85a4a', 2, 1);
+};
+
 export const DECOR: Record<DecorKind, Decor> = {
   house: paintHouse, tower: paintTower, lamp: paintLamp, bench: paintBench, crate: paintCrate,
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
   banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
   cypress: paintCypress, dais: paintDais, wreck: paintWreck,
+  shop: paintShop, shoproom: paintShopRoom, shelves: paintShelves, counter: paintCounter,
+  weaponrack: paintWeaponRack, armorstand: paintArmorStand,
 };
 
 /* ---- Emissive pixels: the day/night cycle's light mask ----

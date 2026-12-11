@@ -1,5 +1,6 @@
 import { WORLD, TILE } from './config';
 import type { Floor, Platform } from './types';
+import { roomOf } from './world';
 
 /* The world frame every floor shares: the height it's laid out in, the
    ground slab it stands on, and the trim that fits it to its content. */
@@ -14,6 +15,9 @@ const MIN_H = 180;           // never shorter than the view
  *  to the deck and loft instead of sitting still (a one-screen town left it
  *  no room to move). */
 export const TOWN_MIN_H = MIN_H + 4 * TILE;
+/** A room (a shop's interior, #1479) is the view's height to the next whole
+ *  tile: it holds still around you. */
+export const ROOM_H = Math.ceil(MIN_H / TILE) * TILE;
 
 
 /** Snap a coordinate to the tile grid. */
@@ -26,13 +30,16 @@ export function groundSlab(): Platform {
   return { x: 0, y: snap(GEN_H - h), w: WORLD.w, h, ground: true };
 }
 
+/** The least height a floor is trimmed to. */
+const minHeight = (f: Floor): number => (roomOf(f.place) ? ROOM_H : f.town ? TOWN_MIN_H : MIN_H);
+
 /** Trim the sky: shift everything up so the highest portal sits a couple of
  *  tiles under the top of the world, and size the floor to fit (never
  *  shorter than the view). Whole tiles, so the 16px grid stays put. */
 export function trim(f: Floor): Floor {
   const { platforms, ropes, ladders, spawns, portals } = f;
   const top = Math.min(...portals.map((p) => p.y - p.h), ...platforms.map((p) => p.y)) - SKY_MARGIN;
-  const shift = Math.max(0, Math.min(Math.floor(top / TILE) * TILE, GEN_H - (f.town ? TOWN_MIN_H : MIN_H)));
+  const shift = Math.max(0, Math.min(Math.floor(top / TILE) * TILE, GEN_H - minHeight(f)));
   for (const p of platforms) p.y -= shift;
   for (const c of [...ropes, ...ladders]) { c.y1 -= shift; c.y2 -= shift; }
   for (const s of spawns) { s.y -= shift; s.spots?.forEach((q) => { q.y -= shift; }); }

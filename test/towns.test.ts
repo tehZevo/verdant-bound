@@ -8,8 +8,9 @@ import { LAYOUTS } from '../src/floor';
 import { net } from '../src/net';
 import { game, gotoPlace, player } from '../src/state';
 import { TOWN_PLANS } from '../src/townfloor';
+import { BASE_H, BASE_W } from '../src/viewsize';
 import type { Floor, Mob, Platform, Portal } from '../src/types';
-import { isPathEnd, isTown, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, sageJob, START, TOWNS, townById, townDepth, townLevel } from '../src/world';
+import { isPathEnd, isTown, roomOf, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, sageJob, START, TOWNS, townById, townDepth, townLevel } from '../src/world';
 import { sageFor } from '../src/npcart';
 import { floorOverlaps } from '../src/overlap';
 import { AREA_STYLE, decorKey } from '../src/towndecor';
@@ -205,17 +206,16 @@ describe('every town', () => {
     t.rest = true;
     gotoPlace({ town: 'saltwick' });
     expect(game.floor.layout).toBe('rest');
-    expect(game.floor.npcs?.map((n) => n.kind)).toEqual(['shop']);
+    expect(game.floor.npcs).toEqual([]); // the shopkeeper is indoors (#1479)
+    expect(game.floor.portals.some((p) => roomOf(p.to) === 'shop')).toBe(true);
     t.rest = false;
   });
 
-  it("a rest's merchant stands in the open, on the ground, with no building over him (#1533)", () => {
+  it("a rest's shop building stands on the ground (#1479)", () => {
     for (const t of TOWNS.filter((q) => q.rest)) {
       gotoPlace({ town: t.id });
-      const shop = game.floor.npcs!.find((n) => n.kind === 'shop');
-      expect(shop, t.name).toBeTruthy();
-      expect(shop!.y, t.name).toBe(ground().y); // on the ground, not on a deck
-      expect(game.floor.decor?.some((d) => d.kind === 'house' || d.kind === 'tower'), t.name).toBe(false);
+      const door = game.floor.portals.find((p) => roomOf(p.to) === 'shop');
+      expect(door?.y, t.name).toBe(ground().y);
     }
   });
 
@@ -742,3 +742,57 @@ describe('the Driftwood shipwreck (#1304)', () => {
   });
 });
 
+
+describe('shop buildings (#1479)', () => {
+  beforeEach(() => release());
+
+  /** The door into a place's shop, if it has one. */
+  const shopDoor = (): Portal | undefined => game.floor.portals.find((p) => roomOf(p.to) === 'shop');
+
+  it('every town keeps its shopkeeper indoors, behind a door in its square', () => {
+    for (const t of TOWNS) {
+      const place = t.wards ? { town: t.id, ward: 'market' } : { town: t.id };
+      gotoPlace(place);
+      expect(game.floor.npcs?.some((n) => n.kind === 'shop'), t.name).toBe(false);
+      expect(shopDoor()?.gate, t.name).toBe(true); // the blue spiral, free to use
+      expect(game.floor.decor?.some((d) => d.kind === 'shop' && d.x === shopDoor()!.x), t.name).toBe(true);
+    }
+  });
+
+  it("the castle's gate and keep wards have no shop", () => {
+    for (const ward of [undefined, 'keep']) {
+      gotoPlace(ward ? { town: 'banneret', ward } : { town: 'banneret' });
+      expect(shopDoor(), ward ?? 'gate').toBeUndefined();
+    }
+  });
+
+  it('Up in the doorway goes in, to the shopkeeper; the exit brings you back to the door', () => {
+    gotoPlace(SALTWICK);
+    const door = shopDoor()!;
+    standAt(door);
+    tap('up');
+    expect(here()).toBe('saltwick@shop');
+    expect(game.floor.npcs?.map((n) => n.kind)).toEqual(['shop']);
+    const exit = game.floor.portals[0];
+    expect(exit.to).toEqual(SALTWICK);
+    expect(Math.abs(player.x + player.w / 2 - exit.x)).toBeLessThan(2); // you come in at the exit
+    tap('up');
+    expect(here()).toBe('saltwick');
+    expect(Math.abs(player.x + player.w / 2 - door.x)).toBeLessThan(2); // and leave by the door
+  });
+
+  it("a ward's shop leads back to that ward", () => {
+    gotoPlace({ town: 'banneret', ward: 'market' });
+    standAt(shopDoor()!);
+    tap('up');
+    expect(here()).toBe('banneret~market@shop');
+    expect(game.floor.portals[0].to).toEqual({ town: 'banneret', ward: 'market' });
+  });
+
+  it('the shop is one room, the size of the screen', () => {
+    gotoPlace({ town: 'saltwick', room: 'shop' });
+    expect(game.floor.w).toBe(BASE_W);
+    expect(game.floor.h).toBeGreaterThanOrEqual(BASE_H);
+    expect(game.floor.h - BASE_H).toBeLessThan(TILE);
+  });
+});
