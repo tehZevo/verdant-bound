@@ -1,4 +1,4 @@
-import { gridCanvas, hexRgb, newGrid } from './grid';
+import { gridCanvas, hexRgb, mix, newGrid } from './grid';
 import { EYES, HAIR_COLS, lookKey, OUTFITS, SKINS, type Look } from './look';
 import { HATS, hatView } from './hatart';
 import { art } from './artsheets';
@@ -75,13 +75,6 @@ const FIXED: Record<string, string> = {
   k: '#a8743c', K: '#7a5028', q: '#3a2414', // crossbow stock, shadow, outline
   g: '#c9d3de', z: '#3c4656', x: '#ece4cc', // its steel prod, the prod's dark edge, the string
 };
-
-/** A colour mixed part way (0-1) toward another. */
-function mix(a: string, b: string, k: number): string {
-  const [r1, g1, b1] = hexRgb(a), [r2, g2, b2] = hexRgb(b);
-  const ch = (x: number, y: number): string => Math.round(x + (y - x) * k).toString(16).padStart(2, '0');
-  return `#${ch(r1, r2)}${ch(g1, g2)}${ch(b1, b2)}`;
-}
 
 /** A look's colours. Hair: h, shadow H, highlight i. Skin: s, shadow S, the
  *  arms' outline D. Eyes: iris E, its dark top b. The outfit's tunic colours the mantle (c, C, outline Q)

@@ -54,6 +54,12 @@ export function hexRgb(col: string): [number, number, number] {
   return c;
 }
 
+/** `a` mixed toward `b` by k (0..1), as #rrggbb. */
+export function mix(a: string, b: string, k: number): string {
+  const x = hexRgb(a), y = hexRgb(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('');
+}
+
 /** Fill a rectangle with a '#rrggbb' colour (or '#rrggbbaa': the pixels take
  *  that alpha, replaced rather than blended, for see-through bodies), snapped
  *  to whole pixels and clipped to the grid. */

@@ -2,7 +2,7 @@ import { loadGroup, loadImage } from './loading';
 import { NB } from './nb';
 import { make, px, Sprite } from './sprites';
 import { BLOCK_VARIANTS, BOT_H, TOP_H, TOP_W, TOP_Y, painter, type Tileset } from './tileset';
-import { canvasGrid, hexRgb, newGrid, type Grid } from './grid';
+import { canvasGrid, mix, newGrid, type Grid } from './grid';
 import { BAKED_TILES } from './baked';
 import type { SlopeRun } from './types';
 
@@ -90,12 +90,6 @@ const K = {
   ropeTop: (ts: Tileset) => `${ts.name}|rope|top`,
   ladder: (ts: Tileset) => `${ts.name}|ladder`,
 };
-
-/** `a` mixed toward `b` by k (0..1), as #rrggbb. */
-function mix(a: string, b: string, k: number): string {
-  const x = hexRgb(a), y = hexRgb(b);
-  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('');
-}
 
 /** A block tile for its neighbourhood (`nb`, see NB) in fill variant `v`.
  *  Exposed sides get the edge outline, shaped by the edge style; an exposed

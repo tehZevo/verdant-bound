@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { climb, ground, release, step, tap } from './helpers';
+import { setKey } from '../src/input';
 import { DUMMY_DPS, FLOOR_W, REST_W, TILE, WORLD } from '../src/config';
 import { dpsHit, dpsNow, dpsTick } from '../src/dummydps';
 import { damage } from '../src/combat';
@@ -814,6 +815,54 @@ describe('shop buildings (#1479)', () => {
     expect(game.floor.w).toBe(BASE_W);
     expect(game.floor.h).toBeGreaterThanOrEqual(BASE_H);
     expect(game.floor.h - BASE_H).toBeLessThan(TILE);
+  });
+});
+
+describe('standing on the shop furniture (#1698)', () => {
+  beforeEach(() => {
+    release();
+    gotoPlace({ town: 'saltwick', room: 'shop' });
+  });
+
+  /** The top you can stand on of the piece of furniture `kind`. */
+  const topOf = (kind: DecorKind): Platform => {
+    const piece = game.floor.decor!.find((d) => d.kind === kind)!;
+    return game.floor.platforms.find((p) => p.bare && p.x < piece.x && piece.x < p.x + p.w)!;
+  };
+
+  /** Stand on `from`, then jump while holding left: where you land. */
+  function jumpLeftFrom(from: Platform): number {
+    standAt({ x: from.x + 2, y: from.y });
+    setKey('left', true);
+    tap('jump');
+    for (let i = 0; i < 90 && !player.onGround; i++) step(1);
+    setKey('left', false);
+    return player.y + player.h;
+  }
+
+  it('the counter is a jump up from the floor', () => {
+    standAt({ x: topOf('counter').x + 10, y: ground().y });
+    tap('jump');
+    for (let i = 0; i < 90 && !player.onGround; i++) step(1);
+    expect(player.y + player.h).toBe(topOf('counter').y);
+  });
+
+  it('the crates are a jump up from the counter', () => {
+    expect(jumpLeftFrom(topOf('counter'))).toBe(topOf('cratestack').y);
+  });
+
+  it('the shelves are a jump up from the crates', () => {
+    expect(jumpLeftFrom(topOf('cratestack'))).toBe(topOf('shelves').y);
+  });
+
+  it('down and jump drops through the counter to the floor', () => {
+    const counter = topOf('counter');
+    standAt({ x: counter.x + 10, y: counter.y });
+    setKey('down', true);
+    tap('jump');
+    for (let i = 0; i < 90 && !(player.onGround && player.y + player.h > counter.y); i++) step(1);
+    setKey('down', false);
+    expect(player.y + player.h).toBe(ground().y);
   });
 });
 
