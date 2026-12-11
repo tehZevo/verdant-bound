@@ -166,8 +166,13 @@ export const req = (item: GearItem): GearReq =>
 export const shortOf = (item: GearItem): ('dex' | 'vit')[] =>
   REQ_STATS.filter((k) => statTotal(k) < req(item)[k]);
 
-/** True when your DEX and VIT are both enough to put `item` on. */
-export const liftable = (item: GearItem): boolean => shortOf(item).length === 0;
+/** True when you are at least the piece's level, so it may go on at all
+ *  (#1629). Gear above your level can be picked up, carried and bought; it
+ *  only waits to be worn. */
+export const levelOk = (item: GearItem): boolean => player.level >= item.lvl;
+
+/** True when your level and your DEX and VIT are all enough to put `item` on. */
+export const liftable = (item: GearItem): boolean => levelOk(item) && shortOf(item).length === 0;
 
 /** True when picking this up would succeed: a stack always has room for one
  *  more, a piece of gear needs a free slot. */
@@ -179,8 +184,8 @@ export function equip(item: GearItem): boolean {
   return addGear(item);
 }
 
-/** Put on the grid's i-th piece, if your DEX and VIT are enough to lift it; what it
- *  replaces takes its place in the grid. */
+/** Put on the grid's i-th piece, if your level and DEX and VIT are enough to
+ *  lift it; what it replaces takes its place in the grid. */
 export function wear(i: number): boolean {
   const slot = inventory[i];
   if (!slot || slot.what !== 'gear' || !liftable(slot.gear)) return false;

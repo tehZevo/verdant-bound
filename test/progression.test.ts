@@ -257,13 +257,22 @@ describe('equipment', () => {
     expect(req(gearFor('armor', 30)).vit).toBe(0);
   });
 
+  it('a piece above your level stays in the bag until you reach it (#1629)', () => {
+    expect(equip(gearFor('armor', 30))).toBe(true); // it can be picked up and carried
+    expect(wear(0)).toBe(false); // at Lv.10 the Lv.30 waits in the grid
+    player.level = 30;
+    expect(wear(0)).toBe(true); // and goes on at its own level
+  });
+
   it('a weapon won\'t go on while your DEX falls short', () => {
     equip(gearFor('weapon', 35));
+    player.level = 35; // the level gate is passed; only the DEX falls short (#1629)
     expect(wear(0)).toBe(false); // 10 base DEX isn't the 18 it needs
   });
 
   it('a weapon goes on once your DEX and VIT are both enough', () => {
     equip(gearFor('weapon', 35));
+    player.level = 35; // the Lv.35 goes on at its own level (#1629)
     player.stats.dex = 8; // 18 DEX; the base 10 VIT already covers its 9
     expect(wear(0)).toBe(true);
     expect(gear.weapon?.lvl).toBe(35);
@@ -271,6 +280,7 @@ describe('equipment', () => {
 
   it('a weapon won\'t go on while your VIT falls short', () => {
     equip(gearFor('weapon', 35));
+    player.level = 35; // the level gate is passed; only the VIT falls short (#1629)
     player.stats.dex = 8;
     player.stats.vit = -2; // 8 VIT, under the 9 it needs
     expect(wear(0)).toBe(false);
@@ -327,12 +337,14 @@ describe('equipment', () => {
   });
 
   it('armor takes a flat DEF off each hit', () => {
+    player.level = 30; // the Lv.30 goes on at its own level (#1629)
     expect(equip(gearFor('armor', 30))).toBe(true);
     wear(0);
     expect(gearDef()).toBeCloseTo(21, 0); // 4 × 300 at Lv.30, not the 35% it used to be
     player.invuln = 0;
+    player.hp = player.hpMax; // the Lv.30 pool is full before the hit (#1629)
     player.dex = 0; // no evasion: the hit must land for the DEF to show
-    hurtPlayer(100, undefined, player.level);
+    hurtPlayer(100, undefined, player.level); // an even-level attacker, so the miss roll can't save them
     expect(player.hp).toBe(player.hpMax - 79);
   });
 
@@ -488,6 +500,7 @@ describe('equipment', () => {
     });
 
     it('your gear and your inventory survive a reload', () => {
+      player.level = 30; // the Lv.20 and Lv.30 go on at their own levels (#1629)
       equip(gearFor('weapon', 20));
       wear(0); // the Lv.20 goes on; the starting Repeaters takes its slot
       equip(gearFor('armor', 30));
@@ -691,6 +704,7 @@ describe('stats', () => {
     arena(1);
     clearGear();
     const plain = player.war; // a bare 5-watt bow × 10 DEX
+    player.level = 35; // the Lv.35 goes on at its own level (#1629)
     equip(gearFor('weapon', 35));
     player.stats.dex = 8; // 18 DEX: enough to lift the Lv.35 Longshots (#1243)
     wear(0);

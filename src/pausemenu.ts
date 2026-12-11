@@ -497,9 +497,11 @@ export const needText = (g: GearItem, k: 'dex' | 'vit'): string => `NEEDS ${req(
 export const reqText = (g: GearItem): string | null =>
   g.kind === 'weapon' ? `NEEDS ${REQ_STATS.map((k) => `${req(g)[k]} ${k.toUpperCase()}`).join(' / ')}` : null;
 
-/** Why a piece won't go on: the requirements you fall short of (#1243). */
+/** Why a piece won't go on: the level and stat requirements you fall short of
+ *  (#1243, #1629). */
 export const whyNot = (g: GearItem): string =>
-  `NEEDS ${shortOf(g).map((k) => `${req(g)[k]} ${k.toUpperCase()}`).join(' / ')} TO EQUIP`;
+  `NEEDS ${[...(player.level < g.lvl ? [`${g.lvl} LV`] : []),
+    ...shortOf(g).map((k) => `${req(g)[k]} ${k.toUpperCase()}`)].join(' / ')} TO EQUIP`;
 
 /** One cell of the grid: the item's icon, and a stack's count over it. */
 function drawCell(m: PauseMenu, i: number): void {

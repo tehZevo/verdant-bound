@@ -463,6 +463,7 @@ describe('damage growth (attack is the weapon watt × DEX)', () => {
     arena(1);
     expect(player.war).toBeCloseTo(50, 9);
     // the bow's watt is the level term: the Lv.20 Bolters are worth ~8.89
+    player.level = 20; // the Lv.20 goes on at its own level (#1629)
     equip(gearFor('weapon', 20));
     wear(0); // they want 10 VIT, the start, and go on from the grid
     expect(player.war).toBeCloseTo(8.89 * 10, 0);
