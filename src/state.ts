@@ -9,7 +9,7 @@ import { visitArea } from './achievements';
 import { discover } from './discovery';
 import { sfx } from './audio';
 import type {
-  Banner, DmgNum, Fx, Mob, PauseMenu, MobType, Player, Shot, SkillKey, Spawn,
+  Banner, DmgNum, Fx, Mob, PauseMenu, Platform, MobType, Player, Shot, SkillKey, Spawn,
 } from './types';
 
 /** Cooldown slots: every key, plus the air forms of Q, W and E. */
@@ -293,6 +293,24 @@ export function tickInvasion(dt: number): void {
  *  arrive, px. */
 export const SPAWN_SPREAD = 64;
 
+/** How far either side of an arrival platform's centre a player arrives, px:
+ *  near the centre rather than on its edge tiles (#1662), yet still spread so
+ *  players arriving together don't stand on the same pixel. */
+export const ARRIVE_SPREAD = TILE / 2;
+
+/** Where a new arrival lands on an arrival platform's tops (`arrive`: a town's
+ *  dais, a climb floor's safe platform — flat, contiguous tiles): near the
+ *  tops' shared centre, spread by ARRIVE_SPREAD (#1662). Returns the tile the
+ *  player stands on and their x. */
+function arriveSpot(arrive: Platform[]): { plat: Platform; x: number } {
+  const lo = Math.min(...arrive.map((t) => t.x)), hi = Math.max(...arrive.map((t) => t.x + t.w));
+  const cx = Math.round((lo + hi) / 2 + (Math.random() * 2 - 1) * ARRIVE_SPREAD);
+  return {
+    plat: arrive.find((t) => cx >= t.x && cx < t.x + t.w) ?? arrive[arrive.length >> 1],
+    x: cx - player.w / 2,
+  };
+}
+
 /** The training dummy's look: a straw target on a post (not one of MOB_TYPES). */
 export const DUMMY_TYPE: MobType = { n: 'Training Dummy', lvl: 1, hp: 100, w: 14, h: 24, spd: 0, dmg: 0, status: 'poison', col: '#c9a36b' };
 
@@ -334,17 +352,18 @@ export function gotoPlace(place: Place, from?: Place): void {
   spawnStart();
   spawnBoss();
   spawnDummy();
-  // Drop the player onto the arrival platform (a random tile of its top: a
-  // climb floor's safe platform, a town's dais, #1547), or with none (a
-  // castle's other wards) onto the ground slab at its left end (#1530). Either way arrivals are spread so players arriving together
-  // don't stand on the same pixel (a ghost hidden exactly behind you is invisible).
+  // Drop the player onto the arrival platform (near the centre of its top: a
+  // climb floor's safe platform, a town's dais, #1547, #1662), or with none (a
+  // castle's other wards) onto the ground slab at its left end (#1530). Either
+  // way arrivals are spread so players arriving together don't stand on the
+  // same pixel (a ghost hidden exactly behind you is invisible).
   const ground = game.floor.platforms[0], arrive = game.floor.arrive;
   const back = from && game.floor.town ? game.floor.portals.find((q) => samePlace(q.to, from)) : undefined;
   const backPlat = back && game.floor.platforms.find((q) => q.y === back.y && back.x >= q.x && back.x < q.x + q.w);
-  const plat = backPlat || (arrive ? arrive[Math.floor(Math.random() * arrive.length)] : ground);
+  const spot = !backPlat && arrive ? arriveSpot(arrive) : undefined;
+  const plat = backPlat || spot?.plat || ground;
   player.x = backPlat ? back!.x - player.w / 2
-    : arrive
-    ? plat.x + plat.w / 2 - player.w / 2
+    : spot ? spot.x
     : ground.x + 2 * TILE - player.w / 2 + Math.round((Math.random() * 2 - 1) * SPAWN_SPREAD);
   player.y = plat.y - player.h;
   player.vx = 0; player.vy = 0;
