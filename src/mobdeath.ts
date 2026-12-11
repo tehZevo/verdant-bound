@@ -22,6 +22,7 @@ export type DeathStory =
   | 'faceplant' | 'crumble'   // biped
   | 'wither'                  // bloom
   | 'snuff'                   // candle
+  | 'flop'                    // plush (deathdrawn.ts)
   | 'retreat' | 'shellbreak'; // shell-dwellers (deathdrawn.ts)
 
 /** Each plan's stories; the first is its default. */

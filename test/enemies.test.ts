@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arena, BEE, climb, dummy, ground, release, step } from './helpers';
 import { BAR_SHOW, damage, DYING_MAX, killMob, NUM_GAP, STUN_MIN } from '../src/combat';
-import { AREA_MOB_CAP, AREA_MOBS, ELITE, MOB_BODIES, MOB_TIERS, MOB_TYPES, NIGHT_TABLES, P } from '../src/config';
+import { AREA_MOB_CAP, AREA_MOBS, ELITE, MOB_BODIES, MOB_BY_NAME, MOB_TIERS, MOB_TYPES, NIGHT_TABLES, P } from '../src/config';
 import { drops } from '../src/economy';
 import { DRAWN, hasMobArt, paintsIdle, paintsJump } from '../src/mobart';
 import { areaMobs, floorMobs } from '../src/floor';
@@ -196,7 +196,7 @@ describe('enemy types', () => {
   it('every enemy is fielded by an area, or is shelved', () => {
     const fielded = new Set(Object.values(AREA_MOBS).flat());
     const orphaned = MOB_TYPES.filter((m) => !fielded.has(m.n)).map((m) => m.n);
-    expect(orphaned).toEqual(['Hawk', 'Gull', 'Cool Gull', 'Storm Gull']); // shelved, #1647 and #1490
+    expect(orphaned).toEqual(['Hawk', 'Gull', 'Cool Gull', 'Storm Gull', 'Marionette', 'Jointed Puppet']); // shelved, #1647, #1490 and #1536
   });
 
   it('every floor, the border ones too, fields only its own area\'s mobs', () => {
@@ -408,12 +408,12 @@ describe('the roster (every enemy stands on its own, with no variants)', () => {
 
   it('every enemy is named by an area, or is shelved', () => {
     // membership lives on the area now (#1490): every AREA_MOBS name resolves,
-    // and the only enemies no area names are the shelved gulls and the Hawk
+    // and the only enemies no area names are the shelved gulls, the Hawk and the puppets (#1536)
     for (const names of Object.values(AREA_MOBS))
       for (const n of names) expect(MOB_TYPES.some((m) => m.n === n), n).toBe(true);
     const fielded = new Set(Object.values(AREA_MOBS).flat());
     expect(MOB_TYPES.filter((m) => !fielded.has(m.n)).map((m) => m.n))
-      .toEqual(['Hawk', 'Gull', 'Cool Gull', 'Storm Gull']);
+      .toEqual(['Hawk', 'Gull', 'Cool Gull', 'Storm Gull', 'Marionette', 'Jointed Puppet']);
   });
 
   it('an area fields at most AREA_MOB_CAP of the enemies that live there', () => {
@@ -706,13 +706,37 @@ describe('the gulls, shelved with no area at all (#1126, #1465, #1490)', () => {
   });
 });
 
-describe('Haunted Mansion (#803)', () => {
-  it('fields its three enemies', () => {
-    expect(areaMobs('Haunted Mansion').map((m) => m.n)).toEqual(['Candelabra', 'Marionette', 'Jointed Puppet']);
+describe('Haunted Mansion (#803, #1536)', () => {
+  it('fields the candelabra and its two plush dolls', () => {
+    expect(areaMobs('Haunted Mansion').map((m) => m.n)).toEqual(['Candelabra', 'Stitched Doll', 'Patchwork Doll']);
   });
 
-  it('is guarded by a giant jointed puppet', () => {
-    expect(bossType('Haunted Mansion').n).toBe('Jointed Puppet');
+  it('is guarded by a giant patchwork doll', () => {
+    expect(bossType('Haunted Mansion').n).toBe('Patchwork Doll');
+  });
+
+  it('the stitched doll stands at Lv.68', () => {
+    expect(MOB_BY_NAME['Stitched Doll'].lvl).toBe(68);
+  });
+
+  it('the patchwork doll stands at Lv.70', () => {
+    expect(MOB_BY_NAME['Patchwork Doll'].lvl).toBe(70);
+  });
+
+  it('shelves the marionette, still in the registry', () => {
+    expect(MOB_BY_NAME['Marionette']).toBeDefined();
+  });
+
+  it('shelves the jointed puppet, still in the registry', () => {
+    expect(MOB_BY_NAME['Jointed Puppet']).toBeDefined();
+  });
+
+  it('no area fields the marionette', () => {
+    expect(Object.values(AREA_MOBS).flat()).not.toContain('Marionette');
+  });
+
+  it('no area fields the jointed puppet', () => {
+    expect(Object.values(AREA_MOBS).flat()).not.toContain('Jointed Puppet');
   });
 
   it('has its own tileset', () => {

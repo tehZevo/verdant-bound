@@ -1,4 +1,5 @@
-import { box, MOB_ART, OUT, oval, type Feats, type Look, type MobPaint, type PlanKind } from './mobart';
+import { box, MOB_ART, OUT, oval, ringed, type Feats, type Look, type MobPaint, type PlanKind } from './mobart';
+import { doll } from './mobcritters';
 import { planDeath, stars, xEye, type DeathPainter, type DeathStory } from './mobdeath';
 
 /* ============================================================
@@ -174,9 +175,19 @@ function hermitDeath(L: Look): DeathPainter {
   };
 }
 
+/** A plush doll's death (flop): knocked back as if hurt, then the stuffing
+ *  goes out of it and it sags down limp onto its feet. */
+function dollDeath(L: Look): DeathPainter {
+  return (p, t) => {
+    const hurt = t < 0.2, limp = t < 0.2 ? 0 : seg(t, 0.2, 0.55);
+    ringed(p, L.w, L.h, (q) => doll(q, { walk: -1, hurt, idle: -1, air: false }, L, limp));
+  };
+}
+
 /** How an enemy is drawn dying by `story`, or null if it has no art. */
 export function deathPainter(name: string, story: DeathStory): { look: Look; paint: DeathPainter } | null {
   const m = MOB_ART[name];
+  if (m?.plan.feat.plush) return { look: m.look, paint: dollDeath(m.look) };
   if (m) return { look: m.look, paint: planDeath(m.plan.kind, story, m.look, m.plan.feat) };
   const d = DRAWN_DEATH[name];
   if (!d) return null;
