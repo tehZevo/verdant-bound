@@ -146,25 +146,16 @@ const NEIGHBOURS: [bit: number, dx: number, dy: number][] = [
 
 /** Autotile: set each flat tile's `nb` to the NB bits of its solid neighbours
  *  (slope tiles count), so tileset.ts draws borders only on exposed sides,
- *  with rounded corners. */
+ *  with rounded corners. The neighbours are the platform's own tiles only: a
+ *  platform never looks at another platform to decide its own edges, so
+ *  platforms keep their own outlines and overlaps are resolved by drawing
+ *  order alone — one platform simply sits behind the other (#1515 review). */
 function autotile(tiles: Platform[]): void {
   const at = new Set(tiles.map((t) => `${t.x},${t.y}`));
   for (const t of tiles) {
     if (t.slope) continue;
     t.nb = NEIGHBOURS.reduce((nb, [bit, dx, dy]) => (at.has(`${t.x + dx * TILE},${t.y + dy * TILE}`) ? nb | bit : nb), 0);
   }
-}
-
-/** Re-autotile a built floor against the union of every platform's tiles
- *  (#1515). A block sunk into the one below (#1464) overlaps it, and the
- *  autotile each shape ran at build time knows only its own tiles — so the
- *  buried tiles keep stale borders cutting across the other's body. Run once
- *  the floor is placed, borders land only on genuinely exposed sides. The
- *  ground slab is one wide platform drawn with its own pattern (see
- *  floorlayer.ts's eachTile), so it stays out of the neighbour set; the
- *  ground terrain's tiles are tiles, autotiled like the blocks (#1517). */
-export function autotileAll(platforms: Platform[]): void {
-  autotile(platforms.filter((t) => t.w <= TILE));
 }
 
 /** Build a solid block from a named profile, anchored at (x, baseY) = the top
@@ -207,6 +198,10 @@ export function groundShape(width: number, baseY: number, pocket: number, mirror
   if (mirror) cols = mirrorCols(cols);
   const tiles = columnTiles(cols, 0, baseY);
   autotile(tiles);
+  // The bottom row lies inside the ground slab's body — the slab fills beneath
+  // and beside it, as its own top row did before the terrain existed — so it
+  // carries no bottom or side borders and no roots hanging into the slab.
+  for (const t of tiles) if (t.y === baseY) t.nb = (t.nb ?? 0) | NB.S | NB.W | NB.E;
   return { tiles, w: cols.length * TILE, baseY, baseX: 0 };
 }
 

@@ -4,7 +4,7 @@ import { enterHour, net, roomId } from './net';
 import { areaOf, isTown, mobLevel, nextPlace, pathById, placeKey, placeName, placeWithFloor, START_TOWN, type LayoutMix, type Place } from './world';
 import { chance, hashStr, intIn, pick, range, seeded } from './rng';
 import { surfaceYAt } from './surface';
-import { autotileAll, makeShape, groundShape, SHAPES, type Shape } from './floorshape';
+import { makeShape, groundShape, SHAPES, type Shape } from './floorshape';
 import { GEN_H, groundSlab, trim } from './floorframe';
 import { townFloor } from './townfloor';
 import { climbBox, overlaps, portalBox } from './overlap';
@@ -177,8 +177,9 @@ export function platformGroups(platforms: Platform[]): Platform[][] {
 
 /** Each platform's top row — the x positions of its tiles on its highest
  *  row, slope tiles included — keyed by row y (#1515). A new platform's top
- *  row must never share a tile with one of these, so a lower platform's
- *  surface is never cut by an upper one's seams. */
+ *  row must never share *or touch* one of these, so a lower platform's
+ *  surface is never cut by an upper one's seams and no two top edges run
+ *  together as one line (#1517 review). */
 export function topRows(platforms: Platform[]): Map<number, Set<number>> {
   const rows = new Map<number, Set<number>>();
   for (const g of platformGroups(platforms)) {
@@ -190,12 +191,17 @@ export function topRows(platforms: Platform[]): Map<number, Set<number>> {
   return rows;
 }
 
-/** Whether the shape's top row, placed at cx, shares a tile with an existing
- *  platform's top row (#1515). Two rows at different heights cannot share a
- *  tile, so a height with no top row is clear at once. */
+/** Whether the shape's top row, placed at cx, shares or touches a tile with
+ *  an existing platform's top row (#1515, #1517 review). A top tile landing
+ *  on an existing one, or immediately beside it, would join the two platforms'
+ *  top edges into a single unbroken line; keeping a tile of air between them
+ *  is what makes each platform read as its own. Two rows at different heights
+ *  cannot share a tile, so a height with no top row is clear at once. */
 function topsCollide(rows: Map<number, Set<number>>, shape: Shape, minY: number, cx: number): boolean {
   const xs = rows.get(minY);
-  return xs !== undefined && shape.tiles.some((t) => t.y === minY && xs.has(t.x + cx));
+  if (xs === undefined) return false;
+  return shape.tiles.some((t) => t.y !== minY ? false
+    : xs.has(t.x + cx) || xs.has(t.x + cx - TILE) || xs.has(t.x + cx + TILE));
 }
 
 /** Pick a shape and place it at a reachable x near `prev`, at height `y`
@@ -589,11 +595,16 @@ export function generateFloor(place: Place): Floor {
       ? minY + TILE * intIn(rng, 1, 2)
       : minY - STEP - TILE * intIn(rng, 0, 1);
   }
-  // #1515: with every block placed, re-autotile the floor against the union
-  // of all platforms' tiles, so a block sunk into the one below (#1464)
-  // reads as one mass — no stale seam borders cut across the overlap, and
-  // the lower platform's surface shows through where they meet.
-  autotileAll(c.platforms);
+  // No whole-floor re-autotile (#1515 review): each platform autotiles
+  // against its own tiles at build time and keeps its own outline, so an
+  // overlap is resolved by drawing order alone. Draw back to front — the
+  // slab, the ground terrain, then the blocks highest-first so a sunken
+  // block's lower end sits behind the block below's top edge, and the safe
+  // platform last so anything sunk into it hides behind its top edge: no
+  // platform's top edge ever cuts across another platform's body.
+  const blocks = c.platforms.splice(1 + terrain.tiles.length + safePlatform.tiles.length);
+  const safe = c.platforms.splice(1 + terrain.tiles.length);
+  c.platforms.push(...blocks.reverse(), ...safe);
   // the ground's enemies patrol the whole ground, past the safe platform's
   // foot, but never appear on its tiles (#1245); they can't climb onto it
   // (standsOn in mobai.ts), so its height keeps you safe up there

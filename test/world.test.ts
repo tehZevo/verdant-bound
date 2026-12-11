@@ -643,7 +643,7 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('no two platform tops share a tile, on every path\'s floors in five channels (#1515)', () => {
+  it('no two platform top edges share or touch a tile, on every path\'s floors in five channels (#1515, #1517)', () => {
     const bad: string[] = [];
     const channel = net.channel;
     for (let ch = 1; ch <= 5; ch++) {
@@ -651,19 +651,24 @@ describe('floor layouts', () => {
       for (const p of PATHS) {
         for (let floor = 1; floor <= p.floors; floor++) {
           const f = generateFloor({ path: p.id, floor });
-          // each platform's top row: its tiles on its highest row (slopes
-          // included); a tile position owned by two of them breaks #1515.
-          // The ground slab is out: the terrain's bottom row covers its top
-          // row (#1517), so its surface is buried, not a competing top.
-          const owners = new Map<string, number>();
-          platformGroups(f.platforms).forEach((g, gi) => {
-            if (g.some((t) => t.w > TILE)) return; // the slab
-            const minY = Math.min(...g.map((t) => t.y));
-            for (const t of g) if (t.y === minY)
-              owners.set(`${t.x},${t.y}`, (owners.get(`${t.x},${t.y}`) ?? 0) + 1);
-          });
-          for (const [k, n] of owners)
-            if (n > 1) bad.push(`${p.id} ${floor} (channel ${ch}): ${k} tops ${n} platforms`);
+          // each platform's top tiles: the tiles on its highest row (slopes
+          // included). Two platforms' top edges touch when a tile of one sits
+          // on the same row as a tile of the other within one tile — sharing
+          // (#1515) or merely abutting (#1517 review) — joining the two edges
+          // into one unbroken line. A tile of air between them keeps each top
+          // edge its own. The ground slab is out: the terrain's bottom row
+          // covers its top row (#1517), so its surface is buried, not a
+          // competing top.
+          const tops = platformGroups(f.platforms)
+            .filter((g) => !g.some((t) => t.w > TILE)) // the slab
+            .map((g) => {
+              const minY = Math.min(...g.map((t) => t.y));
+              return g.filter((t) => t.y === minY);
+            });
+          for (let i = 0; i < tops.length; i++) for (let j = i + 1; j < tops.length; j++)
+            for (const a of tops[i]) for (const b of tops[j])
+              if (a.y === b.y && Math.abs(a.x - b.x) <= TILE)
+                bad.push(`${p.id} ${floor} (channel ${ch}): top tiles ${a.x},${a.y} and ${b.x},${b.y} share or touch`);
         }
       }
     }
@@ -671,7 +676,7 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('every tile is autotiled against the whole floor, so overlaps carry no seams (#1515)', () => {
+  it('each platform is autotiled against its own tiles only, so platforms never adjust for each other (#1515 review)', () => {
     const bad: string[] = [];
     const neighbours: [bit: number, dx: number, dy: number][] = [
       [NB.N, 0, -1], [NB.E, 1, 0], [NB.S, 0, 1], [NB.W, -1, 0],
@@ -683,16 +688,24 @@ describe('floor layouts', () => {
       for (const p of PATHS) {
         for (let floor = 1; floor <= p.floors; floor++) {
           const f = generateFloor({ path: p.id, floor });
-          // the occupancy the floor's autotile reads: every tile but the wide
-          // ground slab, which keeps its own fixed pattern (floorlayer's
-          // eachTile) and stays out of the neighbour set (autotileAll)
-          const at = new Set(f.platforms.filter((t) => t.w <= TILE).map((t) => `${t.x},${t.y}`));
-          for (const t of f.platforms) {
-            if (t.slope || t.w > TILE) continue;
-            const want = neighbours.reduce((nb, [bit, dx, dy]) =>
-              (at.has(`${t.x + dx * TILE},${t.y + dy * TILE}`) ? nb | bit : nb), 0);
-            if (t.nb !== want)
-              bad.push(`${p.id} ${floor} (channel ${ch}): tile ${t.x},${t.y} nb ${t.nb} want ${want}`);
+          // every platform's edges are decided by its own tiles alone: no
+          // platform looks at another's to set its borders, so stacked or
+          // overlapping platforms keep their own outlines (#1515 review)
+          const slabY = f.platforms[0].y;
+          for (const g of platformGroups(f.platforms)) {
+            if (g.some((t) => t.w > TILE)) continue; // the slab keeps its own pattern
+            const at = new Set(g.map((t) => `${t.x},${t.y}`));
+            for (const t of g) {
+              if (t.slope) continue;
+              // the terrain's bottom row lies inside the slab's body, so it
+              // carries the slab's buried-side borders by shape, not by
+              // reading another platform (see groundShape)
+              if (t.ground && t.y === slabY) continue;
+              const want = neighbours.reduce((nb, [bit, dx, dy]) =>
+                (at.has(`${t.x + dx * TILE},${t.y + dy * TILE}`) ? nb | bit : nb), 0);
+              if (t.nb !== want)
+                bad.push(`${p.id} ${floor} (channel ${ch}): tile ${t.x},${t.y} nb ${t.nb} want ${want}`);
+            }
           }
         }
       }
