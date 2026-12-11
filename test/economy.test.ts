@@ -5,8 +5,8 @@ import { ELITE, MOB_POWDER, MOB_TYPES, P, SCROLL_RECIPES } from '../src/config';
 import { JOBS, MAX_LEVEL } from '../src/progress';
 import { killMob } from '../src/combat';
 import {
-  buy, closeDropSlots, COIN_LIFE, coinBase, coinValue, drops, DROP_FLY_T, DROP_FLY_APEX, fallDrop, FLY_T, flight, flying, gearPrice, NPC_R, openDropSlots, POTION_HEAL, potionPrice, potionStock, qtyMax, queueDrop,
-  RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopCompare, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
+  buy, closeDropSlots, COIN_LIFE, coinBase, coinValue, drops, DROP_FLY_T, DROP_FLY_APEX, fallDrop, FLY_T, flight, flying, gearPrice, NPC_R, openDropSlots, POTION_HEAL, potionPrice, qtyMax, queueDrop,
+  RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopCompare, shopStock, POTION_CD, potionStockTiers, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
 import type { TrophyStack } from '../src/inventory';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
@@ -405,17 +405,15 @@ describe('the potion tiers', () => {
     expect(potionPrice('mp', 'huge')).toBe(10000);
   });
 
-  it('the shop stocks one tier per band, the five bands covering the ladder', () => {
-    expect(potionStock(1)).toEqual(['tiny', 'small']);
-    expect(potionStock(10)).toEqual(['tiny', 'small']);
-    expect(potionStock(11)).toEqual(['small', 'tiny']);
-    expect(potionStock(30)).toEqual(['small', 'tiny']);
-    expect(potionStock(31)).toEqual(['medium', 'small']);
-    expect(potionStock(60)).toEqual(['medium', 'small']);
-    expect(potionStock(61)).toEqual(['large', 'medium']);
-    expect(potionStock(80)).toEqual(['large', 'medium']);
-    expect(potionStock(81)).toEqual(['huge', 'large']);
-    expect(potionStock(MAX_LEVEL)).toEqual(['huge', 'large']);
+  it('the shop stocks the tier made for you, plus the one above it (#1627)', () => {
+    // Lv.1 carries 100 HP / 50 MP, so half of either is a Tiny top-up
+    expect(potionStockTiers('hp', 1)).toEqual(['tiny', 'small']);
+    expect(potionStockTiers('mp', 1)).toEqual(['tiny', 'small']);
+    // Lv.31 carries 632 HP: half is a Small fill-up; Lv.61 1334 MP: a Medium
+    expect(potionStockTiers('hp', 31)).toEqual(['small', 'medium']);
+    expect(potionStockTiers('mp', 61)).toEqual(['medium', 'large']);
+    // Lv.100 carries 12922 HP: half is a Large, the Huge stands above it
+    expect(potionStockTiers('hp', MAX_LEVEL)).toEqual(['large', 'huge']);
   });
 });
 
@@ -501,12 +499,14 @@ describe('the shop', () => {
     expect(game.pause).toBeFalsy();
   });
 
-  it('a town stocks the potion tier made for its level, plus the one below', () => {
-    gotoPlace({ town: 'glimmerdeep' }); // the 51-60 band: Medium, with Small beneath it
+  it('a town stocks the tiers made for your level, per kind (#1627)', () => {
+    player.level = 55; // 1593 HP and 897 MP expected: half is a Medium for HP, a Small for MP
+    gotoPlace({ town: 'glimmerdeep' });
     const names = shopStock().map((r) => r.name);
     expect(names).toContain('MEDIUM HP POTION');
+    expect(names).toContain('LARGE HP POTION');
+    expect(names).toContain('SMALL MP POTION');
     expect(names).toContain('MEDIUM MP POTION');
-    expect(names).toContain('SMALL HP POTION');
     expect(names).not.toContain('TINY HP POTION');
   });
 

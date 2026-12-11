@@ -20,11 +20,11 @@ import { addPotion, clearInventory, inventory, potionCount, setPotions, useOne }
 import { FEED_GAIN, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
 import type { PotionKind, PotionStack, Sellable } from './inventory';
-import type { PotionTier } from './potionart';
+import { POTION_TIERS, type PotionTier } from './potionart';
 import { mobLevel } from './world';
 import { MOB_TYPES } from './config';
 import type { MobType } from './types';
-import { MAX_LEVEL, recalcStats, SP_PER_LEVEL, STAT_KEYS } from './progress';
+import { JOBS, recalcStats, SP_PER_LEVEL, statsForLevel, STAT_KEYS } from './progress';
 import { hits } from './util';
 import { potionSlot, shopTabBox } from './economydraw';
 import type { Floor, JobDef, Mob, Npc, SkillKey } from './types';
@@ -196,21 +196,32 @@ export const PER_GOLD: Record<PotionKind, number> = { hp: 2, mp: 1 };
 export const potionPrice = (kind: PotionKind, tier: PotionTier): number =>
   POTION_HEAL[tier] / PER_GOLD[kind];
 
-/** The tiers a town's shop stocks, by the level of the mobs above it: each
- *  town sells the tier made for its band plus one beside it, so there's a
- *  cheaper top-up and a pricier fill-up to choose between (#1031). The first
- *  listed tier is also what mobs on the way up there drop. */
-const POTION_STOCK: Array<{ upTo: number, tiers: PotionTier[] }> = [
-  { upTo: 10, tiers: ['tiny', 'small'] },
-  { upTo: 30, tiers: ['small', 'tiny'] },
-  { upTo: 60, tiers: ['medium', 'small'] },
-  { upTo: 80, tiers: ['large', 'medium'] },
-  { upTo: MAX_LEVEL, tiers: ['huge', 'large'] },
-];
+/** The tier whose restore is number-closest to `target` (#1627): the smallest
+ *  raw difference, the cheaper tier breaking a tie. */
+const closestTier = (target: number): PotionTier =>
+  POTION_TIERS.reduce((best, t) =>
+    Math.abs(POTION_HEAL[t] - target) < Math.abs(POTION_HEAL[best] - target) ? t : best);
 
-/** The tiers the town at `lvl` sells. */
-export const potionStock = (lvl: number): PotionTier[] =>
-  POTION_STOCK.find((s) => lvl <= s.upTo)?.tiers ?? ['huge', 'large'];
+/** The HP or MP pool a player at `lvl` is expected to carry (#1627): the base
+ *  growth curve there plus their job's flat bonus; spent points ignored. */
+const expectedPool = (kind: PotionKind, lvl: number): number => {
+  const { hpMax, mpMax } = statsForLevel(lvl);
+  const { hpmp } = JOBS.reduce((top, j) => (j.level <= lvl ? j : top), JOBS[0]);
+  return (kind === 'hp' ? hpMax : mpMax) + hpmp;
+};
+
+/** The tier made for a player at `lvl` (#1627): the one restoring closest to
+ *  half their expected pool of `kind` there. */
+export const potionTierFor = (kind: PotionKind, lvl: number): PotionTier =>
+  closestTier(expectedPool(kind, lvl) / 2);
+
+/** The tiers a shop sells of `kind` to a player at `lvl` (#1627): the tier
+ *  made for them plus the one above it, a cheaper top-up and a pricier
+ *  fill-up; alone where no tier stands above the made one. */
+export const potionStockTiers = (kind: PotionKind, lvl: number): PotionTier[] => {
+  const tier = potionTierFor(kind, lvl), i = POTION_TIERS.indexOf(tier);
+  return i + 1 < POTION_TIERS.length ? [tier, POTION_TIERS[i + 1]] : [tier];
+};
 
 /** Mob loot (the misc a kill leaves behind) sells for this many times the coin
  *  pile a mob of its own level drops, so it is a second source of gold
@@ -460,21 +471,23 @@ export function sellList(): ShopRow[] {
 /** The list the window shows right now: the shop's stock, or your bag. */
 export const shopRows = (): ShopRow[] => (shop.selling ? sellList() : shopStock());
 
-/** The shopkeeper's stock: the potion tiers made for this town's level, plus a
- *  weapon and an armor piece built for it, so each town sells its own tier. */
+/** The shopkeeper's stock: the potion tiers made for you where you stand,
+ *  plus a weapon and an armor piece built for the town's level, so each town
+ *  sells its own gear and its own potions. */
 export function shopStock(): ShopRow[] {
   const lvl = mobLevel(game.floor.place);
   const bow = gearFor('weapon', lvl), plate = gearFor('armor', lvl);
   // Santa (#1580) keeps a regular shop, but the only gear he sells is the event's
   const santa = isTown(game.floor.place) && !!townById(game.floor.place.town).gate;
   const canes: GearItem = { ...CANDY_CANES };
-  const pots = potionStock(lvl).flatMap<PotionStock>((tier) => (['hp', 'mp'] as const).map((potion) => ({
-    kind: potion, tier,
-    name: `${tier.toUpperCase()} ${potion.toUpperCase()} POTION`,
-    key: potion === 'hp' ? 'A' : 's',
-    desc: itemDesc({ what: 'potion', potion, tier, count: 1 }),
-    price: potionPrice(potion, tier),
-  })));
+  const pots = (['hp', 'mp'] as const).flatMap<PotionStock>((potion) =>
+    potionStockTiers(potion, player.level).map((tier) => ({
+      kind: potion, tier,
+      name: `${tier.toUpperCase()} ${potion.toUpperCase()} POTION`,
+      key: potion === 'hp' ? 'A' : 's',
+      desc: itemDesc({ what: 'potion', potion, tier, count: 1 }),
+      price: potionPrice(potion, tier),
+    })));
   if (santa) return [
     ...pots,
     { kind: 'weapon', name: canes.name, key: '', price: SNOW_PRICE, snow: true, item: canes,
