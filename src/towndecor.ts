@@ -328,10 +328,18 @@ const paintCypress: Decor = (p) => {
 const DAIS = { lip: '#706a84', face: '#4c4760', body: '#3a3549', dark: '#272331', mortar: '#15131b', rune: '#6c4f9a', moss: '#3f5238' };
 const paintDais: Decor = (p) => {
   const { w, h } = DECOR_SIZE.dais, top = 1;
-  p(0, top, OUT, w, h - top); // the outline round the whole slab
-  // the capstone: a dim lip, then its shaded face
-  p(1, top + 1, DAIS.lip, w - 2, 1); p(1, top + 2, DAIS.face, w - 2, 2); p(1, top + 4, DAIS.dark, w - 2, 1);
-  for (let x = 1; x < w - 1; x += 16) p(x, top + 2, DAIS.mortar, 1, 2); // the capstone's joints
+  // the outline, its top corners worn round (in 3px, then 1px, then square)
+  // and its top edge chipped here and there (a chip drops the edge a pixel)
+  const CHIPS = [13, 14, 38, 51];
+  for (let x = 3; x < w - 3; x++) if (!CHIPS.includes(x)) p(x, top, OUT, 1, 1);
+  p(1, top + 1, OUT, 2, 1); p(w - 3, top + 1, OUT, 2, 1);
+  p(0, top + 2, OUT, w, h - top - 2);
+  // the capstone: a dim lip following the worn edge, then its shaded face
+  p(3, top + 1, DAIS.lip, w - 6, 1);
+  p(1, top + 2, DAIS.face, w - 2, 2); p(1, top + 2, DAIS.lip, 2, 1); p(w - 3, top + 2, DAIS.lip, 2, 1);
+  for (const x of CHIPS) p(x, top + 1, OUT, 1, 1), p(x, top + 2, DAIS.lip, 1, 1);
+  p(1, top + 4, DAIS.dark, w - 2, 1);
+  for (let x = 17; x < w - 1; x += 16) p(x, top + 2, DAIS.mortar, 1, 2); // the capstone's joints
   // two courses of blocks, staggered, mortar between
   const course = (y: number, hgt: number, off: number): void => {
     p(1, y, DAIS.body, w - 2, hgt);
