@@ -175,42 +175,95 @@ export function platformGroups(platforms: Platform[]): Platform[][] {
   return [...groups.values()];
 }
 
-/** Each platform's top row — the x positions of its tiles on its highest
- *  row, slope tiles included — keyed by row y (#1515). A new platform's top
- *  row must never share *or touch* one of these, so a lower platform's
- *  surface is never cut by an upper one's seams and no two top edges run
- *  together as one line (#1517 review). */
-export function topRows(platforms: Platform[]): Map<number, Set<number>> {
-  const rows = new Map<number, Set<number>>();
-  for (const g of platformGroups(platforms)) {
-    const minY = Math.min(...g.map((t) => t.y));
-    let xs = rows.get(minY);
-    if (!xs) rows.set(minY, (xs = new Set()));
-    for (const t of g) if (t.y === minY) xs.add(t.x);
+/** A tile position as a map key: the grid is whole tiles, negative x included. */
+export const tileKey = (x: number, y: number): number =>
+  ((x + 8 * TILE) / TILE) * 512 + (y + 8 * TILE) / TILE;
+
+/** Whether the shape's top row, placed at cx, touches or shares a tile with
+ *  anything already placed (#1643). Two top edges must never intersect (#1515:
+ *  a top tile landing on or beside another's would join the two platforms' top
+ *  edges into a single unbroken line), and a top edge must never land in or
+ *  against another mass's body — a top edge drawn across a wall is what reads
+ *  as overlapping platform sets. A mass sinking into the one below (#1464)
+ *  puts its body into the lower's top, not its top into the lower's body, so
+ *  the sanctioned merge stays clear of both rules. */
+function topsTouch(tops: Map<number, Set<number>>, body: Set<number>, shape: Shape, minY: number, cx: number): boolean {
+  const xs = tops.get(minY);
+  for (const t of shape.tiles) {
+    if (t.y !== minY) continue;
+    const x = t.x + cx;
+    if (xs && (xs.has(x) || xs.has(x - TILE) || xs.has(x + TILE))) return true;
+    if ([0, -TILE, TILE].some((dx) => [0, -TILE, TILE].some((dy) => body.has(tileKey(x + dx, t.y + dy))))) return true;
   }
-  return rows;
+  return false;
 }
 
-/** Whether the shape's top row, placed at cx, shares or touches a tile with
- *  an existing platform's top row (#1515, #1517 review). A top tile landing
- *  on an existing one, or immediately beside it, would join the two platforms'
- *  top edges into a single unbroken line; keeping a tile of air between them
- *  is what makes each platform read as its own. Two rows at different heights
- *  cannot share a tile, so a height with no top row is clear at once. */
-function topsCollide(rows: Map<number, Set<number>>, shape: Shape, minY: number, cx: number): boolean {
-  const xs = rows.get(minY);
-  if (xs === undefined) return false;
-  return shape.tiles.some((t) => t.y !== minY ? false
-    : xs.has(t.x + cx) || xs.has(t.x + cx - TILE) || xs.has(t.x + cx + TILE));
+/** A mass's top and bottom in one tile column. */
+type Column = { top: number; bot: number };
+
+/** The placed blocks per tile column: where each block's tiles are, its top
+ *  and bottom there (#1643). Columns are the grid the interlock check reads. */
+const columnBodies = (groups: Platform[][]): Map<number, Column[]> => {
+  const cols = new Map<number, Column[]>();
+  for (const g of groups) {
+    const per = new Map<number, Column>();
+    for (const t of g) {
+      const e = per.get(t.x);
+      if (!e) per.set(t.x, { top: t.y, bot: t.y + t.h });
+      else { e.top = Math.min(e.top, t.y); e.bot = Math.max(e.bot, t.y + t.h); }
+    }
+    for (const [x, e] of per) {
+      const list = cols.get(x) ?? [];
+      list.push(e);
+      cols.set(x, list);
+    }
+  }
+  return cols;
+};
+
+/** Whether a shape placed at cx interlocks with the placed blocks instead of
+ *  merging into them (#1643): in any tile column the two share, the upper mass
+ *  may sink into the lower's top by the sanctioned merge and no further — 3
+ *  tiles (#1464) — and a lower block placed "tall" may rise 2 tiles into the
+ *  one above; deeper, the two read as overlapping platform sets rather than
+ *  one extending into the other. Columns sharing only their top line are one
+ *  surface, not an interlock. */
+function bodiesClash(cols: Map<number, Column[]>, shape: Shape, cx: number): boolean {
+  const per = new Map<number, Column>();
+  for (const t of shape.tiles) {
+    const e = per.get(t.x);
+    if (!e) per.set(t.x, { top: t.y, bot: t.y + t.h });
+    else { e.top = Math.min(e.top, t.y); e.bot = Math.max(e.bot, t.y + t.h); }
+  }
+  for (const [x, mine] of per) {
+    for (const e of cols.get(cx + x) ?? []) {
+      if (mine.top < e.top ? mine.bot - e.top > 3 * TILE
+        : e.top < mine.top && e.bot - mine.top > 2 * TILE) return true;
+    }
+  }
+  return false;
 }
 
 /** Pick a shape and place it at a reachable x near `prev`, at height `y`
  *  (block i of the layout). */
 function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y: number, prev: Platform): { shape: Shape; x: number; minY: number } {
   const L = LAYOUTS[layout];
-  // the occupied top rows of the platforms already placed (#1515); nothing
-  // joins c.platforms while this runs, so they are read once
-  const rows = topRows(c.platforms);
+  // the placed platforms' top rows and bodies, for the top-edge touch check
+  // (#1515, #1643); nothing joins c.platforms while this runs, so read once
+  const tops = new Map<number, Set<number>>();
+  const body = new Set<number>();
+  for (const g of platformGroups(c.platforms)) {
+    const minY = Math.min(...g.map((t) => t.y));
+    let xs = tops.get(minY);
+    if (!xs) tops.set(minY, (xs = new Set()));
+    for (const t of g) {
+      if (t.y === minY) xs.add(t.x);
+      else body.add(tileKey(t.x, t.y));
+    }
+  }
+  // the blocks already placed, per tile column, for the body clash check (#1643)
+  const cols = columnBodies(platformGroups(c.platforms)
+    .filter((g) => g.some((t) => t.block !== undefined)));
   let tries = 0;
   for (;;) {
     tries++;
@@ -234,15 +287,16 @@ function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y
     const target = layout === 'zigzag'
       ? (i % 2 ? WORLD.w - shape.w - range(rng, 0, 2) * TILE : range(rng, 0, 2) * TILE)
       : prev.x + range(rng, -160, 160);
-    // #1515: the shape's top row must not share a tile with an existing
-    // platform's top row. After 64 shape tries without a clear spot — only a
-    // purely two-tall shape sunk onto a full-width top can leave none — the
-    // guard yields, so placement always terminates.
+    // #1643: the shape's top edge must touch no tile already placed, and the
+    // masses must not interlock past the sanctioned merge. After 64 shape tries
+    // without a clear spot — a purely two-tall shape sunk onto a full-width top
+    // can leave none — the guard yields, so placement always terminates.
     const guard = tries <= 64;
     let best: number | null = null;
     for (let cx = -EDGE; cx <= WORLD.w - shape.w + EDGE; cx += TILE) {
       const visible = Math.min(cx + shape.w, WORLD.w) - Math.max(cx, 0);
-      if (visible < 6 * TILE || !climbable(cx) || (guard && topsCollide(rows, shape, minY, cx))) continue;
+      if (visible < 6 * TILE || !climbable(cx)
+        || (guard && (topsTouch(tops, body, shape, minY, cx) || bodiesClash(cols, shape, cx)))) continue;
       if (best === null || Math.abs(cx - target) < Math.abs(best - target)) best = cx;
     }
     if (best !== null) return { shape, x: best, minY };
@@ -598,13 +652,15 @@ export function generateFloor(place: Place): Floor {
   // No whole-floor re-autotile (#1515 review): each platform autotiles
   // against its own tiles at build time and keeps its own outline, so an
   // overlap is resolved by drawing order alone. Draw back to front — the
-  // slab, the ground terrain, then the blocks highest-first so a sunken
-  // block's lower end sits behind the block below's top edge, and the safe
-  // platform last so anything sunk into it hides behind its top edge: no
+  // slab, then the blocks highest-first so a sunken block's lower end sits
+  // behind the block below's top edge, then the ground terrain so its
+  // surface cuts any block that runs into a raised stretch (#1643), and the
+  // safe platform last so anything sunk into it hides behind its top edge: no
   // platform's top edge ever cuts across another platform's body.
   const blocks = c.platforms.splice(1 + terrain.tiles.length + safePlatform.tiles.length);
   const safe = c.platforms.splice(1 + terrain.tiles.length);
-  c.platforms.push(...blocks.reverse(), ...safe);
+  const terrainTiles = c.platforms.splice(1);
+  c.platforms.push(...blocks.reverse(), ...terrainTiles, ...safe);
   // the ground's enemies patrol the whole ground, past the safe platform's
   // foot, but never appear on its tiles (#1245); they can't climb onto it
   // (standsOn in mobai.ts), so its height keeps you safe up there

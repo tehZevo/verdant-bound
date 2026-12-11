@@ -3,7 +3,7 @@ import { arena, climb, dummy, ground, release, SNAIL, step, tap } from './helper
 import { TOWN_MIN_H } from '../src/floorframe';
 import { miniRect, MINI_SCALE } from '../src/minimap';
 import { CAM, MOB_TYPES, P, TILE, WORLD } from '../src/config';
-import { generateFloor, groundBackX, platformGroups, LAYOUTS, type Layout } from '../src/floor';
+import { generateFloor, groundBackX, platformGroups, tileKey, LAYOUTS, type Layout } from '../src/floor';
 import { NB } from '../src/nb';
 import { floorOverlaps } from '../src/overlap';
 import { net } from '../src/net';
@@ -669,6 +669,93 @@ describe('floor layouts', () => {
             for (const a of tops[i]) for (const b of tops[j])
               if (a.y === b.y && Math.abs(a.x - b.x) <= TILE)
                 bad.push(`${p.id} ${floor} (channel ${ch}): top tiles ${a.x},${a.y} and ${b.x},${b.y} share or touch`);
+        }
+      }
+    }
+    net.channel = channel;
+    expect(bad).toEqual([]);
+  });
+
+  it('two masses never interlock: a block sinks into another only by the sanctioned merge, and no top edge is drawn across another mass\'s wall (#1643)', () => {
+    const bad: string[] = [];
+    const channel = net.channel;
+    for (let ch = 1; ch <= 5; ch++) {
+      net.channel = ch;
+      for (const p of PATHS) {
+        for (let floor = 1; floor <= p.floors; floor++) {
+          const f = generateFloor({ path: p.id, floor });
+          // draw order: the slab, then the blocks highest-first, then the
+          // ground terrain, then the safe platform — each surface in front of
+          // the mass it cuts (#1643)
+          const phase = (t: Platform): number =>
+            t.ground ? (t.w > TILE ? 0 : 2) : t.block !== undefined ? 1 : 3;
+          for (let i = 1; i < f.platforms.length; i++)
+            if (phase(f.platforms[i]) < phase(f.platforms[i - 1]))
+              bad.push(`${p.id} ${floor} (channel ${ch}): draw order breaks at tile ${i}`);
+          // per tile column, two blocks sharing a column cross each other's
+          // bodies only by the sanctioned merge: a mass wholly inside another
+          // is one mass, columns sharing only their top line are one surface
+          const cols = new Map<number, { top: number; bot: number; id: number }[]>();
+          for (const g of platformGroups(f.platforms).filter((q) => q.some((t) => t.block !== undefined))) {
+            const per = new Map<number, { top: number; bot: number }>();
+            for (const t of g) {
+              const e = per.get(t.x);
+              if (!e) per.set(t.x, { top: t.y, bot: t.y + t.h });
+              else { e.top = Math.min(e.top, t.y); e.bot = Math.max(e.bot, t.y + t.h); }
+            }
+            for (const [x, e] of per) {
+              const list = cols.get(x) ?? [];
+              list.push({ ...e, id: g[0].block as number });
+              cols.set(x, list);
+            }
+          }
+          for (const [x, list] of cols) {
+            for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+              const a = list[i], b = list[j];
+              if (a.top === b.top) continue; // one shared surface line
+              // one wholly inside the other in this column: one mass
+              const contained = (u: typeof a, v: typeof b): boolean =>
+                u.top >= v.top && u.bot <= v.bot;
+              if (contained(a, b) || contained(b, a)) continue;
+              const up = a.top < b.top ? a : b, lo = a.top < b.top ? b : a;
+              if (up.bot - lo.top > 3 * TILE)
+                bad.push(`${p.id} ${floor} (channel ${ch}): block ${up.id} hangs ${up.bot - lo.top} below block ${lo.id}'s top at column ${x} (>${3 * TILE})`);
+            }
+          }
+          // a mass's top edge never lands in or against another mass's body
+          // (#1643): a top tile drawn across a wall is the overlapping set.
+          // Bodies are every tile below a group's top row; the #1515 scan
+          // above owns top edges against each other. Two sanctioned contacts
+          // stay, and neither is a placement that could interlock:
+          //  - the ground assembly: the terrain's bottom row covers the
+          //    slab's top (#1517) and the safe platform stands on the
+          //    ground — one structure, not placed platforms;
+          //  - the merge sink (#1464): a later block sinking into the one
+          //    below puts its body against the lower's top line — the draw
+          //    order keeps the lower mass in front of it, the per-column cap
+          //    above bounds the sink, and the #1515 scan keeps the two top
+          //    edges apart.
+          const grounds = new Set(['slab', 'terrain', 'safe']);
+          const groups = platformGroups(f.platforms);
+          const name = (g: Platform[]): string =>
+            g[0].block !== undefined ? `block${g[0].block}` : g[0].ground ? (g[0].w > TILE ? 'slab' : 'terrain') : 'safe';
+          const bodies = groups.map((h) => {
+            const hTop = Math.min(...h.map((t) => t.y));
+            return { name: name(h), blk: h[0].block, keys: new Set(h.filter((t) => t.y !== hTop).map((t) => tileKey(t.x, t.y))) };
+          });
+          for (const g of groups) {
+            const minY = Math.min(...g.map((t) => t.y));
+            const gnd = grounds.has(name(g));
+            for (const t of g.filter((q) => q.y === minY)) {
+              for (const b of bodies) {
+                if (b.name === name(g)) continue;
+                if ((gnd && grounds.has(b.name))
+                  || (!gnd && b.blk !== undefined && b.blk > (g[0].block as number))) continue;
+                if ([0, -TILE, TILE].some((dx) => [0, -TILE, TILE].some((dy) => b.keys.has(tileKey(t.x + dx, t.y + dy)))))
+                  bad.push(`${p.id} ${floor} (channel ${ch}): top tile ${t.x},${t.y} of ${name(g)} touches the body of ${b.name}`);
+              }
+            }
+          }
         }
       }
     }
