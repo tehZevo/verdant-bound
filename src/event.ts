@@ -5,7 +5,7 @@
    - a portal in Mossgate Village leads to Jollyville, a small festive stop
      whose Santa keeps a regular shop that also sells the Candy Canes and a
      jolly hat (#1677);
-   - every enemy drops a snowflake one time in ten, the event's currency
+   - every enemy drops a snowflake one time in three, the event's currency
      (the Candy Canes cost SNOW_PRICE of them); run-scoped like gold;
    - three enemies wear a festive look (XMAS_LOOKS): the same enemy
      underneath (level, stats, behaviour, drops, quests), drawn and named as
@@ -27,7 +27,7 @@ export const XMAS_TOWN = 'jollyville', XMAS_GATE = 'mossgate';
 /** The event's currency: a trophy-style drop that goes to the wallet. */
 export const SNOWFLAKE = 'Snowflake';
 /** One kill in this many drops a snowflake while the event runs. */
-export const SNOW_RATE = 1 / 10;
+export const SNOW_RATE = 1 / 3;
 /** The Candy Canes' price, in snowflakes (#1677: cut from 100 to 50). */
 export const SNOW_PRICE = 50;
 /** The jolly hat's price, in snowflakes (#1677): Santa's shop sells it beside
