@@ -27,6 +27,8 @@ import { rowValue } from '../src/stylistdraw';
 import { BASE_W } from '../src/viewsize';
 import { tinyWidth } from '../src/tinyfont';
 import { layerPalette } from '../src/layered';
+import { HELD_XBOW } from '../src/heldart';
+import { GEAR_LADDER } from '../src/gear';
 import { clearSave, save } from '../src/save';
 import {
   CREATE_ROWS, openStylist, shownLook, ST_ARROW_L, ST_STAR_X, ST_VALUE_X, ST_W, ST_ROWS_W, ST_TOP, styleChanged, styleCost, STYLE_FEE, stylist, stylistBox, stylistRows,
@@ -763,12 +765,23 @@ describe('the archer\'s sprites', () => {
       /** How many of a letter a grid of rows has. */
       const count = (rows: string[], ch: string): number => rows.join('').split(ch).length - 1;
       /** A frame stacked on a canvas big enough for anything, crossbows and all. */
-      const roomy = (f: typeof IDLE[0]): string[] => stackRows(f, 80, 80, 30, 30, true);
+      const roomy = (f: typeof IDLE[0], weapon?: string): string[] => stackRows(f, 80, 80, 30, 30, true, 0, weapon);
       /** The letter a hand's crossbow leaves `dx` across and `dy` below its fist. */
       const held = (f: typeof IDLE[0], hand: 0 | 1, dx: number, dy: number): string => {
         const [x, y] = f.hands[hand];
         return roomy(f)[30 + y + dy][30 + x + dx];
       };
+
+      it('each weapon on the ladder has its own held pair (#1456)', () => {
+        const names = GEAR_LADDER.weapon.map((w) => w.name);
+        expect(names.filter((n) => !HELD_XBOW[n])).toEqual([]);
+        const looks = names.map((n) => roomy(IDLE[0], n).join('/') + JSON.stringify(HELD_XBOW[n].pal));
+        expect(new Set(looks).size).toBe(names.length);
+      });
+
+      it('no weapon holds the plain pair', () => {
+        expect(roomy(IDLE[0], 'No Such Weapon')).toEqual(roomy(IDLE[0]));
+      });
 
       it('the bare archer has no crossbow, as the sketches draw it', () => {
         expect(count(stackRows(IDLE[0], 80, 80, 30, 30), 'q')).toBe(0);
