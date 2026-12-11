@@ -236,10 +236,6 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   'crystal-tide': { id: 'crystal-tide', key: 'e', linksInto: ['rush-toss', 'electric-blitz', 'double-shot', 'bolt-flurry', 'trefoil-tempest'], keyed: true, bar: true, name: 'Crystal Tide', job: 4,
        cd: P.TIDE_CD, use: 0.4, delay: 0.6, mp: 160, dmg: 400, hits: 2, targets: 4,
        desc: 'Amethyst crystals erupt in a wave along the ground ahead of you, +30% vs stunned' },
-  'trefoil-tempest': { id: 'trefoil-tempest', key: 'r', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry', 'feather-step', 'crystal-tide', 'cyclone-sweep', 'trefoil-tempest'], keyed: true, bar: true, name: 'Trefoil Tempest', job: 4,
-       requires: 'gale-stream',
-       cd: 0, use: 0.6, mp: 260, dmg: 300, hits: 6, targets: 12,
-       desc: 'Spends 10 Fervor: a storm sweeps up and around you, striking every enemy it passes' },
   // Raises the Fervor cap: the last stacks past 100% crit sit behind it (#705).
   'eye-of-the-storm': { id: 'eye-of-the-storm', name: 'Eye of the Storm', job: 4, passive: true,
         requires: 'fervor',
@@ -259,6 +255,10 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
        requires: 'bolt-flurry',
        cd: 0, use: 0.1, mp: 50, dmg: 110, hits: 2, targets: 1,
        desc: 'Hold Z after a shot: a stream of arrows into the closest enemy, and you can walk while firing' },
+  'trefoil-tempest': { id: 'trefoil-tempest', key: 'r', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry', 'feather-step', 'crystal-tide', 'cyclone-sweep', 'trefoil-tempest'], keyed: true, bar: true, name: 'Trefoil Tempest', job: 4,
+       requires: 'gale-stream',
+       cd: 0, use: 0.6, mp: 260, dmg: 300, hits: 6, targets: 12,
+       desc: 'Spends 10 Fervor: a storm sweeps up and around you, striking every enemy it passes' },
 };
 
 /** Skills you start with learned (1st job skills, except those bought with SP). */
