@@ -598,7 +598,7 @@ export interface Portal {
 /** A town decoration standing on a surface at (x, y): x is its centre, y the ground it stands on. */
 export interface Decor { x: number; y: number; kind: DecorKind; flip?: boolean }
 export type DecorKind = 'house' | 'tower' | 'lamp' | 'bench' | 'crate' | 'barrel' | 'flowers' | 'well' | 'sign' | 'awning' | 'fence'
-  | 'banner' | 'statue' | 'fountain' | 'brazier' | 'hedge' | 'cypress' | 'dais' | 'wreck' | RoomDecorKind;
+  | 'banner' | 'statue' | 'fountain' | 'brazier' | 'hedge' | 'cypress' | 'dais' | 'wreck' | 'xmastree' | 'giftBig' | 'giftSmall' | RoomDecorKind;
 /** The buildings that lead indoors, the rooms inside them and their furniture (see roomart.ts). */
 export type RoomDecorKind = 'shop' | 'hall' | 'library' | 'sanctum'
   | 'shoproom' | 'hallroom' | 'libraryroom' | 'sanctumroom'
@@ -607,7 +607,11 @@ export type RoomDecorKind = 'shop' | 'hall' | 'library' | 'sanctum'
   | 'bookcase' | 'readingdesk' | 'bowcase'
   | 'conduit' | 'armillary' | 'legendcase';
 
-export interface Npc { x: number; y: number; kind: 'shop' | 'stylist' | 'board' | 'pets' | 'sage' | 'chairs'; name: string }
+export interface Npc {
+  x: number; y: number; kind: 'shop' | 'stylist' | 'board' | 'pets' | 'sage' | 'chairs'; name: string;
+  /** Wears another NPC's art (Jollyville's shopkeeper is Santa, #1580). */
+  look?: 'santa';
+}
 
 /** A procedurally generated floor: its layout, enemies and exit portal. */
 export interface Floor {
@@ -627,6 +631,10 @@ export interface Floor {
   decor?: Decor[];
   /** Towns: where the training dummy stands (its feet), on its own ledge against the right wall. */
   dummy?: { x: number; y: number };
+  /** Towns: friendly onlookers that stand about (Jollyville's Reindeeeers and
+   *  Snowman, #1580) — an enemy's idle animation, not a real mob: nothing to
+   *  fight, nothing fights back (see drawFriends). */
+  friends?: { n: string; x: number; y: number }[];
   town: boolean;
   /** Random floors: the layout style it was built with (see LAYOUTS in floor.ts). */
   layout?: string;

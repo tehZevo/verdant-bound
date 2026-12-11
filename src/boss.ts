@@ -1,3 +1,4 @@
+import { mobLook } from './event';
 import { P, WORLD } from './config';
 import { clamp } from './util';
 import { chaseDir } from './chase';
@@ -73,7 +74,7 @@ export function bossType(area: string): MobType {
   return (walkers.length ? walkers : pool).reduce((a, b) => (b.lvl > a.lvl ? b : a));
 }
 
-export const bossName = (t: MobType): string => `Giant ${t.n}`;
+export const bossName = (t: MobType): string => `Giant ${mobLook(t.n)}`; // its Christmas look's name in December (#1580)
 
 /** The boss on this floor, if it's still standing. */
 export const bossAlive = (): Mob | undefined => game.mobs.find((m) => m.boss);

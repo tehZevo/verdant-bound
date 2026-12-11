@@ -1,9 +1,12 @@
 import { NPC_R } from './economy';
 import { FLOOR_W, REST_W, WORLD, TILE } from './config';
-import { pathsFrom, pathsInto, placeName, ROOM_NAMES, SAGE_ROOMS, sageJob, townById, townIndex, type Place, type Room } from './world';
+import { christmasOn } from './event';
+import { eventTowns, pathsFrom, pathsInto, placeName, ROOM_NAMES, SAGE_ROOMS, sageJob, townById, townIndex, type Place, type Room } from './world';
 import { DOOR_W } from './roomfloor';
 import type { Rng } from './rng';
 import { makeShape } from './floorshape';
+import { climbBox, npcBox, overlaps, portalBox } from './overlap';
+import { BACK_DECOR, DECOR_SIZE } from './towndecor';
 import { GEN_H, groundSlab } from './floorframe';
 import type { Climbable, Decor, DecorKind, Floor, Npc, Platform, Portal } from './types';
 
@@ -67,6 +70,12 @@ interface TownKit {
   /** The sage's building (#1480), in the town that has a sage: its facade at
    *  (x, y), its doorway leading in to him. False where the town has none. */
   sage: (x: number, y: number) => boolean;
+  /** Santa, the event town's shopkeeper (#1580), standing outdoors with a
+   *  Christmas tree beside him. False (and nobody placed) in any other town. */
+  santa: (x: number, y: number) => boolean;
+  /** A friendly onlooker (Jollyville's Reindeeeers and Snowman, #1580): an
+   *  enemy's idle animation standing in the square, not a real mob. */
+  friend: (n: string, x: number, y: number) => void;
 }
 
 /** Lay out one town plan's decks, climbs, NPCs and decor, returning where its
@@ -242,11 +251,24 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
  *  service: no quest board (quests live in the full towns), no sage, stylist
  *  or chair merchant. The ways up stand on the ground below; the town's one
  *  way down stands on the dais, where a full town's warp would (#1310, #1547
- *  — the rest has no warp). */
+ *  — the rest has no warp).
+ *  An event town is the exception (#1580): a full square, with its services
+ *  on the ground — Santa's shop, the pets and chairs merchants — and its
+ *  festive folk about: the tree hard by the west border, gifts, and the
+ *  Reindeeeers and Snowman standing by as friends. */
 function buildRest(k: TownKit): { x: number; y: number } {
-  const { G, T, at, deco, shop } = k;
-  shop(at(11) + 4, G);
-  deco('lamp', at(4), G); deco('flowers', at(14) + 4, G); deco('bench', at(16), G);
+  const { G, T, at, deco, shop, santa, npc, friend } = k;
+  // an event town's shopkeeper stands out in the open (#1580): no building.
+  // The merchants are spread along the east half, the gifts stand by them,
+  // and the Reindeeeers and Snowman keep the tree's side of the square.
+  if (santa(at(12), G)) {
+    npc('pets', at(15), G); npc('chairs', at(18), G);
+    deco('giftBig', at(16) + 8, G); deco('giftSmall', at(19), G);
+    friend('Reindeeeer', at(6), G); friend('Reindeeeer', at(8), G); friend('Snowman', at(11), G); // the snowman beside the tree
+  } else {
+    shop(at(11) + 4, G);
+    deco('lamp', at(4), G); deco('flowers', at(14) + 4, G); deco('bench', at(16), G);
+  }
   return { x: at(16) + T / 2, y: G };
 }
 
@@ -255,8 +277,9 @@ function buildRest(k: TownKit): { x: number; y: number } {
  *  left (#1530). Scales past the two doors the old two-element table allowed. */
 const doorX = (i: number): number => WORLD.w - 6 * TILE - i * 44;
 
-/** The chair merchant keeps shop in every third town, starting from the second. */
-export const hasChairs = (town: string): boolean => townIndex(town) % 3 === 1;
+/** The chair merchant keeps shop in every third town, starting from the second,
+ *  and in every event town (#1580). */
+export const hasChairs = (town: string): boolean => townIndex(town) % 3 === 1 || !!townById(town).gate;
 
 /** Driftwood's shipwreck (#1304): the beach it adds on the west (columns),
  *  the stern's and the bow's profiles and the columns they start at (see
@@ -280,9 +303,11 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   const ground = groundSlab(), G = ground.y, T = TILE;
   const P = (x: number, y: number, to: Place, label: string): Portal => ({ x, y, w: 40, h: 56, to, label });
   const main = !ward; // a castle town's other wards have no ways up or down
+  // An event town has no training ground (#1580): its ground is all square.
+  const hasDummy = (!castle || plan === 'castle-gate') && !townById(town).gate;
   const platforms: Platform[] = [ground], ladders: Climbable[] = [], ropes: Climbable[] = [];
   let blockId = 0;
-  const npcs: Npc[] = [], decor: Decor[] = [];
+  const npcs: Npc[] = [], decor: Decor[] = [], friends: { n: string; x: number; y: number }[] = [];
   /** A level: a 3-tile block `w` tiles wide from column `col`, on storey 1 (over the
    *  ground) or 2 (over storey 1), each with two tiles of headroom under it, or
    *  three when lifted a tile (so the decks' heights vary a little). */
@@ -303,6 +328,7 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     npcs.push({ x, y, kind, name });
   };
   const deco = (kind: DecorKind, x: number, y: number, flip = false): void => { decor.push({ x, y, kind, ...(flip ? { flip } : {}) }); };
+  const friend = (n: string, x: number, y: number): void => { friends.push({ n, x, y }); };
   const shaped = (col: number, kind: string, base: number, width: number, mirror = false): { top: number; topAt: (c: number) => number } => {
     const sh = makeShape(kind, col * T, base, width, mirror, rng), id = ++blockId;
     sh.tiles.forEach((t) => { t.block = id; });
@@ -322,6 +348,12 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     gates.push({ ...P(x, y, inside, ROOM_NAMES[room]), w: DOOR_W, gate: true });
   };
   const shop = (x: number, y: number): void => building('shop', x, y);
+  const santa = (x: number, y: number): boolean => {
+    if (!townById(town).gate) return false;
+    npcs.push({ x, y, kind: 'shop', name: 'SANTA', look: 'santa' });
+    deco('xmastree', (COLS / 2) * T, y); // the tree stands in the square's middle, where the dais used to (#1580)
+    return true;
+  };
   const sage = (x: number, y: number): boolean => {
     const job = sageJob(town);
     if (job) building(SAGE_ROOMS[job], x, y);
@@ -341,16 +373,32 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   const dummyLadder: Climbable = { x: at(COLS - 1), y1: perchTop, y2: stepTop };
 
   // The plan's decks, climbs, NPCs and decor, and where its way down sits.
-  const downAt = buildPlan(plan, { G, T, level, at, ladder, rope, npc, deco, gate, shaped, shop, sage });
+  const downAt = buildPlan(plan, { G, T, level, at, ladder, rope, npc, deco, friend, gate, shaped, shop, sage, santa });
   // ways up, one per area that starts here, each labelled with where it leads
   // and the level of the enemies on the first floor: along the ground (see
   // doorX), or where the plan puts them (a castle's gates hold its ground).
   // An area entered at a no-stop seam (`next`) is reached by climbing through the
   // area below it, not by a door of its own, so it gets no way up here.
-  const ups = (main ? pathsFrom(town) : []).filter((p) => !p.next).map((p, i) => {
+  const ups: Portal[] = (main ? pathsFrom(town) : []).filter((p) => !p.next).map((p, i) => {
     const to: Place = { path: p.id, floor: 1 }, spot = downAt.ups?.[i] ?? { x: doorX(i), y: G };
     return { ...P(spot.x, spot.y, to, placeName(to)), lvl: p.lvl[0] };
   });
+  // while an event runs, its town's portal stands along the ground after the
+  // ways up (#1580): a blue pad, like a ward's gate
+  // (or the nearest spot left of there that is clear of everyone and everything)
+  if (main && christmasOn()) {
+    for (const t of eventTowns(town)) {
+      const to: Place = { town: t.id };
+      const at = (x: number): Portal => ({ ...P(x, G, to, placeName(to)), gate: true });
+      const clear = (q: Portal): boolean =>
+        !npcs.some((n) => overlaps(portalBox(q), npcBox(n)))
+        && ![...ladders, ...ropes, dummyLadder].some((c) => overlaps(portalBox(q), climbBox(c)))
+        && ![...ups, ...gates].some((o) => overlaps(portalBox(q), portalBox(o)));
+      let x = doorX(ups.length);
+      while (x > T && !clear(at(x))) x -= 4;
+      ups.push(at(x));
+    }
+  }
   // a way down to the town below, once per distinct town: the two areas of a gap
   // both climb down to the same start town, so a second way down would be a
   // duplicate door (the start town is the bottom of the world: none). Only
@@ -358,8 +406,9 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // finds (#1310) — a full town's way back is its warp (#1476), so
   // the plan's spot on the highest level goes unused there.
   const rest = plan === 'rest';
-  const downTowns = rest
-    ? [...new Set((main ? pathsInto(town) : []).map((p) => p.from[0]))]
+  const eventGate = townById(town).gate;
+  const downTowns = eventGate ? [eventGate] // an event town's way back: to its portal's town
+    : rest ? [...new Set((main ? pathsInto(town) : []).map((p) => p.from[0]))]
     : [];
   // The dais (#1547): a stone platform four tiles wide and one high in the
   // middle of the square, that the town's warp and its arrivals share. You
@@ -380,13 +429,19 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     // Anything fixed in the span counts: a deck too low to stand under on the
     // dais (a player's height and a little: HEADROOM), a climb that starts on the
     // ground (the ones you drop off), a person (who takes a body's width
-    // either side), or another door (a way up by its own width, the way down
-    // by the width it wears where it stands).
+    // either side), another door (a way up by its own width, the way down
+    // by the width it wears where it stands), a piece of standing town
+    // furniture by its own width (#1580: the tree once stood where the
+    // dais's scan landed — background buildings, which the dais stands in
+    // front of, do not count), or a friendly onlooker.
     const overlaps = (from: number, to: number): boolean => to > lo && from < hi;
     const doorSpans = [...ups.map((p) => [p.x - p.w / 2, p.x + p.w / 2]), ...gates.map((p) => [p.x - p.w / 2, p.x + p.w / 2])];
+    const climbs = hasDummy ? [...ladders, ...ropes, dummyLadder] : [...ladders, ...ropes];
     return platforms.some((p) => p !== ground && p.y < G && p.y + p.h > G - T - HEADROOM && overlaps(p.x, p.x + T))
-      || [...ladders, ...ropes, dummyLadder].some((c) => c.y2 >= G - T && overlaps(c.x - 17, c.x + 17))
+      || climbs.some((c) => c.y2 >= G - T && overlaps(c.x - 17, c.x + 17))
       || npcs.some((n) => overlaps(n.x - NPC_R, n.x + NPC_R))
+      || decor.some((d) => !BACK_DECOR.has(d.kind) && overlaps(d.x - DECOR_SIZE[d.kind].w / 2, d.x + DECOR_SIZE[d.kind].w / 2))
+      || friends.some((f) => overlaps(f.x - 12, f.x + 12))
       || doorSpans.some(([from, to]) => overlaps(from, to));
   };
   /** The clear run nearest the middle that is `width` columns wide, if any. */
@@ -398,7 +453,9 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     return undefined;
   };
   const WIDTH = 4;
-  const daisCol = clearCol(WIDTH) ?? Math.floor(COLS / 2) - (WIDTH >> 1);
+  // An event town's dais stands hard by the west border instead — one tile in
+  // from the edge — and its tree takes the square's middle in its place (#1580).
+  const daisCol = townById(town).gate ? 1 : clearCol(WIDTH) ?? Math.floor(COLS / 2) - (WIDTH >> 1);
   // `plinth` is one tile tall, so its top is a single step up from the ground
   const daisTop = G - T, daisX = daisCol * T, warpX = daisX + (WIDTH * T) / 2;
   const hasDais = main || rest;
@@ -428,7 +485,7 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // the ground and everyone else.
   if (hasDais) {
     const lo = daisX - REACH - NPC_R, hi = daisX + WIDTH * T + REACH + NPC_R;
-    const climbs = [...ladders, ...ropes, dummyLadder];
+    const climbs = (hasDummy ? [...ladders, ...ropes, dummyLadder] : [...ladders, ...ropes]).filter((c) => c.y2 >= G);
     const clear = (n: Npc, x: number): boolean => x - NPC_R >= 0 && x + NPC_R <= WORLD.w
       && (x <= lo || x >= hi)
       && !climbs.some((c) => c.y2 >= G && Math.abs(c.x - x) < NPC_R + T / 2)
@@ -450,8 +507,8 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     for (const p of [...ups, ...gates, ...down, ...(pedestal ? [pedestal] : [])])
       if (n.y === p.y && Math.abs(n.x - p.x) < p.w / 2) n.x = p.x + p.w / 2;
   // the dummy stands on its own low ledge against the right wall (one per
-  // town: a castle town's other wards have none)
-  const hasDummy = !castle || plan === 'castle-gate';
+  // town: a castle town's other wards have none; an event town has no
+  // training ground at all, #1580 — see hasDummy above)
   if (hasDummy) {
     // the perch profile is three tiles thick and its base is the bottom row's
     // top, so two tiles down for its walkable top to sit at `perchTop` (#1477)
@@ -467,6 +524,7 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     for (const c of [...ladders, ...ropes]) c.x += sx;
     for (const n of npcs) n.x += sx;
     for (const d of decor) d.x += sx;
+    for (const f of friends) f.x += sx;
     for (const p of [...ups, ...gates, ...down, ...(pedestal ? [pedestal] : [])]) p.x += sx;
     WORLD.w += sx; ground.w = WORLD.w;
     // the wreck's pieces (see towndecor.ts paintWreck): the stern stepping up
@@ -492,6 +550,6 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     platforms, ladders, ropes, spawns: [], ...(arrive ? { arrive } : {}),
     portal: ups[0] ?? down[0] ?? gates[0] ?? pedestal!,
     portals: [...ups, ...gates, ...(pedestal ? [pedestal] : []), ...down],
-    npcs, decor,
+    npcs, decor, ...(friends.length ? { friends } : {}),
   };
 }

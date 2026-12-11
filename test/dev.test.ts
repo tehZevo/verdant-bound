@@ -158,6 +158,12 @@ describe('the dev max-out key (\\)', () => {
     expect(wallet.coins).toBe(1_000_000);
   });
 
+  it('fills the wallet with snowflakes (#1580)', () => {
+    wallet.snow = 0;
+    maxOut();
+    expect(wallet.snow).toBe(1000);
+  });
+
   it('learns every skill except Haste and Overdraw', () => {
     maxOut();
     expect(player.ranks.haste).toBe(false);    // the speed pass skews playtesting

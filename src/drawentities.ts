@@ -1,3 +1,4 @@
+import { mobLook } from './event';
 import { drawFxFrame, drawLoop } from './drawfx';
 import { atkSpeed } from './castrules';
 import { blinking, emoteFor, type Emote } from './emotes';
@@ -137,16 +138,29 @@ export function drawMobBar(m: Mob): void {
   ctx.fillRect(bx + 1, by + 1, fill, 2);
   // the enemy you're hitting, named under its bar so you know what you're hitting
   if (m === aimedAt()) {
-    const line = `LV.${m.level} ${m.name}`, wpx = tinyWidth(line);
+    const line = `LV.${m.level} ${mobLook(m.name)}`, wpx = tinyWidth(line);
     const x = bx + bw / 2 - wpx / 2;
     tinyText(ctx, line, x + 1, by + 7, '#000'); // 1px down and right, like the HUD's
     tinyText(ctx, line, x, by + 6, '#eaf2ff');
   }
 }
 
+/** Town friends (#1580): the idle enemy standing in Jollyville's square —
+ *  a Reindeeeer or a Snowman that is nobody's enemy. It cycles its idle's
+ *  frames in its own rhythm, keyed to where it stands, like the decor's. */
+export function drawFriends(): void {
+  const t = performance.now() / 1000;
+  for (const fr of game.floor.friends ?? []) {
+    const a = mobAnim(fr.n);
+    if (!a || !a.idle.length) continue;
+    const f = a.idle[(Math.floor(t * a.fps) + Math.abs(Math.round(fr.x * 0.13))) % a.idle.length];
+    ctx.drawImage(f.c, Math.round(fr.x - f.w / 2), Math.round(fr.y - f.h));
+  }
+}
+
 export function drawMob(m: Mob): void {
   if (m.training) { drawDummy(m); return; }
-  const a = mobAnim(m.type.n);
+  const a = mobAnim(mobLook(m.type.n)); // a Christmas stand-in's look in December (#1580)
   // in hitstun it holds its hurt pose (eyes shut, recoiling); a boss shows its enemy's, grown huge
   const f = a && mobFrame(m, a.frames.length, a.fps, a.idle.length, !!a.jump);
   // in hitstun it holds the hurt pose for as long as the lockout lasts

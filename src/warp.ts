@@ -33,11 +33,11 @@ export const warpUi = {
 export interface WarpRow { to: Place; price: number; label: string }
 
 /** The pedestal's list: every town you've reached that isn't the one you're
- *  standing in (for the fee). The way up out of town is a portal of its own. */
+ *  standing in (for the fee), but for an event town (see Town.gate). The way up out of town is a portal of its own. */
 export function warpRows(): WarpRow[] {
   const home = lastTown(game.floor.place);
   return game.visited
-    .filter((id) => id !== home)
+    .filter((id) => id !== home && !townById(id).gate) // an event town is reached only through its portal (#1580)
     .map((id) => ({ to: { town: id }, price: WARP_FEE, label: townById(id).name }));
 }
 

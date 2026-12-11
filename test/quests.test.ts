@@ -65,7 +65,7 @@ describe('quest boards', () => {
   });
 
   it('every board posts quests for the areas above its town', () => {
-    for (const t of TOWNS) {
+    for (const t of TOWNS.filter((t) => !t.gate)) { // an event town: a rest, so no board and no area of its own (#1580)
       const above = pathsFrom(t.id).map((p) => p.name);
       const areas = above.length ? above : [areaOf({ town: t.id })]; // a branch's end posts for its own area
       const wanted = new Set(areas.flatMap((a) => areaMobs(a).map((m) => m.n)));

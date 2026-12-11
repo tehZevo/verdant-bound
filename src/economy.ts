@@ -6,7 +6,8 @@ import { surfaceBetween, surfaceYAt } from './physics';
 import { sfx } from './audio';
 import { openStylist } from './stylist';
 import { openBoard } from './quests';
-import { lastTown, placeName } from './world';
+import { isTown, lastTown, placeName, townById } from './world';
+import { CANDY_CANES, SNOW_PRICE } from './event';
 import { FOOD_PRICE, openPetShop } from './pets';
 import { openChairShop } from './chairs';
 import { openConfirm } from './confirm';
@@ -41,6 +42,8 @@ import type { Floor, JobDef, Mob, Npc, SkillKey } from './types';
  *  small kit of potions. */export const START_POTIONS = 5;
 export const wallet = {
   coins: 0,
+  /** Snowflakes, the Christmas event's currency (#1580): run-scoped like the coins. */
+  snow: 0,
   get hp(): number { return potionCount('hp'); },
   set hp(n: number) { setPotions('hp', n); },
   get mp(): number { return potionCount('mp'); },
@@ -58,7 +61,7 @@ function startingKit(): void {
 startingKit();
 
 /** Back to the starting kit: a fresh start clears your gold and potions too. */
-export function resetWallet(): void { wallet.coins = 0; startingKit(); }
+export function resetWallet(): void { wallet.coins = 0; wallet.snow = 0; startingKit(); }
 
 /** A pile of coins on the floor. */
 export interface Coin { x: number; y: number; vy: number; v: number; t: number; landed: boolean; fly?: DropFlight }
@@ -352,6 +355,8 @@ export interface ShopRow {
   slot?: number;
   /** Sell rows: how many you carry (a potion stack; gear is one). */
   count?: number;
+  /** Priced in snowflakes instead of coins (Santa's Candy Canes, #1580). */
+  snow?: boolean;
 }
 
 /** A stock row for one tier of one kind of potion: the tier is required. */
@@ -429,6 +434,9 @@ export const shopRows = (): ShopRow[] => (shop.selling ? sellList() : shopStock(
 export function shopStock(): ShopRow[] {
   const lvl = mobLevel(game.floor.place);
   const bow = gearFor('weapon', lvl), plate = gearFor('armor', lvl);
+  // Santa (#1580) keeps a regular shop, but the only gear he sells is the event's
+  const santa = isTown(game.floor.place) && !!townById(game.floor.place.town).gate;
+  const canes: GearItem = { ...CANDY_CANES };
   const pots = potionStock(lvl).flatMap<PotionStock>((tier) => (['hp', 'mp'] as const).map((potion) => ({
     kind: potion, tier,
     name: `${tier.toUpperCase()} ${potion.toUpperCase()} POTION`,
@@ -436,6 +444,11 @@ export function shopStock(): ShopRow[] {
     desc: itemDesc({ what: 'potion', potion, tier, count: 1 }),
     price: potionPrice(potion, tier),
   })));
+  if (santa) return [
+    ...pots,
+    { kind: 'weapon', name: canes.name, key: '', price: SNOW_PRICE, snow: true, item: canes,
+      desc: `${itemDesc({ what: 'gear', gear: canes })} - LV.${canes.lvl}` },
+  ];
   return [
     ...pots,
     { kind: 'weapon', name: bow.name, key: '', price: gearPrice(bow.lvl, 'weapon'), item: bow,
@@ -491,12 +504,15 @@ export function resetStatPoints(): boolean {
 }
 
 /** Buy one of the row's item; false if you can't afford it or can't carry more. */
+/** Can you pay for a row: its price in coins, or in snowflakes (#1580). */
+export const affords = (row: ShopRow): boolean => (row.snow ? wallet.snow : wallet.coins) >= row.price;
+
 export function buy(row: ShopRow): boolean {
-  if (wallet.coins < row.price) return false;
+  if (!affords(row)) return false;
   // gear goes straight into the inventory grid (see gear.ts)
   if (row.item) {
     if (!equip({ ...row.item })) return false; // the grid is full
-    wallet.coins -= row.price;
+    if (row.snow) wallet.snow -= row.price; else wallet.coins -= row.price;
     return true;
   }
   const pot = row.kind as 'hp' | 'mp';

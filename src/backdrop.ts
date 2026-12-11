@@ -237,6 +237,12 @@ export const BACKDROPS: Record<string, Backdrop> = {
     mid: NONE,
     particles: { kind: 'snow', cols: ['#ffffff', '#e4eef8'], n: 22 },
   },
+  'Jollyville': {
+    // far: soft snowy peaks far off; mid: nothing, and a heavy bright snowfall
+    far: (p) => { scatter(5, 210, (x, y, r) => peak(p, x, y + 46, 34 + Math.round(r * 34), '#b8d0e848', '#ffffff60', 9)); },
+    mid: NONE,
+    particles: { kind: 'snow', cols: ['#ffffff', '#eef6ff', '#d8ecfc'], n: 44 },
+  },
   'Endless Sky': {
     far: CLOUDS('#ffffff30', 7, 6, 13),
     mid: (p) => { scatter(3, 14, (x, y, r) => island(p, x, y, 26 + Math.round(r * 20), '#6ab84a90', '#5a6a8a90')); CLOUDS('#ffffff40', 3, 10, 15)(p); },

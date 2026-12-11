@@ -214,7 +214,7 @@ describe('every town', () => {
   });
 
   it("a rest's shop building stands on the ground (#1479)", () => {
-    for (const t of TOWNS.filter((q) => q.rest)) {
+    for (const t of TOWNS.filter((q) => q.rest && !q.gate)) { // the event town's Santa stands outdoors (#1580)
       gotoPlace({ town: t.id });
       const door = game.floor.portals.find((p) => roomOf(p.to) === 'shop');
       expect(door?.y, t.name).toBe(ground().y);
@@ -388,7 +388,7 @@ describe('the map of towns and paths', () => {
 
   it('every town but the start is reached by a path', () => {
     for (const t of TOWNS) {
-      if (t.id === START.town) continue;
+      if (t.id === START.town || t.gate) continue; // the event town is reached by its portal (#1580)
       expect(pathsInto(t.id).length).toBeGreaterThan(0);
       expect(townDepth(t.id)).toBeGreaterThan(0);
     }
@@ -426,7 +426,7 @@ describe('the map of towns and paths', () => {
   });
 
   it('a rest has no warp: its one way down stands on the dais (#1547)', () => {
-    for (const t of TOWNS.filter((q) => q.rest)) {
+    for (const t of TOWNS.filter((q) => q.rest && !q.gate)) { // the event town: see its own tests (#1580)
       gotoPlace({ town: t.id });
       const f = game.floor;
       expect(f.portals.some((p) => p.warp), t.name).toBe(false);
@@ -491,7 +491,7 @@ describe('places (a town, or a path and a floor)', () => {
   });
 
   it('only the ends of the two branches top out with no way up', () => {
-    const leafless = TOWNS.filter((t) => pathsFrom(t.id).length === 0).map((t) => t.id);
+    const leafless = TOWNS.filter((t) => !t.gate && pathsFrom(t.id).length === 0).map((t) => t.id);
     expect(leafless).toEqual(['hollowmere', 'bellcourt']);
   });
 
@@ -768,7 +768,7 @@ describe('shop buildings (#1479)', () => {
   const shopDoor = (): Portal | undefined => game.floor.portals.find((p) => roomOf(p.to) === 'shop');
 
   it('every town keeps its shopkeeper indoors, behind a door in its square', () => {
-    for (const t of TOWNS) {
+    for (const t of TOWNS.filter((q) => !q.gate)) { // but Santa, outdoors (#1580)
       const place = t.wards ? { town: t.id, ward: 'market' } : { town: t.id };
       gotoPlace(place);
       expect(game.floor.npcs?.some((n) => n.kind === 'shop'), t.name).toBe(false);
