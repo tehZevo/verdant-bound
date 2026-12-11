@@ -6,6 +6,7 @@ A vanilla-TypeScript, canvas-based vertical platformer (classic MMO-flavoured ar
 
 - `npm run typecheck` — `tsc --noEmit`
 - `npm run build` — typecheck + bundle to `dist/bundle.js`
+- `npm run build:single` — `npm run build`, then inline the page, both scripts and the font into one self-contained `dist/verdant-bound.html` that runs from a double-click (file://, no server, no external requests); dev keeps the split build
 - `npm test` — bundles and runs `test/smoke.ts` then `test/mechanics.ts` under Node (headless; `src/runtime.ts` supplies canvas/audio shims). Mechanics checks are seeded and short; keep the whole run to about a second, no long fuzzing.
 - `npm run watch` — esbuild watch mode
 - `npm start` — static server on :8000

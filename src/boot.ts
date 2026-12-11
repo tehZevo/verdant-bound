@@ -91,5 +91,20 @@ function run(code: string): void {
 }
 
 paint();
-// a cache-busting timestamp, so each reload gets the latest build
-download('dist/bundle.js?t=' + Date.now()).then(run, () => show(['Could not load the game.', 'Refresh to try again.'], 0));
+// The single-file build (scripts/singlefile.mjs) inlines the bundle in the
+// page as a text/plain script: there is no download to fill the bar with, so
+// it animates its share instead, then runs the bundle. The split build keeps
+// a cache-busting timestamp, so each reload gets the latest build.
+const inlined = document.getElementById('bundle-src');
+if (inlined) {
+  const t0 = performance.now();
+  const fill = (): void => {
+    const f = Math.min(1, (performance.now() - t0) / 400);
+    show('Loading game...', DOWNLOAD * f);
+    if (f < 1) requestAnimationFrame(fill);
+    else run(inlined.textContent ?? '');
+  };
+  requestAnimationFrame(fill);
+} else {
+  download('dist/bundle.js?t=' + Date.now()).then(run, () => show(['Could not load the game.', 'Refresh to try again.'], 0));
+}
