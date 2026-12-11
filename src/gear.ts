@@ -46,22 +46,27 @@ export interface GearItem {
 /** Every piece there is, per slot: one item per five-level step, lowest
  *  first. Weapons are a pair of repeating crossbows, one per hand, so each
  *  name is plural; armour is light, courtly cloth, plain tabard to royal
- *  regalia. The names run mechanism -> wind -> storm -> sky (#1371). The top
- *  step is the best there is. */
+ *  regalia. The names run mechanism -> wind -> storm -> sky (#1371), then past
+ *  Lv.60 the sky interweaves with green, crowned by a verdant tier at Lv.80
+ *  (#1372). The top step is the best there is. */
 export const GEAR_LADDER: Record<GearKind, { lvl: number; name: string }[]> = {
   weapon: [
     { lvl: 1, name: 'Repeaters' }, { lvl: 5, name: 'Spanners' }, { lvl: 10, name: 'Twinstaves' },
     { lvl: 15, name: 'Windlaces' }, { lvl: 20, name: 'Bolters' }, { lvl: 25, name: 'Storm Repeaters' },
     { lvl: 30, name: 'Needleworks' }, { lvl: 35, name: 'Longshots' }, { lvl: 40, name: 'Zephyrs' },
     { lvl: 45, name: 'Gale Repeaters' }, { lvl: 50, name: 'Tempests' }, { lvl: 55, name: 'Starfalls' },
-    { lvl: 60, name: 'Auroras' },
+    { lvl: 60, name: 'Auroras' }, { lvl: 65, name: 'Horizons' }, { lvl: 70, name: 'Brambles' },
+    { lvl: 75, name: 'Zeniths' }, { lvl: 80, name: 'Verdant Repeaters' }, { lvl: 85, name: 'Meridians' },
+    { lvl: 90, name: 'Canopies' }, { lvl: 95, name: 'Luminaries' }, { lvl: 100, name: 'Evergreens' },
   ],
   armor: [
     { lvl: 1, name: 'Linen Tabard' }, { lvl: 5, name: 'Court Surcoat' }, { lvl: 10, name: 'Woven Mantle' },
     { lvl: 15, name: 'Runed Tabard' }, { lvl: 20, name: 'Gilded Raiment' }, { lvl: 25, name: 'Sovereign Surcoat' },
     { lvl: 30, name: 'Crown Regalia' }, { lvl: 35, name: 'Heraldic Surcoat' }, { lvl: 40, name: 'Ermine Mantle' },
     { lvl: 45, name: 'Imperial Robe' }, { lvl: 50, name: 'Ceremonial Raiment' }, { lvl: 55, name: 'Celestial Mantle' },
-    { lvl: 60, name: 'Radiant Surcoat' },
+    { lvl: 60, name: 'Radiant Surcoat' }, { lvl: 65, name: 'Dayspring Mantle' }, { lvl: 70, name: 'Fern Robe' },
+    { lvl: 75, name: 'Halo Surcoat' }, { lvl: 80, name: 'Verdant Raiment' }, { lvl: 85, name: 'Meridian Robe' },
+    { lvl: 90, name: 'Moss Surcoat' }, { lvl: 95, name: 'Zenith Surcoat' }, { lvl: 100, name: 'Evergreen Regalia' },
   ],
 };
 
