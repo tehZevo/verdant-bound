@@ -10,7 +10,7 @@ import { fillRect, newGrid, type Grid } from './grid';
    the rest of the scenery (artsheets.ts: pethat/<n>).
    ============================================================ */
 
-export interface PetHatDef { name: string; pal: Record<string, string>; rows: string[] }
+export interface PetHatDef { name: string; pal: Record<string, string>; rows: string[]; /** An event hat (#1677): the keeper sells it in December only. */ event?: boolean }
 
 const OUT = '#1b2235';
 
@@ -53,6 +53,16 @@ export const PET_HATS: PetHatDef[] = [
     'oyyryyo',
     'oYYYYYo',
     '.ooooo.',
+  ] },
+  // The jolly hat (#1677): a Santa hat of red and white, its tip flopped over
+  // with a snow-white pom. December only (see pets.ts), then yours for good.
+  { name: 'JOLLY HAT', event: true, pal: { r: '#d8303a', R: '#a02028', w: '#ffffff' }, rows: [
+    '.....oo.',
+    '....owwo',
+    '...orrro',
+    '.oRRRRRo',
+    '.owwwwwo',
+    '.oooooo.',
   ] },
 ];
 

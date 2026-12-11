@@ -1,4 +1,5 @@
 import { BASIC, hatFits, type Look } from './look';
+import { EVENT_HAT } from './hatart';
 
 /* ============================================================
    TOWN LOOKS
@@ -61,8 +62,11 @@ function load(): Set<string> {
   return unlocked;
 }
 
-/** Is this option basic (everyone has it)? Body, skin and outfit always are. */
-export const isBasic = (k: keyof Look, i: number): boolean => BASIC[k] === undefined || i < BASIC[k]!;
+/** Is this option basic (everyone has it)? Body, skin and outfit always are.
+ *  The event hat is not (#1677): it is bought at Santa's shop for snowflakes,
+ *  and only then does every stylist offer it. */
+export const isBasic = (k: keyof Look, i: number): boolean =>
+  !(k === 'hat' && i === EVENT_HAT) && (BASIC[k] === undefined || i < BASIC[k]!);
 
 /** Has this player unlocked this option for this body (or is it basic)? */
 export const isUnlocked = (k: keyof Look, i: number, body: number): boolean => isBasic(k, i) || load().has(key(k, i, body));
@@ -94,6 +98,13 @@ export function unlockExtras(extras: Extra[], body: number): void {
   const s = load();
   for (const e of extras) s.add(key(e.k, e.i, e.body ?? body));
   try { localStorage.setItem(STORE, JSON.stringify([...s])); } catch { /* no storage */ }
+}
+
+/** Mark a hat bought at Santa's shop (#1677): every stylist offers it from now
+ *  on, and it costs nothing to put on (its price was the snowflakes). */
+export function unlockHat(n: number): void {
+  load().add(key('hat', n, 0));
+  try { localStorage.setItem(STORE, JSON.stringify([...load()])); } catch { /* no storage */ }
 }
 
 /** What going uncovered costs her the first time (on top of the fee); after

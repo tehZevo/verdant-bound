@@ -6,7 +6,7 @@ import { wallet } from './economy';
 import { isGround, PET_WALK_FRAMES, petHatSpot, petWalkFps, type PetMotion } from './petart';
 import { PET_HAT_PRICE, PET_HATS } from './pethatart';
 import { foodCount } from './inventory';
-import { CUSTOM_PRICE, FOOD_PRICE, LICENSE_PRICE, PET_SHOP_ROWS, pet, PET_KINDS, petOut, petCustoms, petShop, petShopScroll, SHOP_ROWS, type PetKind, type ShopRow } from './pets';
+import { CUSTOM_PRICE, FOOD_PRICE, LICENSE_PRICE, PET_SHOP_ROWS, pet, PET_KINDS, petOut, petCustoms, petShop, petShopRows, petShopScroll, type PetKind, type ShopRow } from './pets';
 
 /* The pet following you, and the pet keeper's window (drawing only; see pets.ts). */
 
@@ -75,7 +75,7 @@ function status(kind: PetKind): [string, string] {
 function caption(row: ShopRow): string {
   if (row.type === 'license') return 'LETS YOUR PETS OUT, FOR THIS RUN';
   if (row.type === 'pet') return PET_KINDS[row.kind].desc;
-  if (row.type === 'hat') return 'A HAT FOR WHICHEVER PET IS OUT';
+  if (row.type === 'hat') return PET_HATS[row.n - 1].event ? 'A JOLLY HAT - DECEMBER ONLY' : 'A HAT FOR WHICHEVER PET IS OUT';
   if (row.type === 'food') return 'A MINUTE OUT OF TOWN FOR YOUR PET';
   return row.desc;
 }
@@ -94,7 +94,7 @@ function hatStatus(n: number): [string, string] {
 export function drawPetShop(): void {
   const { w, h } = game.view;
   ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
-  const row = SHOP_ROWS[petShop.sel];
+  const rows = petShopRows(), row = rows[petShop.sel];
   const ROW = 18, bw = 196, bh = 36 + PET_SHOP_ROWS * ROW;
   const bx = Math.round((w - bw) / 2), by = Math.round((h - bh) / 2);
   ctx.fillStyle = '#101a2e'; ctx.fillRect(bx, by, bw, bh);
@@ -103,7 +103,7 @@ export function drawPetShop(): void {
   tinyText(ctx, `${wallet.coins}G`, bx + bw - 6, by + 5, GOLD, 'right');
   const now = performance.now() / 1000, c = petCustoms();
   const top = petShopScroll();
-  SHOP_ROWS.slice(top, top + PET_SHOP_ROWS).forEach((r, vi) => {
+  rows.slice(top, top + PET_SHOP_ROWS).forEach((r, vi) => {
     const i = top + vi, y = by + 20 + vi * ROW, sel = petShop.sel === i;
     if (sel) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 1.5, bw - 9, ROW - 1); }
     if (r.type === 'license') {
@@ -138,6 +138,6 @@ export function drawPetShop(): void {
   // little arrows show there are more rows above / below the list
   ctx.fillStyle = DIM;
   if (top > 0) for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw - 7 - k, by + 18 - k, 2 * k + 1, 1);
-  if (top + PET_SHOP_ROWS < SHOP_ROWS.length) for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw - 7 - k, by + 20 + PET_SHOP_ROWS * ROW - 2 + k, 2 * k + 1, 1);
+  if (top + PET_SHOP_ROWS < rows.length) for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw - 7 - k, by + 20 + PET_SHOP_ROWS * ROW - 2 + k, 2 * k + 1, 1);
   tinyText(ctx, caption(row), w / 2, by + bh - 10, '#5d708f', 'center');
 }

@@ -4,7 +4,8 @@ import { game } from './state';
 import { art } from './artsheets';
 import { PORTAL_FPS, PORTAL_FRAMES } from './portalart';
 import { tilesetFor, type Tileset } from './tileset';
-import { areaOf, ownSky } from './world';
+import { XMAS_TOWN } from './event';
+import { areaOf, ownSky, placeKey } from './world';
 import { drawBackdrop } from './backdropdraw';
 import { TOWN_SKIES } from './backdrop';
 import { clamp } from './util';
@@ -54,20 +55,30 @@ function portalSprite(key: string, filter: string): HTMLCanvasElement {
   return c;
 }
 
+/** Is this the Jollyville trip's portal (#1677): the entrance to Jollyville in
+ *  Mossgate, or the way back down from Jollyville? Those wear the festive
+ *  snowcapped art; the rest of the portals keep their looks. */
+export function festivePortal(p: Portal): boolean {
+  return placeKey(p.to) === XMAS_TOWN || (!!p.down && placeKey(game.floor.place) === XMAS_TOWN);
+}
+
 /** A portal's canvas filter — its look: dark while sealed (the boss still up),
- *  red for every way down (the way-back tint, #1313), and the ways up and the
- *  town warp in their own art. */
+ *  red for every way down (the way-back tint, #1313), the ways up and the
+ *  town warp in their own art, and the festive trip's in none (#1677: its
+ *  baked art already carries the colours). */
 export function portalTint(p: Portal): string {
   if (!portalOpen(p)) return 'grayscale(1) brightness(0.55)';
+  if (festivePortal(p)) return 'none';
   return p.down ? 'hue-rotate(150deg)' : 'none';
 }
 
 /** The portal's animated frame in its look: the ways up shine down from their
- *  rift, the town warp spins blue, a way down spins red, and a sealed
- *  portal is dark. */
+ *  rift, the town warp spins blue, a way down spins red, the Jollyville trip's
+ *  snowcapped spiral turns, and a sealed portal is dark. */
 function portalFrame(p: Portal): { s: HTMLCanvasElement; tinted: HTMLCanvasElement } {
   const f = Math.floor((performance.now() / 1000) * PORTAL_FPS) % PORTAL_FRAMES;
-  const key = p.down || p.warp || p.gate ? `portal/${f}` : `portal-up/${f}`;
+  const key = festivePortal(p) ? `portal-xmas/${f}`
+    : p.down || p.warp || p.gate ? `portal/${f}` : `portal-up/${f}`;
   const filter = portalTint(p);
   return { s: art(key), tinted: portalSprite(key, filter) };
 }

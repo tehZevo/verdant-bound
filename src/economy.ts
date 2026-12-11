@@ -7,7 +7,10 @@ import { sfx } from './audio';
 import { openStylist } from './stylist';
 import { openBoard } from './quests';
 import { isTown, lastTown, placeName, townById } from './world';
-import { CANDY_CANES, SNOW_PRICE } from './event';
+import { CANDY_CANES, SNOW_HAT_PRICE, SNOW_PRICE } from './event';
+import { EVENT_HAT } from './hatart';
+import { myLook, setMyLook } from './look';
+import { isUnlocked, unlockHat } from './townlooks';
 import { FOOD_PRICE, openPetShop } from './pets';
 import { openChairShop } from './chairs';
 import { openConfirm } from './confirm';
@@ -357,6 +360,8 @@ export interface ShopRow {
   count?: number;
   /** Priced in snowflakes instead of coins (Santa's Candy Canes, #1580). */
   snow?: boolean;
+  /** A hat row: the player hat it buys and puts on (Santa's jolly hat, #1677). */
+  hat?: number;
 }
 
 /** A stock row for one tier of one kind of potion: the tier is required. */
@@ -448,6 +453,9 @@ export function shopStock(): ShopRow[] {
     ...pots,
     { kind: 'weapon', name: canes.name, key: '', price: SNOW_PRICE, snow: true, item: canes,
       desc: `${itemDesc({ what: 'gear', gear: canes })} - LV.${canes.lvl}` },
+    // the jolly hat (#1677): bought in snowflakes, worn from then on, all year
+    { kind: 'misc', name: 'JOLLY HAT', key: '', price: SNOW_HAT_PRICE, snow: true, hat: EVENT_HAT, count: 1,
+      desc: 'A JOLLY HAT FOR FESTIVE HEADS' },
   ];
   return [
     ...pots,
@@ -504,11 +512,22 @@ export function resetStatPoints(): boolean {
 }
 
 /** Buy one of the row's item; false if you can't afford it or can't carry more. */
-/** Can you pay for a row: its price in coins, or in snowflakes (#1580). */
-export const affords = (row: ShopRow): boolean => (row.snow ? wallet.snow : wallet.coins) >= row.price;
+/** Can you pay for a row: its price in coins, or in snowflakes (#1580). A hat
+ *  you have already bought is yours to put on for nothing (#1677). */
+export const affords = (row: ShopRow): boolean =>
+  (row.snow ? wallet.snow : wallet.coins) >= (row.hat !== undefined && isUnlocked('hat', row.hat, myLook().body) ? 0 : row.price);
 
 export function buy(row: ShopRow): boolean {
   if (!affords(row)) return false;
+  // Santa's jolly hat (#1677): pay in snowflakes, put it on, and it is yours
+  // for good — every stylist offers it from then on, for nothing.
+  if (row.hat !== undefined) {
+    wallet.snow -= isUnlocked('hat', row.hat, myLook().body) ? 0 : row.price;
+    setMyLook({ ...myLook(), hat: row.hat });
+    unlockHat(row.hat);
+    sfx.coin();
+    return true;
+  }
   // gear goes straight into the inventory grid (see gear.ts)
   if (row.item) {
     if (!equip({ ...row.item })) return false; // the grid is full
@@ -637,6 +656,7 @@ export function shopInput(dt: number): void {
  *  it can cover. At most 99. */
 export function qtyMax(row: ShopRow): number {
   if (row.item) return 1;
+  if (row.hat !== undefined) return 1; // one hat is one hat (#1677)
   if (shop.selling) {
     const item = row.slot !== undefined ? inventory[row.slot] : undefined;
     return item?.what === 'potion' || item?.what === 'food' || item?.what === 'trophy'
@@ -651,7 +671,7 @@ export function qtyMax(row: ShopRow): number {
 function openQty(): void {
   const row = shopRows()[shop.sel];
   if (!row) return;
-  if (!shop.selling && wallet.coins < row.price) { sfx.cancel(); return; }
+  if (!shop.selling && !affords(row)) { sfx.cancel(); return; }
   shop.qty = 1;
   shop.qtyOpen = true;
   sfx.nav();

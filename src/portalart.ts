@@ -3,12 +3,14 @@ import { fillRect, newGrid, type Grid } from './grid';
 /* ============================================================
    PORTALS
    The warp pad: a tall oval of light standing on a glowing ring on the
-   ground. Two looks are baked with the scenery (see artsheets.ts):
+   ground. Three looks are baked with the scenery (see artsheets.ts):
      portal/<frame>     blue, its inside wound into three spiral arms that
                         turn round a bright eye (town to town, and tinted
                         red for a way back down)
      portal-up/<frame>  no pad: a wide rift torn across the air, a fan of
                         shimmering godrays pouring down from it (the ways up)
+     portal-xmas/<frame> the Jollyville trip's (#1677): red and green,
+                         snowcapped, the same spiral underneath
    drawworld.ts plays the frames and tints them (a way down, a sealed portal).
    ============================================================ */
 
@@ -56,6 +58,55 @@ function padGrid(look: PadLook, f: number): Grid {
 
 /** Frame f of the blue spiral portal (town to town; a way down tints it red). */
 export const portalGrid = (f = 0): Grid => padGrid(SPIRAL, f);
+
+/* The Jollyville trip's portal (#1677): the same spiral pad in muted red and
+   green, with snow settled on its head. */
+
+/** The festive spiral's two halves, muted: a dusty brick and a soft pine. */
+const FESTIVE_RED = '#a2454c', FESTIVE_GREEN = '#4d7a58';
+
+/** Mix two hex colours: t 0 takes `a`, t 1 takes `b`. */
+function mixHex(a: string, b: string, t: number): string {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const part = (shift: number): number =>
+    Math.round((((pa >> shift) & 255) * (1 - t)) + (((pb >> shift) & 255) * t));
+  return `#${((part(16) << 16) | (part(8) << 8) | part(0)).toString(16).padStart(6, '0')}`;
+}
+
+/** A muted red rim inside a muted green one, a muted green ground ring, and a
+ *  slow spiral in which the red melts into the green — no hard bands, no
+ *  gold — round a soft white light (#1677). */
+const FESTIVE: PadLook = {
+  rimDark: '#2c4a38', rim: '#96434a', ring: '#3c6248', ringLit: '#6a9478',
+  inside: (dx, dy, r, f) => {
+    const turn = (f / PORTAL_FRAMES) * (Math.PI * 2 / 3); // three arms, as the blue one's
+    const arm = 0.5 + 0.5 * Math.cos(3 * (Math.atan2(dy, dx) - turn + r * 5));
+    const col = mixHex(FESTIVE_GREEN, FESTIVE_RED, arm);
+    return r < 0.22 ? mixHex(col, '#f4f1ee', 1 - r / 0.22) : col; // the eye: a soft light
+  },
+};
+
+/** Snow settled on the portal's head: its topmost pixels, in lumpy drifts.
+ *  The drifts stand still while the spiral turns underneath. */
+const SNOW = '#f4f8ff', SNOW_SHADE = '#c8d8f0';
+function snowCap(g: Grid): void {
+  for (let x = 0; x < PORTAL_W; x++) {
+    let top = -1;
+    for (let y = 0; y < PORTAL_H; y++) {
+      if (g.px[(y * PORTAL_W + x) * 4 + 3] > 0) { top = y; break; }
+    }
+    if (top < 0) continue;
+    const depth = 1 + ((x * 5) % 4 === 0 ? 1 : 0); // lumpy drifts
+    for (let k = 0; k < depth; k++) fillRect(g, x, top + k, 1, 1, k === depth - 1 && depth > 1 ? SNOW_SHADE : SNOW);
+  }
+}
+
+/** Frame f of the festive snowcapped portal (#1677). */
+export const festivePortalGrid = (f = 0): Grid => {
+  const g = padGrid(FESTIVE, f);
+  snowCap(g);
+  return g;
+};
 
 /* The way up: a wide rift torn across the air, its light pouring down to the
    ground in a fan of shimmering godrays. Bigger than the pad, so it has its

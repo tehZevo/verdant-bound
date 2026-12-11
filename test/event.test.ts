@@ -11,6 +11,13 @@ import { mobAnim } from '../src/sprites';
 import { floorOverlaps } from '../src/overlap';
 import { cleanPlace, mobLevel, placeKey } from '../src/world';
 import { warpRows } from '../src/warp';
+import { EVENT_HAT, HATS } from '../src/hatart';
+import { PET_HAT_PRICE, PET_HATS } from '../src/pethatart';
+import { chooseHat, pet, petShopRows } from '../src/pets';
+import { DEFAULT_LOOK, myLook, setMyLook } from '../src/look';
+import { clearUnlocks, isUnlocked, offeredAt, unlockHat } from '../src/townlooks';
+import { festivePortal } from '../src/drawworld';
+import { friendFps } from '../src/drawentities';
 
 /* The Christmas event (#1580): see event.ts. */
 
@@ -194,8 +201,8 @@ describe('the Christmas event (#1580)', () => {
       expect(canes().snow).toBe(true);
     });
 
-    it('the Candy Canes cost 100 of them', () => {
-      expect(canes().price).toBe(SNOW_PRICE);
+    it('the Candy Canes cost 50 of them', () => {
+      expect(canes().price).toBe(50); // #1677: cut from 100
     });
 
     it('you can\'t buy them short of snowflakes', () => {
@@ -327,6 +334,177 @@ describe('the Christmas event (#1580)', () => {
 
     it.each(['Festive Snail', 'Reindeeeer', 'Snowman'])('the %s has its art', (name) => {
       expect(mobAnim(name)).toBeDefined();
+    });
+  });
+});
+
+/* The Christmas follow-ups (#1677): the jolly hats, the cheaper Candy Canes,
+   the festive portals and the friends' slow amble. See event.ts and pets.ts. */
+
+describe('Christmas follow-ups (#1677)', () => {
+  const eventPetHat = PET_HATS.findIndex((h) => h.event) + 1;
+
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    xmas.force = true;
+    clearUnlocks();
+    setMyLook({ ...DEFAULT_LOOK });
+    resetWallet();
+    pet.hats.length = 0;
+    pet.hat = 0;
+  });
+  afterEach(() => {
+    clearUnlocks();
+    vi.unstubAllGlobals();
+  });
+
+  describe("Santa's jolly hat", () => {
+    beforeEach(() => { gotoPlace({ town: 'jollyville' }); });
+    const row = () => shopStock().find((r) => r.hat === EVENT_HAT)!;
+
+    it('Santa sells it for 100 snowflakes', () => {
+      expect(row().price).toBe(100);
+      expect(row().snow).toBe(true);
+    });
+
+    it('costs nothing at a stylist, once bought', () => {
+      expect(HATS[EVENT_HAT - 1].price).toBe(0);
+    });
+
+    it('buying it spends the snowflakes and puts it on', () => {
+      wallet.snow = 100;
+      expect(buy(row())).toBe(true);
+      expect(wallet.snow).toBe(0);
+      expect(myLook().hat).toBe(EVENT_HAT);
+      expect(isUnlocked('hat', EVENT_HAT, myLook().body)).toBe(true);
+    });
+
+    it('you cannot buy it short of snowflakes', () => {
+      wallet.snow = 99;
+      wallet.coins = 1e6; // coins do not buy snowflakes
+      expect(buy(row())).toBe(false);
+      expect(myLook().hat).not.toBe(EVENT_HAT);
+      expect(wallet.snow).toBe(99);
+    });
+
+    it('once bought, it is yours to put on for nothing, all year', () => {
+      wallet.snow = 100;
+      buy(row());
+      xmas.force = false; // January
+      wallet.snow = 0;
+      expect(buy(row())).toBe(true);
+      expect(wallet.snow).toBe(0);
+      expect(myLook().hat).toBe(EVENT_HAT);
+    });
+
+    it('no stylist offers it until you have bought it', () => {
+      expect(offeredAt(null)('hat', EVENT_HAT, 0)).toBe(false);
+      unlockHat(EVENT_HAT);
+      expect(offeredAt(null)('hat', EVENT_HAT, 0)).toBe(true);
+    });
+
+    it('a regular shop does not stock it', () => {
+      gotoPlace({ town: 'mossgate' });
+      expect(shopStock().some((r) => r.hat === EVENT_HAT)).toBe(false);
+    });
+  });
+
+  describe("the pet keeper's jolly hat", () => {
+    it('costs the same as every other pet hat', () => {
+      expect(PET_HAT_PRICE).toBe(2000);
+    });
+
+    it('the keeper sells it in December', () => {
+      expect(petShopRows().some((r) => r.type === 'hat' && r.n === eventPetHat)).toBe(true);
+    });
+
+    it('its row is gone the rest of the year', () => {
+      xmas.force = false;
+      expect(petShopRows().some((r) => r.type === 'hat' && r.n === eventPetHat)).toBe(false);
+    });
+
+    it('once owned, its row stands all year', () => {
+      xmas.force = false;
+      pet.hats.push(eventPetHat);
+      expect(petShopRows().some((r) => r.type === 'hat' && r.n === eventPetHat)).toBe(true);
+    });
+
+    it('you cannot buy it out of season', () => {
+      xmas.force = false;
+      wallet.coins = 10000;
+      expect(chooseHat(eventPetHat)).toBe(false);
+      expect(pet.hats).not.toContain(eventPetHat);
+    });
+
+    it('you can buy and wear it in December', () => {
+      wallet.coins = PET_HAT_PRICE;
+      expect(chooseHat(eventPetHat)).toBe(true);
+      expect(wallet.coins).toBe(0);
+      expect(pet.hat).toBe(eventPetHat);
+    });
+
+    it('an owned one can still be worn out of season', () => {
+      xmas.force = false;
+      pet.hats.push(eventPetHat);
+      expect(chooseHat(eventPetHat)).toBe(true);
+      expect(pet.hat).toBe(eventPetHat);
+      expect(wallet.coins).toBe(0); // no second payment
+    });
+  });
+
+  describe('the festive portals', () => {
+    it('the entrance to Jollyville in Mossgate is festive', () => {
+      gotoPlace({ town: 'mossgate' });
+      const p = game.floor.portals.find((q) => placeKey(q.to) === 'jollyville')!;
+      expect(festivePortal(p)).toBe(true);
+    });
+
+    it("Jollyville's way down is festive", () => {
+      gotoPlace({ town: 'jollyville' });
+      const p = game.floor.portals.find((q) => q.down)!;
+      expect(festivePortal(p)).toBe(true);
+    });
+
+    it('a plain town warp is not', () => {
+      gotoPlace({ town: 'driftwood' });
+      expect(festivePortal(game.floor.portals.find((q) => q.warp)!)).toBe(false);
+    });
+
+    it('a plain way down is not', () => {
+      gotoPlace({ town: 'fernwick' });
+      const p = game.floor.portals.find((q) => q.down)!;
+      expect(p).toBeDefined();
+      expect(festivePortal(p)).toBe(false);
+    });
+
+    it('a way up is not', () => {
+      gotoPlace({ town: 'mossgate' });
+      const p = game.floor.portals.find((q) => 'path' in q.to)!;
+      expect(festivePortal(p)).toBe(false);
+    });
+  });
+
+  describe('the friends in the square', () => {
+    const xs = [104, 136, 184]; // where the Reindeeeers and the Snowman stand (#1580)
+
+    it("amble at a quarter of their mob's pace, plus or minus a tenth", () => {
+      for (const x of xs) {
+        expect(friendFps(x, 6)).toBeGreaterThanOrEqual(6 * 0.25 * 0.9);
+        expect(friendFps(x, 6)).toBeLessThanOrEqual(6 * 0.25 * 1.1);
+      }
+    });
+
+    it('each keeps its own rhythm, forever', () => {
+      const rates = xs.map((x) => friendFps(x, 6));
+      expect(new Set(rates.map((r) => r.toFixed(6))).size).toBe(3);
+      expect(friendFps(104, 6)).toBe(friendFps(104, 6));
+    });
+
+    it('the Jollyville friends amble at three different rates', () => {
+      gotoPlace({ town: 'jollyville' });
+      const rates = (game.floor.friends ?? []).map((f) => friendFps(f.x, 6));
+      expect(rates.length).toBe(3);
+      expect(new Set(rates.map((r) => r.toFixed(6))).size).toBe(3);
     });
   });
 });
