@@ -17,7 +17,7 @@ import { localPose, roster } from './net';
 import { drawPetKind } from './petdraw';
 import { PET_LIST, PET_MOTIONS } from './petart';
 import { DEFAULT_LOOK, myLook, type Look } from './look';
-import { deathAge, dueShots, ghostFx, myName, tagFor, tintFor } from './presence';
+import { deathAge, dueShots, ghostFx, myName, tintFor } from './presence';
 import { wornTitleName } from './achievements';
 import { isLearned } from './progress';
 import { view } from './ghost';
@@ -28,7 +28,7 @@ import { clamp, fmtNum } from './util';
 import { BOSS, windingUp } from './boss';
 import { aimedAt } from './skillfx';
 import { labelShadow, text, textWidth } from './font';
-import { tinyText, tinyWidth } from './tinyfont';
+import { labelBackdrop, TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { dpsNow } from './dummydps';
 import { bubbleFor, SELF } from './chat';
 import { hasStatus, STATUS } from './status';
@@ -141,7 +141,7 @@ export function drawMobBar(m: Mob): void {
   if (m === aimedAt()) {
     const line = `LV.${m.level} ${mobLook(m.name)}`, wpx = tinyWidth(line);
     const x = bx + bw / 2 - wpx / 2;
-    tinyText(ctx, line, x + 1, by + 7, '#000'); // 1px down and right, like the HUD's
+    labelBackdrop(ctx, Math.round(x) - 1, by + 5, wpx + 2, TINY_H + 2);
     tinyText(ctx, line, x, by + 6, '#eaf2ff');
   }
 }
@@ -335,12 +335,12 @@ export function drawGhosts(): void {
     for (const f of game.fx) if (f.ghost === id) { f.x = g.x; f.y = g.y + 24; }
     const name = roster.names.get(id);
     // under her feet, in the tiny font the mob labels use: it stays out of the
-    // way of the bubble above her head and reads on any tile; her level leads it
+    // way of the bubble above her head and reads on any tile — her name alone
+    // now (#1614), on a translucent backdrop instead of a shadow
     if (name) {
-      const tag = tagFor(name, roster.ranks.get(id));
-      const nx = Math.round(g.x) - tinyWidth(tag) / 2, ny = Math.round(feet) + 2;
-      tinyText(ctx, tag, nx + 1, ny + 1, '#000'); // 1px down and right, like the mob's
-      tinyText(ctx, tag, nx, ny, col);
+      const nx = Math.round(g.x) - tinyWidth(name) / 2, ny = Math.round(feet) + 2;
+      labelBackdrop(ctx, Math.round(nx) - 1, ny - 1, tinyWidth(name) + 2, TINY_H + 2);
+      tinyText(ctx, name, nx, ny, col);
       // the title they wear rides under their name (#1588)
       drawTitleUnder(roster.titles.get(id) ?? '', g.x, ny + 9);
     }
@@ -397,24 +397,25 @@ export const invulnAlpha = (): number =>
   player.invuln > 0 && !player.invulnQuiet && Math.floor(player.invuln / BLINK_STEP) % 2 === 0 ? HIT_ALPHA : 1;
 
 /** A worn title under its player's name tag (#1588): gold, centred on them,
- *  with the tag's 1px shadow. Nothing while no title is worn. */
+ *  on a translucent backdrop like every other label (#1614). Nothing while
+ *  no title is worn. */
 function drawTitleUnder(title: string, cx: number, y: number): void {
   if (!title) return;
   const nx = Math.round(cx) - tinyWidth(title) / 2;
-  tinyText(ctx, title, nx + 1, y + 1, '#000');
+  labelBackdrop(ctx, Math.round(nx) - 1, y - 1, tinyWidth(title) + 2, TINY_H + 2);
   tinyText(ctx, title, nx, y, '#ffd166');
 }
 
-/** Your own name tag: identical to every other player's — LV.<lv> NAME under
- *  the feet, tiny font with the 1px shadow (#1598), and your worn title under
- *  it (#1588). It draws before the sprite's early-outs, so the name stays at
- *  your position even while the sprite is hidden: death's stone and the ghost
- *  rise above your feet, not over the tag. */
+/** Your own name tag: identical to every other player's — your name under
+ *  the feet, tiny font on a translucent backdrop (#1598, #1614), and your
+ *  worn title under it (#1588). It draws before the sprite's early-outs, so
+ *  the name stays at your position even while the sprite is hidden: death's
+ *  stone and the ghost rise above your feet, not over the tag. */
 function drawOwnTag(): void {
-  const tag = tagFor(myName(), { lv: player.level, j: player.job.job });
+  const tag = myName();
   const feet = seatedY(localPose(), chair.kind ?? 'stool', player.x, player.y + player.h);
   const nx = Math.round(player.x) - tinyWidth(tag) / 2, ny = Math.round(feet) + 2;
-  tinyText(ctx, tag, nx + 1, ny + 1, '#000'); // 1px down and right, like the mob's
+  labelBackdrop(ctx, Math.round(nx) - 1, ny - 1, tinyWidth(tag) + 2, TINY_H + 2);
   tinyText(ctx, tag, nx, ny, tintFor(SELF));
   drawTitleUnder(wornTitleName(), player.x, ny + 9);
 }

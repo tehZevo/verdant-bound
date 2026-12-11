@@ -77,10 +77,6 @@ export function rankUps(before: Rank | undefined, now: Rank): RankUp[] {
   return out;
 }
 
-/** A peer's name tag: their level before their name, like a mob's label
- *  (just the name for a peer whose level we don't know). */
-export const tagFor = (name: string, rank: Rank | undefined): string => (rank ? `LV.${rank.lv} ${name}` : name);
-
 /* ---------------- ghost skill effects ---------------- */
 
 interface Run { pose: string; since: number; fired: boolean }
