@@ -712,16 +712,16 @@ describe('the Driftwood shipwreck (#1304)', () => {
 
   it('its stern steps up one tile at a time', () => {
     const G = ground().y;
-    expect(topAt(1)).toBe(G - TILE);
-    expect(topAt(2)).toBe(G - 2 * TILE);
-    expect(topAt(3)).toBe(G - 3 * TILE);
+    expect(topAt(2)).toBe(G - TILE);
+    expect(topAt(3)).toBe(G - 2 * TILE);
+    expect(topAt(4)).toBe(G - 3 * TILE);
   });
 
-  it('its east side is a slope down to the sand', () => {
+  it('its bow is a slope up from the sand', () => {
     const slopes = wreckTiles().filter((p) => p.slope);
     expect(slopes.length).toBe(4);
-    const allFall = slopes.every((p) => p.dir === -1);
-    expect(allFall).toBe(true);
+    const allRise = slopes.every((p) => p.dir === 1);
+    expect(allRise).toBe(true);
   });
 
   it('a rope runs from the sand up to the crow\'s nest', () => {
@@ -731,9 +731,9 @@ describe('the Driftwood shipwreck (#1304)', () => {
     expect(rope!.y1).toBe(nestTop());
   });
 
-  it('the crow\'s nest stands well over the deck', () => {
-    const deck = topAt(4);
-    expect(deck - nestTop()).toBeGreaterThan(4 * TILE);
+  it('the crow\'s nest stands well over the stern and the bow', () => {
+    const highestDeck = topAt(13);
+    expect(highestDeck - nestTop()).toBe(4 * TILE);
   });
 
   it('players arrive just east of the wreck, on the dais', () => {

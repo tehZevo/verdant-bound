@@ -120,14 +120,16 @@ function bakedProps(area: string): HTMLCanvasElement[] {
 }
 
 /** Props on exposed tops with ground either side, kept clear of portals,
- *  people, ropes and ladders (they never collide; they just shouldn't hide those). */
+ *  people, ropes, ladders and the shipwreck (they never collide; they just shouldn't hide those). */
 function drawProps(g: Ctx, ts: Tileset): void {
   const cs = bakedProps(ts.name);
   const f = game.floor;
   const clear = (x: number, y: number): boolean =>
     !f.portals.some((p) => Math.abs(p.x - x) < 30 && Math.abs(p.y - y) < 8)
     && !(f.npcs ?? []).some((n) => Math.abs(n.x - x) < 24 && Math.abs(n.y - y) < 8)
-    && ![...f.ropes, ...f.ladders].some((c) => Math.abs(c.x - x) < 18 && y >= c.y1 - 8 && y <= c.y2 + 8);
+    && ![...f.ropes, ...f.ladders].some((c) => Math.abs(c.x - x) < 18 && y >= c.y1 - 8 && y <= c.y2 + 8)
+    // nor in among the shipwreck's pieces (#1304)
+    && !(f.decor ?? []).some((d) => d.kind === 'wreck' && Math.abs(d.x - x) < DECOR_SIZE.wreck.w / 2 + 16);
   eachTile((x, y, nb) => {
     if (nb & NB.N || !(nb & NB.W) || !(nb & NB.E) || underBare(x, y)) return;
     const i = propAt(ts.name, x / TS, y / TS);

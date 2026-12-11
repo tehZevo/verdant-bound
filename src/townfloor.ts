@@ -244,9 +244,10 @@ const doorX = (i: number): number => WORLD.w - 6 * TILE - i * 44;
 export const hasChairs = (town: string): boolean => townIndex(town) % 3 === 1;
 
 /** Driftwood's shipwreck (#1304): the beach it adds on the west (columns),
- *  the hull's profile (from column 1: see makeShape), how many tiles up its
- *  crow's nest stands, and the decor's width (see towndecor.ts paintWreck). */
-const WRECK = { cols: 15, hull: '123333D2D1', nest: 8, decorW: 208 };
+ *  the stern's and the bow's profiles and the columns they start at (see
+ *  makeShape), how many tiles up the crow's nest stands, and the decor's
+ *  width (see towndecor.ts paintWreck). */
+const WRECK = { cols: 15, stern: '123', sternCol: 2, bow: '1U2U3', bowCol: 7, nest: 7, decorW: 224 };
 
 /** The training dummy's perch width, against the right wall. */
 const PERCH_W = 3;
@@ -439,16 +440,18 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     for (const d of decor) d.x += sx;
     for (const p of [...ups, ...gates, ...down, ...(pedestal ? [pedestal] : [])]) p.x += sx;
     WORLD.w += sx; ground.w = WORLD.w;
-    // the hull: its stern steps up a tile at a time on the west, its deck
-    // tilts down a slope to the sand on the east; the crow's nest is a perch
-    // over the first two columns, a rope down from it to the sand. All bare:
-    // the wreck decor draws them.
+    // the wreck's pieces (see towndecor.ts paintWreck): the stern stepping up
+    // a tile at a time, the bow tilted, its deck sloping up from the sand, and
+    // the crow's nest a perch over the first two columns with a rope down to
+    // the sand. All bare: the wreck decor draws them.
     const bare = (sh: { tiles: Platform[] }): void => {
       const id = ++blockId;
       sh.tiles.forEach((t) => { t.block = id; t.bare = true; });
       platforms.push(...sh.tiles);
     };
-    bare(makeShape(WRECK.hull, T, G - T, 0, false, rng)); // width 0: the profile as written
+    // width 0: each profile as written
+    bare(makeShape(WRECK.stern, WRECK.sternCol * T, G - T, 0, false, rng));
+    bare(makeShape(WRECK.bow, WRECK.bowCol * T, G - T, 0, false, rng));
     const nestTop = G - WRECK.nest * T;
     bare(makeShape('1', 0, nestTop, 2, false, rng));
     ropes.push({ x: at(0), y1: nestTop, y2: G });
