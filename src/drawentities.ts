@@ -23,6 +23,7 @@ import { isLearned } from './progress';
 import { view } from './ghost';
 import { ARCHER_H, ARCHER_W, galeStretch, pairFold, poseCycle, type ArcherPose } from './archer';
 import { drawLayered } from './layered';
+import { gear } from './gear';
 import { clamp, fmtNum } from './util';
 import { BOSS, windingUp } from './boss';
 import { aimedAt } from './skillfx';
@@ -220,8 +221,9 @@ export function drawMob(m: Mob): void {
 /** Draw an archer (the local player or a ghost) with feet at (x, feet), in a pose frame at cycle time t (s).
  *  `breathe` (off for the other players) cycles the idle's second frame, the
  *  one that sinks the body a pixel: a ghost standing still should stand still.
- *  A playing `emote` shows on its face, and `blink` shuts its eyes. */
-export function drawArcher(look: Look, x: number, feet: number, face: number, pose: ArcherPose, t: number, alpha = 1, since?: number, tint?: Tint, breathe = true, emote?: Emote | null, blink = false): void {
+ *  A playing `emote` shows on its face, and `blink` shuts its eyes. It holds
+ *  the named `weapon`'s crossbows (#1456; the plain pair without one). */
+export function drawArcher(look: Look, x: number, feet: number, face: number, pose: ArcherPose, t: number, alpha = 1, since?: number, tint?: Tint, breathe = true, emote?: Emote | null, blink = false, weapon?: string): void {
   ctx.save();
   ctx.globalAlpha = alpha;
   if (pose === 'spin') {
@@ -233,7 +235,7 @@ export function drawArcher(look: Look, x: number, feet: number, face: number, po
     return;
   }
   ctx.translate(Math.round(x), Math.round(feet));
-  const { img, left, top } = drawLayered(look, poseCycle(pose, feet, t, breathe), pose, since, emote ?? undefined, blink);
+  const { img, left, top } = drawLayered(look, poseCycle(pose, feet, t, breathe), pose, since, emote ?? undefined, blink, weapon);
   if (pose !== 'climb') ctx.scale(face, 1); // climbing is seen from behind
   ctx.drawImage(tint ? tinted(img, tint) : img, left, top);
   ctx.restore();
@@ -255,9 +257,11 @@ function seated(pose: ArcherPose, kind: ChairKind, x: number, feet: number, face
 const DIVE_TINT = washed('#ffe14d');
 
 /** Afterimages trailing a Talon Dive, back along the line of the dive. */
-function drawDiveTrail(look: Look, x: number, feet: number, face: number, t: number, alpha: number, tint?: Tint): void {
+function drawDiveTrail(look: Look, x: number, feet: number, face: number, t: number, alpha: number, tint?: Tint, weapon?: string): void {
   const len = Math.hypot(P.DIVE_VX, P.DIVE_VY), ux = (face * P.DIVE_VX) / len, uy = P.DIVE_VY / len;
-  for (const [d, a] of [[14, 0.3], [7, 0.5]] as const) drawArcher(look, x - ux * d, feet - uy * d, face, 'dive', t, alpha * a, undefined, tint);
+  for (const [d, a] of [[14, 0.3], [7, 0.5]] as const) {
+    drawArcher(look, x - ux * d, feet - uy * d, face, 'dive', t, alpha * a, undefined, tint, true, null, false, weapon);
+  }
 }
 
 /** A colour laid over a frame's pixels, `wash` of the way (1 paints them solid). */
@@ -298,7 +302,7 @@ export function drawGhosts(): void {
     game.fx.push(...ghostFx(tr, g));
     // ghosts use the same 16x24 box; one on an older version (no look sent)
     // is washed in their colour instead
-    const look = roster.looks.get(id);
+    const look = roster.looks.get(id), weapon = roster.weapons.get(id);
     // knocked out (#1339): their tombstone drops and their ghost rises, as
     // they saw it, timed from when they went down; after that they're out of
     // sight until they revive (waiting on their death dialog)
@@ -308,10 +312,10 @@ export function drawGhosts(): void {
       drawBubble(id, g.x, g.y - 2, now);
       continue;
     }
-    if (g.pose === 'dive') drawDiveTrail(look ?? DEFAULT_LOOK, g.x, g.y + 24, g.face, now / 1000, 0.85, look ? undefined : washed(col));
+    if (g.pose === 'dive') drawDiveTrail(look ?? DEFAULT_LOOK, g.x, g.y + 24, g.face, now / 1000, 0.85, look ? undefined : washed(col), weapon);
     const feet = seated(g.pose, roster.chairs.get(id) ?? 'stool', g.x, g.y + 24, g.face);
     drawArcher(look ?? DEFAULT_LOOK, g.x, feet, g.face, g.pose, now / 1000, 0.85, g.since,
-      look ? undefined : washed(col), false, emoteFor(id, now), blinking(id, now));
+      look ? undefined : washed(col), false, emoteFor(id, now), blinking(id, now), weapon);
     // their pet, flying where they say it is (it fetches their coins, so it
     // isn't pinned to them), played back with them from their samples (#1337);
     // an older sender's pet only has the packet's own snapshot
@@ -418,7 +422,8 @@ export function drawPlayer(): void {
     drawLoop('blitzRush', player.x, player.y + player.h, performance.now() / 1000, 16, Math.sign(player.vx) || player.face);
     return;
   }
-  if (player.diving && !player.rolling) drawDiveTrail(myLook(), player.x, player.y + player.h, player.face, performance.now() / 1000, invulnAlpha(), DIVE_TINT);
+  const weapon = gear.weapon?.name;
+  if (player.diving && !player.rolling) drawDiveTrail(myLook(), player.x, player.y + player.h, player.face, performance.now() / 1000, invulnAlpha(), DIVE_TINT, weapon);
   // Twin Echoes: the shadow archer fights at your side, mirroring your pose
   const echo = echoPose();
   if (echo) {
@@ -431,7 +436,7 @@ export function drawPlayer(): void {
   }
   const pose = localPose();
   drawArcher(myLook(), player.x, seated(pose, chair.kind ?? 'stool', player.x, player.y + player.h, player.face), player.face, pose,
-    performance.now() / 1000, invulnAlpha(), castSince(), undefined, true, emoteFor(SELF, performance.now()), blinking(SELF, performance.now()));
+    performance.now() / 1000, invulnAlpha(), castSince(), undefined, true, emoteFor(SELF, performance.now()), blinking(SELF, performance.now()), weapon);
   // Aqua Barrier: the shield bubble surrounds her for as long as the passive is learned
   if (bubbleUp()) drawLoop('bubble', player.x, player.y + player.h, performance.now() / 1000, 6);
   drawBubble(SELF, player.x, player.y + player.h - ARCHER_H - 2, performance.now()); // over the sprite's head

@@ -4,6 +4,7 @@ import { HATS, hatView } from './hatart';
 import { art } from './artsheets';
 import { archerFrameIndex } from './archer';
 import type { Emote } from './emotes';
+import { HELD_XBOW } from './heldart';
 
 /* ============================================================
    LAYERED PLAYER SPRITE (#390)
@@ -14,7 +15,7 @@ import type { Emote } from './emotes';
    look like the old sheets. The head, face and hair are drawn once
    and placed at each frame's head offset, so faces and hair styles
    work in every pose. Each frame also gives its two hand points, where
-   the crossbows are held (one sprite, the same in every pose).
+   the crossbows are held (the equipped weapon's own pair, #1456).
    Long hair also has a back layer, behind everything; hair may reach past
    the 20x28 frame, into the stacking canvas's padding.
    Poses not drawn yet show the idle. The art comes from specs/rendering/player-sketches
@@ -23,8 +24,9 @@ import type { Emote } from './emotes';
 
 export const LAYER_W = 20, LAYER_H = 28;
 
-/** A piece of one layer: letter rows ('.' is clear) with their top-left. */
-interface Cel { x: number; y: number; rows: string[] }
+/** A piece of one layer: letter rows ('.' is clear) with their top-left, and
+ *  any colours of its own over the look's (a weapon tier's crossbow). */
+interface Cel { x: number; y: number; rows: string[]; pal?: Record<string, string> }
 
 /** A frame's back and front hand points. */
 type Hands = [[number, number], [number, number]];
@@ -686,24 +688,49 @@ const XBOW_U45 = cel(0, 0, [...XBOW_45.rows].reverse());
 const XBOW_U45_GRIP: [number, number] = [XBOW_45_GRIP[0], XBOW_45.rows.length - 1 - XBOW_45_GRIP[1]];
 
 export type XbowAngle = 'level' | 'd45' | 'u45';
-/** The sprite and grip point for a frame's crossbow angle. */
-const XBOW_AT: Record<XbowAngle, { sheet: Cel; grip: [number, number] }> = {
-  level: { sheet: XBOW, grip: XBOW_GRIP },
-  d45: { sheet: XBOW_45, grip: XBOW_45_GRIP },
-  u45: { sheet: XBOW_U45, grip: XBOW_U45_GRIP },
+/** The grip point for each crossbow angle. */
+const XBOW_GRIP_AT: Record<XbowAngle, [number, number]> = { level: XBOW_GRIP, d45: XBOW_45_GRIP, u45: XBOW_U45_GRIP };
+/** The plain crossbow's sprite at each angle (no weapon given). */
+const PLAIN_XBOW: Record<XbowAngle, Cel> = { level: XBOW, d45: XBOW_45, u45: XBOW_U45 };
+
+/** A sprite's rows with single-pixel marks painted over them. */
+const marked = (rows: string[], marks: [number, number, string][] = []): string[] => {
+  const grid = rows.map((r) => [...r]);
+  for (const [x, y, ch] of marks) grid[y][x] = ch;
+  return grid.map((r) => r.join(''));
 };
 
+/** Each weapon's held crossbow at each angle (#1456), made once. */
+const heldXbows = new Map<string, Record<XbowAngle, Cel>>();
+/** The crossbow sprites for a weapon by name: its tier's colours and accents
+ *  (heldart.ts), or the plain crossbow for no weapon or one without art. */
+function xbowSheets(weapon?: string): Record<XbowAngle, Cel> {
+  const tier = weapon ? HELD_XBOW[weapon] : undefined;
+  if (!weapon || !tier) return PLAIN_XBOW;
+  let sheets = heldXbows.get(weapon);
+  if (!sheets) {
+    const d45 = marked(XBOW_45.rows, tier.d45);
+    sheets = {
+      level: { x: 0, y: 0, rows: marked(XBOW.rows, tier.level), pal: tier.pal },
+      d45: { x: 0, y: 0, rows: d45, pal: tier.pal },
+      u45: { x: 0, y: 0, rows: [...d45].reverse(), pal: tier.pal },
+    };
+    heldXbows.set(weapon, sheets);
+  }
+  return sheets;
+}
+
 /** A crossbow held at a hand point, in the angle the frame asks for. */
-const xbowAt = ([x, y]: [number, number], angle: XbowAngle = 'level'): [Cel, number, number] => {
-  const { sheet, grip } = XBOW_AT[angle];
-  return [sheet, x - grip[0], y - grip[1]];
+const xbowAt = ([x, y]: [number, number], angle: XbowAngle = 'level', weapon?: string): [Cel, number, number] => {
+  const grip = XBOW_GRIP_AT[angle];
+  return [xbowSheets(weapon)[angle], x - grip[0], y - grip[1]];
 };
 /** The angle a frame holds one hand's crossbow at. */
 const angleOf = (f: LayerFrame, hand: 0 | 1): XbowAngle | undefined =>
   (Array.isArray(f.xbow) ? f.xbow[hand] : f.xbow);
 /** A frame's crossbow in one hand (0 back, 1 front), if it holds them and they aren't stowed. */
-const xbowIn = (f: LayerFrame, hand: 0 | 1, bows: boolean): [Cel, number, number][] =>
-  (bows && !f.stowed ? [xbowAt(f.hands[hand], angleOf(f, hand))] : []);
+const xbowIn = (f: LayerFrame, hand: 0 | 1, bows: boolean, weapon?: string): [Cel, number, number][] =>
+  (bows && !f.stowed ? [xbowAt(f.hands[hand], angleOf(f, hand), weapon)] : []);
 
 /** A frame's hair in a style: hers in the frame's state, his front or back view. */
 const hairOf = (f: LayerFrame, style: number): { back?: Cel; front: Cel } =>
@@ -720,29 +747,30 @@ const restFace = (f: LayerFrame, shut: boolean): FaceKey =>
 
 /** Each layer of a frame in a hair style, back to front, with its top-left in
  *  frame pixels (the hat goes in between, see drawLayered). With `bows`, each
- *  hand holds a crossbow, just under its arm so the fist wraps the grip. A
+ *  hand holds a crossbow (the named weapon's, see xbowSheets), just under its
+ *  arm so the fist wraps the grip. A
  *  front crossbow aimed up (Rising Arrows) would cross the face, so it goes
  *  behind the head instead: the fist still holds it, the prod shows past the face. */
-export function frameCels(f: LayerFrame, bows = false, style = 0): { under: [Cel, number, number][]; over: [Cel, number, number][] } {
+export function frameCels(f: LayerFrame, bows = false, style = 0, weapon?: string): { under: [Cel, number, number][]; over: [Cel, number, number][] } {
   const [hx, hy] = f.head, hair = hairOf(f, style);
   const frontBehind = angleOf(f, 1) === 'u45';
   return {
     under: [
       ...(hair.back ? [[hair.back, hx, hy] as [Cel, number, number]] : []),
-      ...xbowIn(f, 0, bows), [f.back, 0, 0], [f.body, 0, 0], ...(frontBehind ? xbowIn(f, 1, bows) : []), [f.rear ? HEAD_REAR : HEAD, hx, hy],
+      ...xbowIn(f, 0, bows, weapon), [f.back, 0, 0], [f.body, 0, 0], ...(frontBehind ? xbowIn(f, 1, bows, weapon) : []), [f.rear ? HEAD_REAR : HEAD, hx, hy],
       ...(f.rear ? [] : [[FACES[faceOf(f)], hx, hy] as [Cel, number, number]]), [hair.front, hx, hy],
     ],
-    over: [...(frontBehind ? [] : xbowIn(f, 1, bows)), [f.front, 0, 0]],
+    over: [...(frontBehind ? [] : xbowIn(f, 1, bows, weapon)), [f.front, 0, 0]],
   };
 }
 
 /** A frame's letters, as one grid of rows (no hat): what the layers stack up
- *  to (the bare archer, as sketched, unless `bows` adds the crossbows), in a
- *  hair style. The grid is w x h with the frame's top-left at (ox, oy);
+ *  to (the bare archer, as sketched, unless `bows` adds the crossbows, the
+ *  named weapon's), in a hair style. The grid is w x h with the frame's top-left at (ox, oy);
  *  anything past it is cut off. */
-export function stackRows(f: LayerFrame, w = LAYER_W, h = LAYER_H, ox = 0, oy = 0, bows = false, style = 0): string[] {
+export function stackRows(f: LayerFrame, w = LAYER_W, h = LAYER_H, ox = 0, oy = 0, bows = false, style = 0, weapon?: string): string[] {
   const out = Array.from({ length: h }, () => Array<string>(w).fill('.'));
-  const { under, over } = frameCels(f, bows, style);
+  const { under, over } = frameCels(f, bows, style, weapon);
   for (const [c, dx, dy] of [...under, ...over]) {
     c.rows.forEach((r, y) => [...r].forEach((ch, x) => {
       const X = c.x + dx + x + ox, Y = c.y + dy + y + oy;
@@ -762,7 +790,7 @@ function celCanvas(c: Cel, look: Look): HTMLCanvasElement {
   const k = lookKey(look);
   let cv = byLook.get(k);
   if (!cv) {
-    const pal = layerPalette(look), g = newGrid(c.rows[0].length, c.rows.length);
+    const pal = { ...layerPalette(look), ...c.pal }, g = newGrid(c.rows[0].length, c.rows.length);
     c.rows.forEach((r, y) => [...r].forEach((ch, x) => {
       if (ch === '.') return;
       const i = (y * g.w + x) * 4;
@@ -782,9 +810,10 @@ export const LAYER_PAD = 14;
 const PAD = LAYER_PAD;
 let stackCv: HTMLCanvasElement | null = null;
 
-/** A frame's layers, hat and all, drawn onto `x` with the frame's top-left at (ox, oy). */
-function stackOnto(x: CanvasRenderingContext2D, look: Look, f: LayerFrame, ox: number, oy: number): void {
-  const { under, over } = frameCels(f, true, look.style);
+/** A frame's layers, hat and all, drawn onto `x` with the frame's top-left at
+ *  (ox, oy), holding the named weapon. */
+function stackOnto(x: CanvasRenderingContext2D, look: Look, f: LayerFrame, ox: number, oy: number, weapon?: string): void {
+  const { under, over } = frameCels(f, true, look.style, weapon);
   const put = ([c, dx, dy]: [Cel, number, number]): void => x.drawImage(celCanvas(c, look), ox + c.x + dx, oy + c.y + dy);
   under.forEach(put);
   if (look.hat) {
@@ -801,8 +830,8 @@ export const ROLL_SQ = 36, ROLL_OX = 8, ROLL_OY = 1;
  *  eyes are shut already, so a blink changes nothing),
  *  made the first time it rolls. */
 const rolls = new Map<string, HTMLCanvasElement[]>();
-function rollFrames(look: Look, emote?: Emote): HTMLCanvasElement[] {
-  const k = `${lookKey(look)}|${emote ?? ''}`;
+function rollFrames(look: Look, emote?: Emote, weapon?: string): HTMLCanvasElement[] {
+  const k = `${lookKey(look)}|${emote ?? ''}|${weapon ?? ''}`;
   let frames = rolls.get(k);
   if (!frames) {
     const square = (): [HTMLCanvasElement, CanvasRenderingContext2D] => {
@@ -812,7 +841,7 @@ function rollFrames(look: Look, emote?: Emote): HTMLCanvasElement[] {
       return [c, x];
     };
     const [first, fx] = square();
-    stackOnto(fx, look, withFace(layerFrame(look, 'roll', 0), emote), ROLL_OX, ROLL_OY);
+    stackOnto(fx, look, withFace(layerFrame(look, 'roll', 0), emote), ROLL_OX, ROLL_OY, weapon);
     /** The first frame turned `n` quarter turns anticlockwise (whole pixels: nothing lost). */
     const turned = (n: number): HTMLCanvasElement => {
       const [c, x] = square();
@@ -839,15 +868,16 @@ export function withFace(f: LayerFrame, emote?: Emote, blink = false): LayerFram
  *  canvas reused every call, so draw it before stacking another), with the
  *  emote playing, if any, on its face, or else a `blink`. Stacking first lets a tint or fade
  *  wash the whole archer as one. `left` and `top` place the image from the
- *  archer's feet, facing right. */
-export function drawLayered(look: Look, t: number, pose = 'idle', since?: number, emote?: Emote, blink = false): { img: HTMLCanvasElement; left: number; top: number } {
+ *  archer's feet, facing right. She holds the named `weapon`'s crossbows
+ *  (the plain pair without one). */
+export function drawLayered(look: Look, t: number, pose = 'idle', since?: number, emote?: Emote, blink = false, weapon?: string): { img: HTMLCanvasElement; left: number; top: number } {
   if (pose === 'roll') {
-    const frames = rollFrames(look, emote);
+    const frames = rollFrames(look, emote, weapon);
     return { img: frames[archerFrameIndex('roll', frames.length, t)], left: -LAYER_W / 2 - ROLL_OX, top: -LAYER_H - ROLL_OY };
   }
   if (!stackCv) { stackCv = document.createElement('canvas'); stackCv.width = LAYER_W + PAD * 2; stackCv.height = LAYER_H + PAD * 2; }
   const x = stackCv.getContext('2d') as CanvasRenderingContext2D;
   x.clearRect(0, 0, stackCv.width, stackCv.height);
-  stackOnto(x, look, withFace(layerFrame(look, pose, t, since), emote, blink), PAD, PAD);
+  stackOnto(x, look, withFace(layerFrame(look, pose, t, since), emote, blink), PAD, PAD, weapon);
   return { img: stackCv, left: -LAYER_W / 2 - PAD, top: -LAYER_H - PAD };
 }
