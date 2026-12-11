@@ -1526,6 +1526,34 @@ describe('the bag list', () => {
     expect(game.pause!.warn).toBeUndefined();
   });
 
+  it('tossing asks first, and no keeps the item and its menu', () => {
+    addPotion('hp', 3, 'large');
+    openPause('inventory');
+    tap('down');
+    openItemMenu(game.pause!); // a potion's only option is TOSS
+    tap('z'); // Z on TOSS asks before the item goes
+    expect(confirmUi.open).toBe(true);
+    expect(confirmUi.title).toBe('TOSS Large HP Potion?');
+    expect(bagRows()).toBe(1); // not thrown yet
+    tap('down'); // flip to NO
+    tap('z');
+    expect(confirmUi.open).toBe(false);
+    expect(bagRows()).toBe(1);
+    expect(game.pause!.menu).not.toBeNull(); // the menu stays open
+  });
+
+  it('yes on the toss throws the item away and closes the menu', () => {
+    addPotion('hp', 3, 'large');
+    openPause('inventory');
+    tap('down');
+    openItemMenu(game.pause!);
+    tap('z'); // TOSS asks
+    tap('z'); // yes
+    expect(confirmUi.open).toBe(false);
+    expect(bagRows()).toBe(0);
+    expect(game.pause!.menu).toBeNull();
+  });
+
   it('the change is always signed, (+0) when it matches', () => {
     expect(deltaText(0)).toBe('(+0)');
     expect(deltaText(3)).toBe('(+3)');
