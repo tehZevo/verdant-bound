@@ -1,9 +1,10 @@
 import { mobLook } from './event';
-import { P, WORLD } from './config';
+import { P, TILE, WORLD } from './config';
 import { clamp } from './util';
 import { chaseDir } from './chase';
 import { game, mobDmg, mobHp, player, spawnMob } from './state';
-import { areaMobs } from './floor';
+import { areaMobs, flatGroundTop, groundTopAt } from './floor';
+import { STICK, surfaceBetween, surfaceYAt } from './physics';
 import { qAttack } from './castrules';
 import { areaOf, isPathEnd } from './world';
 import { warpRows } from './warp';
@@ -14,7 +15,7 @@ import { bubbleUp, evasion, missChance, MISS_CAP } from './combat';
 import { sfx } from './audio';
 import { setEmote } from './emotes';
 import { SELF } from './chat';
-import type { Mob, MobType, Portal, Spawn } from './types';
+import type { Mob, MobType, Platform, Portal, Spawn } from './types';
 
 /* ============================================================
    BOSSES
@@ -111,16 +112,19 @@ export function spawnBoss(): void {
   // its hit for a random 50%-100% of that max (#1266), so no boss hits alike.
   const hp = mobHp(type, level, BOSS.HP);
   const dmgMax = mobDmg(type, level, BOSS.DMG);
-  // it starts away from the safe platform, and patrols the whole floor
+  // it starts away from the safe platform, and patrols the whole floor; on
+  // the terrain's surface at its column, not sunk into a hill (#1651)
   const { lo, hi } = BOSS_GROUND, mid = (lo + hi) / 2;
+  const startX = bossStart(w);
+  const startY = groundTopAt(game.floor.platforms.filter((p) => p.ground), startX)?.y ?? ground.y;
   game.mobs.push({
-    x: bossStart(w), y: ground.y - h, w, h,
+    x: startX, y: startY - h, w, h,
     vx: 0, vy: 0, home: mid, range: (hi - lo) / 2, dir: -1,
     type, name: bossName(type), hp, hpMax: hp, spd: type.spd,
     dmg: Math.round(dmgMax * (0.5 + Math.random() * 0.5)),
     fly: false, col: type.col, level, exp: mobExp(level) * BOSS.EXP,
     stun: 0, atkCd: 0, airTime: 0, aggro: true, hitFlash: 0, barT: 0, anim: 0, idleT: 0,
-    spawn: { x: mid, y: ground.y, types: [], minX: lo, maxX: hi },
+    spawn: { x: mid, y: startY, types: [], minX: lo, maxX: hi },
     boss: { act: 'walk', t: 0, cd: BOSS.CD, air: false, ...(level >= BOSS.SUMMON_LVL ? { summonCd: BOSS.SUMMON_CD } : {}) },
   });
 }
@@ -128,21 +132,70 @@ export function spawnBoss(): void {
 /** The enemies a boss has summoned that are still up. */
 export const minions = (m: Mob): Mob[] => game.mobs.filter((o) => !o.boss && m.boss?.pack && o.spawn === m.boss.pack);
 
+/** The tiles one platform is made of: the ground's (slab and terrain), a
+ *  block's, or the safe platform's (#1651). */
+function tilesOf(plat: Platform): Platform[] {
+  return game.floor.platforms.filter((p) =>
+    plat.ground ? !!p.ground : plat.block === undefined ? !p.ground && p.block === undefined : p.block === plat.block);
+}
+
+/** The columns on the platform `plat` a summon can stand on (#1651): on the
+ *  ground, the flat spots the ground's own spawns use; on a block or the safe
+ *  platform, its flat top — a column whose tile and the tile either side of
+ *  it are flat tops of that same platform, room for a body to stand and
+ *  patrol on. */
+function standSpots(plat: Platform | null, lo: number, hi: number): { x: number, y: number }[] {
+  const spots: { x: number, y: number }[] = [];
+  if (plat && !plat.ground) {
+    const mine = tilesOf(plat);
+    for (const t of mine) {
+      if (t.slope || t.inner) continue;
+      const flat = (x: number): boolean => mine.some((q) => q.x === x && !q.slope && !q.inner && q.y === t.y);
+      if (flat(t.x - TILE) && flat(t.x + TILE)) spots.push({ x: t.x, y: t.y });
+    }
+    return spots;
+  }
+  const grounds = tilesOf(plat ?? game.floor.platforms[0]);
+  for (let x = lo; x <= hi; x += TILE) {
+    const y = flatGroundTop(grounds, x);
+    if (y !== null) spots.push({ x, y });
+  }
+  return spots;
+}
+
 /** Call in SUMMON_N of the area's own enemies (up to SUMMON_MAX alive),
- *  alternating sides of the boss and spread SUMMON_GAP apart along the
- *  ground, so a full call lands three on each side; elites from a
- *  Lv.ELITE_LVL+ boss. They come in angry. */
+ *  alternating sides of the boss and spread SUMMON_GAP apart on the platform
+ *  he stands on, so a full call lands three on each side; elites from a
+ *  Lv.ELITE_LVL+ boss. They come in angry, on the surface there (#1651). */
 export function summon(m: Mob): void {
   const b = m.boss!;
-  const ground = game.floor.platforms[0];
   const { lo, hi } = BOSS_GROUND;
-  b.pack ??= { x: m.x, y: ground.y, types: [], minX: lo, maxX: hi };
+  // the summons join the boss where he stands (#1651): on whatever platform
+  // is under him now, at flat spots near him, not on the slab below a hill
+  const plat = surfaceBetween(m.x, m.w, m.y + m.h - STICK, m.y + m.h + STICK, null);
+  const spots = standSpots(plat, lo, hi);
+  const mine = plat && !plat.ground ? tilesOf(plat) : null;
   const pool = areaMobs(areaOf(game.floor.place)).filter((t) => !t.fly && t !== m.type);
   const types = pool.length ? pool : [m.type];
   const n = Math.min(BOSS.SUMMON_N, BOSS.SUMMON_MAX - minions(m).length);
+  b.pack ??= { x: m.x, y: m.y + m.h, types: [], minX: lo, maxX: hi };
+  const used = new Set<number>();
   for (let i = 0; i < n; i++) {
     const side = i % 2 ? 1 : -1, nth = Math.floor(i / 2); // nth out from the boss on its side
-    b.pack.x = clamp(m.x + side * (m.w / 2 + 16 + nth * BOSS.SUMMON_GAP), lo, hi);
+    const want = clamp(m.x + side * (m.w / 2 + 16 + nth * BOSS.SUMMON_GAP), lo, hi);
+    // the nearest flat spot this side has that no other summon took, so the
+    // spread stays one per spot; anywhere unspent if that side has none
+    const free = spots.filter((s) => !used.has(s.x));
+    const onSide = free.filter((s) => (side < 0 ? s.x <= m.x : s.x >= m.x));
+    const reach = onSide.length ? onSide : free;
+    const spot = reach.length
+      ? reach.reduce((a, s) => (Math.abs(s.x - want) < Math.abs(a.x - want) ? s : a))
+      : { x: want, y: plat ? surfaceYAt(plat, want) : m.y + m.h };
+    used.add(spot.x);
+    b.pack.x = spot.x; b.pack.y = spot.y;
+    b.pack.block = plat && plat.block !== undefined ? plat.block : undefined;
+    b.pack.minX = mine ? Math.min(...mine.map((t) => t.x)) : lo;
+    b.pack.maxX = mine ? Math.max(...mine.map((t) => t.x + t.w)) : hi;
     spawnMob(b.pack, types[Math.floor(Math.random() * types.length)], m.level >= BOSS.ELITE_LVL);
     const s = game.mobs[game.mobs.length - 1];
     s.aggro = true;
