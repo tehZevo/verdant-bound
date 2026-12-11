@@ -676,6 +676,33 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
+  it('no rope or ladder passes through another platform, on every path\'s floors in five channels (#1517 review)', () => {
+    const bad: string[] = [];
+    const channel = net.channel;
+    for (let ch = 1; ch <= 5; ch++) {
+      net.channel = ch;
+      for (const p of PATHS) {
+        for (let floor = 1; floor <= p.floors; floor++) {
+          const f = generateFloor({ path: p.id, floor });
+          for (const c of [...f.ropes, ...f.ladders]) {
+            // the rows of tiles the climb crosses above its foot (the slab is out)
+            const rows = new Set(f.platforms
+              .filter((t) => t.w === TILE && t.x <= c.x && c.x < t.x + TILE && t.y >= c.y1 && t.y + TILE <= c.y2)
+              .map((t) => t.y));
+            // its own body runs unbroken down from its top: after the first
+            // row of air, any more tiles belong to a platform it passes through
+            let y = c.y1;
+            while (rows.has(y)) y += TILE;
+            const past = [...rows].filter((r) => r > y);
+            if (past.length) bad.push(`${p.id} ${floor} (channel ${ch}): climb at x=${c.x} ${c.y1}-${c.y2} passes tiles at y=${past.join(',')}`);
+          }
+        }
+      }
+    }
+    net.channel = channel;
+    expect(bad).toEqual([]);
+  });
+
   it('each platform is autotiled against its own tiles only, so platforms never adjust for each other (#1515 review)', () => {
     const bad: string[] = [];
     const neighbours: [bit: number, dx: number, dy: number][] = [

@@ -275,12 +275,12 @@ function buryAndLift(c: Climb, spawns: Spawn[]): void {
   // its top already)
   for (const r of [...c.ropes, ...c.ladders]) {
     if (!c.platforms.some((p) => p.block !== undefined && p.inner && p.x <= r.x && r.x < p.x + TILE && p.y === r.y1)) continue;
-    let best: number | null = null;
-    for (const p of c.platforms) {
-      if (p.inner || p.block === undefined || p.x > r.x || r.x >= p.x + TILE) continue;
-      if (p.y < r.y1 && (best === null || p.y > best)) best = p.y;
-    }
-    if (best !== null) r.y1 = best;
+    // walk up the covering mass tile by tile: a gap of air ends it, so the
+    // climb never reaches past its own mass into another platform above
+    const inCol = (y: number) => c.platforms.filter((p) => p.block !== undefined && p.y === y && p.x <= r.x && r.x < p.x + TILE);
+    let y = r.y1;
+    while (inCol(y).length && inCol(y).every((p) => p.inner)) y -= TILE;
+    if (inCol(y).length) r.y1 = y;
   }
   for (let i = spawns.length - 1; i >= 0; i--) {
     const sp = spawns[i];
