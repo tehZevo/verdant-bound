@@ -584,3 +584,80 @@ export function snowman(q: MobPaint, s: Pose, L: Look): void {
   // the scarf round its neck, a tail hanging down its front
   q(hx, hy + 5, SCARF, 8, 2); q(hx + 1, hy + 6, SCARF_D, 6, 1); q(hx + 1 - rock, hy + 7, SCARF, 2, 3); q(hx + 1 - rock, hy + 9, SCARF_D, 2, 1);
 }
+
+/** Bird (#1519), side on: a plump body, a raised round head with a beak, a
+ *  fanned tail behind, and a broad wing beating up, level, down, level (the
+ *  body dips as the wing lifts, rises as it pushes down); its talons tucked
+ *  under. Features: hook (a hawk's hooked beak and barred wing), gear (a
+ *  clockwork bird's brass gear in its breast and riveted wing), horns (a
+ *  gargoyle's stone horns and scalloped, bat-like wing). Hurt: the wing flung
+ *  up, the head knocked back, the beak open. */
+export function bird(q: MobPaint, s: Pose, L: Look, f: Feats): void {
+  const beat = s.hurt ? 0 : s.walk >= 0 ? s.walk : 1;
+  const by = beat === 0 ? 7 : beat === 2 ? 5 : 6; // the body's middle row
+  const back = s.hurt ? 1 : 0, hx = 11 - back, hy = by - 4;
+  // the tail, fanned out behind and tipped up
+  q(1, by - 2, L.d, 2, 1); q(1, by - 1, L.d, 4, 1); q(2, by, L.d, 3, 1); q(3, by + 1, L.c, 2, 1);
+  // the body, with its pale breast
+  ell(q, 4, by - 2, 9, 5, L.c);
+  q(10, by, L.l, 3, 2);
+  if (f.gear) { q(9, by - 1, L.a, 2, 2); q(10, by - 1, L.l); }
+  // the talons, tucked under
+  const claw = f.horns ? L.d : L.a;
+  q(8, by + 3, claw); q(10, by + 3, claw);
+  // the head, raised on the breast, and its beak
+  ell(q, hx, hy, 5, 5, L.c);
+  q(hx + 1, hy + 1, L.l);
+  eye(q, hx + 3, hy + 1, L, s.hurt);
+  const beak = f.horns ? L.d : L.a;
+  if (s.hurt) { q(hx + 5, hy + 1, beak); q(hx + 5, hy + 3, beak); }
+  else { q(hx + 5, hy + 2, beak); q(hx + 5, f.hook ? hy + 3 : hy + 1, beak); }
+  if (f.horns) { q(hx + 1, hy - 1, L.l); q(hx + 3, hy - 1, L.l); }
+  // the wing, from its root on the shoulder sweeping back: up, level or down
+  for (let i = 0; i < 6; i++) {
+    const x = 9 - i, deep = (i < 2 ? 3 : i < 4 ? 2 : 1) + (beat === 0 && i > 1 ? 1 : 0); // raised, it shows its full spread
+    const top = beat === 0 ? by - 2 - Math.round(i * 0.8) : beat === 2 ? by + Math.round(i * 0.5) : by - 2;
+    const nick = f.horns && i % 2 === 1 ? 1 : 0; // a gargoyle's scalloped edge
+    q(x, top, i === 0 ? L.l : L.d, 1, deep - nick);
+    if (f.hook && i % 2 === 0 && deep > 1) q(x, top + deep - 1, L.l); // the barring
+    if (f.gear && i === 2) q(x, top, L.a); // a rivet
+  }
+}
+
+/** Golem (#1519): a hulking mass of rock - a great boulder of a torso, a
+ *  small head sunk between its shoulders, arms so heavy its fists hang near
+ *  the ground, two stubby legs. Walking it lumbers, the legs stomping and the
+ *  arms swinging against them; idle it glances back, blinks, then settles a
+ *  pixel. Features: crystal (crystals jutting from its shoulders and back).
+ *  Hurt: arms flung up, head knocked back, eye shut. */
+export function golem(q: MobPaint, s: Pose, L: Look, f: Feats): void {
+  const { w, h } = L, stride = s.walk >= 0 ? [0, 1, 0, -1][s.walk] : 0;
+  const sink = s.idle === 3 ? 1 : 0, glance = s.idle === 1 ? -1 : 0, back = s.hurt ? -1 : 0;
+  const legY = h - 6, ty = 6 + sink, cx = Math.floor(w / 2);
+  // the legs: short and thick, stomping (the stepping one a pixel up)
+  q(cx - 6, legY - (stride > 0 ? 1 : 0), L.d, 4, 5 + (stride > 0 ? 0 : 0)); q(cx + 2, legY - (stride < 0 ? 1 : 0), L.d, 4, 5);
+  q(cx - 6, h - 2, L.d, 4, 1); q(cx + 2, h - 2, L.d, 4, 1);
+  // the back arm, behind the torso
+  const swing = s.hurt ? 0 : -stride;
+  if (s.hurt) q(1, 3, L.d, 4, 8); else q(1, 8 + sink + swing, L.d, 4, 9);
+  // the torso: a boulder, lit from the top left, shade along its bottom
+  ell(q, 3, ty, w - 6, h - 11, L.c);
+  q(6, ty + 2, L.l, 4, 1); q(5, ty + 3, L.l, 2, 2);
+  q(7, h - 7, L.d, w - 14, 1);
+  // cracks in the stone
+  q(cx + 3, ty + 5, L.d, 1, 2); q(cx + 4, ty + 7, L.d, 1, 1); q(8, ty + 8, L.d, 2, 1);
+  // the head, sunk between the shoulders, a single glowing eye
+  const hy = 2 + sink + (s.hurt ? 1 : 0), hx = cx - 2 + back;
+  q(hx, hy, L.c, 6, 5); q(hx + 1, hy, L.l, 2, 1); q(hx, hy + 4, L.d, 6, 1); // its brow lit, its jaw in shade
+  if (s.hurt) q(hx + 3, hy + 2, L.d, 2, 1);
+  else if (s.idle === 2) q(hx + 3 + glance, hy + 2, L.d, 2, 1);
+  else q(hx + 3 + glance, hy + 2, L.e, 2, 1);
+  // the front arm and its great fist, hanging near the ground (flung up when hurt)
+  if (s.hurt) { q(w - 6, 2, L.d, 4, 9); q(w - 6, 1, L.c, 4, 2); }
+  else { q(w - 6, 8 + sink + stride, L.d, 4, 8); q(w - 7, 15 + sink + stride, L.c, 5, 4); q(w - 6, 15 + sink + stride, L.l, 2, 1); }
+  if (f.crystal) { // crystals jutting from the shoulders and the back
+    q(7, ty - 1, L.a, 2, 3); q(7, ty - 5, L.a, 1, 4); q(9, ty, L.a, 1, 2);
+    q(w - 9, ty - 1, L.a, 2, 3); q(w - 8, ty - 2, L.a, 1, 1);
+    q(4, ty + 6, L.a, 1, 2);
+  }
+}

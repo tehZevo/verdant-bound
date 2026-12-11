@@ -330,9 +330,13 @@ export type MobTier = keyof typeof MOB_TIERS;
 /** Width bands by body shape (#1292): how wide a mob is drawn, as a multiple
  *  of its tier's height. A round critter (snail, slime) is about square, a
  *  crawler, a four-legged walker or a flier with its wings out is wide and
- *  low, a biped is narrow like the player, a mass (a golem) a little wider
- *  than tall. */
-export const MOB_BODIES = { round: [0.9, 1.25], wide: [1.5, 2], biped: [0.6, 0.75], mass: [1.1, 1.3] } as const;
+ *  low, a biped is narrow like the player, a mass (a stuffed doll) a little
+ *  wider than tall. Two families have shapes of their own (#1519): a bird,
+ *  side on with its wings beating, a little narrower than the wide fliers;
+ *  a golem, a hulking boulder of rock about as wide as it is tall. */
+export const MOB_BODIES = {
+  round: [0.9, 1.25], wide: [1.5, 2], biped: [0.6, 0.75], mass: [1.1, 1.3], bird: [1.3, 1.6], golem: [1, 1.2],
+} as const;
 export type MobBody = keyof typeof MOB_BODIES;
 
 export const MOB_TYPES: MobType[] = [
@@ -383,13 +387,13 @@ export const MOB_TYPES: MobType[] = [
   // the area's only flying mob. It stays in the registry — stats, drops and art
   // intact — but no area names it (AREA_MOBS below), so it fields nowhere
   // until an area takes it.
-  { n: 'Hawk', lvl: 36, hp: 90, ...mobSize('Hawk'), tier: 'S', body: 'wide', spd: 110, dmg: 2.8, col: '#8a5a34', fly: true, drops: ['Hawk Feather'] },
+  { n: 'Hawk', lvl: 36, hp: 90, ...mobSize('Hawk'), tier: 'S', body: 'bird', spd: 110, dmg: 2.8, col: '#8a5a34', fly: true, drops: ['Hawk Feather'] },
   // Dreamwood (the moth and fox, Lv.41-45)
   { n: 'Dream Moth', lvl: 41, hp: 80, ...mobSize('Dream Moth'), tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#c8b0e8', fly: true, drops: ['Dream Dust'] },
   { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), tier: 'S', body: 'wide', spd: 125, dmg: 3.4, col: '#d8e4f0', drops: ['Spectral Pelt'], jump: true },
   // Crystal Caverns (the golems, Lv.46-50)
-  { n: 'Crystal Golem', lvl: 46, hp: 150, ...mobSize('Crystal Golem'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, status: 'chill', col: '#7a6ac8', drops: ['Crystal Shard'] },
-  { n: 'Quartz Golem', lvl: 50, hp: 115, ...mobSize('Quartz Golem'), tier: 'M', body: 'biped', spd: 50, dmg: 3.4, col: '#e8dce8', drops: ['Quartz Chunk'] },
+  { n: 'Crystal Golem', lvl: 46, hp: 150, ...mobSize('Crystal Golem'), tier: 'M', body: 'golem', spd: 40, dmg: 4.5, status: 'chill', col: '#7a6ac8', drops: ['Crystal Shard'] },
+  { n: 'Quartz Golem', lvl: 50, hp: 115, ...mobSize('Quartz Golem'), tier: 'M', body: 'golem', spd: 50, dmg: 3.4, col: '#e8dce8', drops: ['Quartz Chunk'] },
   // Tide Pools (the jellies, Lv.51-55)
   { n: 'Jellyfish', lvl: 51, hp: 125, ...mobSize('Jellyfish'), tier: 'S', body: 'round', spd: 50, dmg: 3.8, col: '#e8a0d8', fly: true, drops: ['Jelly Stinger'] },
   { n: 'Blue Jelly', lvl: 55, hp: 90, ...mobSize('Blue Jelly'), tier: 'S', body: 'round', spd: 65, dmg: 2.7, col: '#70a8f0', fly: true, drops: ['Blue Glob'] },
@@ -405,7 +409,7 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Thorn Blossom', lvl: 60, hp: 150, ...mobSize('Thorn Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 4.5, col: '#d83a5a', drops: ['Thorn Branch'] },
   // Clockwork Spire (the clockwork, Lv.56-60)
   { n: 'Windup Soldier', lvl: 56, hp: 115, ...mobSize('Windup Soldier'), tier: 'M', body: 'biped', spd: 70, dmg: 3.4, col: '#a83a3a', drops: ['Clockwork Cog'] },
-  { n: 'Clockwork Bird', lvl: 58, hp: 80, ...mobSize('Clockwork Bird'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8803a', fly: true, drops: ['Windup Key'] },
+  { n: 'Clockwork Bird', lvl: 58, hp: 80, ...mobSize('Clockwork Bird'), tier: 'S', body: 'bird', spd: 115, dmg: 2.4, col: '#a8803a', fly: true, drops: ['Windup Key'] },
   { n: 'Black Snail', lvl: 59, hp: 125, w: 15, h: 12, tier: 'S', body: 'round', spd: 40, dmg: 3.8, col: '#3a3a4e', drops: ['Black Shell'] },
   { n: 'Windup Captain', lvl: 60, hp: 150, ...mobSize('Windup Captain'), tier: 'M', body: 'biped', spd: 62, dmg: 4.5, status: 'burn', col: '#3a5aa8', drops: ['Brass Cog'] },
   // Toy Block Towers (wind-up toys, plush and bricks; #693): its assets
@@ -443,8 +447,8 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Frost Wolf', lvl: 86, hp: 80, ...mobSize('Frost Wolf'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, status: 'chill', col: '#c8dcf0', drops: ['Frost Fang'], jump: true },
   { n: 'Ice Yeti', lvl: 90, hp: 150, ...mobSize('Ice Yeti'), tier: 'M', body: 'biped', spd: 50, dmg: 4.5, status: 'chill', col: '#7ab0e0', drops: ['Yeti Fur'] },
   // Chapel Spire (Lv.61-65, Banneret Keep's right way up)
-  { n: 'Gargoyle', lvl: 61, hp: 115, ...mobSize('Gargoyle'), tier: 'S', body: 'wide', spd: 100, dmg: 3.4, col: '#7a7a84', fly: true, drops: ['Stone Wing'] },
-  { n: 'Bronze Gargoyle', lvl: 65, hp: 150, ...mobSize('Bronze Gargoyle'), tier: 'S', body: 'wide', spd: 95, dmg: 4.5, status: 'burn', col: '#a8803a', fly: true, drops: ['Bronze Wing'] },
+  { n: 'Gargoyle', lvl: 61, hp: 115, ...mobSize('Gargoyle'), tier: 'S', body: 'bird', spd: 100, dmg: 3.4, col: '#7a7a84', fly: true, drops: ['Stone Wing'] },
+  { n: 'Bronze Gargoyle', lvl: 65, hp: 150, ...mobSize('Bronze Gargoyle'), tier: 'S', body: 'bird', spd: 95, dmg: 4.5, status: 'burn', col: '#a8803a', fly: true, drops: ['Bronze Wing'] },
 ];
 
 /** The mob registry keyed by name: every MobType above, by its `n` (the array
