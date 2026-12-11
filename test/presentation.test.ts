@@ -463,8 +463,9 @@ describe('the stylist', () => {
           continue;
         }
         expect(npc, t.name).toBeTruthy();
+        // a portal on a deck over the stylist (the market's sage door) stands clear of them
         const busy = [
-          ...f.portals.map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]),
+          ...f.portals.filter((q) => q.y === npc.y).map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]),
           ...f.ladders.map((l) => [l.x - 7, l.x + 7]),
           ...f.ropes.map((r) => [r.x - 7, r.x + 7]),
         ];

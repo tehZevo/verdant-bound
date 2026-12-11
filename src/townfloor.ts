@@ -1,8 +1,7 @@
 import { NPC_R } from './economy';
 import { FLOOR_W, REST_W, WORLD, TILE } from './config';
-import { pathsFrom, pathsInto, placeName, ROOM_NAMES, sageJob, townById, townIndex, type Place } from './world';
+import { pathsFrom, pathsInto, placeName, ROOM_NAMES, SAGE_ROOMS, sageJob, townById, townIndex, type Place, type Room } from './world';
 import { DOOR_W } from './roomfloor';
-import { sageName } from './npcart';
 import type { Rng } from './rng';
 import { makeShape } from './floorshape';
 import { GEN_H, groundSlab } from './floorframe';
@@ -43,6 +42,9 @@ export const townPlanFor = (town: string, ward?: string): TownPlan =>
  * lamps, benches and the like (decor) are drawn behind; they never collide
  * (benches can be sat on: see benchAt in chairs.ts).
  */
+/** The town folk who stand outdoors (the rest keep buildings: see TownKit.shop, .sage). */
+type OutdoorNpc = Exclude<Npc['kind'], 'shop' | 'sage'>;
+
 /** The pieces a town plan is built from: the ground height `G`, tile size `T`,
  *  and the helpers that place a level, climb, NPC and decoration. */
 interface TownKit {
@@ -51,7 +53,7 @@ interface TownKit {
   at: (col: number) => number;
   ladder: (col: number, top: number, bottom: number) => void;
   rope: (col: number, top: number, bottom: number) => void;
-  npc: (kind: Npc['kind'], x: number, y: number) => void;
+  npc: (kind: OutdoorNpc, x: number, y: number) => void;
   deco: (kind: DecorKind, x: number, y: number, flip?: boolean) => void;
   /** A shaped block from column `col`, the top of its bottom row at `base`
    *  (`width` tiles: more than the profile's columns widens its flats). Its
@@ -62,6 +64,9 @@ interface TownKit {
   /** The shop building (#1479): its facade standing at (x, y), the blue
    *  portal in its doorway leading in to the shopkeeper. */
   shop: (x: number, y: number) => void;
+  /** The sage's building (#1480), in the town that has a sage: its facade at
+   *  (x, y), its doorway leading in to him. False where the town has none. */
+  sage: (x: number, y: number) => boolean;
 }
 
 /** Lay out one town plan's decks, climbs, NPCs and decor, returning where its
@@ -72,7 +77,7 @@ type PlanDoors = { x: number; y: number; ups?: { x: number; y: number }[] };
 function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
   if (plan === 'rest') return buildRest(k);
   if (plan.startsWith('castle-')) return buildCastle(plan as CastlePlan, k);
-  const { G, T, level, at, ladder, rope, npc, deco, shop } = k;
+  const { G, T, level, at, ladder, rope, npc, deco, shop, sage } = k;
   if (plan === 'plaza' || plan === 'loft') {
     // two decks over the ground, the east one a tile higher: the west deck
     // (columns 8-15, ladder left, rope right) holds the shop, the east one
@@ -92,7 +97,7 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
     }
     const east = level(21, 8, 1, 1);
     ladder(21, east.top, G); rope(28, east.top, G);
-    npc('sage', at(22) + 6, east.top);
+    sage(at(24) + 8, east.top); // between the deck's ladder and rope, clear of both
     deco('flowers', at(26), east.top);
     npc('board', at(5) + T / 2, G); npc('stylist', at(30) - T / 2, G); npc('pets', at(18), G);
     deco('house', at(18) + T / 2, G); deco('lamp', at(6) - T / 2, G); deco('lamp', at(31) + T / 2, G);
@@ -109,18 +114,19 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
     return { x: at(24) + T / 2, y: east.top };
   }
   if (plan === 'market') {
-    // two stall decks (shop and sage left, the right a tile higher), a bridge
-    // between them holding the way down
+    // two stall decks (the shop left, the sage's building right, a tile
+    // higher), a bridge between them holding the way down
     const left = level(8, 8, 1), right = level(24, 8, 1, 1), bridge = level(15, 10, 2, 1);
     ladder(8, left.top, G); rope(25, right.top, G);
     ladder(15, bridge.top, left.top); rope(24, bridge.top, right.top);
-    shop(at(10) + 4, left.top); npc('sage', at(13), left.top);
+    shop(at(10) + 4, left.top);
     npc('board', at(10) + T / 2, G); npc('stylist', at(30), G); npc('pets', at(27) + 2, right.top);
-    deco('awning', at(30) - 4, right.top, true);
+    // the sage's building takes the right deck's house, where the town has one
+    if (!sage(at(30) - 4, right.top)) { deco('awning', at(30) - 4, right.top, true); deco('house', at(30) - 4, right.top, true); }
     deco('crate', at(13) - 4, left.top); deco('barrel', at(27) + 4, right.top);
     deco('lamp', at(17) + 4, bridge.top); deco('lamp', at(23) - 4, bridge.top);
     npc('chairs', at(22), G);
-    deco('well', at(19) + T / 2, G); deco('house', at(30) - 4, right.top, true);
+    deco('well', at(19) + T / 2, G);
     deco('flowers', at(16) - 2, G); deco('flowers', at(26) + 2, G); deco('bench', at(6), G);
     return { x: at(19) + T / 2, y: bridge.top };
   }
@@ -129,7 +135,7 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
   const low = level(6, 12, 1), high = level(14, 12, 2), ledge = level(27, 5, 1, 1);
   ladder(6, low.top, G); rope(15, high.top, low.top); rope(25, high.top, G); ladder(31, ledge.top, G);
   shop(at(7) + 4, low.top);
-  npc('board', at(7) + 4, G); npc('stylist', at(13), G); npc('pets', at(28) + 4, ledge.top); npc('sage', at(18), high.top); // clear of the way down at column 22
+  npc('board', at(7) + 4, G); npc('stylist', at(13), G); npc('pets', at(28) + 4, ledge.top); sage(at(18), high.top); // clear of the way down at column 22
   deco('flowers', at(24) - 2, high.top); deco('flowers', at(30), ledge.top);
   deco('well', at(22) + T / 2, high.top); deco('house', at(11) + 8, low.top);
   npc('chairs', at(22) + 4, G);
@@ -152,7 +158,7 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
  *  as steps and tiers; some are shaped (a ramp, a humped bridge).
  *  None has a way up or down: the town is reached by warp (and the dev menu). */
 function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
-  const { G, T, at, ladder, rope, npc, deco, gate, shaped, shop } = k;
+  const { G, T, at, ladder, rope, npc, deco, gate, shaped, shop, sage } = k;
   const WEST = 2 * T, EAST = WORLD.w - 6 * T;
   // the wards loop: each one's east portal leads on to the next, its west one
   // back to the one before (the square, the market, the keep, the square...)
@@ -175,10 +181,11 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
     // house standing straight on it, a long walkway high over it
     const east = shaped(23, '222222D1', up(3), 9), walk = slab(23, 10, up(9), 1);
     ladder(31, east.topAt(31), G); ladder(28, walk.top, east.topAt(28));
-    npc('stylist', at(14) + 4, G); npc('board', at(24), east.topAt(24)); npc('sage', at(26) + 4, east.topAt(26));
+    npc('stylist', at(14) + 4, G); npc('board', at(24), east.topAt(24));
     deco('banner', at(8), up(2)); deco('flowers', at(11), up(1));
     deco('brazier', at(8) - 2, look.top);
-    deco('house', at(25) + 8, east.topAt(25));
+    // the sage's building stands on the east deck, clear of the walkway's ladder
+    if (!sage(at(26), east.topAt(26))) deco('house', at(25) + 8, east.topAt(25));
     deco('brazier', at(24), walk.top); deco('banner', at(26), walk.top);
     deco('fountain', at(16) + 8, G); deco('hedge', at(5), up(1));
     deco('statue', at(22), G); deco('bench', at(27), G);
@@ -257,6 +264,9 @@ export const hasChairs = (town: string): boolean => townIndex(town) % 3 === 1;
  *  width (see towndecor.ts paintWreck). */
 const WRECK = { cols: 15, stern: '123', sternCol: 2, bow: '1U2U3', bowCol: 7, nest: 7, decorW: 224 };
 
+/** The facade each room's building wears in town. */
+const ROOM_FACADES: Record<Room, DecorKind> = { shop: 'shop', hall: 'hall', library: 'library', sanctum: 'sanctum' };
+
 /** The training dummy's perch width, against the right wall. */
 const PERCH_W = 3;
 
@@ -285,12 +295,11 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   const at = (col: number): number => col * T + T / 2; // the middle of a column
   const ladder = (col: number, top: number, bottom: number): void => { ladders.push({ x: at(col), y1: top, y2: bottom }); };
   const rope = (col: number, top: number, bottom: number): void => { ropes.push({ x: at(col), y1: top, y2: bottom }); };
-  const npc = (kind: Npc['kind'], x: number, y: number): void => {
+  // the folk who stand outdoors: the shopkeeper and the sages keep their own
+  // buildings (see `building`)
+  const npc = (kind: OutdoorNpc, x: number, y: number): void => {
     if (kind === 'chairs' && !hasChairs(town) && !castle) return;
-    const sage = sageJob(town);
-    if (kind === 'sage' && !sage) return; // each sage stands only in his own town
-    const name = kind === 'sage' ? sageName(sage!)
-      : { shop: 'SHOP', stylist: 'STYLIST', board: 'QUESTS', pets: 'PETS', chairs: 'CHAIRS' }[kind];
+    const name = { stylist: 'STYLIST', board: 'QUESTS', pets: 'PETS', chairs: 'CHAIRS' }[kind];
     npcs.push({ x, y, kind, name });
   };
   const deco = (kind: DecorKind, x: number, y: number, flip = false): void => { decor.push({ x, y, kind, ...(flip ? { flip } : {}) }); };
@@ -306,10 +315,17 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     const place: Place = to ? { town, ward: to } : { town };
     gates.push({ ...P(x, G, place, placeName(place)), gate: true });
   };
-  const shop = (x: number, y: number): void => {
-    deco('shop', x, y);
-    const inside: Place = { town, ...(ward ? { ward } : {}), room: 'shop' };
-    gates.push({ ...P(x, y, inside, ROOM_NAMES.shop), w: DOOR_W, gate: true });
+  /** A building whose doorway leads into one of the town's rooms. */
+  const building = (room: Room, x: number, y: number): void => {
+    deco(ROOM_FACADES[room], x, y);
+    const inside: Place = { town, ...(ward ? { ward } : {}), room };
+    gates.push({ ...P(x, y, inside, ROOM_NAMES[room]), w: DOOR_W, gate: true });
+  };
+  const shop = (x: number, y: number): void => building('shop', x, y);
+  const sage = (x: number, y: number): boolean => {
+    const job = sageJob(town);
+    if (job) building(SAGE_ROOMS[job], x, y);
+    return !!job;
   };
   // The dummy stands on its own low ledge against the right wall (clear of the
   // minimap up in the corner), one tile up a step and a short ladder. It is
@@ -325,7 +341,7 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   const dummyLadder: Climbable = { x: at(COLS - 1), y1: perchTop, y2: stepTop };
 
   // The plan's decks, climbs, NPCs and decor, and where its way down sits.
-  const downAt = buildPlan(plan, { G, T, level, at, ladder, rope, npc, deco, gate, shaped, shop });
+  const downAt = buildPlan(plan, { G, T, level, at, ladder, rope, npc, deco, gate, shaped, shop, sage });
   // ways up, one per area that starts here, each labelled with where it leads
   // and the level of the enemies on the first floor: along the ground (see
   // doorX), or where the plan puts them (a castle's gates hold its ground).

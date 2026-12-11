@@ -72,8 +72,8 @@ export interface Path {
 }
 
 /** A room inside a town (#1479): its own small floor, entered through a
- *  building's doorway portal. The shop is the one so far. */
-export type Room = 'shop';
+ *  building's doorway portal. The shop, and each sage's own hall (#1480). */
+export type Room = 'shop' | 'hall' | 'library' | 'sanctum';
 export type Place = { town: string; ward?: string; room?: Room } | { path: string; floor: number };
 
 // Towns in map order (left branches first): the order picks each town's
@@ -246,7 +246,7 @@ export function cleanPlace(v: unknown): Place | null {
   if (typeof o.town === 'string') {
     if (!isTownId(o.town)) return null;
     const ward = typeof o.ward === 'string' && townById(o.town).wards?.some((w) => w.id === o.ward) ? o.ward : undefined;
-    const room = o.room === 'shop' ? o.room : undefined;
+    const room = typeof o.room === 'string' && o.room in ROOM_NAMES ? o.room as Room : undefined;
     return { town: o.town, ...(ward ? { ward } : {}), ...(room ? { room } : {}) };
   }
   const path = typeof o.path === 'string' ? pathById(o.path) : undefined;
@@ -265,7 +265,9 @@ export const areaOf = (p: Place): string => (isTown(p) ? townArea(p.town) : path
 export const isIcy = (p: Place): boolean => !isTown(p) && !!pathById(p.path)?.icy;
 
 /** What a room is called, after its town's name ("Saltwick Port Shop"). */
-export const ROOM_NAMES: Record<Room, string> = { shop: 'Shop' };
+export const ROOM_NAMES: Record<Room, string> = { shop: 'Shop', hall: 'Training Hall', library: 'Library', sanctum: 'Storm Sanctum' };
+/** The room each sage keeps, by the job he advances you to (#1480). */
+export const SAGE_ROOMS: Record<number, Room> = { 2: 'hall', 3: 'library', 4: 'sanctum' };
 /** What players call a place: "Whispering Woods 3", or the town's name. */
 export const placeName = (p: Place): string => {
   if (!isTown(p)) return areaOf(p);

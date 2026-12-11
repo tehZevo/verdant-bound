@@ -918,8 +918,10 @@ describe('the shop', () => {
 });
 
 describe('the sage', () => {
-  /** The town's sage (Mossgate has the Windrunner sage, see #1305). */
+  /** The town's sage (Mossgate has the Windrunner sage, see #1305), in his
+   *  Library (#1480). */
   const coach = () => game.floor.npcs!.find((n) => n.kind === 'sage')!;
+  const LIBRARY = { town: 'mossgate', room: 'library' } as const;
 
   beforeEach(() => {
     release();
@@ -932,7 +934,7 @@ describe('the sage', () => {
   });
 
   it('Up beside the sage opens his three services', () => {
-    gotoPlace({ town: 'mossgate' });
+    gotoPlace(LIBRARY);
     standAt(coach());
     tap('up');
     expect(trainer.open).toBe(true);
@@ -945,7 +947,7 @@ describe('the sage', () => {
   });
 
   it('taking the advance closes the sage dialog, so the jobUp plays over the world (#1551)', () => {
-    gotoPlace({ town: 'mossgate' });
+    gotoPlace(LIBRARY);
     standAt(coach());
     player.job = JOBS[1]; // Fleetfoot: the Windrunner sage's job is the next on the ladder
     player.level = 30;
@@ -965,7 +967,7 @@ describe('the sage', () => {
   });
 
   it('a reset zeroes the skills and restores the SP this level is worth', () => {
-    gotoPlace({ town: 'mossgate' });
+    gotoPlace(LIBRARY);
     standAt(coach());
     player.level = 12;
     player.job = JOBS[1]; // Fleetfoot: the 2nd job, worth 4 SP
@@ -988,7 +990,7 @@ describe('the sage', () => {
   });
 
   it('RESTAT takes the stat points back and keeps the skills', () => {
-    gotoPlace({ town: 'mossgate' });
+    gotoPlace(LIBRARY);
     standAt(coach());
     player.level = 12;
     player.job = JOBS[1];
