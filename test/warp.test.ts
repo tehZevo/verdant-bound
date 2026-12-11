@@ -6,6 +6,7 @@ import { nextPlace, placeKey, placeWithFloor } from '../src/world';
 import { clearSave, load, save } from '../src/save';
 import { WARP_FEE, closeWarp, warpRows, warpScroll, warpUi } from '../src/warp';
 import { confirmUi } from '../src/confirm';
+import { portalTint } from '../src/drawworld';
 import type { Portal } from '../src/types';
 
 const DRIFTWOOD = { town: 'driftwood' };
@@ -50,6 +51,14 @@ describe('the warp pedestal', () => {
     expect(warpRows().map((r) => r.label)).toEqual(['Mossgate Village', 'Saltwick Port']);
     expect(warpRows()[0].to).toEqual({ town: 'mossgate' });
     expect(warpRows()[0].price).toBe(WARP_FEE);
+  });
+
+  it('a pedestal with nowhere to warp to is sealed: greyed out and Up does nothing', () => {
+    game.visited = ['driftwood']; // the town a run starts in: no other town to warp to
+    expect(portalTint(game.floor.portals.find((q) => q.warp)!)).toBe('grayscale(1) brightness(0.55)');
+    atThePedestal();
+    tap('up');
+    expect(warpUi.open).toBe(false);
   });
 
   it('Z on a town pays the fee and warps you there', () => {

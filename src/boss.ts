@@ -5,6 +5,7 @@ import { game, mobDmg, mobHp, player, spawnMob } from './state';
 import { areaMobs } from './floor';
 import { qAttack } from './castrules';
 import { areaOf, isPathEnd } from './world';
+import { warpRows } from './warp';
 import { mobExp, passiveBonus } from './progress';
 import { gearDef, wornScroll } from './gear';
 import { feedMsg } from './feed';
@@ -299,7 +300,9 @@ export function bossDown(m: Mob, drop: (m: Mob) => void): void {
   feedMsg(`${m.name} defeated`);
 }
 
-/** Can a portal be used? Ways up stay sealed while the boss stands. */
+/** Can a portal be used? Ways up stay sealed while the boss stands, and the
+ *  warp pedestal stays sealed while there is nowhere to warp to. */
 export function portalOpen(p: Portal): boolean {
+  if (p.warp) return warpRows().length > 0;
   return !!p.down || !bossAlive();
 }
