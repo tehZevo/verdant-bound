@@ -5,7 +5,7 @@ import { EMOTES } from './emotes';
 import { netEmote } from './net';
 import { bump } from './achievements';
 import { CAM, P, SKILL_ORDER, slotOf } from './config';
-import { cameraTarget, gainExp, game, gotoPlace, player, READY_FLASH, spawnWave } from './state';
+import { cameraTarget, gainExp, game, gotoPlace, player, READY_FLASH, spawnWave, tickInvasion } from './state';
 import { pressed } from './input';
 import { openDeath } from './deathui';
 import { getPlayerDeath, setPlayerDeath, updateCorpses, updatePlayerDeath } from './deaths';
@@ -117,9 +117,11 @@ function keyInput(): boolean {
 }
 
 /** Enemy waves run on the fixed step so headless tests stay deterministic;
- *  other players' kills in this instance make waves come faster. */
+ *  other players' kills in this instance make waves come faster. The invasion
+ *  clock rides along (see state.tickInvasion). */
 function tickWaves(dt: number): void {
   decayBoost(dt);
+  tickInvasion(dt);
   game.waveT += dt * waveRate();
   if (game.waveT >= P.WAVE_EVERY) { game.waveT = 0; spawnWave(); }
 }

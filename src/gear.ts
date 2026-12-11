@@ -1,4 +1,4 @@
-import { GEAR_POOL, P, POTION_POOL } from './config';
+import { GEAR_POOL, INVASION, P, POTION_POOL } from './config';
 import { MAX_LEVEL, recalcStats, statTotal } from './progress';
 import { COIN_LIFE, coinOnce, fallDrop, flight, potionStock, queueDrop, type DropFlight } from './economy';
 import { addGear, addPotion, addTrophy, CARRY_MAX, clearInventory, invFull, inventory, itemLabel, potionCount, type FloorItem } from './inventory';
@@ -166,11 +166,12 @@ export interface GearDrop {
   t: number;
 }
 
-/** The table one kill rolls: the game's three rates, a boss's multiplied. */
+/** The table one kill rolls: the game's three rates, a boss's multiplied, and
+ *  an invasion's on top of both (see INVASION in config.ts). */
 export const dropTable = (m: Mob): LootRates => {
   const r = P.LOOT_RATES;
-  if (!m.boss) return r;
-  return { trophy: r.trophy * P.BOSS_LOOT_MULT, gear: r.gear * P.BOSS_LOOT_MULT, potion: r.potion * P.BOSS_LOOT_MULT };
+  const mult = (m.boss ? P.BOSS_LOOT_MULT : 1) * (game.invasion ? INVASION.DROP_MULT : 1);
+  return { trophy: r.trophy * mult, gear: r.gear * mult, potion: r.potion * mult };
 };
 
 export const gearDrops: GearDrop[] = [];
