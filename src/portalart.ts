@@ -63,7 +63,7 @@ export const portalGrid = (f = 0): Grid => padGrid(SPIRAL, f);
    green, with snow settled on its head. */
 
 /** The festive spiral's two halves, muted: a dusty brick and a soft pine. */
-const FESTIVE_RED = '#a2454c', FESTIVE_GREEN = '#4d7a58';
+const FESTIVE_RED = '#c06068', FESTIVE_GREEN = '#6a9a74';
 
 /** Mix two hex colours: t 0 takes `a`, t 1 takes `b`. */
 function mixHex(a: string, b: string, t: number): string {
@@ -77,7 +77,7 @@ function mixHex(a: string, b: string, t: number): string {
  *  slow spiral in which the red melts into the green — no hard bands, no
  *  gold — round a soft white light (#1677). */
 const FESTIVE: PadLook = {
-  rimDark: '#2c4a38', rim: '#96434a', ring: '#3c6248', ringLit: '#6a9478',
+  rimDark: '#3a5c46', rim: '#b45a62', ring: '#527a5e', ringLit: '#88b294',
   inside: (dx, dy, r, f) => {
     const turn = (f / PORTAL_FRAMES) * (Math.PI * 2 / 3); // three arms, as the blue one's
     const arm = 0.5 + 0.5 * Math.cos(3 * (Math.atan2(dy, dx) - turn + r * 5));
