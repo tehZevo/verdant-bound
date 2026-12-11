@@ -23,12 +23,12 @@ export const DECOR_SIZE: Record<DecorKind, { w: number; h: number }> = {
   sign: { w: 14, h: 18 }, awning: { w: 28, h: 30 }, fence: { w: 32, h: 10 },
   banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
   fountain: { w: 40, h: 24 }, brazier: { w: 10, h: 22 }, hedge: { w: 20, h: 20 },
-  cypress: { w: 20, h: 40 },
+  cypress: { w: 20, h: 40 }, dais: { w: 64, h: 17 },
 };
 /** Frames of each piece's ambient animation (1: still), and its frame rate. */
 export const DECOR_FRAMES: Record<DecorKind, number> = {
   house: 1, tower: 1, lamp: 4, bench: 1, crate: 1, barrel: 1, flowers: 4, well: 1, sign: 4, awning: 4, fence: 1,
-  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1,
+  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1, dais: 1,
 };
 export const DECOR_FPS = 4;
 /** Chimney smoke over a house: its frames, size, and where it sits on the house (its bottom-left). */
@@ -318,11 +318,48 @@ const paintCypress: Decor = (p) => {
   }
 };
 
+/** The dais (#1547): a low stone platform a tile high that a town's warp and
+ *  its arrivals share (a rest's way down instead of the warp). Dressed blocks
+ *  in two staggered courses under a lit capstone lip, a little moss in the
+ *  seams. It stands over the plinth tiles you walk on, a pixel proud of them
+ *  on top so the lip reads. */
+/** The dais's own stone: darker and colder than the town's ash, a little
+ *  violet, near-black mortar; faint runes cut in the blocks. */
+const DAIS = { lip: '#706a84', face: '#4c4760', body: '#3a3549', dark: '#272331', mortar: '#15131b', rune: '#6c4f9a', moss: '#3f5238' };
+const paintDais: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.dais, top = 1;
+  // the outline, its top corners worn round (in 3px, then 1px, then square)
+  // and its top edge chipped here and there (a chip drops the edge a pixel)
+  const CHIPS = [13, 14, 38, 51];
+  for (let x = 3; x < w - 3; x++) if (!CHIPS.includes(x)) p(x, top, OUT, 1, 1);
+  p(1, top + 1, OUT, 2, 1); p(w - 3, top + 1, OUT, 2, 1);
+  p(0, top + 2, OUT, w, h - top - 2);
+  // the capstone: a dim lip following the worn edge, then its shaded face
+  p(3, top + 1, DAIS.lip, w - 6, 1);
+  p(1, top + 2, DAIS.face, w - 2, 2); p(1, top + 2, DAIS.lip, 2, 1); p(w - 3, top + 2, DAIS.lip, 2, 1);
+  for (const x of CHIPS) p(x, top + 1, OUT, 1, 1), p(x, top + 2, DAIS.lip, 1, 1);
+  p(1, top + 4, DAIS.dark, w - 2, 1);
+  for (let x = 17; x < w - 1; x += 16) p(x, top + 2, DAIS.mortar, 1, 2); // the capstone's joints
+  // two courses of blocks, staggered, mortar between
+  const course = (y: number, hgt: number, off: number): void => {
+    p(1, y, DAIS.body, w - 2, hgt);
+    p(1, y, DAIS.face, w - 2, 1); // each block's top edge
+    for (let x = off; x < w - 1; x += 12) p(x, y, DAIS.mortar, 1, hgt);
+  };
+  course(top + 5, 5, 6);
+  p(1, top + 10, DAIS.mortar, w - 2, 1);
+  course(top + 11, 4, 12);
+  p(1, h - 1, DAIS.dark, w - 2, 1); // its foot in shadow
+  // faint runes cut in the upper course, one block in two
+  for (const x of [10, 34, 58]) { p(x, top + 7, DAIS.rune, 1, 2); p(x + 1, top + 7, DAIS.rune, 1, 1); p(x + 2, top + 8, DAIS.rune, 1, 1); }
+  for (const [x, y] of [[4, top + 10], [27, top + 15], [51, top + 10]]) p(x, y, DAIS.moss, 2, 1); // dark moss in the seams
+};
+
 export const DECOR: Record<DecorKind, Decor> = {
   house: paintHouse, tower: paintTower, lamp: paintLamp, bench: paintBench, crate: paintCrate,
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
   banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
-  cypress: paintCypress,
+  cypress: paintCypress, dais: paintDais,
 };
 
 /* ---- Emissive pixels: the day/night cycle's light mask ----

@@ -25,9 +25,9 @@ export const townPlanFor = (town: string, ward?: string): TownPlan =>
  * layout, not random, and no enemies. Ways up stand at the right end of the
  * ground, stepping back from it where a town has more than one (none at the
  * top of a branch); the way down to the town below stands
- * on the ground where the warp pedestal stands in a rest — a full town's way
- * back is the pedestal itself, so it keeps no free-standing way down. Players
- * arrive on the ground at its left end. The layout is one of TOWN_PLANS, by area id:
+ * on the dais where a full town's warp stands — a full town's way back is
+ * the warp itself, so it keeps no free-standing way down. Players arrive on
+ * the dais (#1547). The layout is one of TOWN_PLANS, by area id:
  *  - plaza: two decks over the ground (a balcony over the west one), the way down on the east one;
  *  - loft: the two decks, plus a loft over the west deck's right side holding the way down;
  *  - market: two stall decks either side, a bridge between them up top;
@@ -135,7 +135,7 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
  *  town's ways up stand). They
  *  loop: going right runs square, market, keep, square...; going left, back.
  *  - gate (the main square): the quest board and the stylist, the warp
- *    pedestal, a fountain and a knight statue;
+ *    dais, a fountain and a knight statue;
  *  - market: the shop and the chair merchant on stall terraces, a humped
  *    bridge of lanterns over them;
  *  - keep: a brick arch over a statue on a two-step dais, ramparts either side
@@ -161,7 +161,7 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
     shaped(4, '111' + '2'.repeat(4) + '111', up(1), 10); // cols 4-13: long steps, one block
     const deck = slab(4, 10, up(6), 2), look = slab(5, 4, up(7), 1);
     ladder(13, deck.top, up(1));
-    // the middle is the square (the warp pedestal finds its clear ground there);
+    // the middle is the square (the dais finds its clear ground there);
     // east: a deck ramping down to a hop at its east end (written out, so the
     // slope stays there: cols 23-28 flat, 29-30 the slope, 31 the hop), the
     // house standing straight on it, a long walkway high over it
@@ -225,9 +225,9 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
  *  in the open where the shop's deck and house stood (#1533), and nothing else
  *  to climb — a stop to buy and sit, not a place to tour. The shop is its one
  *  service: no quest board (quests live in the full towns), no sage, stylist
- *  or chair merchant. The ways up stand on the ground below, and so does the
- *  town's one way down, on the clear ground where a full town's warp pedestal
- *  would stand (#1310 — the rest has no pedestal, no warp). */
+ *  or chair merchant. The ways up stand on the ground below; the town's one
+ *  way down stands on the dais, where a full town's warp would (#1310, #1547
+ *  — the rest has no warp). */
 function buildRest(k: TownKit): { x: number; y: number } {
   const { G, T, at, npc, deco } = k;
   npc('shop', at(11) + 4, G);
@@ -248,7 +248,7 @@ const PERCH_W = 3;
 
 export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // A rest is half the width of a full floor (#1538): the world's width is
-  // set before anything is laid out, so the ground, the doors, the pedestal
+  // set before anything is laid out, so the ground, the doors, the dais
   // scan and the dummy all read the narrower map.
   const plan = townPlanFor(town, ward), castle = plan.startsWith('castle-');
   WORLD.w = plan === 'rest' ? REST_W : FLOOR_W;
@@ -319,62 +319,94 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // a way down to the town below, once per distinct town: the two areas of a gap
   // both climb down to the same start town, so a second way down would be a
   // duplicate door (the start town is the bottom of the world: none). Only
-  // rests keep one, free-standing on the clear column the pedestal scan below
-  // finds (#1310) — a full town's way back is its warp pedestal (#1476), so
+  // rests keep one, on the dais the scan below
+  // finds (#1310) — a full town's way back is its warp (#1476), so
   // the plan's spot on the highest level goes unused there.
   const rest = plan === 'rest';
   const downTowns = rest
     ? [...new Set((main ? pathsInto(town) : []).map((p) => p.from[0]))]
     : [];
-  // The warp pedestal: a plinth four tiles wide and one high in the middle of
-  // the square. You can jump up onto it and stand there, and it is the town's
-  // one way to travel town to town (the ways up only lead up: see usePortal).
-  // It takes the first four columns the rest of the town leaves clear, so it
-  // never stands inside a deck, under a climb, on top of a person, or on the
-  // same patch of ground as one of the town's other ways in and out. A rest
-  // drops the pedestal and warp (#1310) but runs the same scan, for the clear
-  // column its way down then takes.
-  const WIDTH = 4;
+  // The dais (#1547): a stone platform four tiles wide and one high in the
+  // middle of the square, that the town's warp and its arrivals share. You
+  // can jump up onto it; the warp spans it (the town's one way to travel town
+  // to town: the ways up only lead up, see usePortal) and players arrive on
+  // it (standing in a portal does nothing until you press up). A rest has no
+  // warp (#1310): its way down stands where the warp would. The dais takes the clear columns nearest the
+  // middle that the rest of the town leaves, so it never stands inside a deck, under a
+  // climb, on top of a person, or on the same patch of ground as one of the
+  // town's other ways in and out.
   /** The warp's trigger reaches this far past the plinth on each side, so
    *  clearance is measured over the wider of the two. */
   const REACH = 10;
-  const taken = (col: number): boolean => {
-    const lo = col * T - REACH, hi = lo + WIDTH * T + 2 * REACH;
-    // Anything standing in the span counts: a deck, a climb that starts on the
-    // ground (the ones you drop off), a person (who takes a body's width either
-    // side), or another door (a way up by its own width, the way down by the
-    // width it wears where it stands).
+  /** Room a player needs standing on the dais: their 24px and a little. */
+  const HEADROOM = 28;
+  const taken = (col: number, width: number): boolean => {
+    const lo = col * T - REACH, hi = lo + width * T + 2 * REACH;
+    // Anything fixed in the span counts: a deck too low to stand under on the
+    // dais (a player's height and a little: HEADROOM), a climb that starts on the
+    // ground (the ones you drop off), a person (who takes a body's width
+    // either side), or another door (a way up by its own width, the way down
+    // by the width it wears where it stands).
     const overlaps = (from: number, to: number): boolean => to > lo && from < hi;
     const doorSpans = [...ups.map((p) => [p.x - p.w / 2, p.x + p.w / 2]), ...gates.map((p) => [p.x - p.w / 2, p.x + p.w / 2])];
-    return platforms.some((p) => p !== ground && p.y < G && overlaps(p.x, p.x + T))
+    return platforms.some((p) => p !== ground && p.y < G && p.y + p.h > G - T - HEADROOM && overlaps(p.x, p.x + T))
       || [...ladders, ...ropes, dummyLadder].some((c) => c.y2 >= G - T && overlaps(c.x - 17, c.x + 17))
       || npcs.some((n) => overlaps(n.x - NPC_R, n.x + NPC_R))
       || doorSpans.some(([from, to]) => overlaps(from, to));
   };
-  const centre = Math.floor(COLS / 2) - (WIDTH >> 1);
-  const pedCol = (() => {
+  /** The clear run nearest the middle that is `width` columns wide, if any. */
+  const clearCol = (width: number): number | undefined => {
+    const centre = Math.floor(COLS / 2) - (width >> 1);
     for (let d = 0; d <= COLS; d++)
       for (const c of d ? [centre + d, centre - d] : [centre])
-        if (c >= 0 && c + WIDTH <= COLS && !taken(c)) return c;
-    return centre;
-  })();
+        if (c >= 0 && c + width <= COLS && !taken(c, width)) return c;
+    return undefined;
+  };
+  const WIDTH = 4;
+  const daisCol = clearCol(WIDTH) ?? Math.floor(COLS / 2) - (WIDTH >> 1);
   // `plinth` is one tile tall, so its top is a single step up from the ground
-  const pedestalTop = G - T, pedestalX = pedCol * T;
+  const daisTop = G - T, daisX = daisCol * T, warpX = daisX + (WIDTH * T) / 2;
+  const hasDais = main || rest;
+  let arrive: Platform[] | undefined;
+  if (hasDais) {
+    const daisShape = makeShape('plinth', daisX, daisTop, WIDTH, false, rng), id = ++blockId;
+    // the dais decor draws them: they stay solid, but are not drawn as tiles
+    daisShape.tiles.forEach((t) => { t.block = id; t.bare = true; });
+    platforms.push(...daisShape.tiles);
+    arrive = daisShape.tiles.filter((t) => t.y === daisTop);
+    deco('dais', daisX + (WIDTH * T) / 2, G);
+  }
   let pedestal: Portal | null = null;
   if (!rest && (!castle || plan === 'castle-gate')) {
-    const pedestalShape = makeShape('plinth', pedestalX, pedestalTop, WIDTH, false, rng);
-    pedestalShape.tiles.forEach((t) => { t.block = ++blockId; });
-    platforms.push(...pedestalShape.tiles);
-    pedestal = { ...P(pedestalX + (WIDTH * T) / 2, pedestalTop, { town }, 'Warp'), w: WIDTH * T, warp: true };
+    pedestal = { ...P(warpX, daisTop, { town }, 'Warp'), w: WIDTH * T, warp: true };
   }
-  // The way down(s): only rests keep them (#1476), on the ground at the
-  // column the scan above cleared. Each is drawn in red, the way-back tint
-  // (#1313), wherever it stands.
+  // The way down(s): only rests keep them (#1476), on the dais where a full
+  // town's warp stands. Each is drawn in red, the way-back tint (#1313).
   const down: Portal[] = downTowns.map((id, i) => ({
-    ...P(pedestalX + (WIDTH * T) / 2 + i * 44, G, { town: id }, placeName({ town: id })),
+    ...P(warpX + (i - (downTowns.length - 1) / 2) * 44, daisTop, { town: id }, placeName({ town: id })),
     down: true,
   }));
-  if (down.length) deco('sign', down[0].x - 30, down[0].y);
+  if (down.length) deco('sign', daisX - 10, G);
+  // Where no clear run is left the dais goes in the middle anyway, and anyone
+  // the plan stood there steps off it: to the nearest spot either side that
+  // is clear of the dais and the warp's reach, every climb, every door on
+  // the ground and everyone else.
+  if (hasDais) {
+    const lo = daisX - REACH - NPC_R, hi = daisX + WIDTH * T + REACH + NPC_R;
+    const climbs = [...ladders, ...ropes, dummyLadder];
+    const clear = (n: Npc, x: number): boolean => x - NPC_R >= 0 && x + NPC_R <= WORLD.w
+      && (x <= lo || x >= hi)
+      && !climbs.some((c) => c.y2 >= G && Math.abs(c.x - x) < NPC_R + T / 2)
+      && ![...ups, ...gates].some((p) => p.y === G && Math.abs(p.x - x) < NPC_R + p.w / 2)
+      && !npcs.some((o) => o !== n && o.y === G && Math.abs(o.x - x) < 2 * NPC_R);
+    for (const n of npcs) {
+      if (n.y !== G || n.x <= lo || n.x >= hi) continue;
+      for (let d = 0; d < WORLD.w; d += T / 2) {
+        const spot = [lo - d, hi + d].sort((a, b) => Math.abs(a - n.x) - Math.abs(b - n.x)).find((x) => clear(n, x));
+        if (spot !== undefined) { n.x = spot; break; }
+      }
+    }
+  }
   // A way up or down you cannot reach because someone is standing in it is the
   // worst kind of town furniture, and the plans place their people by eye. The
   // way down's spot is the plan's own return value, so this settles it once
@@ -394,7 +426,7 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   return {
     ...(hasDummy ? { dummy: { x: (COLS - PERCH_W) * T + 4, y: perchTop } } : {}),
     place: ward ? { town, ward } : { town }, town: true, w: WORLD.w, h: GEN_H, layout: plan,
-    platforms, ladders, ropes, spawns: [],
+    platforms, ladders, ropes, spawns: [], ...(arrive ? { arrive } : {}),
     portal: ups[0] ?? down[0] ?? gates[0] ?? pedestal!,
     portals: [...ups, ...gates, ...(pedestal ? [pedestal] : []), ...down],
     npcs, decor,

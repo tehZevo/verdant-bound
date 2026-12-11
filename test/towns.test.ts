@@ -314,10 +314,14 @@ describe('every town', () => {
     expect(bad).toEqual([]);
   });
 
-  it('players arrive on the left of every town and rest stop (#1530)', () => {
+  it('players arrive on the dais in every town and rest stop (#1547)', () => {
     for (const id of towns) {
       gotoPlace({ town: id });
-      expect(player.x, id).toBeLessThan(WORLD.w / 2);
+      const dais = game.floor.arrive!;
+      const feet = player.x + player.w / 2;
+      const onIt = dais.some((t) => feet >= t.x && feet < t.x + t.w);
+      expect(onIt, id).toBe(true);
+      expect(player.y + player.h, id).toBe(dais[0].y);
     }
   });
 
@@ -404,14 +408,14 @@ describe('the map of towns and paths', () => {
     }
   });
 
-  it('a rest has no warp pedestal: its one way down stands free on the ground', () => {
+  it('a rest has no warp: its one way down stands on the dais (#1547)', () => {
     for (const t of TOWNS.filter((q) => q.rest)) {
       gotoPlace({ town: t.id });
       const f = game.floor;
       expect(f.portals.some((p) => p.warp), t.name).toBe(false);
       const downs = f.portals.filter((p) => p.down);
       expect(downs.length, t.name).toBe(1); // one door only
-      expect(downs[0].y, t.name).toBe(ground().y);
+      expect(downs[0].y, t.name).toBe(f.arrive![0].y);
       // and it goes to the town below in the layout, like every way down
       expect(placeKey(downs[0].to), t.name).toBe(placeKey({ town: pathsInto(t.id)[0].from[0] }));
     }
