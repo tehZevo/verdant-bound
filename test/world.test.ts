@@ -10,7 +10,7 @@ import { net } from '../src/net';
 import { grip, ICE_GRIP } from '../src/move';
 import { coinValue, drops } from '../src/economy';
 import { gear, gearFor } from '../src/gear';
-import { cleanPlace, isIcy, isTown, mobLevel, pathById, PATHS, pathsInto, placeKey, START, START_TOWN, townDepth, TOWNS } from '../src/world';
+import { cleanPlace, isIcy, isTown, mobLevel, pathById, PATHS, pathsInto, placeKey, relatedAreas, START, START_TOWN, townDepth, TOWNS } from '../src/world';
 import { forgetDiscoveries, pathFound } from '../src/discovery';
 import { FLOOR_H, hereOnMap, MAP, mapUi, shownStops } from '../src/worldmap';
 import { move, openPause } from '../src/pausemenu';
@@ -1427,5 +1427,27 @@ describe('the continuous ground terrain', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+});
+
+// The world graph's related-area utility (see relatedAreas in world.ts).
+describe('related areas', () => {
+  it("a floor's related areas are its map neighbours, never itself", () => {
+    const rel = relatedAreas({ path: 'woods', floor: 1 });
+    // the areas on the other side of Saltwick Port and of Reedmouth Village
+    expect(rel).toContain('Sunlit Shore');
+    expect(rel).toContain('Sunny Meadows');
+    expect(rel).toContain('Echoing Caves');
+    expect(rel).not.toContain('Whispering Woods');
+  });
+
+  it("a town's related areas are the areas its ways lead to", () => {
+    // Driftwood's only way is the Shore; its neighbour across Saltwick is the Woods
+    expect(relatedAreas({ town: 'driftwood' })).toEqual(['Whispering Woods']);
+  });
+
+  it('every area has a map neighbour', () => {
+    for (const p of PATHS)
+      expect(relatedAreas({ path: p.id, floor: 1 }).length, p.name).toBeGreaterThan(0);
   });
 });

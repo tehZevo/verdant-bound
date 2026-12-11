@@ -168,8 +168,7 @@ function pathNeighbours(p: Path): Path[] {
 
 /** The areas related to a place's own: the areas of the paths that touch its
  *  town — a floor's own path, or a town's ways up and down — and the paths
- *  meeting those at a no-stop seam. Its own area is never among them.
- *  Invasions field their elites from these (see #1578). */
+ *  meeting those at a no-stop seam. Its own area is never among them. */
 export function relatedAreas(p: Place): string[] {
   const own = areaOf(p);
   const touching: Path[] = isTown(p)

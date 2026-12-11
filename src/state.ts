@@ -1,6 +1,6 @@
 import { CAM, ELITE, FX_DUR, INVASION, MOB_BY_NAME, MOB_TYPES, P, SKILLS, SKILL_ORDER, startsLearned, TILE, WORLD } from './config';
-import { areaOf, isIcy, isTown, pathById, relatedAreas, samePlace, sageTown, START, type Place } from './world';
-import { areaMobs, generateFloor } from './floor';
+import { areaOf, isIcy, isTown, pathById, samePlace, sageTown, START, type Place } from './world';
+import { generateFloor } from './floor';
 import { expToNext, jobForLevel, mobExp, nextJob, recalcStats, SKILL_PICK_EVERY, statsForLevel } from './progress';
 import { baseWatt } from './gear';
 import { FEED_ITEM, feedMsg } from './feed';
@@ -91,8 +91,8 @@ export const game = {
   time: 0,
   /** Seconds since the last enemy wave. */
   waveT: 0,
-  /** The running invasion (see startInvasion): the related area whose elites
-   *  flood this floor, their roster, and the seconds it has left. */
+  /** The running invasion (see startInvasion): the floor's own area, the
+   *  elite roster that floods it (#1623), and the seconds it has left. */
   invasion: null as { area: string; mobs: MobType[]; t: number } | null,
   /** Seconds until the next invasion can strike (see tickInvasion). */
   invasionT: 0,
@@ -229,9 +229,9 @@ export function spawnWave(): void {
 }
 
 /* ---------------- invasions (#1578) ----------------
-   Now and then a floor is struck by an invasion: elites of a related area
-   (see relatedAreas in world.ts) flood its platforms, and the whole map's
-   drop rates are multiplied for its duration (see dropTable in gear.ts).
+   Now and then a floor is struck by an invasion: elites of the mobs the floor
+   itself fields (#1623) flood its platforms, and the whole map's drop rates
+   are multiplied for its duration (see dropTable in gear.ts).
    The roll is random and runs on the fixed step (see tickWaves in
    update.ts): entering a map, or an invasion ending, sets it to a grace
    period plus a random wait (#1612). A town, with no platforms of its own
@@ -255,20 +255,21 @@ function spawnInvader(mobs: MobType[]): void {
   spawnMob(z, mobs[Math.floor(Math.random() * mobs.length)], true);
 }
 
-/** An invasion strikes this floor: a flood of the invader's elites across its
- *  platforms, and the whole map's drop rates multiplied while it runs. */
+/** An invasion strikes this floor: a flood of elites of the mobs the floor
+ *  itself fields (#1623), and the whole map's drop rates multiplied while it runs. */
 function startInvasion(): void {
-  const candidates = relatedAreas(game.floor.place)
-    .map((area) => ({ area, mobs: areaMobs(area) }))
-    .filter((c) => c.mobs.length >= 2);
-  if (!game.floor.spawns.length || !candidates.length) { rollInvasion(); return; }
-  const pick = candidates[Math.floor(Math.random() * candidates.length)];
-  game.invasion = { area: pick.area, mobs: pick.mobs, t: INVASION.DUR };
-  // the flood: a surge of the invader's elites, a share of the floor's budget
+  // the floor's own roster: the enemy types its spawn zones field, resolved
+  const mobs = [...new Set(game.floor.spawns.flatMap((z) => z.types))]
+    .map((n) => MOB_BY_NAME[n])
+    .filter((m): m is MobType => m !== undefined);
+  if (mobs.length < 2) { rollInvasion(); return; }
+  const area = areaOf(game.floor.place);
+  game.invasion = { area, mobs, t: INVASION.DUR };
+  // the flood: a surge of the invaders' elites, a share of the floor's budget
   const n = Math.max(INVASION.FLOOD_MIN, Math.round(floorBudget() * INVASION.FLOOD_FRAC));
-  for (let i = 0; i < n; i++) spawnInvader(pick.mobs);
-  bannerMsg('AN INVASION!', `${pick.area.toUpperCase()} ELITES - ${INVASION.DROP_MULT}x LOOT`);
-  feedMsg(`Elites of ${pick.area} flood the floor!`);
+  for (let i = 0; i < n; i++) spawnInvader(mobs);
+  bannerMsg('AN INVASION!', `${area.toUpperCase()} ELITES - ${INVASION.DROP_MULT}x LOOT`);
+  feedMsg(`Elites of ${area} flood the floor!`);
 }
 
 /** The invasion clock, on the fixed step: while no invasion runs, a random

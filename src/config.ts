@@ -500,10 +500,10 @@ export const DUMMY_DPS = { GAP: 2, MIN_T: 1, BEST_MIN: 3 } as const;
 export const ELITE = { CHANCE: 1 / 25, SCALE: 1, SPD: 1.2, HP: 5, DMG: 1.5, EXP: 5, COINS: 5 } as const; // rarer, tougher, quicker, richer: 1/25, the same size, 20% faster, 5x HP, 1.5x damage, 5x EXP, 5 piles (#1022)
 
 /* ---------------- invasions (#1578) ----------------
-   Now and then a floor is struck by an invasion: elites of a related area
-   (see relatedAreas in world.ts) flood its platforms, and the whole map's
-   drop rates are multiplied while they run. The roll is random — there is
-   no summon item — and the waves return to normal once the duration is up. */
+   Now and then a floor is struck by an invasion: elites of the mobs the floor
+   itself fields (#1623) flood its platforms, and the whole map's drop rates
+   are multiplied while they run. The roll is random — there is no summon
+   item — and the waves return to normal once the duration is up. */
 export const INVASION = {
   GRACE: 60,       // s after entering a map, or an invasion ending, before the countdown starts (#1612)...
   EVERY: [120, 300] as [number, number], // ...then s until the strike (random within the range)
