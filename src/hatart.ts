@@ -197,19 +197,19 @@ export const HATS: HatDef[] = [
   // white pom, over a white fur brim. Santa's shop sells it for snowflakes,
   // not a stylist (see event): its price here is 0, so once bought it is
   // yours to put on for nothing, any time of year.
-  { name: 'JOLLY HAT', price: 0, event: true, pal: { r: '#d8303a', R: '#a02028', w: '#ffffff', W: '#d8e0ec' }, left: -8, top: -3, herLift: 1, rows: [
-    '........ooooooo..........',
-    '......oorrrrrrroo........',
-    '....oorrrrrrrrrrroo......',
-    '...orrRRooorrrrrrrro.....',
-    '.orrRRo...orrrrrrrrro....',
-    '.oRRo.....orrrrrrrrrrro..',
-    'oooooo...orrrrrrrrrrrrro.',
-    'owwwwwo.oowwwwwwwwwwwwwoo',
-    'owwwwwwoowwwwwwwwwwwwwwwo',
-    'oWwwwwWo.oWWwwwwwwwwwWWWo',
-    '.oWWWWo..ooooooooooooooo.',
-    '..oooo...................',
+  { name: 'JOLLY HAT', price: 0, event: true, pal: { r: '#d8303a', R: '#a02028', w: '#ffffff', W: '#d8e0ec' }, left: -7, top: -3, herLift: 1, rows: [
+    '.......ooooooo..........',
+    '.....oorrrrrrroo........',
+    '...oorrrrrrrrrrroo......',
+    '..orrRRooorrrrrrrro.....',
+    '.orRRo...orrrrrrrrro....',
+    '.oRo.....orrrrrrrrrrro..',
+    'ooooo...orrrrrrrrrrrrro.',
+    'owwwwo.oowwwwwwwwwwwwwoo',
+    'owwwwwoowwwwwwwwwwwwwwwo',
+    'oWwwwWo.oWWwwwwwwwwwWWWo',
+    '.oWWWo..ooooooooooooooo.',
+    '..ooo...................',
   ], back: { left: -2, top: -3, rows: [ // the tip hangs down the back, its pom over the brim
     '.......ooooooo.......',
     '.....oorrrrrrroo.....',
