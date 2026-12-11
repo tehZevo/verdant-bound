@@ -23,6 +23,8 @@ export interface HatDef extends HatView {
   /** An event hat (#1677): bought at Santa's shop for snowflakes, never from
    *  a stylist — its price here is 0, so once bought it costs nothing to put on. */
   event?: boolean;
+  /** Pixels to lift it on her body (look.body 0), where her hair sits higher. */
+  herLift?: number;
 }
 
 const OUT = '#1b2235';
@@ -195,7 +197,7 @@ export const HATS: HatDef[] = [
   // white pom, over a white fur brim. Santa's shop sells it for snowflakes,
   // not a stylist (see event): its price here is 0, so once bought it is
   // yours to put on for nothing, any time of year.
-  { name: 'JOLLY HAT', price: 0, event: true, pal: { r: '#d8303a', R: '#a02028', w: '#ffffff', W: '#d8e0ec' }, left: -1, top: -3, rows: [
+  { name: 'JOLLY HAT', price: 0, event: true, pal: { r: '#d8303a', R: '#a02028', w: '#ffffff', W: '#d8e0ec' }, left: -1, top: -3, herLift: 1, rows: [
     '.......oooooo.........',
     '.....oorrrrrroo.......',
     '....orrrrrrrrrroo.....',

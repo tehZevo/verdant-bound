@@ -818,7 +818,7 @@ function stackOnto(x: CanvasRenderingContext2D, look: Look, f: LayerFrame, ox: n
   under.forEach(put);
   if (look.hat) {
     const h = HATS[look.hat - 1], rear = f.rear && h.back, v = hatView(h, !!f.rear);
-    x.drawImage(art(rear ? `hat/${look.hat}/back` : `hat/${look.hat}`), ox + f.head[0] + v.left, oy + f.head[1] + v.top);
+    x.drawImage(art(rear ? `hat/${look.hat}/back` : `hat/${look.hat}`), ox + f.head[0] + v.left, oy + f.head[1] + v.top - (look.body === 0 ? h.herLift ?? 0 : 0));
   }
   over.forEach(put);
 }
