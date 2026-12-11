@@ -89,3 +89,15 @@ export function tinyText(ctx: CanvasRenderingContext2D, s: string, x: number, y:
     ox += g[0].length + GAP;
   }
 }
+
+/** A world label's backdrop (#1614): a 50%-opacity black rectangle with
+ *  1px-rounded corners (each corner pixel cut, like the HP bar's frame),
+ *  standing in for the labels' old 1px shadow so names read on any art.
+ *  (x, y, w, h) is the box itself; callers pad the text's box by a pixel. */
+export function labelBackdrop(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(x + 1, y, w - 2, h);
+  ctx.fillRect(x, y + 1, w, h - 2);
+  ctx.globalAlpha = 1;
+}

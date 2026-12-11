@@ -6,7 +6,7 @@ import { labelShadow, text } from './font';
 import { keyName } from './input';
 import { CARRY_T, carrying, gearDrops, weaponWatt, armorDef, baseWatt, gearDef, type GearItem } from './gear';
 import { ICON, iconFrame, shadeIcon } from './icons';
-import { TINY_H, tinyText, tinyWidth } from './tinyfont';
+import { labelBackdrop, TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { miniRect } from './minimap';
 import { drawItemIcon, itemTile } from './itemicons';
 import { foodCount, inventory, type FloorItem, type Item, type PotionKind } from './inventory';
@@ -116,17 +116,19 @@ function drawNpc(n: Npc, near: boolean): void {
 
 /** The NPC names, drawn as a pass over the baked rigging so a name standing
  *  behind a climb is still readable (#1526), below the NPC's feet rather than
- *  above its head (#1543). Tiny font (#1545). */
+ *  above its head (#1543). Tiny font (#1545), on one translucent backdrop
+ *  behind the whole name (#1614). */
 export function drawNpcLabels(): void {
   const near = npcNear();
   for (const n of game.floor.npcs ?? []) {
     const lines = nameLines(n.name); // the prompt rides the first line (#1527)
     if (n === near) lines[0] = `UP: ${lines[0]}`;
-    labelShadow(ctx);
+    const wpx = Math.max(...lines.map((l) => tinyWidth(l)));
+    const bx = Math.round(Math.round(n.x) - wpx / 2), by = Math.round(n.y + 2);
+    labelBackdrop(ctx, bx - 1, by - 1, wpx + 2, lines.length * (TINY_H + 2));
     lines.forEach((line, i) => {
-      tinyText(ctx, line, Math.round(n.x), Math.round(n.y + 2) + i * (TINY_H + 2), n === near ? GOLD : '#e6d6ff', 'center');
+      tinyText(ctx, line, Math.round(n.x), by + i * (TINY_H + 2), n === near ? GOLD : '#e6d6ff', 'center');
     });
-    labelShadow(ctx, false);
   }
 }
 
