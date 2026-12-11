@@ -102,7 +102,7 @@ export const TOWNS: readonly Town[] = [
   { id: 'bellcourt', name: 'Bellcourt Abbey' },
   // the Christmas event's stop (#1580), through a portal in Mossgate in December;
   // last, so the towns before it keep their layouts and palettes
-  { id: 'jollyville', name: 'Jollyville', look: 'Craggy Mountains', rest: true, gate: 'mossgate' },
+  { id: 'jollyville', name: 'Jollyville', look: 'Jollyville', rest: true, gate: 'mossgate' },
 ];
 
 // The straight 1-60: twelve areas of two to five floors each (the shortest at

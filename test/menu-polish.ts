@@ -149,7 +149,7 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
   check('the Beach has its own enemies (enemy crab, blue crab, hermit crab)', ['Enemy Crab', 'Blue Crab', 'Hermit Crab'].every((n) => beach.includes(n)));
   check('every area fields at most AREA_MOB_CAP enemies', Object.keys(AREA_MOBS).every((a) => areaMobs(a).length <= AREA_MOB_CAP));
   check('every area\'s set is the mobs that name it', MAP_AREAS.every((a) => areaMobs(a).every((m) => (AREA_MOBS[a] ?? []).includes(m.n))));
-  const withOwn = MAP_AREAS.filter((a) => !['Harbor', 'Dreamwood'].includes(a)); // the Harbor is only a town, Dreamwood shares its pair
+  const withOwn = MAP_AREAS.filter((a) => !['Harbor', 'Dreamwood', 'Jollyville'].includes(a)); // the Harbor is only a town, Dreamwood shares its pair, Jollyville is the event's hub (no dungeon; its festive mobs are reskins of mobs from elsewhere)
   check('every area with its own tileset has its own enemies (two or more)', withOwn.every((a) => (AREA_MOBS[a] ?? []).length >= 2),
     withOwn.filter((a) => (AREA_MOBS[a] ?? []).length < 2).join(', '));
   let artOk = true;

@@ -156,6 +156,7 @@ export const PROPS: Record<string, Prop[]> = {
     (p) => pine(p, '#2e5a3a', '#1e4a2e', '#f4f8fc'),
     (p) => { p(8, B - 4, '#8a8a9a', 8, 4); p(9, B - 8, '#9a9aaa', 6, 4); p(10, B - 11, '#aaaabc', 4, 3); p(10, B - 12, '#f4f8fc', 4, 1); }, // a cairn
   ],
+  'Jollyville': [], // no props yet (#1580): clean packed snow
   'Endless Sky': [
     (p) => lanternPost(p, '#c8a040', '#fff0a0', '#ffffff'), // a golden lamp
     (p) => { disc(p, 12, B - 6, 6, '#ffffff'); disc(p, 7, B - 4, 4, '#f0f4fc'); disc(p, 17, B - 4, 4, '#e4ecf8'); }, // a cloud puff
@@ -243,5 +244,6 @@ export const propsFor = (area: string): Prop[] => PROPS[area] ?? PROPS.Harbor;
 /** Which prop (if any) stands on the exposed top tile at grid cell (tx, ty). */
 export function propAt(area: string, tx: number, ty: number): number | null {
   if (hash(tx, ty, 77) >= PROP_CHANCE) return null;
-  return Math.floor(hash(ty, tx, 78) * propsFor(area).length);
+  const n = propsFor(area).length;
+  return n ? Math.floor(hash(ty, tx, 78) * n) : null; // an area with no props has none
 }

@@ -19,6 +19,7 @@
 
 import { hash, ropeClamp, ropeEndLink, ropeKnot, ropeTuft, TOP_Y, type Paint, type Tileset } from './tilekit';
 import { FRONTIER } from './tilesets/frontier';
+import { FESTIVE } from './tilesets/festive';
 import { LATE } from './tilesets/late';
 import { MYSTIC } from './tilesets/mystic';
 import { NATURE } from './tilesets/nature';
@@ -273,7 +274,7 @@ const clockwork: Tileset = {
 
 export const TILESETS: Record<string, Tileset> = {
   'Sunlit Shore': beach, 'Whispering Woods': forest, 'Echoing Caves': cave, 'Clockwork Spire': clockwork,
-  ...NATURE, ...MYSTIC, ...LATE, ...FRONTIER,
+  ...NATURE, ...MYSTIC, ...LATE, ...FRONTIER, ...FESTIVE,
 };
 /** The tileset an area is drawn with (areas without their own yet use the Harbor's). */
 export const tilesetFor = (area: string): Tileset => TILESETS[area] ?? TILESETS.Harbor;
