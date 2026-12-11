@@ -630,9 +630,12 @@ export function qtyMax(row: ShopRow): number {
 }
 
 /** Z on a row opens its quantity dialog (#1516): the two-digit count starts
- *  at 01, bounded by the row's own caps (see qtyMax). */
+ *  at 01, bounded by the row's own caps (see qtyMax). On the buy side, a row
+ *  you cannot afford a single one of plays the back-out sound instead (#1663). */
 function openQty(): void {
-  if (!shopRows()[shop.sel]) return;
+  const row = shopRows()[shop.sel];
+  if (!row) return;
+  if (!shop.selling && wallet.coins < row.price) { sfx.cancel(); return; }
   shop.qty = 1;
   shop.qtyOpen = true;
   sfx.nav();
