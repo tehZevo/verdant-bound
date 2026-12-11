@@ -145,6 +145,8 @@ export interface Platform {
   inner?: boolean;
   /** Block tiles: bitmask of solid neighbours (see NB) for autotiling. */
   nb?: number;
+  /** Solid, but drawn by its decor instead of as a tile (the dais, #1547). */
+  bare?: boolean;
   /** Id of the block (platform) this tile belongs to; the ground slab has none. */
   block?: number;
 }
@@ -592,7 +594,7 @@ export interface Portal {
 /** A town decoration standing on a surface at (x, y): x is its centre, y the ground it stands on. */
 export interface Decor { x: number; y: number; kind: DecorKind; flip?: boolean }
 export type DecorKind = 'house' | 'tower' | 'lamp' | 'bench' | 'crate' | 'barrel' | 'flowers' | 'well' | 'sign' | 'awning' | 'fence'
-  | 'banner' | 'statue' | 'fountain' | 'brazier' | 'hedge' | 'cypress';
+  | 'banner' | 'statue' | 'fountain' | 'brazier' | 'hedge' | 'cypress' | 'dais';
 
 export interface Npc { x: number; y: number; kind: 'shop' | 'stylist' | 'board' | 'pets' | 'sage' | 'chairs'; name: string }
 
@@ -617,8 +619,8 @@ export interface Floor {
   town: boolean;
   /** Random floors: the layout style it was built with (see LAYOUTS in floor.ts). */
   layout?: string;
-  /** Climb floors: the safe platform's flat top tiles, where you arrive (see
-   *  floor.ts). Towns have none: you arrive on the ground. */
+  /** Where you arrive: a climb floor's safe platform's flat top tiles (see
+   *  floor.ts), or a town's stone dais beside its warp (#1547). */
   arrive?: Platform[];
   /** World width for this floor: a rest's is half a full floor's (#1538). */
   w: number;

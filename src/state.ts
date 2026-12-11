@@ -333,9 +333,9 @@ export function gotoPlace(place: Place, from?: Place): void {
   spawnStart();
   spawnBoss();
   spawnDummy();
-  // Drop the player onto the safe platform (a random tile of its top), or
-  // with none onto the ground slab at its left end — the ways up stand on the
-  // right (#1530). Either way arrivals are spread so players arriving together
+  // Drop the player onto the arrival platform (a random tile of its top: a
+  // climb floor's safe platform, a town's dais, #1547), or with none (a
+  // castle's other wards) onto the ground slab at its left end (#1530). Either way arrivals are spread so players arriving together
   // don't stand on the same pixel (a ghost hidden exactly behind you is invisible).
   const ground = game.floor.platforms[0], arrive = game.floor.arrive;
   const back = from && game.floor.town ? game.floor.portals.find((q) => samePlace(q.to, from)) : undefined;

@@ -23,12 +23,12 @@ export const DECOR_SIZE: Record<DecorKind, { w: number; h: number }> = {
   sign: { w: 14, h: 18 }, awning: { w: 28, h: 30 }, fence: { w: 32, h: 10 },
   banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
   fountain: { w: 40, h: 24 }, brazier: { w: 10, h: 22 }, hedge: { w: 20, h: 20 },
-  cypress: { w: 20, h: 40 },
+  cypress: { w: 20, h: 40 }, dais: { w: 64, h: 17 },
 };
 /** Frames of each piece's ambient animation (1: still), and its frame rate. */
 export const DECOR_FRAMES: Record<DecorKind, number> = {
   house: 1, tower: 1, lamp: 4, bench: 1, crate: 1, barrel: 1, flowers: 4, well: 1, sign: 4, awning: 4, fence: 1,
-  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1,
+  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1, dais: 1,
 };
 export const DECOR_FPS = 4;
 /** Chimney smoke over a house: its frames, size, and where it sits on the house (its bottom-left). */
@@ -318,11 +318,35 @@ const paintCypress: Decor = (p) => {
   }
 };
 
+/** The dais (#1547): a low stone platform a tile high that a town's warp and
+ *  its arrivals share (a rest's way down instead of the warp). Dressed blocks
+ *  in two staggered courses under a lit capstone lip, a little moss in the
+ *  seams. It stands over the plinth tiles you walk on, a pixel proud of them
+ *  on top so the lip reads. */
+const paintDais: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.dais, top = 1;
+  p(0, top, OUT, w, h - top); // the outline round the whole slab
+  // the capstone: a lit lip, then its shaded face
+  p(1, top + 1, ASH_LT, w - 2, 1); p(1, top + 2, ASH_MD, w - 2, 2); p(1, top + 4, ASH_DK, w - 2, 1);
+  for (let x = 1; x < w - 1; x += 16) p(x, top + 2, ASH_LT, 1, 2); // the capstone's joints catch the light
+  // two courses of blocks, staggered, mortar between
+  const course = (y: number, hgt: number, off: number): void => {
+    p(1, y, ASH[0], w - 2, hgt);
+    p(1, y, ASH_MD, w - 2, 1); // each block's lit top
+    for (let x = off; x < w - 1; x += 12) p(x, y, MORTAR, 1, hgt);
+  };
+  course(top + 5, 5, 6);
+  p(1, top + 10, MORTAR, w - 2, 1);
+  course(top + 11, 4, 12);
+  p(1, h - 1, ASH_DK, w - 2, 1); // its foot in shadow
+  for (const [x, y] of [[9, top + 10], [43, top + 10], [88, top + 10], [117, top + 15], [30, top + 15]]) p(x, y, '#5a7a4a', 2, 1); // moss in the seams
+};
+
 export const DECOR: Record<DecorKind, Decor> = {
   house: paintHouse, tower: paintTower, lamp: paintLamp, bench: paintBench, crate: paintCrate,
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
   banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
-  cypress: paintCypress,
+  cypress: paintCypress, dais: paintDais,
 };
 
 /* ---- Emissive pixels: the day/night cycle's light mask ----

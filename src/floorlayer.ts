@@ -67,7 +67,7 @@ const TS = 16;
  *  blocks, and carry their own mask. */
 function eachTile(f: (x: number, y: number, nb: number) => void): void {
   for (const p of game.floor.platforms) {
-    if (p.slope) continue;
+    if (p.slope || p.bare) continue;
     if (!p.ground) { f(p.x, p.y, p.nb ?? 0); continue; }
     for (let y = p.y; y < p.y + p.h; y += TS) for (let x = p.x; x < p.x + p.w; x += TS) {
       f(x, y, p.nb ?? (y === p.y ? NB.E | NB.W | NB.S | NB.SE | NB.SW : 255));
@@ -91,13 +91,18 @@ function rigCrosses(c: Climbable, x: number, y: number): boolean {
   return Math.abs(c.x - (x + TS / 2)) < TS && y + TS * 2 > c.y1 && y - TS < c.y2;
 }
 
+/** Whether a bare tile (the dais, #1547) stands on the tile at (x, y): its
+ *  top is covered by the dais art, so nothing grows or stands there. */
+const underBare = (x: number, y: number): boolean =>
+  game.floor.platforms.some((p) => p.bare && p.x === x && p.y + p.h === y);
+
 /** What grows on exposed tops and hangs under exposed bottoms, on the tiles
  *  `only` picks. */
 function drawDecorations(g: Ctx, ts: Tileset, only: (x: number, y: number) => boolean): void {
   eachTile((x, y, nb) => {
     if (!only(x, y)) return;
     const tx = x / TS, ty = y / TS;
-    if (!(nb & NB.N) && !TB.livesTop(ts, variantAt(tx, ty, 1))) {
+    if (!(nb & NB.N) && !underBare(x, y) && !TB.livesTop(ts, variantAt(tx, ty, 1))) {
       const s = TB.topDeco(ts, variantAt(tx, ty, 1), !(nb & NB.W), !(nb & NB.E));
       if (s) g.drawImage(s.c, x - 2, y - TOP_Y);
     }
@@ -124,7 +129,7 @@ function drawProps(g: Ctx, ts: Tileset): void {
     && !(f.npcs ?? []).some((n) => Math.abs(n.x - x) < 24 && Math.abs(n.y - y) < 8)
     && ![...f.ropes, ...f.ladders].some((c) => Math.abs(c.x - x) < 18 && y >= c.y1 - 8 && y <= c.y2 + 8);
   eachTile((x, y, nb) => {
-    if (nb & NB.N || !(nb & NB.W) || !(nb & NB.E)) return;
+    if (nb & NB.N || !(nb & NB.W) || !(nb & NB.E) || underBare(x, y)) return;
     const i = propAt(ts.name, x / TS, y / TS);
     if (i === null || !clear(x + TS / 2, y)) return;
     g.drawImage(cs[i], x + TS / 2 - cs[i].width / 2, y - cs[i].height); // standing on the top, centred
@@ -195,7 +200,7 @@ export function drawTopsLive(ctx: Ctx, ts: Tileset, t: number, x0: number, y0: n
   eachTile((x, y, nb) => {
     if (nb & NB.N || x < x0 - TS || x > x1 + TS || y < y0 - TS || y > y1 + TS) return;
     const tx = x / TS, ty = y / TS, v = variantAt(tx, ty, 1);
-    if (!TB.livesTop(ts, v)) return;
+    if (!TB.livesTop(ts, v) || underBare(x, y)) return;
     // a gust rolling along the floor; a glow pulsing slower, each in its own phase
     const f = TB.sways(ts, v) ? Math.floor(t * TB.SWAY_FPS - tx * 0.25) & 3 : Math.floor(t * 1.5 + tx * 0.7 + ty * 0.3) & 3;
     const s = TB.topDeco(ts, v, !(nb & NB.W), !(nb & NB.E), f);
