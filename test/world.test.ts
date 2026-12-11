@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { arena, climb, dummy, ground, release, SNAIL, step, tap } from './helpers';
 import { TOWN_MIN_H } from '../src/floorframe';
-import { miniRect, MINI_SCALE } from '../src/minimap';
+import { miniRect, MINI_SCALE, toMini } from '../src/minimap';
+import { drawMinimap } from '../src/minimapdraw';
+import { runtime } from '../src/runtime';
 import { CAM, MOB_TYPES, P, TILE, WORLD } from '../src/config';
 import { generateFloor, groundBackX, platformGroups, tileKey, LAYOUTS, type Layout } from '../src/floor';
 import { NB } from '../src/nb';
@@ -1051,6 +1053,20 @@ describe('minimap', () => {
       tallest = Math.max(tallest, game.floor.h);
     }
     expect(tallest * MINI_SCALE + miniRect().y).toBeLessThan(180 - 16);
+  });
+
+  it('town NPCs show as dots (#1648)', () => {
+    gotoPlace(START);
+    const npcs = game.floor.npcs ?? [];
+    expect(npcs.length).toBeGreaterThan(0);
+    const c = runtime.ctx as { fillStyle: string; fillRect?: (x: number, y: number, w: number, h: number) => void };
+    const dots: string[] = [];
+    c.fillRect = (x: number, y: number) => { dots.push(`${x},${y},${c.fillStyle}`); };
+    drawMinimap();
+    for (const npc of npcs) {
+      const [mx, my] = toMini(npc.x, npc.y);
+      expect(dots).toContain(`${mx},${my},#ffffff`);
+    }
   });
 });
 
