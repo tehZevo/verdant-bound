@@ -434,6 +434,7 @@
     "hat/6/back": {"file":"art/hat-6-back.png","w":18,"h":6,"frames":1,"x":0,"y":0},
     "hat/7/back": {"file":"art/hat-7-back.png","w":19,"h":16,"frames":1,"x":0,"y":0},
     "hat/8/back": {"file":"art/hat-8-back.png","w":19,"h":20,"frames":1,"x":0,"y":0},
+    "hat/9/back": {"file":"art/hat-9-back.png","w":22,"h":10,"frames":1,"x":0,"y":0},
     "pet/goldfinch/0": {"file":"art/pet-goldfinch-0.png","w":12,"h":10,"frames":1,"x":0,"y":0},
     "pet/goldfinch/1": {"file":"art/pet-goldfinch-1.png","w":12,"h":10,"frames":1,"x":0,"y":0},
     "pet/owl/0": {"file":"art/pet-owl-0.png","w":13,"h":10,"frames":1,"x":0,"y":0},

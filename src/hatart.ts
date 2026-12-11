@@ -206,7 +206,18 @@ export const HATS: HatDef[] = [
     '.oowwwwwwwwwwwwwoowWWo',
     '.owwwwwwwwwwwwWWWo.oo.',
     '.ooooooooooooooooo....',
-  ] },
+  ], back: { left: -4, top: -3, rows: [ // from behind the tip flops to the other side
+    '.........oooooo.......',
+    '.......oorrrrrroo.....',
+    '.....oorrrrrrrrrro....',
+    '..ooorrrrrrrrrrrrro...',
+    '.oRRRRrrrrrrrrrrrro...',
+    '.oRoooRRrrrrrrrrrrro..',
+    '.owwo.oRrrrrrrrrrrro..',
+    'oWWwoowwwwwwwwwwwwwoo.',
+    '.oo.oWWWwwwwwwwwwwwwo.',
+    '....ooooooooooooooooo.',
+  ] } },
 ];
 
 /** The event hat's number in HATS (1-based, as look.hat; 0: there is none). */
