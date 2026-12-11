@@ -14,7 +14,7 @@
    ============================================================ */
 
 import { VARIANT_ART } from './variantart';
-import { bat, bee, blossom, fox, frog, horned, manta, moth, mouse, otter, rabbit, shroom, teddy, type Pose } from './mobcritters';
+import { bat, bee, blossom, doll, fox, frog, horned, manta, moth, mouse, otter, rabbit, shroom, teddy, type Pose } from './mobcritters';
 
 export type MobPaint = (x: number, y: number, col: string, w?: number, h?: number) => void;
 
@@ -371,17 +371,22 @@ const candle: Plan = plan('candle', {}, (p, f0, L) => {
  *  outline round the whole silhouette (the empty pixels touching it, 4-way).
  *  It still names a body plan, which picks its idle, jump and death. */
 const species = (kind: PlanKind, feat: Feats, paint: (q: MobPaint, s: Pose, L: Look) => void): Plan => plan(kind, feat, (p, f0, L) => {
-  const { w, h } = L, fill = new Map<number, string>();
   const s: Pose = { walk: f0 < FRAMES ? f0 : -1, hurt: f0 === HURT, idle: idleBeat(f0), air: f0 === JUMP };
+  ringed(p, L.w, L.h, (q) => paint(q, s, L));
+});
+/** Paint fills (clipped to the w x h box), then ring the whole silhouette in
+ *  one outline: the empty pixels touching it, 4-way. */
+export function ringed(p: MobPaint, w: number, h: number, paint: (q: MobPaint) => void): void {
+  const fill = new Map<number, string>();
   paint((x, y, col, gw = 1, gh = 1) => {
     for (let j = y; j < y + gh; j++) for (let i = x; i < x + gw; i++) if (i >= 0 && j >= 0 && i < w && j < h) fill.set(j * w + i, col);
-  }, s, L);
+  });
   const filled = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < w && y < h && fill.has(y * w + x);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if (!filled(x, y) && (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1))) p(x, y, OUT);
   }
   fill.forEach((col, k) => p(k % w, Math.floor(k / w), col));
-});
+}
 
 /* ---------------- the roster ---------------- */
 const L = (w: number, h: number, c: string, d: string, l: string, e: string, a: string): Look => ({ w, h, c, d, l, e, a });
@@ -465,6 +470,9 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Candelabra: { look: L(18, 25, '#c8a040', '#7a5a20', '#f0d880', '#5af0c8', '#ff9a2a'), plan: candle },
   Marionette: { look: L(15, 24, '#e8d8c0', '#8a6a4a', '#fff4e4', '#1a1018', '#8a2a5a'), plan: biped({ strings: true, arms: true }) },
   'Jointed Puppet': { look: L(18, 24, '#a87a4a', '#6a4a2a', '#d8a878', '#5af0c8', '#e86a7a'), plan: biped({ joints: true, arms: true }) },
+  // its plush dolls (#1536), which took the puppets' places
+  'Stitched Doll': { look: L(28, 24, '#7ab8d8', '#4a7a9a', '#f0dcb0', '#2a4a5a', '#e89aa8'), plan: species('biped', { plush: true }, doll) },
+  'Patchwork Doll': { look: L(28, 24, '#b48ad8', '#7a5a9a', '#f4e0c0', '#3a2a4a', '#8ac87a'), plan: species('biped', { plush: true }, doll) },
   'Bog Slime': { look: L(15, 12, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true }) },
   Toadstool: { look: L(22, 24, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true }) },
   'Quartz Golem': { look: L(18, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: biped({ crystal: true, arms: true }) },

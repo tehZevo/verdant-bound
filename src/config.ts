@@ -412,9 +412,15 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Windup Mouse', lvl: 61, hp: 80, ...mobSize('Windup Mouse'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8a8b8', drops: ['Tin Gear'], jump: true },
   { n: 'Teddy Bear', lvl: 63, hp: 115, ...mobSize('Teddy Bear'), tier: 'M', body: 'biped', spd: 55, dmg: 3.4, col: '#b87a4a', drops: ['Plush Stuffing'] },
   { n: 'Brick Golem', lvl: 65, hp: 150, ...mobSize('Brick Golem'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#e0402e', drops: ['Toy Brick'] },
-  // Haunted Mansion (puppets and a floating candelabra, Lv.66-70; #803), past
-  // the Old Keep. The Jointed Puppet, its strongest walker, is its boss
+  // Haunted Mansion (plush dolls and a floating candelabra, Lv.66-70;
+  // #803, #1536), past the Old Keep. The Patchwork Doll, its strongest
+  // walker, is its boss
   { n: 'Candelabra', lvl: 66, hp: 80, ...mobSize('Candelabra'), tier: 'M', body: 'biped', spd: 70, dmg: 2.4, col: '#c8a040', fly: true, drops: ['Candle Stub'] },
+  { n: 'Stitched Doll', lvl: 68, hp: 115, ...mobSize('Stitched Doll'), tier: 'M', body: 'mass', spd: 70, dmg: 3.4, col: '#7ab8d8', drops: ['Felt Eye'] },
+  { n: 'Patchwork Doll', lvl: 70, hp: 150, ...mobSize('Patchwork Doll'), tier: 'M', body: 'mass', spd: 50, dmg: 4.5, col: '#b48ad8', drops: ['Cloth Patch'] },
+  // The Marionette and the Jointed Puppet are shelved (#1536): the dolls took
+  // their places in the mansion. They stay in the registry — stats, drops and
+  // art intact — but no area names them, like the gulls (#1490)
   { n: 'Marionette', lvl: 68, hp: 115, ...mobSize('Marionette'), tier: 'M', body: 'biped', spd: 80, dmg: 3.4, col: '#e8d8c0', drops: ['Puppet Strings'] },
   { n: 'Jointed Puppet', lvl: 70, hp: 150, ...mobSize('Jointed Puppet'), tier: 'M', body: 'biped', spd: 45, dmg: 4.5, col: '#a87a4a', drops: ['Wooden Joint'] },
   // Mirror Lake
@@ -468,7 +474,7 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Void Garden': ['Void Blossom', 'Thorn Blossom'],
   'Clockwork Spire': ['Windup Soldier', 'Clockwork Bird', 'Black Snail', 'Windup Captain'],
   'Toy Block Towers': ['Windup Mouse', 'Teddy Bear', 'Brick Golem'],
-  'Haunted Mansion': ['Candelabra', 'Marionette', 'Jointed Puppet'],
+  'Haunted Mansion': ['Candelabra', 'Stitched Doll', 'Patchwork Doll'],
   'Mirror Lake': ['Reflection', 'Dark Reflection'],
   'Sky Reef': ['Reef Ray', 'Storm Ray'],
   'Old Keep': ['Armor Knight', 'Black Knight'],

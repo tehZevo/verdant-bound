@@ -225,6 +225,30 @@ const JOINT = [ // a wooden ball joint, pinned with brass
   '..odddo...',
   '...ooo....',
 ];
+const FELT_EYE = [ // a doll's white felt eye, ringed in thread, a loose stitch trailing
+  '...oooo...',
+  '..occcco..',
+  '.ocwwwwco.',
+  '.ocwwwwco.',
+  '.ocwwwwco.',
+  '.ocwwwwco.',
+  '..occcco..',
+  '...oooo...',
+  '.....oco..',
+  '......oco.',
+];
+const CLOTH_PATCH = [ // a square of cloth, its edge stitched round
+  '..........',
+  'oooooooooo',
+  'olllllllco',
+  'olkclkclco',
+  'olccccccdo',
+  'olkccccdko',
+  'olccccccdo',
+  'olkcdkddko',
+  'odddddddo.',
+  'ooooooooo.',
+];
 const SIGIL = [ // a stone disc carved with a rune
   '...oooo...',
   '..ollllo..',
@@ -611,6 +635,8 @@ export const TROPHIES: Record<string, Trophy> = {
   'Candle Stub': { col: '#c8a040', rows: CANDLE },
   'Puppet Strings': { col: '#8a2a5a', rows: STRINGS },
   'Wooden Joint': { col: '#a87a4a', rows: JOINT },
+  'Felt Eye': { col: '#2a4a5a', rows: FELT_EYE },
+  'Cloth Patch': { col: '#b48ad8', rows: CLOTH_PATCH },
   'Mirror Shard': { col: '#a8c8e8', rows: MIRROR },
   'Shadow Shard': { col: '#3a4a6a', rows: MIRROR },
   'Ray Fin': { col: '#5ad8c8', rows: FIN },

@@ -485,3 +485,57 @@ export function teddy(q: MobPaint, s: Pose, L: Look): void {
   else { eye(q, hx + 5, hy + 2, L, false, 2); eye(q, hx + 11, hy + 2, L, false); }
   q(hx + 9, hy + 6, L.d); // the stitched mouth
 }
+
+/* ---------------- dolls (#1536) ---------------- */
+
+const FELT = '#ffffff', SHINE = '#ffffff60';
+
+/** A patchwork plush doll: a round cloth ball with its face sewn on in another
+ *  cloth, long soft arms reaching out to the sides (their fat ends sewn on)
+ *  and two stubby feet. Its eyes are white felt ringed in thread, its mouth a
+ *  short stitched line; a seam runs down its back and a patch is stitched on
+ *  its front. Colours: c its body cloth, d that cloth's shade (the far arm and
+ *  foot), l its face and feet, a its arms and patch, e the thread.
+ *  It waddles, bobbing a pixel, its arms rocking as its feet step in turn.
+ *  Idle it looks back, tips over a pixel, then squashes down on its stuffing.
+ *  Hurt: knocked back, arms flung up, eyes squeezed into lines, mouth open.
+ *  Dying (limp, 0-1), the stuffing goes out of it: it sags down onto its feet,
+ *  its arms droop to the floor and its eyes are crossed out in thread. */
+export function doll(q: MobPaint, s: Pose, L: Look, limp = 0): void {
+  const step = s.walk === 1 ? 1 : s.walk === 3 ? -1 : 0, bob = step ? 1 : 0;
+  const squash = s.idle === 3 ? 1 : 0, back = s.hurt ? 1 : 0, look = s.idle === 1 ? -1 : 0;
+  const sag = Math.round(limp * 6), dead = limp > 0;
+  const top = 2 + bob + squash * 2 + sag, cx = 14 - back + (s.idle === 2 ? 1 : 0);
+  // stubby feet, stepping in turn
+  ell(q, cx - 7 + step, 17 - Math.max(0, step), 6, 6, L.d);
+  ell(q, cx + 1 - step, 17 - Math.max(0, -step), 6, 6, L.l);
+  // an arm: a soft tube reaching out, its fat end drooping a pixel (flung up when hurt)
+  const arm = (left: boolean, dy: number, col: string): void => {
+    const y = top + 9 + dy - Math.round(sag / 2), droop = s.hurt ? -2 : dead ? 1 + sag : 1;
+    const x0 = left ? 0 : cx + 4, len = left ? cx - 4 : L.w - (cx + 4);
+    q(left ? x0 + 3 : x0, y, col, len - 3, 4);
+    ell(q, left ? x0 : x0 + len - 6, y - 1 + droop, 6, 5, col);
+    q(left ? x0 + 5 : x0 + len - 6, y + droop, L.e, 1, 3); // the seam where its end is sewn on
+  };
+  arm(true, -step, L.d);
+  // the body: a round ball, a gentle point on top
+  ell(q, cx - 3, top - 1, 6, 3, L.c);
+  ell(q, cx - 7, top, 14, 17 - squash * 2 - sag, L.c);
+  q(cx - 5, top + 2, SHINE, 3, 1);
+  for (let y = top + 3; y < 17; y += 2) q(cx - 5 + (y > top + 12 ? 1 : 0), y, L.e); // a seam down its back
+  ell(q, cx - 3, top + 2, 10, 9, L.l); // the face, sewn on in another cloth
+  for (let y = top + 3; y < top + 10; y += 2) q(cx - 3, y, L.e);
+  if (top + 11 < 17) { q(cx - 4, top + 11, L.a, 3, 3); q(cx - 5, top + 12, L.e); q(cx - 1, top + 11, L.e); } // a patch, stitched on
+  arm(false, step, L.a);
+  // the face: white felt eyes ringed in thread, and a stitched mouth
+  const ex = cx - 2 + look, ey = top + 3, my = ey + 6;
+  for (const x of [ex, ex + 5]) {
+    if (dead) { q(x, ey + 1, L.e); q(x + 2, ey + 1, L.e); q(x + 1, ey + 2, L.e); q(x, ey + 3, L.e); q(x + 2, ey + 3, L.e); continue; }
+    if (s.hurt) { q(x, ey + 2, L.e, 3, 1); continue; }
+    q(x + 1, ey, L.e); q(x, ey + 1, L.e, 3, 2); q(x + 1, ey + 3, L.e); q(x + 1, ey + 1, FELT, 1, 2);
+  }
+  if (s.hurt) { q(ex + 2, my - 1, MOUTH, 4, 2); return; }
+  if (dead) { q(ex + 1, my, L.e, 6, 1); return; } // its stitches gone slack
+  q(ex + 1, my, L.e, 6, 1);
+  for (let x = ex + 2; x < ex + 7; x += 2) q(x, my - 1, L.e, 1, 3);
+}
