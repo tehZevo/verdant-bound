@@ -6,6 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && node scripts/esbuild.mjs src/boot.ts dist/boot.js --minify && node scripts/esbuild.mjs src/main.ts dist/bundle.js --minify",
+    "build:single": "npm run build && node scripts/singlefile.mjs",
     "test": "npm run typecheck && node scripts/esbuild.mjs test/smoke.ts .tmp/smoke.cjs --node && node .tmp/smoke.cjs && node scripts/esbuild.mjs test/mechanics.ts .tmp/mechanics.cjs --node && node .tmp/mechanics.cjs && vitest run",
     "watch": "node scripts/esbuild.mjs src/boot.ts dist/boot.js && node scripts/esbuild.mjs src/main.ts dist/bundle.js --watch",
     "dev": "npm run build:dev & python3 -m http.server 8000 --bind 0.0.0.0",
