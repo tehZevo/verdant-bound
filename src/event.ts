@@ -3,7 +3,8 @@
    On for the whole of December (the player's local clock), off the rest of
    the year. While it runs:
    - a portal in Mossgate Village leads to Jollyville, a small festive stop
-     whose Santa keeps a regular shop that also sells the Candy Canes;
+     whose Santa keeps a regular shop that also sells the Candy Canes and a
+     jolly hat (#1677);
    - every enemy drops a snowflake one time in ten, the event's currency
      (the Candy Canes cost SNOW_PRICE of them); run-scoped like gold;
    - three enemies wear a festive look (XMAS_LOOKS): the same enemy
@@ -27,8 +28,11 @@ export const XMAS_TOWN = 'jollyville', XMAS_GATE = 'mossgate';
 export const SNOWFLAKE = 'Snowflake';
 /** One kill in this many drops a snowflake while the event runs. */
 export const SNOW_RATE = 1 / 10;
-/** The Candy Canes' price, in snowflakes. */
-export const SNOW_PRICE = 100;
+/** The Candy Canes' price, in snowflakes (#1677: cut from 100 to 50). */
+export const SNOW_PRICE = 50;
+/** The jolly hat's price, in snowflakes (#1677): Santa's shop sells it beside
+ *  the Candy Canes, and once bought it is worn for nothing all year. */
+export const SNOW_HAT_PRICE = 100;
 
 /** The event's weapon (#1580): a Lv.60 pair, the Auroras' equal, sold only by
  *  Jollyville's Santa for SNOW_PRICE snowflakes. */

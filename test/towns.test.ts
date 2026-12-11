@@ -3,7 +3,7 @@ import { climb, ground, release, step, tap } from './helpers';
 import { DUMMY_DPS, FLOOR_W, REST_W, TILE, WORLD } from '../src/config';
 import { dpsHit, dpsNow, dpsTick } from '../src/dummydps';
 import { damage } from '../src/combat';
-import { portalTint } from '../src/drawworld';
+import { festivePortal, portalTint } from '../src/drawworld';
 import { LAYOUTS } from '../src/floor';
 import { net } from '../src/net';
 import { game, gotoPlace, player, ARRIVE_SPREAD } from '../src/state';
@@ -419,8 +419,10 @@ describe('the map of towns and paths', () => {
       gotoPlace({ town: t.id });
       for (const p of game.floor.portals) {
         if (p.warp) continue; // the pedestal warps: neither a way up nor a way down
-        // town floors hold no boss, so nothing here stands sealed
-        expect(portalTint(p), `${t.name}: ${p.label}`).toBe(p.down ? 'hue-rotate(150deg)' : 'none');
+        // town floors hold no boss, so nothing here stands sealed — except
+        // Jollyville's festive way down, snowcapped in its own art (#1677)
+        const red = p.down && !festivePortal(p);
+        expect(portalTint(p), `${t.name}: ${p.label}`).toBe(red ? 'hue-rotate(150deg)' : 'none');
       }
     }
   });

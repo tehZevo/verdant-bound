@@ -146,15 +146,22 @@ export function drawMobBar(m: Mob): void {
   }
 }
 
+/** A town friend's idle rate (#1677): a quarter of its mob's own — they amble
+ *  in the square — with a stable random offset of up to ±10%, keyed to where
+ *  it stands, so each friend keeps its own unhurried rhythm forever. */
+export const friendFps = (x: number, fps: number): number =>
+  fps * 0.25 * (1 + 0.1 * Math.sin(x * 12.9898));
+
 /** Town friends (#1580): the idle enemy standing in Jollyville's square —
  *  a Reindeeeer or a Snowman that is nobody's enemy. It cycles its idle's
- *  frames in its own rhythm, keyed to where it stands, like the decor's. */
+ *  frames in its own rhythm, keyed to where it stands, like the decor's —
+ *  a quarter-speed amble, each one's own (#1677). */
 export function drawFriends(): void {
   const t = performance.now() / 1000;
   for (const fr of game.floor.friends ?? []) {
     const a = mobAnim(fr.n);
     if (!a || !a.idle.length) continue;
-    const f = a.idle[(Math.floor(t * a.fps) + Math.abs(Math.round(fr.x * 0.13))) % a.idle.length];
+    const f = a.idle[(Math.floor(t * friendFps(fr.x, a.fps)) + Math.abs(Math.round(fr.x * 0.13))) % a.idle.length];
     ctx.drawImage(f.c, Math.round(fr.x - f.w / 2), Math.round(fr.y - f.h));
   }
 }

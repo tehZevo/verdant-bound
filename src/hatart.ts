@@ -20,6 +20,9 @@ export interface HatDef extends HatView {
   name: string; price: number; pal: Record<string, string>; back?: HatView;
   /** Only this body is offered it (look.body: 0 hers, 1 his); absent: everyone. */
   body?: number;
+  /** An event hat (#1677): bought at Santa's shop for snowflakes, never from
+   *  a stylist — its price here is 0, so once bought it costs nothing to put on. */
+  event?: boolean;
 }
 
 const OUT = '#1b2235';
@@ -188,7 +191,37 @@ export const HATS: HatDef[] = [
     '.......oFo.........',
     '.......ooo.........',
   ] } },
+  // The jolly hat (#1677): a Santa hat — a red cone with a flopped tip and a
+  // white pom, over a white fur brim. Santa's shop sells it for snowflakes,
+  // not a stylist (see event): its price here is 0, so once bought it is
+  // yours to put on for nothing, any time of year.
+  { name: 'JOLLY HAT', price: 0, event: true, pal: { r: '#d8303a', R: '#a02028', w: '#ffffff', W: '#d8e0ec' }, left: -3, top: -3, rows: [
+    '.......oooooo.........',
+    '.....oorrrrrroo.......',
+    '....orrrrrrrrrroo.....',
+    '...orrrrrrrrrrrrrooo..',
+    '...orrrrrrrrrrrrRRRRo.',
+    '..orrrrrrrrrrrRRoooRo.',
+    '..orrrrrrrrrrrRo.owwo.',
+    '.oowwwwwwwwwwwwwoowWWo',
+    '.owwwwwwwwwwwwWWWo.oo.',
+    '.ooooooooooooooooo....',
+  ], back: { left: -4, top: -3, rows: [ // from behind the tip flops to the other side
+    '.........oooooo.......',
+    '.......oorrrrrroo.....',
+    '.....oorrrrrrrrrro....',
+    '..ooorrrrrrrrrrrrro...',
+    '.oRRRRrrrrrrrrrrrro...',
+    '.oRoooRRrrrrrrrrrrro..',
+    '.owwo.oRrrrrrrrrrrro..',
+    'oWWwoowwwwwwwwwwwwwoo.',
+    '.oo.oWWWwwwwwwwwwwwwo.',
+    '....ooooooooooooooooo.',
+  ] } },
 ];
+
+/** The event hat's number in HATS (1-based, as look.hat; 0: there is none). */
+export const EVENT_HAT = HATS.findIndex((h) => h.event) + 1;
 
 /** Hat `n` (1 = the first in HATS) as pixels, from behind with `back`. */
 export function hatGrid(n: number, back = false): Grid {

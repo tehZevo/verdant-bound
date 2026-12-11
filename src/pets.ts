@@ -2,6 +2,7 @@ import { bump } from './achievements';
 import { game, player } from './state';
 import { pressed } from './input';
 import { drink, drops, fallDrop, flying, wallet, type Coin } from './economy';
+import { christmasOn } from './event';
 import { gearDrops, takeGear, takeable, type GearDrop } from './gear';
 import { sfx } from './audio';
 import { isGround, PET_LIST, type PetKind, type PetMotion } from './petart';
@@ -489,6 +490,11 @@ export const SHOP_ROWS: ShopRow[] = [
   ...PET_HATS.map((_, i): ShopRow => ({ type: 'hat', n: i + 1 })),
 ];
 
+/** The rows on show (#1677): an event hat's row stands in December, or for as
+ *  long as you own it — bought then, worn any time of year. */
+export const petShopRows = (): ShopRow[] =>
+  SHOP_ROWS.filter((r) => r.type !== 'hat' || !PET_HATS[r.n - 1].event || christmasOn() || pet.hats.includes(r.n));
+
 /** Is `n` one of the keeper's hats (1 = the first in PET_HATS)? */
 const isPetHat = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= PET_HATS.length;
 
@@ -497,7 +503,7 @@ export const PET_SHOP_ROWS = 5;
 
 /** The scroll offset (top visible row) that keeps the selected row in view. */
 export const petShopScroll = (): number =>
-  Math.max(0, Math.min(petShop.sel - (PET_SHOP_ROWS >> 1), SHOP_ROWS.length - PET_SHOP_ROWS));
+  Math.max(0, Math.min(petShop.sel - (PET_SHOP_ROWS >> 1), petShopRows().length - PET_SHOP_ROWS));
 
 export function openPetShop(): void { petShop.open = true; petShop.sel = 0; }
 
@@ -542,6 +548,7 @@ export function buyFood(): boolean {
  *  you own, or take off the one worn. False if you can't afford it. */
 export function chooseHat(n: number): boolean {
   if (!pet.hats.includes(n)) {
+    if (PET_HATS[n - 1].event && !christmasOn()) return false; // December only (#1677)
     if (wallet.coins < PET_HAT_PRICE) return false;
     wallet.coins -= PET_HAT_PRICE;
     pet.hats.push(n);
@@ -565,9 +572,9 @@ export function chooseRow(row: ShopRow): boolean {
 
 /** Up/Down move through the list, Z/Enter acts on the highlighted row, Esc/X closes. */
 export function petShopInput(): void {
-  const n = SHOP_ROWS.length;
+  const rows = petShopRows(), n = rows.length;
   if (pressed('up')) { petShop.sel = (petShop.sel + n - 1) % n; sfx.nav(); }
   if (pressed('down')) { petShop.sel = (petShop.sel + 1) % n; sfx.nav(); }
-  if (pressed('double-shot') || pressed('enter') || pressed(' ')) { sfx.confirm(); chooseRow(SHOP_ROWS[petShop.sel]); }
+  if (pressed('double-shot') || pressed('enter') || pressed(' ')) { sfx.confirm(); chooseRow(rows[petShop.sel]); }
   if (pressed('escape') || pressed('pick-up')) { petShop.open = false; sfx.cancel(); }
 }

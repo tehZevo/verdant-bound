@@ -582,7 +582,8 @@ export interface Portal {
   /** The place it leads to. */
   to: Place;
   /** A way down: to the town below in the layout, whichever way you climbed
-   *  here. Always open, even with a boss up, and always drawn in red. */
+   *  here. Always open, even with a boss up, and always drawn in red — except
+   *  Jollyville's way down, snowcapped in festive art (#1677). */
   down?: boolean;
   /** A portal between a town's wards: the blue spiral pad, like the warp's. */
   gate?: boolean;

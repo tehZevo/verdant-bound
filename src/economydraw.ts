@@ -11,6 +11,7 @@ import { miniRect } from './minimap';
 import { drawItemIcon, itemTile } from './itemicons';
 import { foodCount, inventory, type FloorItem, type Item, type PotionKind } from './inventory';
 import { affords, drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopCompare, shopRows, stockCount, trainer, wallet, type ShopCompare, type ShopRow } from './economy';
+import { myLook } from './look';
 import { board, boardRows, isDone, QUEST_MAX, questProgress, questTarget, quests, REROLL_PRICE } from './quests';
 import type { Npc } from './types';
 import { art } from './artsheets';
@@ -366,8 +367,12 @@ export function drawShop(): void {
     if (item) drawItemIcon(ctx, item, bx + 6, y - 3);
     const name = buying && r.key ? `${r.name} - ${keyName(r.key)}` : r.name;
     tinyText(ctx, name, bx + (item ? 20 : 9), y + 1, HI, 'left');
-    tinyText(ctx, `x${r.count ?? stockCount(r)}`, bx + 140, y + 1, DIM, 'left');
-    tinyText(ctx, r.snow ? `${r.price} SNOW` : `${r.price}G`, bx + bw - 9, y + 1, buying && !affords(r) ? '#e07a8a' : r.snow ? SNOW : GOLD, 'right');
+    // a hat is worn, not stacked: no count beside it (#1677)
+    if (r.hat === undefined) tinyText(ctx, `x${r.count ?? stockCount(r)}`, bx + 140, y + 1, DIM, 'left');
+    // the jolly hat you already wear reads WORN, not a price (#1677)
+    const worn = r.hat !== undefined && myLook().hat === r.hat;
+    tinyText(ctx, worn ? 'WORN' : r.snow ? `${r.price} SNOW` : `${r.price}G`, bx + bw - 9, y + 1,
+      worn ? DIM : buying && !affords(r) ? '#e07a8a' : r.snow ? SNOW : GOLD, 'right');
   });
   if (!rows.length) tinyText(ctx, 'YOUR BAG IS EMPTY', w / 2, by + head + 6, DIM, 'center');
 

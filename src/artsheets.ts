@@ -3,7 +3,7 @@ import { BACKDROPS, LAYER, wrapPaint } from './backdrop';
 import { DECOR_FRAMES, DECOR_SIZE, EMISSIVE, paintDecor, paintSmoke, paintStyled, SMOKE, STYLE_DECOR, TOWN_PALS, type TownStyle } from './towndecor';
 import { PROPS, propSize } from './props';
 import { canvasGrid, fillRect, flipGrid, gridCanvas, newGrid, type Grid } from './grid';
-import { PORTAL_FRAMES, portalGrid, upPortalGrid } from './portalart';
+import { PORTAL_FRAMES, portalGrid, upPortalGrid, festivePortalGrid } from './portalart';
 import { boardGrid, NPC_FRAMES, npcGrid, SAGE_LOOKS, type NpcLook } from './npcart';
 import { CHAIR_LIST, chairGrid } from './chairart';
 import { POTION_TIERS, potionGrid } from './potionart';
@@ -31,6 +31,7 @@ import type { DecorKind } from './types';
      backdrop/<area>/far|mid  an area's two parallax layers (backdrop.ts)
      portal/<frame>           the warp pad (portalart.ts)
      portal-up/<frame>        the ways up the tower (portalart.ts)
+     portal-xmas/<frame>      the snowcapped Jollyville portal (#1677)
      npc/<kind>/<frame>       town NPCs (npcart.ts), and npc/board
      pet/<kind>/<frame>       the pets (petart.ts)
      pet/<kind>/walk/<frame>  a ground pet's trot
@@ -65,6 +66,7 @@ function paint(w: number, h: number, draw: (p: (x: number, y: number, col: strin
 export const ART_GEN: Record<string, () => Grid> = {
   ...Object.fromEntries(Array.from({ length: PORTAL_FRAMES }, (_, f) => [`portal/${f}`, () => portalGrid(f)])),
   ...Object.fromEntries(Array.from({ length: PORTAL_FRAMES }, (_, f) => [`portal-up/${f}`, () => upPortalGrid(f)])),
+  ...Object.fromEntries(Array.from({ length: PORTAL_FRAMES }, (_, f) => [`portal-xmas/${f}`, () => festivePortalGrid(f)])),
   'npc/board': boardGrid,
   'hud/panel': panelGrid,
   'misc/bag': miscGrid,
