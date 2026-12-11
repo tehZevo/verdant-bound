@@ -1,13 +1,14 @@
-// Random invasions (#1578): a random timer strikes a floor with elites of a
-// related area, the whole map's drop rates are multiplied for its duration,
-// and the waves return to normal once it ends. Each map gets a grace period
-// first, and the low areas are never invaded (#1612).
+// Random invasions (#1578): a random timer strikes a floor with elites of the
+// mobs the floor itself fields (#1623), the whole map's drop rates are
+// multiplied for its duration, and the waves return to normal once it ends.
+// Each map gets a grace period first, and the low areas are never invaded
+// (#1612).
 import { describe, expect, it } from 'vitest';
 import { release, step } from './helpers';
-import { AREA_MOBS, INVASION, P } from '../src/config';
+import { INVASION, P } from '../src/config';
 import { areaMobs } from '../src/floor';
 import { dropTable } from '../src/gear';
-import { PATHS, relatedAreas, START, type Place } from '../src/world';
+import { areaOf, START, type Place } from '../src/world';
 import { game, gotoPlace, player } from '../src/state';
 import type { Mob } from '../src/types';
 
@@ -25,34 +26,18 @@ function arrive(place: Place, invasionT = 0): void {
   game.invasionT = invasionT;
 }
 
-/** The mobs on the floor that belong to the running invasion's roster. */
+/** The invasion's elites on the floor: the roster's own kind, marked elite. */
 const invaders = (): Mob[] =>
-  game.mobs.filter((m) => m.elite && (AREA_MOBS[game.invasion?.area ?? ''] ?? []).includes(m.type.n));
+  game.mobs.filter((m) => m.elite && (game.invasion?.mobs ?? []).includes(m.type));
 
 describe('invasions', () => {
-  it("a floor's related areas are its map neighbours, never itself", () => {
-    const rel = relatedAreas({ path: 'woods', floor: 1 });
-    // the areas on the other side of Saltwick Port and of Reedmouth Village
-    expect(rel).toContain('Sunlit Shore');
-    expect(rel).toContain('Sunny Meadows');
-    expect(rel).toContain('Echoing Caves');
-    expect(rel).not.toContain('Whispering Woods');
-  });
-
-  it("a town's related areas are the areas its ways lead to", () => {
-    // Driftwood's only way is the Shore; its neighbour across Saltwick is the Woods
-    expect(relatedAreas({ town: 'driftwood' })).toEqual(['Whispering Woods']);
-  });
-
-  it('every area has somewhere to invade from', () => {
-    for (const p of PATHS)
-      expect(relatedAreas({ path: p.id, floor: 1 }).length, p.name).toBeGreaterThan(0);
-  });
-
-  it("the clock striking floods the floor with a related area's elites", () => {
+  it("the clock striking fields elites of the floor's own mobs (#1623)", () => {
     arrive(GROTTO);
     step(1); // the roll is up: the invasion strikes
-    expect(relatedAreas(GROTTO)).toContain(game.invasion?.area);
+    expect(game.invasion?.area).toBe(areaOf(GROTTO)); // the floor's own area, not a neighbour's
+    const types = new Set(game.floor.spawns.flatMap((z) => z.types));
+    expect(game.invasion!.mobs.length).toBeGreaterThanOrEqual(2);
+    for (const t of game.invasion!.mobs) expect(types.has(t.n), t.n).toBe(true);
   });
 
   it('the flood brings at least FLOOD_MIN elites', () => {
