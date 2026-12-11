@@ -505,8 +505,9 @@ export const ELITE = { CHANCE: 1 / 25, SCALE: 1, SPD: 1.2, HP: 5, DMG: 1.5, EXP:
    drop rates are multiplied while they run. The roll is random — there is
    no summon item — and the waves return to normal once the duration is up. */
 export const INVASION = {
-  FIRST: [120, 240] as [number, number], // s before the first invasion can strike (random within the range)
-  EVERY: [180, 360] as [number, number], // s between one invasion ending and the next being able to strike
+  GRACE: 60,       // s after entering a map, or an invasion ending, before the countdown starts (#1612)...
+  EVERY: [120, 300] as [number, number], // ...then s until the strike (random within the range)
+  MIN_TOP: 31,     // an area's band must reach this level to be invaded: none up to Craggy Mountains (26-30)
   DUR: 60,         // s an invasion lasts before the waves return to normal
   DROP_MULT: 5,    // the whole map's drop rates are multiplied by this while it runs
   FLOOD_MIN: 4,    // the fewest elites the initial flood brings...
