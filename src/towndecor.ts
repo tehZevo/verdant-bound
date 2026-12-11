@@ -323,23 +323,28 @@ const paintCypress: Decor = (p) => {
  *  in two staggered courses under a lit capstone lip, a little moss in the
  *  seams. It stands over the plinth tiles you walk on, a pixel proud of them
  *  on top so the lip reads. */
+/** The dais's own stone: darker and colder than the town's ash, a little
+ *  violet, near-black mortar; faint runes cut in the blocks. */
+const DAIS = { lip: '#706a84', face: '#4c4760', body: '#3a3549', dark: '#272331', mortar: '#15131b', rune: '#6c4f9a', moss: '#3f5238' };
 const paintDais: Decor = (p) => {
   const { w, h } = DECOR_SIZE.dais, top = 1;
   p(0, top, OUT, w, h - top); // the outline round the whole slab
-  // the capstone: a lit lip, then its shaded face
-  p(1, top + 1, ASH_LT, w - 2, 1); p(1, top + 2, ASH_MD, w - 2, 2); p(1, top + 4, ASH_DK, w - 2, 1);
-  for (let x = 1; x < w - 1; x += 16) p(x, top + 2, ASH_LT, 1, 2); // the capstone's joints catch the light
+  // the capstone: a dim lip, then its shaded face
+  p(1, top + 1, DAIS.lip, w - 2, 1); p(1, top + 2, DAIS.face, w - 2, 2); p(1, top + 4, DAIS.dark, w - 2, 1);
+  for (let x = 1; x < w - 1; x += 16) p(x, top + 2, DAIS.mortar, 1, 2); // the capstone's joints
   // two courses of blocks, staggered, mortar between
   const course = (y: number, hgt: number, off: number): void => {
-    p(1, y, ASH[0], w - 2, hgt);
-    p(1, y, ASH_MD, w - 2, 1); // each block's lit top
-    for (let x = off; x < w - 1; x += 12) p(x, y, MORTAR, 1, hgt);
+    p(1, y, DAIS.body, w - 2, hgt);
+    p(1, y, DAIS.face, w - 2, 1); // each block's top edge
+    for (let x = off; x < w - 1; x += 12) p(x, y, DAIS.mortar, 1, hgt);
   };
   course(top + 5, 5, 6);
-  p(1, top + 10, MORTAR, w - 2, 1);
+  p(1, top + 10, DAIS.mortar, w - 2, 1);
   course(top + 11, 4, 12);
-  p(1, h - 1, ASH_DK, w - 2, 1); // its foot in shadow
-  for (const [x, y] of [[9, top + 10], [43, top + 10], [88, top + 10], [117, top + 15], [30, top + 15]]) p(x, y, '#5a7a4a', 2, 1); // moss in the seams
+  p(1, h - 1, DAIS.dark, w - 2, 1); // its foot in shadow
+  // faint runes cut in the upper course, one block in two
+  for (const x of [10, 34, 58]) { p(x, top + 7, DAIS.rune, 1, 2); p(x + 1, top + 7, DAIS.rune, 1, 1); p(x + 2, top + 8, DAIS.rune, 1, 1); }
+  for (const [x, y] of [[4, top + 10], [27, top + 15], [51, top + 10]]) p(x, y, DAIS.moss, 2, 1); // dark moss in the seams
 };
 
 export const DECOR: Record<DecorKind, Decor> = {
