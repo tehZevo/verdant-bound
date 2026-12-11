@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sfx } from '../src/audio';
-import { arena, climb, dummy, memoryStorage, release, step, tap } from './helpers';
+import { arena, climb, dummy, ground, memoryStorage, release, step, tap } from './helpers';
 import { ELITE, MOB_POWDER, MOB_TYPES, P, SCROLL_RECIPES } from '../src/config';
 import { JOBS, MAX_LEVEL } from '../src/progress';
 import { killMob } from '../src/combat';
 import {
-  buy, closeDropSlots, COIN_LIFE, coinBase, coinValue, drops, DROP_FLY_T, DROP_FLY_APEX, fallDrop, FLY_T, flying, gearPrice, NPC_R, openDropSlots, POTION_HEAL, potionPrice, potionStock, qtyMax, queueDrop,
+  buy, closeDropSlots, COIN_LIFE, coinBase, coinValue, drops, DROP_FLY_T, DROP_FLY_APEX, fallDrop, FLY_T, flight, flying, gearPrice, NPC_R, openDropSlots, POTION_HEAL, potionPrice, potionStock, qtyMax, queueDrop,
   RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopCompare, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
 import type { TrophyStack } from '../src/inventory';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
@@ -20,6 +20,7 @@ import { GEAR_ART } from '../src/gearart';
 import { apply, clearSave, load, save, snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
 import { mobLevel, isPathEnd, START } from '../src/world';
+import { surfaceYAt } from '../src/physics';
 import { BOSS, bossAlive } from '../src/boss';
 
 /** How many floors up the first area's last floor (its boss floor) is. */
@@ -185,6 +186,25 @@ describe('drops land in evenly spaced slots (#1389)', () => {
       expect(d.x).toBe(m.x);
       expect(d.fly).toBeTruthy();
     }
+  });
+
+  it('a drop whose slot sits up a slope lands on the slope, not through it (#1642)', () => {
+    const slab = ground();
+    // a 4:1 slope rising right off the slab: four tiles, each 4px up, each
+    // stood on by the column of dirt beneath it (as the generator builds it)
+    const x0 = 160;
+    for (let i = 0; i < 4; i++) {
+      const y = slab.y - 16 - i * 4;
+      game.floor.platforms.push({ x: x0 + i * 16, y, w: 16, h: 16, slope: true, dir: 1, run: 4, part: i });
+      game.floor.platforms.push({ x: x0 + i * 16, y: y + 16, w: 16, h: 16, inner: true });
+    }
+    // a kill on the slope's lower half: at its height, a slot two tiles up the
+    // slope starts below the slope's surface, buried in its mass
+    const o = { x: x0 + 8, y: slab.y - 8, vy: 0, landed: false, fly: flight(x0 + 8, slab.y - 8, x0 + 40, slab.y - 8) };
+    for (let i = 0; i < 60 && !o.landed; i++) fallDrop(o, P.STEP);
+    const tile = game.floor.platforms.find((p) => p.slope && p.x === x0 + 32)!;
+    expect(o.landed).toBe(true);
+    expect(o.y).toBe(surfaceYAt(tile, x0 + 40)); // rests on the slope's surface
   });
 
   it('which drop takes which slot is shuffled per kill (#1389)', () => {
