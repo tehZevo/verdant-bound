@@ -96,12 +96,34 @@ const STEP = 3 * TILE;
 // 6.5px, so the outermost tile column on each side is out of reach.
 const reachable = (t: Platform, dx: number): boolean => t.x + dx >= TILE && t.x + dx + 2 * TILE <= WORLD.w;
 
-/** The surface a climb hanging at cx from height y lands on: the first
- *  walkable top below it (an earlier, lower block or the ground). */
+/** Tiles that sit inside their own group — a tile of the group directly above
+ *  them: the body of a column, never a surface a climb lands on. A covered top
+ *  (a mass sunk into the one below, #1464) is covered by another group, so it
+ *  stays a landing surface (#1668). */
+const groupBody = new WeakMap<Climb, { n: number; set: Set<number> }>();
+function bodyTiles(c: Climb): Set<number> {
+  const hit = groupBody.get(c);
+  if (hit && hit.n === c.platforms.length) return hit.set;
+  const at = new Map<number, string>();
+  for (const t of c.platforms) at.set(tileKey(t.x, t.y), groupKey(t));
+  const set = new Set<number>();
+  for (const t of c.platforms)
+    if (at.get(tileKey(t.x, t.y - TILE)) === groupKey(t)) set.add(tileKey(t.x, t.y));
+  groupBody.set(c, { n: c.platforms.length, set });
+  return set;
+}
+
+/** The surface a climb hanging at cx from height y lands on: the first top
+ *  below it (an earlier, lower block or the ground), even when that top is
+ *  covered by a mass sunk into it (#1464): a rope expands to the platform
+ *  immediately beneath's top edge whatever overlaps it (#1668). Only the
+ *  bodies inside a column (tiles of their own group above) are not surfaces. */
 function landingAt(c: Climb, cx: number, y: number): { p: Platform; y: number } {
+  const body = bodyTiles(c);
   let best: Platform = c.ground, bestY = c.ground.y;
   for (const p of c.platforms) {
-    if (p.inner || cx < p.x || cx >= p.x + p.w) continue;
+    if (cx < p.x || cx >= p.x + p.w) continue;
+    if (body.has(tileKey(p.x, p.y))) continue;
     const sy = surfaceYAt(p, cx);
     if (sy > y && sy < bestY) { best = p; bestY = sy; }
   }
@@ -168,13 +190,17 @@ const portalRoom = (summit: Platform[], t: Platform, dx: number, climbs: Climbab
 export function platformGroups(platforms: Platform[]): Platform[][] {
   const groups = new Map<string, Platform[]>();
   for (const t of platforms) {
-    const key = t.block !== undefined ? `b${t.block}` : t.ground ? (t.w > TILE ? 'slab' : 'terrain') : 'free';
-    let g = groups.get(key);
-    if (!g) groups.set(key, (g = []));
+    let g = groups.get(groupKey(t));
+    if (!g) groups.set(groupKey(t), (g = []));
     g.push(t);
   }
   return [...groups.values()];
 }
+
+/** The group a tile belongs to: its block, or the ground slab, the ground
+ *  terrain or the free-standing safe platform. */
+const groupKey = (t: Platform): string =>
+  t.block !== undefined ? `b${t.block}` : t.ground ? (t.w > TILE ? 'slab' : 'terrain') : 'free';
 
 /** A tile position as a map key: the grid is whole tiles, negative x included. */
 export const tileKey = (x: number, y: number): number =>
@@ -324,19 +350,40 @@ function buryAndLift(c: Climb, spawns: Spawn[]): void {
     if ((lastAt.get(`${t.x},${t.y}`) ?? 0) > t.block) t.inner = true;
   }
   // a climb whose top tile is now covered: lift its top to the covering
-  // mass's surface over that column — the nearest non-inner tile above the
-  // buried top, on the tile grid, where the player dismounts onto a real
+  // mass's surface over that column — the nearest non-inner, flat tile above
+  // the buried top, on the tile grid, where the player dismounts onto a real
   // tile (a flush cover leaves the climb as it is: the covering tile sits at
-  // its top already)
+  // its top already). A column whose mass tops out on a slope takes the climb
+  // at the nearest column of that mass whose top is flat: a rope ties off on
+  // a slope's edge and reads as spawned on the ramp (#1668).
+  const colAt = (x: number, y: number): Platform[] =>
+    c.platforms.filter((p) => p.block !== undefined && p.y === y && p.x <= x && x < p.x + TILE);
+  const flatTop = (x: number, y: number): number | null => {
+    let yy = y;
+    while (colAt(x, yy).length && colAt(x, yy).every((p) => p.inner)) yy -= TILE;
+    const col = colAt(x, yy);
+    return col.length && col.some((p) => !p.slope) ? yy : null;
+  };
   for (const r of [...c.ropes, ...c.ladders]) {
     if (!c.platforms.some((p) => p.block !== undefined && p.inner && p.x <= r.x && r.x < p.x + TILE && p.y === r.y1)) continue;
-    // walk up the covering mass tile by tile: a gap of air ends it, so the
-    // climb never reaches past its own mass into another platform above
-    const inCol = (y: number) => c.platforms.filter((p) => p.block !== undefined && p.y === y && p.x <= r.x && r.x < p.x + TILE);
-    let y = r.y1;
-    while (inCol(y).length && inCol(y).every((p) => p.inner)) y -= TILE;
-    if (inCol(y).length) r.y1 = y;
+    const flat = flatTop(r.x, r.y1);
+    if (flat !== null) { r.y1 = flat; continue; }
+    // this column's mass tops out on a slope: hang the climb from the nearest
+    // column of it whose top is flat
+    for (const d of [TILE, -TILE, 2 * TILE, -2 * TILE, 3 * TILE, -3 * TILE]) {
+      const shifted = flatTop(r.x + d, r.y1);
+      if (shifted !== null) { r.x += d; r.y1 = shifted; break; }
+    }
   }
+  // (#1668) a climb's foot reaches the top edge of the platform immediately
+  // beneath it, settled once every block is placed: a mass placed after the
+  // climb is the platform beneath it even when it covers the climb's landing,
+  // and a rope still stops its seeded ROPE_GAP short of the surface.
+  for (const r of c.ropes) {
+    const foot = landingAt(c, r.x, r.y1).y;
+    r.y2 = Math.max(r.y1 + TILE, foot - (r.gap ?? 0));
+  }
+  for (const r of c.ladders) r.y2 = landingAt(c, r.x, r.y1).y;
   for (let i = spawns.length - 1; i >= 0; i--) {
     const sp = spawns[i];
     if (!sp.spots) continue; // the ground zone: no spots of its own
@@ -367,9 +414,10 @@ function hangClimb(rng: () => number, c: Climb, tops: Platform[], blk: number, r
   // a rope's foot hangs a seeded 0-1 tiles above the surface it reaches, but
   // never shorter than a tile of rope
   const rope = chance(rng, 0.5);
+  const gap = intIn(rng, P.ROPE_GAP[0], P.ROPE_GAP[1]);
   const foot = landing(top).y;
-  const y2 = rope ? Math.max(top.y + TILE, foot - intIn(rng, P.ROPE_GAP[0], P.ROPE_GAP[1])) : foot;
-  const climb: Climbable = { x: top.x + TILE / 2, y1: top.y, y2, blk };
+  const y2 = rope ? Math.max(top.y + TILE, foot - gap) : foot;
+  const climb: Climbable = { x: top.x + TILE / 2, y1: top.y, y2, blk, ...(rope ? { gap } : {}) };
   if (rope) c.ropes.push(climb); else c.ladders.push(climb);
   return top;
 }
@@ -647,9 +695,16 @@ export function generateFloor(place: Place): Floor {
     // the ground-to-first one — or it is placed as "tall": sunk one or two
     // tiles into the block below, so the two read as one platform (#1464).
     // Stays on the 16px grid.
-    y = chance(rng, 0.25)
-      ? minY + TILE * intIn(rng, 1, 2)
-      : minY - STEP - TILE * intIn(rng, 0, 1);
+    //
+    // (#1668) Platform overlap is disallowed for now: the "tall" sink is
+    // commented out until masses that overlap get proper handling.
+    // y = chance(rng, 0.25)
+    //   ? minY + TILE * intIn(rng, 1, 2)
+    //   : minY - STEP - TILE * intIn(rng, 0, 1);
+    // The chance roll still runs so the seeded streams downstream are
+    // unchanged; every block clears the one below by a full step.
+    chance(rng, 0.25);
+    y = minY - STEP - TILE * intIn(rng, 0, 1);
   }
   // No whole-floor re-autotile (#1515 review): each platform autotiles
   // against its own tiles at build time and keeps its own outline, so an

@@ -792,6 +792,113 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
+  it('no two blocks\' masses share a tile, on every path\'s floors in five channels (#1668)', () => {
+    const bad: string[] = [];
+    const channel = net.channel;
+    for (let ch = 1; ch <= 5; ch++) {
+      net.channel = ch; // each channel lays its floors out afresh
+      for (const p of PATHS) {
+        for (let floor = 1; floor <= p.floors; floor++) {
+          const f = generateFloor({ path: p.id, floor });
+          // Each block's mass, per tile column: the half-open span of rows it
+          // fills. Overlap — a block sunk into the one below (#1464) — is
+          // disallowed for now (#1668): every block clears the one below by a
+          // full step, so in no column do two blocks' spans cross.
+          const spans = new Map<number, Map<number, [number, number]>>();
+          for (const t of f.platforms) {
+            if (t.block === undefined) continue;
+            let col = spans.get(t.block);
+            if (!col) spans.set(t.block, (col = new Map()));
+            for (let x = t.x; x < t.x + t.w; x += TILE) {
+              const cur = col.get(x);
+              col.set(x, cur ? [Math.min(cur[0], t.y), Math.max(cur[1], t.y + t.h)]
+                : [t.y, t.y + t.h]);
+            }
+          }
+          const blocks = [...spans.keys()].sort((a, b) => a - b);
+          for (let i = 0; i < blocks.length; i++) {
+            for (let j = i + 1; j < blocks.length; j++) {
+              for (const [x, a] of spans.get(blocks[i])!) {
+                const b = spans.get(blocks[j])!.get(x);
+                if (b && a[0] < b[1] && b[0] < a[1])
+                  bad.push(`${p.id} ${floor} (channel ${ch}): blocks ${blocks[i]} and ${blocks[j]} overlap in column x=${x} (rows ${a[0]}-${a[1]} vs ${b[0]}-${b[1]})`);
+              }
+            }
+          }
+        }
+      }
+    }
+    net.channel = channel;
+    expect(bad).toEqual([]);
+  });
+
+  it('every climb tops out on a flat, exposed tile, on every path\'s floors in five channels (#1668)', () => {
+    const bad: string[] = [];
+    const channel = net.channel;
+    for (let ch = 1; ch <= 5; ch++) {
+      net.channel = ch;
+      for (const p of PATHS) {
+        for (let floor = 1; floor <= p.floors; floor++) {
+          const f = generateFloor({ path: p.id, floor });
+          for (const c of [...f.ropes, ...f.ladders]) {
+            const kind = f.ropes.includes(c) ? 'rope' : 'ladder';
+            // the block tile the climb hangs from
+            const t = f.platforms.find((q) => q.block !== undefined && q.y === c.y1 && q.x <= c.x && c.x < q.x + q.w);
+            const why = (msg: string): void =>
+              bad.push(`${p.id} ${floor} (channel ${ch}): ${kind} at x=${c.x} tops out ${msg}`);
+            if (!t) { why(`no block tile at y=${c.y1}`); continue; }
+            if (t.slope) why('on a slope tile');
+            // exposed: open sky above it — with overlap disallowed (#1668), no
+            // mass covers a climb's top
+            if (f.platforms.some((q) => q.y === c.y1 - TILE && q.x <= c.x && c.x < q.x + q.w))
+              why(`covered by a tile at y=${c.y1 - TILE}`);
+          }
+        }
+      }
+    }
+    net.channel = channel;
+    expect(bad).toEqual([]);
+  });
+
+  it('every climb\'s foot reaches the top edge of the platform immediately beneath, on every path\'s floors in five channels (#1668)', () => {
+    const bad: string[] = [];
+    const channel = net.channel;
+    for (let ch = 1; ch <= 5; ch++) {
+      net.channel = ch;
+      for (const p of PATHS) {
+        for (let floor = 1; floor <= p.floors; floor++) {
+          const f = generateFloor({ path: p.id, floor });
+          for (const c of [...f.ropes, ...f.ladders]) {
+            // The first walkable top strictly below the climb's top: the
+            // surface of each platform tile in the climb's column, skipping
+            // the tiles a mass's own body covers — a tile with one of its own
+            // mass's tiles directly above is body, not a top edge. The slab
+            // spans the whole floor, so a column always has a surface to find.
+            let foot = Infinity;
+            for (const g of platformGroups(f.platforms)) {
+              const at = new Set(g.map((t) => tileKey(t.x, t.y)));
+              for (const t of g) {
+                if (c.x < t.x || c.x >= t.x + t.w) continue;
+                if (at.has(tileKey(t.x, t.y - TILE))) continue; // own mass above: body
+                const sy = surfaceYAt(t, c.x);
+                if (sy > c.y1 && sy < foot) foot = sy;
+              }
+            }
+            // A ladder's foot rests on the surface; a rope stops its seeded
+            // ROPE_GAP short of it, never shorter than a tile (#1668: the foot
+            // reaches the platform immediately beneath, whatever covers it).
+            const rope = f.ropes.includes(c);
+            const want = rope ? Math.max(c.y1 + TILE, foot - (c.gap ?? 0)) : foot;
+            if (c.y2 !== want)
+              bad.push(`${p.id} ${floor} (channel ${ch}): ${rope ? 'rope' : 'ladder'} at x=${c.x} ends at y=${c.y2}, the first top beneath is at y=${foot}`);
+          }
+        }
+      }
+    }
+    net.channel = channel;
+    expect(bad).toEqual([]);
+  });
+
   it('each platform is autotiled against its own tiles only, so platforms never adjust for each other (#1515 review)', () => {
     const bad: string[] = [];
     const neighbours: [bit: number, dx: number, dy: number][] = [

@@ -156,6 +156,10 @@ export interface Climbable {
   x: number;
   y1: number;
   y2: number;
+  /** How far a rope's foot hangs above the surface it reaches (a generated
+   *  floor's P.ROPE_GAP roll, see hangClimb): kept so buryAndLift can re-place
+   *  the foot when a later block becomes the platform beneath (#1668). */
+  gap?: number;
   /** The block this climb was hung for (1-based; see floor.ts). Used to tell a
    *  block's own climb from one an earlier block hung that a later block's
    *  buryAndLift lifted onto this block's surface (#1464). */
