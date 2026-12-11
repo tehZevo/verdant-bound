@@ -152,12 +152,14 @@ function contact(m: Mob, dt: number): void {
   m.atkCd = Math.max(0, m.atkCd - dt);
 }
 
-/** The ground a flyer hovers over: its own platform's surface under it. A
- *  slope's height changes across its width, so tracking that (rather than a
- *  fixed world floor) is what keeps a flyer on top of a ramp. The world's floor
- *  when there's nothing under it. */
+/** The ground a flyer hovers over: the surface of whatever it can stand on
+ *  under it (#1674) — the same platforms it lands on (standsOn), so a boss
+ *  carried onto foreign ground hovers over that ground too, not the world
+ *  floor. A slope's height changes across its width, so tracking that (rather
+ *  than a fixed world floor) is what keeps a flyer on top of a ramp. The
+ *  world's floor when there's nothing under it. */
 function hoverFloor(m: Mob): number {
-  const s = surfaceBetween(m.x, m.w, m.y + m.h - STICK, m.y + m.h + STICK, null, (p) => ownPlatform(m, p));
+  const s = surfaceBetween(m.x, m.w, m.y + m.h - STICK, m.y + m.h + STICK, null, standsOn(m));
   return s ? surfaceYAt(s, m.x) : WORLD.h;
 }
 
