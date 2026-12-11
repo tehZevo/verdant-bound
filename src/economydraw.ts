@@ -327,11 +327,13 @@ export function shopTabBox(selling: boolean): { x: number; y: number; w: number;
 }
 
 /** The item a row's icon wears (#1106): a sell row's own bag piece, or the
- *  piece a buy row offers — gear as it is, a potion stack built from its tier. */
+ *  piece a buy row offers — gear as it is, a potion stack built from its tier,
+ *  or pet food. */
 function rowItem(r: ShopRow): Item | undefined {
   if (r.slot !== undefined) return inventory[r.slot];
   if (r.item) return { what: 'gear', gear: r.item };
   if (r.tier && (r.kind === 'hp' || r.kind === 'mp')) return { what: 'potion', potion: r.kind, tier: r.tier, count: 1 };
+  if (r.food) return { what: 'food', count: 1 };
   return undefined;
 }
 

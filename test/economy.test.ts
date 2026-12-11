@@ -11,7 +11,8 @@ import type { TrophyStack } from '../src/inventory';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
 import { setKey } from '../src/input';
-import { addPotion, addPowder, addScroll, addTrophy, clearInventory, itemLabel, potionCount, powderCount, scrollCount, SLOTS, addFood, inventory } from '../src/inventory';
+import { addPotion, addPowder, addScroll, addTrophy, clearInventory, foodCount, itemLabel, potionCount, powderCount, scrollCount, SLOTS, addFood, inventory } from '../src/inventory';
+import { FOOD_PRICE } from '../src/pets';
 import { FADE_CYCLE, FADE_T, LIST_ROWS, compareLine, fadeAlpha, foodSlot, foodSlotCount, nameLines, potionSlot, potionSlotCount, shopBox, shopCompareBox, shopListTop, walletLine } from '../src/economydraw';
 import { miniRect } from '../src/minimap';
 import { BASE_H } from '../src/viewsize';
@@ -468,6 +469,22 @@ describe('the shop', () => {
     expect(bow.item).toBeTruthy();
     expect(armor.item).toBeTruthy();
     expect(bow.item?.lvl).toBe(mobLevel(game.floor.place));
+  });
+
+  it('it stocks the pet food the keeper sells, at its price, Jollyville included (#1709)', () => {
+    const food = shopStock().find((r) => r.food)!;
+    expect(food.name).toBe('PET FOOD');
+    expect(food.price).toBe(FOOD_PRICE);
+    gotoPlace({ town: 'jollyville' }); // Santa's a regular shop too (#1580)
+    expect(shopStock().find((r) => r.food)?.price).toBe(FOOD_PRICE);
+  });
+
+  it('buying the pet food takes its price and fills the bag\'s food stack', () => {
+    clearInventory();
+    wallet.coins = FOOD_PRICE;
+    expect(buy(shopStock().find((r) => r.food)!)).toBe(true);
+    expect(wallet.coins).toBe(0);
+    expect(foodCount()).toBe(1);
   });
 
   it('buying the bow takes its price and puts it on; the armor a coin short is refused', () => {

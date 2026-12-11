@@ -16,7 +16,7 @@ import { openChairShop } from './chairs';
 import { openConfirm } from './confirm';
 import { hereSage, visitSage } from './sage';
 import { equip, gear, gearFor, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
-import { addPotion, clearInventory, inventory, potionCount, setPotions, useOne } from './inventory';
+import { addFood, addPotion, clearInventory, foodCount, inventory, potionCount, setPotions, useOne } from './inventory';
 import { FEED_GAIN, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
 import type { PotionKind, PotionStack, Sellable } from './inventory';
@@ -388,6 +388,8 @@ export interface ShopRow {
   snow?: boolean;
   /** A hat row: the player hat it buys and puts on (Santa's jolly hat, #1677). */
   hat?: number;
+  /** A pet-food row: the keeper's food, stocked here too (#1709). */
+  food?: boolean;
 }
 
 /** A stock row for one tier of one kind of potion: the tier is required. */
@@ -403,15 +405,16 @@ export const gearPrice = (lvl: number, kind: GearKind = 'weapon'): number =>
 /** What the shopkeeper pays for a stock row: half what it costs to buy. */
 export const sellPrice = (row: ShopRow): number => Math.round(row.price / 2);
 
-/** How many of a stock row you carry: the whole stack for a potion, the
- *  matching pieces lying in the grid for a piece of gear. */
+/** How many of a stock row you carry: the whole stack for a potion or the
+ *  pet food, the matching pieces lying in the grid for a piece of gear. */
 export const stockCount = (row: ShopRow): number =>
   row.item ? inventory.filter((s) => s.what === 'gear' && s.gear.name === row.name).length
-    : row.tier ? potionCount(row.kind as 'hp' | 'mp', row.tier)
-      : wallet[row.kind as 'hp' | 'mp'];
+    : row.food ? foodCount()
+      : row.tier ? potionCount(row.kind as 'hp' | 'mp', row.tier)
+        : wallet[row.kind as 'hp' | 'mp'];
 
 /* ---------------- selling the whole bag ----------------
-   The shopkeeper buys anything, not just the four things he stocks, so the
+   The shopkeeper buys anything, not just the five things he stocks, so the
    sell list is the inventory grid itself: one row per slot, priced off that
    item's own value. A potion stack is a single row that peels one at a time. */
 
@@ -461,7 +464,8 @@ export function sellList(): ShopRow[] {
 export const shopRows = (): ShopRow[] => (shop.selling ? sellList() : shopStock());
 
 /** The shopkeeper's stock: the potion tiers made for this town's level, plus a
- *  weapon and an armor piece built for it, so each town sells its own tier. */
+ *  weapon and an armor piece built for it, so each town sells its own tier, and
+ *  the pet food the keeper also sells (#1709). */
 export function shopStock(): ShopRow[] {
   const lvl = mobLevel(game.floor.place);
   const bow = gearFor('weapon', lvl), plate = gearFor('armor', lvl);
@@ -475,6 +479,9 @@ export function shopStock(): ShopRow[] {
     desc: itemDesc({ what: 'potion', potion, tier, count: 1 }),
     price: potionPrice(potion, tier),
   })));
+  // the pet food the keeper sells, stocked here too at its own price (#1709)
+  const food: ShopRow = { kind: 'misc', name: 'PET FOOD', key: '', price: FOOD_PRICE, food: true,
+    desc: itemDesc({ what: 'food', count: 1 }) };
   if (santa) return [
     ...pots,
     { kind: 'weapon', name: canes.name, key: '', price: SNOW_PRICE, snow: true, item: canes,
@@ -482,6 +489,7 @@ export function shopStock(): ShopRow[] {
     // the jolly hat (#1677): bought in snowflakes, worn from then on, all year
     { kind: 'misc', name: 'JOLLY HAT', key: '', price: SNOW_HAT_PRICE, snow: true, hat: EVENT_HAT, count: 1,
       desc: 'A JOLLY HAT FOR FESTIVE HEADS' },
+    food,
   ];
   return [
     ...pots,
@@ -489,6 +497,7 @@ export function shopStock(): ShopRow[] {
       desc: `${itemDesc({ what: 'gear', gear: bow })} - LV.${bow.lvl}` },
     { kind: 'armor', name: plate.name, key: '', price: gearPrice(plate.lvl, 'armor'), item: plate,
       desc: `${itemDesc({ what: 'gear', gear: plate })} - LV.${plate.lvl}` },
+    food,
   ];
 }
 
@@ -552,6 +561,12 @@ export function buy(row: ShopRow): boolean {
     setMyLook({ ...myLook(), hat: row.hat });
     unlockHat(row.hat);
     sfx.coin();
+    return true;
+  }
+  // pet food (#1709): into the bag's food stack, the same trade the keeper makes
+  if (row.food) {
+    if (!addFood()) return false; // the stack is full
+    wallet.coins -= row.price;
     return true;
   }
   // gear goes straight into the inventory grid (see gear.ts)
