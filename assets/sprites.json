@@ -444,7 +444,7 @@
     "hat/6": {"file":"art/hat-6.png","w":20,"h":6,"frames":1,"x":0,"y":0},
     "hat/7": {"file":"art/hat-7.png","w":23,"h":15,"frames":1,"x":0,"y":0},
     "hat/8": {"file":"art/hat-8.png","w":23,"h":20,"frames":1,"x":0,"y":0},
-    "hat/9": {"file":"art/hat-9.png","w":24,"h":12,"frames":1,"x":0,"y":0},
+    "hat/9": {"file":"art/hat-9.png","w":25,"h":12,"frames":1,"x":0,"y":0},
     "hat/1/back": {"file":"art/hat-1-back.png","w":22,"h":8,"frames":1,"x":0,"y":0},
     "hat/2/back": {"file":"art/hat-2-back.png","w":16,"h":6,"frames":1,"x":0,"y":0},
     "hat/6/back": {"file":"art/hat-6-back.png","w":18,"h":6,"frames":1,"x":0,"y":0},
