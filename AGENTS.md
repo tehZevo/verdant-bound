@@ -16,7 +16,7 @@ A vanilla-TypeScript, canvas-based vertical platformer (classic MMO-flavoured ar
 
 ## Releasing
 
-`npm run release` (patch), `npm run release -- minor` or `-- major` bumps `package.json`, commits, tags `v<version>` and pushes; CI builds the tag and publishes it as a GitHub Release. That release is what serves `tehzevo.github.io/verdant-bound/` — the Release workflow dispatches the Deploy workflow at the end, since a release made with `GITHUB_TOKEN` does not chain to one on its own. Pushes to `master` go live at `/verdant-bound/dev`, so merging a PR is not a release. A `v1.2.0-beta.1` tag marked as a pre-release on the Releases page is the candidate for the next version: it publishes to the root when ticked as latest, and the plain `v1.2.0` supersedes it.
+`npm run release` (patch), `npm run release -- minor` or `-- major` bumps `package.json`, commits, tags `v<version>` and pushes; CI builds the tag and publishes it as a GitHub Release, with two assets: `verdant-bound.zip` (the site, which the Deploy workflow picks by name) and the single-file `verdant-bound.html`. That release is what serves `tehzevo.github.io/verdant-bound/` — the Release workflow dispatches the Deploy workflow at the end, since a release made with `GITHUB_TOKEN` does not chain to one on its own. Pushes to `master` go live at `/verdant-bound/dev`, so merging a PR is not a release. A `v1.2.0-beta.1` tag marked as a pre-release on the Releases page is the candidate for the next version: it publishes to the root when ticked as latest, and the plain `v1.2.0` supersedes it.
 
 ## Testing in the browser
 
