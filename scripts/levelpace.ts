@@ -117,8 +117,8 @@ const aboveLadder = (kind: GearKind, level: number): boolean => level > GEAR_LAD
 /** The weapon a level fights with: the real step, or above the ladder the
  *  placeholder (its VIT requirement follows the game's rule at that level). */
 const weaponAt = (level: number): { watt: number; vit: number } => aboveLadder('weapon', level)
-  ? { watt: mockCurve(MOCK_GEAR.WATT_1, MOCK_GEAR.WATT_100, level), vit: req({ kind: 'weapon', name: '', lvl: level }) }
-  : { watt: weaponWatt(gearFor('weapon', level)), vit: req(gearFor('weapon', level)) };
+  ? { watt: mockCurve(MOCK_GEAR.WATT_1, MOCK_GEAR.WATT_100, level), vit: req({ kind: 'weapon', name: '', lvl: level }).vit }
+  : { watt: weaponWatt(gearFor('weapon', level)), vit: req(gearFor('weapon', level)).vit };
 /** The armour a level wears: the real step's DEF, or the placeholder's above the ladder. */
 const armorAt = (level: number): number => aboveLadder('armor', level)
   ? mockCurve(MOCK_GEAR.DEF_1, MOCK_GEAR.DEF_100, level)

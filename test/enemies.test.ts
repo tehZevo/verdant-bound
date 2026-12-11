@@ -193,10 +193,10 @@ describe('enemy types', () => {
     expect(lvl).toBeLessThanOrEqual(60);
   });
 
-  it('every enemy is fielded by an area, or is one of the shelved gulls', () => {
+  it('every enemy is fielded by an area, or is shelved', () => {
     const fielded = new Set(Object.values(AREA_MOBS).flat());
     const orphaned = MOB_TYPES.filter((m) => !fielded.has(m.n)).map((m) => m.n);
-    expect(orphaned).toEqual(['Gull', 'Cool Gull', 'Storm Gull']); // shelved, #1490
+    expect(orphaned).toEqual(['Hawk', 'Gull', 'Cool Gull', 'Storm Gull']); // shelved, #1647 and #1490
   });
 
   it('every floor, the border ones too, fields only its own area\'s mobs', () => {
@@ -406,14 +406,14 @@ describe('chasing', () => {
 describe('the roster (every enemy stands on its own, with no variants)', () => {
   const areas = Object.keys(AREA_MOBS);
 
-  it('every enemy is named by an area, or is one of the shelved gulls', () => {
+  it('every enemy is named by an area, or is shelved', () => {
     // membership lives on the area now (#1490): every AREA_MOBS name resolves,
-    // and the only enemy no area names is a shelved gull
+    // and the only enemies no area names are the shelved gulls and the Hawk
     for (const names of Object.values(AREA_MOBS))
       for (const n of names) expect(MOB_TYPES.some((m) => m.n === n), n).toBe(true);
     const fielded = new Set(Object.values(AREA_MOBS).flat());
     expect(MOB_TYPES.filter((m) => !fielded.has(m.n)).map((m) => m.n))
-      .toEqual(['Gull', 'Cool Gull', 'Storm Gull']);
+      .toEqual(['Hawk', 'Gull', 'Cool Gull', 'Storm Gull']);
   });
 
   it('an area fields at most AREA_MOB_CAP of the enemies that live there', () => {
@@ -431,7 +431,7 @@ describe('the roster (every enemy stands on its own, with no variants)', () => {
     const cave = AREA_MOBS['Echoing Caves'].map((n) => MOB_TYPES.find((m) => m.n === n)!.lvl);
     expect(cave).toEqual([16, 18, 20]);
     const hawk = MOB_TYPES.find((m) => m.n === 'Hawk')!;
-    expect(AREA_MOBS['Craggy Mountains']).toContain('Hawk'); // the Hawk stays parked
+    expect(AREA_MOBS['Craggy Mountains']).not.toContain('Hawk'); // the Hawk is shelved (#1647)
     expect(hawk.lvl).toBe(36);
   });
 
