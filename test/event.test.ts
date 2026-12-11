@@ -250,11 +250,11 @@ describe('the Christmas event (#1580)', () => {
       return gearDrops.filter((d) => d.item.what === 'trophy' && d.item.trophy === SNOWFLAKE).length;
     }
 
-    it('drop about one kill in ten during the event', () => {
+    it('drop about one kill in three during the event', () => {
       xmas.force = true;
       const n = snowflakesFrom(400);
-      expect(n).toBeGreaterThan(20);
-      expect(n).toBeLessThan(65);
+      expect(n).toBeGreaterThan(95);
+      expect(n).toBeLessThan(175);
     });
 
     it('never drop the rest of the year', () => {
