@@ -45,13 +45,17 @@ export function drawStylist(w: number, h: number): void {
     else tinyText(ctx, v.label, c, y, HI, 'center');
     if (k !== 'body' && !isBasic(k, l[k])) tinyText(ctx, '*', R + ST_STAR_X, y, GOLD, 'left'); // a town stylist's extra
   });
-  drawPreview(l, b.x + ST_ROWS_W + (ST_W - ST_ROWS_W) / 2, Math.round(b.y + (ST_H - ARCHER_H * 3) / 2) + 6 + ARCHER_H * 3);
+  drawPreview(l, b.x + ST_ROWS_W + (ST_W - ST_ROWS_W) / 2, Math.round(b.y + (ST_H - ARCHER_H * PREVIEW_SCALE) / 2) + 6 + ARCHER_H * PREVIEW_SCALE);
 }
 
-/** The preview: the idle, three times the size, in the hat, standing on `feet`
- *  centred on `cx`. */
+/** How many times its size the preview draws the archer: twice, so the widest
+ *  hair (twin drills) stays inside its column, clear of the '>' (#1608). */
+const PREVIEW_SCALE = 2;
+
+/** The preview: the idle, PREVIEW_SCALE times the size, in the hat, standing
+ *  on `feet` centred on `cx`. */
 function drawPreview(l: Look, cx: number, feet: number): void {
-  const k = 3, now = performance.now();
+  const k = PREVIEW_SCALE, now = performance.now();
   ctx.imageSmoothingEnabled = false;
   const { img, left, top } = drawLayered(l, now / 1000, 'idle', undefined, undefined, blinking(SELF, now));
   ctx.drawImage(img, Math.round(cx + left * k), feet + top * k, img.width * k, img.height * k);
