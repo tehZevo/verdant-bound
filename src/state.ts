@@ -1,5 +1,5 @@
 import { CAM, ELITE, FX_DUR, INVASION, MOB_BY_NAME, MOB_TYPES, P, SKILLS, SKILL_ORDER, startsLearned, TILE, WORLD } from './config';
-import { areaOf, isIcy, isTown, relatedAreas, samePlace, sageTown, START, type Place } from './world';
+import { areaOf, isIcy, isTown, pathById, relatedAreas, samePlace, sageTown, START, type Place } from './world';
 import { areaMobs, generateFloor } from './floor';
 import { expToNext, jobForLevel, mobExp, nextJob, recalcStats, SKILL_PICK_EVERY, statsForLevel } from './progress';
 import { baseWatt } from './gear';
@@ -113,9 +113,9 @@ export const game = {
   view: { w: 1280, h: 720, sx: 1, sy: 1 },
 };
 
-// The first invasion's roll (see tickInvasion): the timer counts down from
-// here while no invasion is running.
-rollInvasion(INVASION.FIRST);
+// The first invasion's roll (see tickInvasion): entering a map rolls it
+// again, so this only matters until then.
+rollInvasion();
 
 /** How far a mob's centre may go: its platform's walkable extent (tile
  *  edges), inside the map. */
@@ -233,13 +233,19 @@ export function spawnWave(): void {
    (see relatedAreas in world.ts) flood its platforms, and the whole map's
    drop rates are multiplied for its duration (see dropTable in gear.ts).
    The roll is random and runs on the fixed step (see tickWaves in
-   update.ts); a town, with no platforms of its own to field the invaders,
-   is passed over and the roll comes again. */
+   update.ts): entering a map, or an invasion ending, sets it to a grace
+   period plus a random wait (#1612). A town, with no platforms of its own
+   to field the invaders, is passed over and the roll comes again; the
+   low areas (up to Craggy Mountains) are never invaded. */
 
-/** Set the next invasion's roll: a random wait within the range. */
-function rollInvasion(range: readonly [number, number]): void {
-  game.invasionT = range[0] + Math.random() * (range[1] - range[0]);
+/** Set the next invasion's roll: the grace period, then a random wait within the range. */
+function rollInvasion(): void {
+  const [lo, hi] = INVASION.EVERY;
+  game.invasionT = INVASION.GRACE + lo + Math.random() * (hi - lo);
 }
+
+/** Can this place be invaded? Only an area whose band reaches INVASION.MIN_TOP. */
+export const invadable = (p: Place): boolean => !isTown(p) && (pathById(p.path)?.lvl[1] ?? 0) >= INVASION.MIN_TOP;
 
 /** Drop one elite of an invasion's roster onto a random platform. */
 function spawnInvader(mobs: MobType[]): void {
@@ -255,7 +261,7 @@ function startInvasion(): void {
   const candidates = relatedAreas(game.floor.place)
     .map((area) => ({ area, mobs: areaMobs(area) }))
     .filter((c) => c.mobs.length >= 2);
-  if (!game.floor.spawns.length || !candidates.length) { rollInvasion(INVASION.EVERY); return; }
+  if (!game.floor.spawns.length || !candidates.length) { rollInvasion(); return; }
   const pick = candidates[Math.floor(Math.random() * candidates.length)];
   game.invasion = { area: pick.area, mobs: pick.mobs, t: INVASION.DUR };
   // the flood: a surge of the invader's elites, a share of the floor's budget
@@ -274,9 +280,10 @@ export function tickInvasion(dt: number): void {
     if ((inv.t -= dt) > 0) return;
     game.invasion = null;
     feedMsg(`${inv.area} elites fall back - the waves are normal again.`);
-    rollInvasion(INVASION.EVERY);
+    rollInvasion();
     return;
   }
+  if (!invadable(game.floor.place)) return;
   if ((game.invasionT -= dt) <= 0) startInvasion();
 }
 
@@ -319,9 +326,10 @@ export function gotoPlace(place: Place, from?: Place): void {
   game.timers.length = 0;
   game.dmgNums.length = 0;
   game.waveT = 0;
-  // an invasion is this floor's: leaving ends it, and the next roll is set
-  // (the countdown only runs between invasions, see tickInvasion)
-  if (game.invasion) { game.invasion = null; rollInvasion(INVASION.EVERY); }
+  // an invasion is this floor's: leaving ends it; entering a map sets the next
+  // roll afresh, grace period and all (#1612)
+  game.invasion = null;
+  rollInvasion();
   spawnStart();
   spawnBoss();
   spawnDummy();
