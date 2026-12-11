@@ -110,7 +110,7 @@ function gate(key: SkillKey, kind: SkillKey, airborne: boolean, chained: boolean
   // Electric Blitz spends a banked charge.
   if (kind === 'electric-blitz' && !airborne && player.blitz.charges <= 0) return null;
   if (player.mp < r.mp) return null;
-  // Trefoil Tempest has no cooldown: it spends Fervor instead
+  // Trefoil Tempest spends Fervor on top of its cooldown
   if (kind === 'trefoil-tempest' && player.fervor < P.TEMPEST_FERVOR) return null;
   // An attack skill's use time (and its recovery) blocks every other skill;
   // a link bypasses it. Only a skill the current cast links into is buffered to
@@ -138,6 +138,7 @@ function pay(key: SkillKey, kind: SkillKey, airborne: boolean, r: SkillRank, lin
     player.cd['rising-arrows.air'] = Math.max(0, player.cd['rising-arrows.air'] - 1);
     player.cd['rush-toss'] = Math.max(0, player.cd['rush-toss'] - 1);
     player.cd['rush-toss.air'] = Math.max(0, player.cd['rush-toss.air'] - 1);
+    player.cd['trefoil-tempest'] = Math.max(0, player.cd['trefoil-tempest'] - 1);
     if (player.blitz.charges < P.BLITZ_MAX) player.blitz.t += 1;
   }
   player.usedT[slot] = USE_FLASH; // the bar flashes the key you just pressed

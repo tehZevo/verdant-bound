@@ -117,6 +117,7 @@ export const P = {
   SPIN_RISE_V: 22.5,   // px/s: the midair sweep lifts you at this steady speed (was a slow fall)
   SPIN_CD: 8,          // ...and its cooldown, s (so one jump gets one sweep)
 
+  TEMPEST_CD: 10,      // s Trefoil Tempest's cooldown (a long cooldown, shortened by linked skills)
   TEMPEST_R: 96,       // Trefoil Tempest: radius of the sweep around you, px
   RISE_VY: 430,        // Rising Arrow: your jump matches a launched enemy's (see damage's launch), so you rise together
   RISE_VX: 40,         // ...with a little forward drift, to stay over them
@@ -257,7 +258,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
        desc: 'Hold Z after a shot: a stream of arrows into the closest enemy, and you can walk while firing' },
   'trefoil-tempest': { id: 'trefoil-tempest', key: 'r', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry', 'feather-step', 'crystal-tide', 'cyclone-sweep', 'trefoil-tempest'], keyed: true, bar: true, name: 'Trefoil Tempest', job: 4,
        requires: 'gale-stream',
-       cd: 0, use: 0.6, mp: 260, dmg: 300, hits: 6, targets: 12,
+       cd: P.TEMPEST_CD, use: 0.6, mp: 260, dmg: 300, hits: 6, targets: 12,
        desc: 'Spends 10 Fervor: a storm sweeps up and around you, striking every enemy it passes' },
 };
 
