@@ -195,7 +195,7 @@ export const HATS: HatDef[] = [
   // white pom, over a white fur brim. Santa's shop sells it for snowflakes,
   // not a stylist (see event): its price here is 0, so once bought it is
   // yours to put on for nothing, any time of year.
-  { name: 'JOLLY HAT', price: 0, event: true, pal: { r: '#d8303a', R: '#a02028', w: '#ffffff', W: '#d8e0ec' }, left: -3, top: -3, rows: [
+  { name: 'JOLLY HAT', price: 0, event: true, pal: { r: '#d8303a', R: '#a02028', w: '#ffffff', W: '#d8e0ec' }, left: -1, top: -3, rows: [
     '.......oooooo.........',
     '.....oorrrrrroo.......',
     '....orrrrrrrrrroo.....',
