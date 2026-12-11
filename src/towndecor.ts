@@ -23,12 +23,12 @@ export const DECOR_SIZE: Record<DecorKind, { w: number; h: number }> = {
   sign: { w: 14, h: 18 }, awning: { w: 28, h: 30 }, fence: { w: 32, h: 10 },
   banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
   fountain: { w: 40, h: 24 }, brazier: { w: 10, h: 22 }, hedge: { w: 20, h: 20 },
-  cypress: { w: 20, h: 40 }, dais: { w: 64, h: 17 },
+  cypress: { w: 20, h: 40 }, dais: { w: 64, h: 17 }, wreck: { w: 224, h: 130 },
 };
 /** Frames of each piece's ambient animation (1: still), and its frame rate. */
 export const DECOR_FRAMES: Record<DecorKind, number> = {
   house: 1, tower: 1, lamp: 4, bench: 1, crate: 1, barrel: 1, flowers: 4, well: 1, sign: 4, awning: 4, fence: 1,
-  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1, dais: 1,
+  banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1, dais: 1, wreck: 1,
 };
 export const DECOR_FPS = 4;
 /** Chimney smoke over a house: its frames, size, and where it sits on the house (its bottom-left). */
@@ -355,11 +355,135 @@ const paintDais: Decor = (p) => {
   for (const [x, y] of [[4, top + 10], [27, top + 15], [51, top + 10]]) p(x, y, DAIS.moss, 2, 1); // dark moss in the seams
 };
 
+/** The shipwreck (#1304): not a whole ship but its pieces, washed up on the
+ *  beach. West to east: the mast standing in the sand with its crow's nest
+ *  (a rope down from it), the stern broken off and stepping up rib by rib,
+ *  barrels and an anchor, and the bow lying tilted, its deck sloping up from
+ *  the sand to the stem. Painted over bare tiles (see WRECK in
+ *  townfloor.ts): the surfaces here follow those tiles' tops column by column. */
+const HULL = { out: '#2e2118', dk: '#4a3322', md: '#6b4a30', lt: '#8a6440', hole: '#1c140e', sail: '#d8cfb4', sailDk: '#aa9f84', weed: '#4f6b3c', iron: '#3c4048', ironLt: '#6a707a' };
+/** The wreck's surface over the sand at x (px from its west end), or 0 where
+ *  there is none: the stern's steps 1, 2, 3 tiles (columns 2-4), the bow's
+ *  1, a 2:1 rise, 2, a 2:1 rise, 3 (columns 7-13; WRECK's profiles). */
+export function wreckTop(x: number): number {
+  const c = x >> 4, f = x & 15;
+  if (c >= 2 && c <= 4) return (c - 1) * 16;
+  if (c === 7) return 16;
+  if (c === 8) return 16 + (f >> 1);
+  if (c === 9) return 24 + (f >> 1);
+  if (c === 10) return 32;
+  if (c === 11) return 32 + (f >> 1);
+  if (c === 12) return 40 + (f >> 1);
+  if (c === 13) return 48;
+  return 0;
+}
+const paintWreck: Decor = (p) => {
+  const { w, h } = DECOR_SIZE.wreck, W = HULL;
+  const y = (above: number): number => h - above; // a height over the sand to a row
+  /** A small fixed hash, so the weathering is the same every bake. */
+  const hash = (a: number, b: number): number => ((a * 73856093) ^ (b * 19349663)) >>> 0;
+  /** A rib or post: 2px of wood from the sand up to `top`, bending `bend`px as it rises. */
+  const rib = (x0: number, top: number, bend: number): void => {
+    for (let r = y(top); r < h; r++) {
+      const dx = Math.round(((h - r) / top) ** 2 * bend);
+      p(x0 + dx - 1, r, W.out, 4, 1); p(x0 + dx, r, W.md, 2, 1); p(x0 + dx, r, W.lt, 1, 1);
+    }
+  };
+  /** Planking between x0 and x1 under the surface, running with it; rows
+   *  broken away on the side `broken` (-1 west, 1 east) end jagged. */
+  const planks = (x0: number, x1: number, broken: -1 | 0 | 1, seed: number): void => {
+    const jag = (row: number): number => [0, 2, 5, 3, 7, 4, 9, 6][row % 8] + (hash(row, seed) % 2);
+    for (let x = x0; x < x1; x++) {
+      const top = wreckTop(x);
+      for (let r = y(top); r < h; r++) {
+        const d = r - y(top), row = Math.floor((d - 3) / 4);
+        if (d >= 3 && broken === -1 && x < x0 + jag(row)) continue;
+        if (d >= 3 && broken === 1 && x >= x1 - jag(row)) continue;
+        let col: string;
+        if (d === 0) col = W.out;
+        else if (d < 3) col = d === 1 ? W.lt : W.md; // the gunwale
+        else if ((d - 3) % 4 === 3) col = W.dk; // the seam under each plank
+        else {
+          const tone = hash(Math.floor((x + row * 11) / 29), row + seed) % 5;
+          col = (x + row * 11) % 29 === 0 ? W.dk : tone === 0 ? W.lt : tone === 1 ? W.dk : W.md;
+        }
+        p(x, r, col, 1, 1);
+      }
+    }
+  };
+
+  // --- the mast, standing in the sand, the crow's nest at its top (columns
+  // 0-1, 7 tiles up), snapped just over it; a yard with the torn sail east
+  const nest = y(112), mx = 15;
+  for (let r = nest - 14; r < h; r++) {
+    p(mx - 2, r, W.out, 5, 1); p(mx - 1, r, W.md, 3, 1); p(mx - 1, r, W.lt, 1, 1);
+  }
+  p(mx + 1, nest - 15, W.out, 2, 1); p(mx + 3, nest - 13, W.out, 1, 2); // the splintered tip
+  const yy = y(76);
+  p(mx - 4, yy, W.out, 30, 3); p(mx - 3, yy + 1, W.md, 28, 1);
+  for (let r = 0; r < 24; r++) {
+    const span = Math.max(0, 20 - r - (r % 5 === 3 ? 3 : 0));
+    if (span) p(mx + 4, yy + 3 + r, r % 6 === 5 ? W.sailDk : W.sail, span, 1);
+  }
+  p(mx + 4, yy + 3, W.sailDk, 1, 18);
+  for (let r = 0; r < 16; r++) {
+    const inset = Math.floor(r / 4); // a tub, narrowing to its foot
+    p(inset, nest + r, W.out, 32 - 2 * inset, 1);
+    if (r > 0 && r < 15) p(inset + 1, nest + r, r === 1 ? W.lt : r === 2 || r === 11 ? W.dk : W.md, 30 - 2 * inset, 1);
+  }
+  for (const x of [8, 16, 24]) p(x, nest + 3, W.dk, 1, 8); // its staves
+
+  // --- the stern (columns 2-4): its transom on the west, the steps its broken
+  // decks, the east side torn open with the ribs showing
+  rib(76, 30, -3); rib(70, 40, -2);
+  planks(32, 80, 1, 1);
+  p(32, y(16), W.out, 1, 16); // the transom's edge
+  for (let x = 32; x < 80; x += 16) p(x, y(wreckTop(x)), W.out, 1, 4); // each step's riser
+  p(38, y(10), W.hole, 4, 3); p(37, y(9), W.hole, 1, 1); // a scupper
+
+  // --- between: a barrel on its side, one upright, an anchor in the sand, planks
+  const barrel = (bx: number, by: number, bw: number, bh: number): void => {
+    p(bx, by, W.out, bw, bh); p(bx + 1, by + 1, W.md, bw - 2, bh - 2); p(bx + 1, by + 1, W.lt, bw - 2, 1);
+    p(bx + 1, by + 2, W.iron, bw - 2, 1); p(bx + 1, by + bh - 3, W.iron, bw - 2, 1);
+  };
+  barrel(82, h - 13, 10, 12); barrel(93, h - 9, 13, 9);
+  const ax = 99; // the anchor: a shank leaning out of the sand, one fluke up, its ring
+  for (let r = 0; r < 18; r++) p(ax + Math.round(r / 4), h - 20 + r, W.iron, 2, 1);
+  p(ax - 3, h - 22, W.iron, 8, 2); p(ax - 4, h - 23, W.ironLt, 2, 1);
+  p(ax + 4, h - 6, W.iron, 6, 2); p(ax + 9, h - 9, W.iron, 2, 3);
+  p(80, h - 3, W.dk, 14, 2); p(80, h - 3, W.out, 14, 1);
+
+  // --- the bow (columns 7-13), lying tilted: torn off on the west, its deck
+  // sloping up to the stem, a hole stove in its side
+  rib(115, 22, 2);
+  planks(112, 224, -1, 2);
+  for (let r = y(64); r < y(46); r++) { // the stem, standing proud of the deck at the east tip
+    const dx = Math.round(((y(46) - r) / 18) ** 2 * 3);
+    p(w - 6 + dx - 2, r, W.out, 5, 1); p(w - 6 + dx - 1, r, W.md, 3, 1); p(w - 6 + dx - 1, r, W.lt, 1, 1);
+  }
+  p(w - 1, y(48), W.out, 1, 48);
+  const hx = 172, hy = y(30);
+  for (let r = 0; r < 11; r++) {
+    const half = Math.round(Math.sqrt(Math.max(0, 30 - (r - 5) ** 2)) * 1.3) + (hash(r, 3) % 2);
+    p(hx - half, hy + r, W.hole, half * 2, 1);
+  }
+  p(hx, hy - 1, W.dk, 2, 13);
+  for (const x of [136, 160]) p(x, y(wreckTop(x)) - 5, W.out, 2, 5), p(x, y(wreckTop(x)) - 5, W.lt, 1, 4); // rail stubs
+
+  // sand drifted against every piece, and weed in it
+  const SAND = ['#e9cf94', '#d9b97a'];
+  for (let x = 0; x < w; x++) {
+    const drift = 1 + Math.round(1.5 + 1.5 * Math.sin(x / 7) + (hash(x, 1) % 2));
+    p(x, h - drift, SAND[0], 1, drift); p(x, h - drift, SAND[1], 1, 1);
+  }
+  for (const x of [26, 58, 120, 150, 196]) p(x, h - 4, W.weed, 3, 1), p(x + 1, h - 5, W.weed, 1, 1);
+};
+
 export const DECOR: Record<DecorKind, Decor> = {
   house: paintHouse, tower: paintTower, lamp: paintLamp, bench: paintBench, crate: paintCrate,
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
   banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
-  cypress: paintCypress, dais: paintDais,
+  cypress: paintCypress, dais: paintDais, wreck: paintWreck,
 };
 
 /* ---- Emissive pixels: the day/night cycle's light mask ----

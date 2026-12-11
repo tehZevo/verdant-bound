@@ -243,6 +243,12 @@ const doorX = (i: number): number => WORLD.w - 6 * TILE - i * 44;
 /** The chair merchant keeps shop in every third town, starting from the second. */
 export const hasChairs = (town: string): boolean => townIndex(town) % 3 === 1;
 
+/** Driftwood's shipwreck (#1304): the beach it adds on the west (columns),
+ *  the stern's and the bow's profiles and the columns they start at (see
+ *  makeShape), how many tiles up the crow's nest stands, and the decor's
+ *  width (see towndecor.ts paintWreck). */
+const WRECK = { cols: 15, stern: '123', sternCol: 2, bow: '1U2U3', bowCol: 7, nest: 7, decorW: 224 };
+
 /** The training dummy's perch width, against the right wall. */
 const PERCH_W = 3;
 
@@ -423,8 +429,36 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     block('perch', PERCH_W, perchTop + 2 * T); block('step', 1, stepTop);
     ladders.push(dummyLadder);
   }
+  // Driftwood's shipwreck (#1304): the town is laid out as any other, then
+  // moved east to leave a strip of beach on the west for the wreck, right
+  // beside the dais you arrive on (so it is in view from the start).
+  const wreck = main && !!townById(town).wreck, sx = wreck ? WRECK.cols * T : 0;
+  if (wreck) {
+    for (const p of platforms) if (p !== ground) p.x += sx;
+    for (const c of [...ladders, ...ropes]) c.x += sx;
+    for (const n of npcs) n.x += sx;
+    for (const d of decor) d.x += sx;
+    for (const p of [...ups, ...gates, ...down, ...(pedestal ? [pedestal] : [])]) p.x += sx;
+    WORLD.w += sx; ground.w = WORLD.w;
+    // the wreck's pieces (see towndecor.ts paintWreck): the stern stepping up
+    // a tile at a time, the bow tilted, its deck sloping up from the sand, and
+    // the crow's nest a perch over the first two columns with a rope down to
+    // the sand. All bare: the wreck decor draws them.
+    const bare = (sh: { tiles: Platform[] }): void => {
+      const id = ++blockId;
+      sh.tiles.forEach((t) => { t.block = id; t.bare = true; });
+      platforms.push(...sh.tiles);
+    };
+    // width 0: each profile as written
+    bare(makeShape(WRECK.stern, WRECK.sternCol * T, G - T, 0, false, rng));
+    bare(makeShape(WRECK.bow, WRECK.bowCol * T, G - T, 0, false, rng));
+    const nestTop = G - WRECK.nest * T;
+    bare(makeShape('1', 0, nestTop, 2, false, rng));
+    ropes.push({ x: at(0), y1: nestTop, y2: G });
+    deco('wreck', WRECK.decorW / 2, G);
+  }
   return {
-    ...(hasDummy ? { dummy: { x: (COLS - PERCH_W) * T + 4, y: perchTop } } : {}),
+    ...(hasDummy ? { dummy: { x: (COLS - PERCH_W) * T + 4 + sx, y: perchTop } } : {}),
     place: ward ? { town, ward } : { town }, town: true, w: WORLD.w, h: GEN_H, layout: plan,
     platforms, ladders, ropes, spawns: [], ...(arrive ? { arrive } : {}),
     portal: ups[0] ?? down[0] ?? gates[0] ?? pedestal!,
