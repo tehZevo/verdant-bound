@@ -878,21 +878,41 @@ describe('the shop', () => {
       expect(inventory).toEqual([{ what: 'gear', gear: bow.item }]);
     });
 
-    it('Left and Right do nothing inside the dialog', () => {
-      clearGear();
-      wallet.coins = 999;
+    it('Right and Left step the count by ten, wrapping at both ends', () => {
+      const { stock, row } = hpStock();
+      wallet.coins = 15 * row.price;
       standAt(keeper());
       tap('up');
+      shop.sel = stock.indexOf(row);
       tap('z');
-      tap('left');
-      expect(shop.selling).toBe(false); // the side did not flip
-      expect(shop.qtyOpen).toBe(true); // and the dialog did not close
       tap('right');
-      expect(shop.selling).toBe(false);
-      const price = shopStock()[shop.sel].price;
-      tap('z'); // still trades on the buy side, untouched by the flips
-      expect(shop.qtyOpen).toBe(false);
-      expect(wallet.coins).toBe(999 - price);
+      expect(shop.qty).toBe(11);
+      expect(shop.selling).toBe(false); // the side did not flip
+      tap('right'); // mid-range, a step past the cap lands on the cap
+      expect(shop.qty).toBe(15);
+      tap('right'); // the cap wraps back to 01
+      expect(shop.qty).toBe(1);
+      tap('left'); // 01 wraps to the cap
+      expect(shop.qty).toBe(15);
+      tap('left'); // mid-range, a step below 01 lands on 01
+      expect(shop.qty).toBe(5);
+      tap('left');
+      expect(shop.qty).toBe(1);
+    });
+
+    it('the sell side steps by ten too — the dialog is shared', () => {
+      clearGear();
+      addPotion('hp', 25);
+      standAt(keeper());
+      tap('up');
+      tap('right'); // the SELL side: the potion stack is row one
+      tap('z');
+      tap('right');
+      expect(shop.qty).toBe(11);
+      tap('left');
+      expect(shop.qty).toBe(1);
+      tap('left'); // 01 wraps to the bag's 25
+      expect(shop.qty).toBe(25);
     });
   });
 });

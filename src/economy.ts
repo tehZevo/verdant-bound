@@ -638,15 +638,26 @@ function openQty(): void {
   sfx.nav();
 }
 
-/** The quantity dialog's keys (#1516): Up/Down step the count — held, on the
- *  menu repeat, and wrapping at both ends (Down at 01 goes to the row's max,
- *  Up at the max to 01) — Z trades the count, Esc backs out to the row.
- *  Left/Right do nothing: the sides were flipped before opening. */
+/** Moves the quantity dialog's count by `step` in direction `dir` (#1621):
+ *  mid-range, a step that would pass an end lands on it; from an end, the next
+ *  press wraps to the other end — the same wrap Up/Down do. */
+function stepQty(qty: number, dir: 1 | -1, step: number, max: number): number {
+  const next = qty + dir * step;
+  if (next > max) return qty >= max ? 1 : max;
+  if (next < 1) return qty <= 1 ? max : 1;
+  return next;
+}
+
+/** The quantity dialog's keys (#1516, #1621): Up/Down step the count by one and
+ *  Left/Right by ten — held, on the menu repeat, and wrapping at both ends (see
+ *  stepQty) — Z trades the count, Esc backs out to the row. */
 function qtyInput(dt: number): void {
   const row = shopRows()[shop.sel];
   const max = row ? Math.max(1, qtyMax(row)) : 1;
-  if (repeated('down', dt)) { shop.qty = shop.qty > 1 ? shop.qty - 1 : max; sfx.nav(); }
-  if (repeated('up', dt)) { shop.qty = shop.qty < max ? shop.qty + 1 : 1; sfx.nav(); }
+  if (repeated('down', dt)) { shop.qty = stepQty(shop.qty, -1, 1, max); sfx.nav(); }
+  if (repeated('up', dt)) { shop.qty = stepQty(shop.qty, 1, 1, max); sfx.nav(); }
+  if (repeated('left', dt)) { shop.qty = stepQty(shop.qty, -1, 10, max); sfx.nav(); }
+  if (repeated('right', dt)) { shop.qty = stepQty(shop.qty, 1, 10, max); sfx.nav(); }
   if (pressed('double-shot') || pressed('enter') || pressed(' ') || pressed('x')) {
     shop.qtyOpen = false;
     if (!row) return;
