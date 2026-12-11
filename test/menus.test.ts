@@ -745,7 +745,7 @@ describe('the Esc menu\'s rail and pages', () => {
     const i = JOBS.findIndex((j) => j.job === 4);
     const ks = tabSkills(i);
     const actives = ks.filter((k) => !SKILLS[k].passive);
-    expect(actives.slice(-2)).toEqual(['trefoil-tempest', 'gale-stream']);
+    expect(actives.slice(-2)).toEqual(['gale-stream', 'trefoil-tempest']);
     expect(ks.length - actives.length).toBeGreaterThan(0); // the passives come after
   });
 
