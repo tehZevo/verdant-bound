@@ -753,10 +753,15 @@ describe('size tiers (#1292)', () => {
     return { w, h };
   }
 
-  it('a mob with a tier is drawn exactly as tall as its tier', () => {
+  it('a mob with a tier is drawn exactly as tall as its tier (give or take its dh)', () => {
     for (const t of tiered) {
-      expect(drawnSize(t.n).h, t.n).toBe(MOB_TIERS[t.tier!]);
+      expect(drawnSize(t.n).h, t.n).toBe(MOB_TIERS[t.tier!] + (t.dh ?? 0));
     }
+  });
+
+  it('the Woods snails read their level by height: green, then garden, then red (#1524)', () => {
+    const [green, garden, red] = ['Green Snail', 'Garden Snail', 'Red Snail'].map((n) => drawnSize(n).h);
+    expect([green, garden, red]).toEqual([10, 12, 13]);
   });
 
   it('a mob with a tier has a body shape', () => {

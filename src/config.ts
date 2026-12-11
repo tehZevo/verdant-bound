@@ -340,9 +340,9 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Hermit Crab', lvl: 3, hp: 150, w: 18, h: 12, tier: 'S', body: 'wide', spd: 40, dmg: 4.5, col: '#e8b48a', drops: ['Hermit Shell'] },
   { n: 'Enemy Crab', lvl: 5, hp: 125, w: 20, h: 12, tier: 'S', body: 'wide', spd: 70, dmg: 3.8, col: '#e8643c', drops: ['Crab Claw'] },
   // Whispering Woods (the snails, Lv.6-10)
-  { n: 'Green Snail', lvl: 6, hp: 80, w: 12, h: 12, tier: 'S', body: 'round', spd: 58, dmg: 2.4, col: '#4aa84a', drops: ['Green Shell'] },
+  { n: 'Green Snail', lvl: 6, hp: 80, w: 12, h: 10, tier: 'S', dh: -2, body: 'round', spd: 58, dmg: 2.4, col: '#4aa84a', drops: ['Green Shell'] },
   { n: 'Garden Snail', lvl: 8, hp: 90, w: 15, h: 12, tier: 'S', body: 'round', spd: 52, dmg: 2.8, col: '#5fb8f0', drops: ['Blue Shell'] },
-  { n: 'Red Snail', lvl: 10, hp: 115, w: 15, h: 12, tier: 'S', body: 'round', spd: 44, dmg: 3.4, col: '#f07a5a', drops: ['Red Shell'] },
+  { n: 'Red Snail', lvl: 10, hp: 115, w: 15, h: 13, tier: 'S', dh: 1, body: 'round', spd: 44, dmg: 3.4, col: '#f07a5a', drops: ['Red Shell'] },
   // Sunny Meadows (the rabbit and bee, Lv.11-15)
   { n: 'Rabbit', lvl: 11, hp: 150, ...mobSize('Rabbit'), tier: 'S', body: 'round', spd: 95, dmg: 4.5, col: '#f4eee4', drops: ['Rabbit\'s Foot'], jump: true },
   { n: 'Bee', lvl: 13, hp: 80, ...mobSize('Bee'), tier: 'S', body: 'wide', spd: 100, dmg: 2.4, col: '#f0c030', fly: true, drops: ['Bee Stinger'] },
