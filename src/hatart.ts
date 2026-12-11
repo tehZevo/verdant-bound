@@ -145,7 +145,7 @@ export const HATS: HatDef[] = [
     '........oFo........',
     '.........o.........',
   ] } },
-  { name: 'SCARF', price: 800, body: 0, pal: { f: '#9a8a80', F: '#76685f', h: '#b8aaa0' }, left: -5, top: -2, rows: [
+  { name: 'SCARF', price: 800, body: 0, pal: { f: '#e8996e', F: '#c0714a', h: '#f6c39a' }, left: -5, top: -2, rows: [
     '..........ooooooo......',
     '........oohhhhhhhoo....',
     '......oofffffffffffo...',
