@@ -20,7 +20,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - run: npm run build:single
       - run: npm test
       - name: Package the site
         run: |
@@ -35,9 +35,9 @@ jobs:
           set -euo pipefail
           tag=${GITHUB_REF_NAME}
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" verdant-bound.zip --clobber
+            gh release upload "$tag" verdant-bound.zip dist/verdant-bound.html --clobber
           else
-            gh release create "$tag" verdant-bound.zip --title "$tag" --generate-notes
+            gh release create "$tag" verdant-bound.zip dist/verdant-bound.html --title "$tag" --generate-notes
           fi
       - name: Deploy the release to Pages
         # A release made with GITHUB_TOKEN doesn't start the Deploy workflow's
