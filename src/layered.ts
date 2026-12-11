@@ -595,7 +595,7 @@ const SIT_FRAMES = [
 ];
 const PRONE_FRAMES = [
   { body: cel(-8, 19, ['15. Z 2r Z 5.', '9. 6Q Z R r Z 5.', '7. 2Q 7c Q 2Z 5.', '. F 3. 2Q 6c C 3c Q 6.', 'F f F 2Y Q 7c 2C 3c Q 5.', 'F f F p 2Y 13Q X 4.', 'F f F 4p P Y 2n y 2n X 5v X 3.', 'F f F 4p 7P X 5V X 3.', '3F . 4F 7Y 6X 3.']),
-    back: cel(17, 22, ['. 2D .', 'D 2s D', 'D 2S D', '. 2D .']), front: cel(10, 22, ['5. 2D .', '4. D 2s D', '3. Y p S s D', '2. Y p Y 2D .', '. Y p Y 4.', '4Y 4.']), head: [7,8] as [number, number], hands: [[18,23],[15,23]] as Hands },
+    back: cel(22, 22, ['. 2D 5.', 'D 2S D 3Y .', 'D 2S D 3P Y', 'X 2D 4V X', '7X .']), front: cel(20, 23, ['. 2D 5.', 'D 2s D 3Y .', 'D 2S D 3p Y', 'X 2D 4v X', '7X .']), head: [5,12] as [number, number], hands: [[23,23],[21,24]] as Hands },
 ];
 // end cels
 // cels:femprone (written by `npm run cels` from femprone.mjs: edit the sketch, not these)
@@ -605,7 +605,7 @@ const FEMALE_SIT_FRAMES = [
 ];
 const FEMALE_PRONE_FRAMES = [
   { body: cel(-8, 19, ['15. Z 2r Z 5.', '9. 6Q Z R r Z 5.', '7. 2Q 7c Q 2Z 5.', '. F 3. 2Q 6c C 3c Q 6.', 'F f F 2Y Q 7c 2C 3c Q 5.', 'F f F p 2Y 13Q X 4.', 'F f F 4p P Y 2n y 2n X 5v X 3.', 'F f F 4p 7P X 5V X 3.', '3F . 4F 7Y 6X 3.']),
-    back: cel(17, 22, ['. 2D .', 'D 2s D', 'D 2S D', '. 2D .']), front: cel(10, 22, ['5. 2D .', '4. D 2s D', '3. Y p S s D', '2. Y p Y 2D .', '. Y p Y 4.', '4Y 4.']), head: [7,6] as [number, number], hands: [[18,23],[15,23]] as Hands, hair: 'tuck' as const },
+    back: cel(22, 22, ['. 2D 5.', 'D 2S D 3Y .', 'D 2S D 3P Y', 'X 2D 4V X', '7X .']), front: cel(20, 23, ['. 2D 5.', 'D 2s D 3Y .', 'D 2S D 3p Y', 'X 2D 4v X', '7X .']), head: [5,10] as [number, number], hands: [[23,23],[21,24]] as Hands, hair: 'tuck' as const },
 ];
 // end cels
 export const SIT: LayerFrame[] = SIT_FRAMES.map((f) => ({ ...movedFrame(f), stowed: true }));
@@ -768,8 +768,9 @@ function celCanvas(c: Cel, look: Look): HTMLCanvasElement {
 /** Room around the frame on the stacking canvas, for a hat above the head
  *  (the tallest rise 5px over the head, and the dive lifts the head 3px) and
  *  hair out past the frame (her ponytail lifted on the dive, up to 10px behind).
- *  The bottom room is for the idle's crossbow, hung at 45° below the feet. */
-export const LAYER_PAD = 10;
+ *  The bottom room is for the idle's crossbow, hung at 45° below the feet;
+ *  the front room for the crossbows held out ahead of her face when prone (#1560). */
+export const LAYER_PAD = 14;
 const PAD = LAYER_PAD;
 let stackCv: HTMLCanvasElement | null = null;
 
