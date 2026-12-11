@@ -651,6 +651,19 @@ describe('the shop', () => {
     expect((inventory[0] as TrophyStack).count).toBe(6); // the stack stays in the grid, one peeled
   });
 
+  it('selling a stack chirps once for the sale, not once per item (#1626)', () => {
+    const chirp = vi.spyOn(sfx, 'coin').mockImplementation(() => {});
+    clearGear();
+    addPotion('hp', 5);
+    standAt(keeper());
+    tap('up');
+    tap('right'); // the SELL side
+    tap('x'); // the quantity dialog opens
+    tap('down'); // 01 wraps to the stack's max of 5
+    tap('z'); // it trades all five in one sale
+    expect(chirp).toHaveBeenCalledTimes(1);
+  });
+
   it('selling gear that would raise your WATT asks first, and yes sells it', () => {
     clearGear();
     const bow = gearFor('weapon', 20);

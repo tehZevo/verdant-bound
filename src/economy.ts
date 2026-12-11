@@ -537,15 +537,20 @@ export function shopCompare(): ShopCompare | null {
 function sellRow(row: ShopRow, n = 1): void {
   const g = row.item;
   if (g && beatsEquipped(g)) {
-    openConfirm(`SELL THIS GEAR? IT WOULD RAISE YOUR ${g.kind === 'weapon' ? 'WATT' : 'DEF'}`, () => { sell(row); });
+    openConfirm(`SELL THIS GEAR? IT WOULD RAISE YOUR ${g.kind === 'weapon' ? 'WATT' : 'DEF'}`, () => {
+      if (sell(row)) sfx.coin();
+    });
     return;
   }
-  for (let i = 0; i < n; i++) if (!sell(row)) break;
+  let sold = 0;
+  for (let i = 0; i < n; i++) { if (!sell(row)) break; sold++; }
+  if (sold) sfx.coin(); // the sale chirps once, however many items leave the bag (#1626)
 }
 
 /** Sell one of the row's item: a whole piece off the grid, one potion, food
  *  or trophy off its stack. The rows come from the bag, so the row is there
- *  as long as the window's cursor points at it. */
+ *  as long as the window's cursor points at it. Silent: the caller chirps
+ *  once for the sale (#1626). */
 export function sell(row: ShopRow): boolean {
   const slot = inventory[row.slot ?? -1];
   if (!slot) return false;
@@ -554,7 +559,6 @@ export function sell(row: ShopRow): boolean {
     useOne(slot); // the last one sold takes the slot with it
   } else inventory.splice(row.slot!, 1);
   wallet.coins += row.price;
-  sfx.coin();
   return true;
 }
 
