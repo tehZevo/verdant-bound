@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { arena, CRAB, dummy, ground, release, SNAIL, step } from './helpers';
+import { arena, CRAB, dummy, ground, learn, release, SNAIL, step, stockFervor } from './helpers';
 import { MOB_TYPES, P } from '../src/config';
 import { capAdd, HIT_IFRAMES, hurtPlayer } from '../src/boss';
 import { clearGear, equip, gearFor, wear } from '../src/gear';
@@ -223,6 +223,22 @@ describe('knockback', () => {
     step(1); // the coil, before the plunge takes over
     hurtPlayer(1, player.x - 20, 200);
     expect(player.vy).toBe(0);
+  });
+
+  it('the Aqua Barrier bubble holds your footing: hits still land, but never bump you (#1641)', () => {
+    learn(30, 'fervor', 'aqua-barrier');
+    clearGear();
+    player.invuln = 0;
+    player.dex = 0; // no evasion: the dodge is not what's under test
+    stockFervor(11); // above the 10-stack threshold: the bubble is up
+    player.vx = 0;
+    player.vy = 0;
+    const hp = player.hp;
+    expect(hurtPlayer(1, player.x - 20, 200)).toBe(true); // it still lands...
+    expect(player.hp).toBeLessThan(hp); // ...and still hurts
+    expect(player.vx).toBe(0); // no push back...
+    expect(player.vy).toBe(0); // ...and no hop off the ground
+    expect(player.onGround).toBe(true); // she keeps her footing
   });
 });
 
