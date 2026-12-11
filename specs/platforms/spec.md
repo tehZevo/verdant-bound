@@ -21,8 +21,9 @@ A slope must always rise from, and fall into, a flat horizontal tile:
 
 - The bottom of a slope tile — the tile to the left of a slope angling down to the left, or to the right of a slope angling down to the right — is never blocked by a wall; the foot of the ramp is open, walkable surface.
 - The top of a slope tile always has a solid flat tile on the side it rises toward, so the ramp terminates in a flat horizontal surface rather than an edge or a wall.
+- Both ends of a profile hold two or more flat columns, and the topmost row peaks in two or more flat columns, so every summit row carries a pair of flat tiles: a rope or ladder always tops off a tile with flat surface beside it, never a lone end tile with a ramp on one side (#1672).
 
-In profile terms: every slope has at least one flat column on both sides, and slopes never sit at a block's edge (e.g. stair: 2, up, 3, up, 4; hill: 2, up, 3, 3, down, 2; wedge: 2, gentle up, 3, gentle up, 4).
+In profile terms: every slope has at least one flat column on both sides, slopes never sit at a block's edge, and both ends and the peak hold at least two flat columns (e.g. stair: 2, 2, up, 3, up, 4, 4; hill: 2, 2, up, 3, 3, down, 2, 2; wedge: 2, 2, gentle up, 3, gentle up, 4, 4).
 
 ## Ground
 

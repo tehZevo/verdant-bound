@@ -34,7 +34,11 @@ interface Col { level: number; top: Top; }
  *   'u'      a 4:1 slope up: four columns, rising one tile
  *   'd'      a 4:1 slope down: four columns, falling one tile
  * Every slope rises from and falls into a flat column, never at an edge
- * (spec: specs/platforms). '2U3U4D3' is: 2 tall, up, 3, up, 4, down, 3.
+ * (spec: specs/platforms), and both ends of the profile hold two or more
+ * flat columns with the topmost row peaking in two or more, so every summit
+ * row carries a pair of flat tiles and a climb always tops off one with a
+ * flat tile beside it (#1672). '22U3U44D33' is: 2, 2 tall, up, 3, up, 4, 4,
+ * down, 3, 3.
  */
 type Profile = string;
 
@@ -42,23 +46,23 @@ const PROFILES: Record<string, Profile> = {
   flat:   '333333',
   low:    '222222',
   tall:   '444444',
-  stair:  '2U3U4',     // two rises
+  stair:  '22U3U44',    // two rises
   ledge:  '22U333',    // one rise
-  hill:   '2U33D2',    // up, flat top, down
-  mesa:   '3U444D3',   // taller hill
-  bump:   '33U4D33',   // small hill on a thick slab
-  valley: '4D33U4',    // down, flat dip, up
-  dip:    '33D2U33',   // small dip in a slab
-  waves:  '2U3D2U3',   // rolling: up, down, up
-  tiers:  '2U3U4D3',   // climb two, step back down
-  shelf:  '2222U3',    // long low run, then a step
+  hill:   '22U33D22',   // up, flat top, down
+  mesa:   '33U444D33',  // taller hill
+  bump:   '33U44D33',   // small hill on a thick slab
+  valley: '44D33U44',   // down, flat dip, up
+  dip:    '33D2U33',    // small dip in a slab
+  waves:  '22U3D2U33',  // rolling: up, down, up
+  tiers:  '22U3U44D33', // climb two, step back down
+  shelf:  '2222U33',    // long low run, then a step
   ramp:   '22u33',     // one gentle rise
-  swell:  '2u33d2',    // gentle hill
-  mound:  '3u4d3',     // gentle hill on a thick slab
-  wedge:  '2u3u4',     // a long ramp rising two tiles
-  brow:   '2u3U4',     // a gentle rise, then a steep one
-  butte:    '2u3U44D33', // a gentle rise, a steep one, a thick top, then a drop
-  terrace:  '2U3U44D33', // two rises to a thick top, then a drop
+  swell:  '22u33d22',   // gentle hill
+  mound:  '33u44d33',   // gentle hill on a thick slab
+  wedge:  '22u3u44',    // a long ramp rising two tiles
+  brow:   '22u3U44',    // a gentle rise, then a steep one
+  butte:    '22u3U44D33', // a gentle rise, a steep one, a thick top, then a drop
+  terrace:  '22U3U44D33', // two rises to a thick top, then a drop
 };
 export const SHAPES = Object.keys(PROFILES);
 
