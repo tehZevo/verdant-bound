@@ -348,7 +348,7 @@ export type MobBody = keyof typeof MOB_BODIES;
 
 export const MOB_TYPES: MobType[] = [
   // Sunlit Shore (the crabs, Lv.1-5)
-  { n: 'Blue Crab', lvl: 1, hp: 90, w: 20, h: 12, tier: 'S', body: 'wide', spd: 92, dmg: 2.7, col: '#4a8ae8', drops: ['Blue Shell'] },
+  { n: 'Blue Crab', lvl: 1, hp: 90, w: 20, h: 12, tier: 'S', body: 'wide', spd: 92, dmg: 2.7, col: '#4a8ae8', drops: ['Crab Leg'] },
   { n: 'Hermit Crab', lvl: 3, hp: 150, w: 18, h: 12, tier: 'S', body: 'wide', spd: 40, dmg: 4.5, col: '#e8b48a', drops: ['Hermit Shell'] },
   { n: 'Enemy Crab', lvl: 5, hp: 125, w: 20, h: 12, tier: 'S', body: 'wide', spd: 70, dmg: 3.8, col: '#e8643c', drops: ['Crab Claw'] },
   // Whispering Woods (the snails, Lv.6-10)
@@ -409,7 +409,7 @@ export const MOB_TYPES: MobType[] = [
   // stay in the registry — stats, drops and art intact — but no area names them
   // (AREA_MOBS below), so they field nowhere until an area takes them (#1490).
   { n: 'Gull', lvl: 56, hp: 80, w: 18, h: 12, tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#f4f7fc', fly: true, drops: ['Gull Feather'] },
-  { n: 'Cool Gull', lvl: 58, hp: 110, w: 18, h: 12, tier: 'S', body: 'wide', spd: 95, dmg: 3.4, col: '#f4f7fc', fly: true, drops: ['Gull Feather'] },
+  { n: 'Cool Gull', lvl: 58, hp: 110, w: 18, h: 12, tier: 'S', body: 'wide', spd: 95, dmg: 3.4, col: '#f4f7fc', fly: true, drops: ['Tiny Shades'] },
   { n: 'Storm Gull', lvl: 60, hp: 150, w: 18, h: 12, tier: 'S', body: 'wide', spd: 105, dmg: 4.5, col: '#8a94a8', fly: true, drops: ['Storm Feather'] },
   // Void Garden
   { n: 'Void Blossom', lvl: 56, hp: 115, ...mobSize('Void Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 3.4, status: 'poison', col: '#8a4ad8', drops: ['Void Petal'] },

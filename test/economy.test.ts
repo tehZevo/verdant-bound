@@ -706,12 +706,12 @@ describe('the shop', () => {
   it('mob loot sells as misc, at 2.5x the flat coin value its own mob drops', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     clearGear();
-    addTrophy('Blue Shell', 7); // the Blue Crab's loot, and it is Lv.1
+    addTrophy('Crab Leg', 7); // the Blue Crab's loot, and it is Lv.1
     standAt(keeper());
     tap('up');
     tap('right');
     const row = sellList()[0];
-    expect(row.name).toBe('Blue Shell');
+    expect(row.name).toBe('Crab Leg');
     expect(row.count).toBe(7);
     expect(row.price).toBe(Math.round(2.5 * coinBase(1)));
     expect(qtyMax(row)).toBe(7); // the quantity dialog picks 1..stack, like potions

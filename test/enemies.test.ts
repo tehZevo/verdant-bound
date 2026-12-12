@@ -435,6 +435,16 @@ describe('the roster (every enemy stands on its own, with no variants)', () => {
     expect(hawk.lvl).toBe(36);
   });
 
+  it('no two enemies share a drop (#1602)', () => {
+    const owner = new Map<string, string>();
+    for (const m of MOB_TYPES) {
+      for (const drop of m.drops ?? []) {
+        expect(owner.get(drop), `${drop} (${m.n})`).toBeUndefined();
+        owner.set(drop, m.n);
+      }
+    }
+  });
+
   it('a wave spawns the enemy its zone names', () => {
     gotoPlace(climb(2));
     game.mobs.length = 0;

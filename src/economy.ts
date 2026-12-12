@@ -235,9 +235,9 @@ export const mobForMisc = (name: string): MobType | undefined =>
   MOB_TYPES.find((m) => m.drops?.includes(name));
 
 /** What a stack of one mob's loot is worth: 2.5x that mob's coin pile, so a
- *  Blue Shell is 25 gold and the top of the world's loot is worth thousands.
+ *  Crab Leg is 25 gold and the top of the world's loot is worth thousands.
  *  It prices off the flat pile, not the rolled one, so the shop's offer for a
- *  Blue Shell doesn't change while you're looking at it. */
+ *  Crab Leg doesn't change while you're looking at it. */
 export const miscValue = (name: string): number =>
   Math.round(MISC_MULT * coinBase(mobForMisc(name)?.lvl ?? 1));
 
