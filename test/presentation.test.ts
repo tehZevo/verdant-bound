@@ -1273,7 +1273,7 @@ describe('the flinch', () => {
     expect(emoteFor(SELF, performance.now())).toBe('flinch');
   });
 
-  it('holds as long as the F1-F7 emotes', () => {
+  it('holds as long as the F1-F8 emotes', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99); // the hit lands
     hurtPlayer(5);
     const now = performance.now();

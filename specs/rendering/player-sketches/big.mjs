@@ -8,7 +8,7 @@ import { poke, rle } from './png.mjs';
 import { PAL as AB } from './ab.mjs';
 
 // e: pupil (pure black), b: the iris's dark top, m: the mouth
-export const PAL = { ...AB, e: '#000000', b: '#24497e', m: '#6a3a2a', w: '#ffffff', M: '#b8323a', u: '#f0a49a', t: '#8fd0ff', G: '#7a6a9a' };
+export const PAL = { ...AB, e: '#000000', b: '#24497e', m: '#6a3a2a', w: '#ffffff', M: '#b8323a', u: '#f0a49a', t: '#8fd0ff', j: '#ff3a5c', G: '#7a6a9a' };
 
 export const HEAD = [
   '20.',

@@ -1,6 +1,6 @@
 /* ============================================================
    EMOTES
-   F1-F7 each show a face for a few seconds, and everyone in the room
+   F1-F8 each show a face for a few seconds, and everyone in the room
    sees it on your ghost (sent as its own message, like a shot). It's
    drawn on the archer's own face (layered.ts). A hit makes you flinch,
    held as long as any emote. Any emote locks every F-key for EMOTE_CD_MS
@@ -12,7 +12,7 @@
 
 import { hashStr, seeded } from './rng';
 
-export const EMOTES = ['flinch', 'smile', 'unamused', 'cry', 'angry', 'surprised', 'ugh'] as const;
+export const EMOTES = ['flinch', 'smile', 'unamused', 'cry', 'angry', 'surprised', 'ugh', 'hearts'] as const;
 export type Emote = typeof EMOTES[number];
 
 /** How long an emote stays up, ms. */

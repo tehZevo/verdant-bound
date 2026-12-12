@@ -72,6 +72,7 @@ const FIXED: Record<string, string> = {
   f: '#3e3028', F: '#1c1410', // boots, outline
   n: '#3a2a20', y: '#d4ac52', // belt, buckle
   M: '#b8323a', u: '#f0a49a', t: '#8fd0ff', // an open mouth, a blush, tears and sweat
+  j: '#ff3a5c', // heart eyes
   k: '#a8743c', K: '#7a5028', q: '#3a2414', // crossbow stock, shadow, outline
   g: '#c9d3de', z: '#3c4656', x: '#ece4cc', // its steel prod, the prod's dark edge, the string
 };
@@ -107,7 +108,7 @@ const HEAD = cel(1, 1, [
   '3. o 2S 6s S o 2.', // chin
 ]);
 
-/** The emotes (F1-F7), each a face of its own: shown in place of the pose's
+/** The emotes (F1-F8), each a face of its own: shown in place of the pose's
  *  face while one plays (#687). From emo.mjs. */
 // cels:emotes (written by `npm run cels` from emo.mjs: edit the sketch, not these)
 const EMOTE_FACES = {
@@ -118,6 +119,7 @@ const EMOTE_FACES = {
   angry: cel(7, 7, ['o 6. o', '. 2o 2. 2o .', '. 6o .', '. w e 2. e w .', '. 2w 2. 2w .', '3. 2o 3.', '2. o 2M o 2.', '2. 4o 2.']),
   surprised: cel(7, 7, ['3o 2. 3o .', '8. t', '. 2o 2. 2o . t', '. w e 2. w e 2.', '. 2w 2. 2w 2.', '3. 2o 4.', '3. 2o 4.']),
   ugh: cel(7, 8, ['3o 2. 2o', '7.', '. 2o 2. 2o', '7.', '7.', '2. 4o .']),
+  hearts: cel(6, 9, ['. j . j 2. j . j .', '. 3j 2. 3j .', '2. j 4. j 2.', 'u 2. 4o 2. u', '3. o 2M o 3.', '4. 2o 4.']),
 };
 // end cels
 
