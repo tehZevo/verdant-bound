@@ -19,7 +19,7 @@ import { closeConfirm, confirmInput, confirmUi, openConfirm } from '../src/confi
 import { keysKey, keysUi } from '../src/keys';
 import { dev } from '../src/dev';
 import { rowBox, skillScreen, skillScreenKey, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
-import { apLeft, bagRows, cellRect, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, PAGES, reqText, rowItem, skillsTap, stack, statRows } from '../src/pausemenu';
+import { apLeft, bagRows, cellRect, deltaText, gearStat, INFO, itemDelta, itemNumber, itemNumberColour, lastRow, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, PAGES, reqText, rowItem, skillsTap, stack, statRows } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
 import { addPotion, addTrophy, clearInventory } from '../src/inventory';
 import { helpUi, isList, linkable, topicLines, TOPICS } from '../src/linkhelp';
@@ -1504,6 +1504,14 @@ describe('the bag list', () => {
     const coat = gearFor('armor', 10);
     expect(itemNumber({ what: 'gear', gear: coat })).toBe('LV 10 ARMOR');
     expect(reqText(coat)).toBeNull();
+  });
+
+  it('the pane\'s LV line reads in the warning colour while the level is short', () => {
+    const spare = { what: 'gear' as const, gear: gearFor('weapon', 20) };
+    expect(itemNumberColour(spare)).toBe('#e88a7a'); // the pane's warning colour: Lv.10 is under Lv.20
+    player.level = 20;
+    expect(itemNumberColour(spare)).toBe('#eaf2ff'); // the normal line colour once the level is met
+    expect(itemNumberColour({ what: 'potion', potion: 'hp', tier: 'large', count: 1 })).toBe('#eaf2ff'); // only gear's LV line warns
   });
 
   it('a weapon lists the DEX and VIT it needs', () => {
