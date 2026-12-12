@@ -8,7 +8,7 @@ import { chainsZ, linkable, linkHeld, startLinks } from './links';
 import { AIR_FORM, AIR_MIN_H, aimDir, aimsAfresh, FREEZE_CAST, castTime, cdSlot, delayTime, rushHolding } from './castrules';
 import { CASTS } from './skillcasts';
 import { armRapid } from './rapid';
-import { chainToss } from './rush';
+import { chainToss, quickToss } from './rush';
 
 
 /** Airborne enemies Skyward Assault can reach: around and below the player. */
@@ -73,7 +73,14 @@ export function cast(key: SkillKey, chained = false, buffered = false): void {
   if (!buffered && player.casting.useT <= 0 && player.casting.recoverT > 0) player.face = aimDir(kind);
   pay(key, kind, airborne, r, fire.linked);
   chainToss(kind); // a held rush carry: another rush keeps it, anything else tosses it
+  if (quickTosses(kind, airborne)) quickToss(); // no rush to toss off: throw one now
   CASTS[kind]?.(r);
+}
+
+/** Whether this press is a Quick Toss: a ground W with no rush to link off,
+ *  which throws its own toss and then fires (#1625). */
+function quickTosses(kind: SkillKey, airborne: boolean): boolean {
+  return LINKED_SKILLS.includes(kind) && !airborne && !linkable(kind) && isLearned('quick-toss');
 }
 
 /** Put a key on the input buffer: it fires on the first free frame (see update),
@@ -93,8 +100,9 @@ function buffer(key: SkillKey): null {
 function gate(key: SkillKey, kind: SkillKey, airborne: boolean, chained: boolean, r: SkillRank): Fire | null {
   // Whether this press links off the cast you're in (see links.ts).
   const linked = linkable(kind);
-  // Link skills only work as a link (right after Rush Toss, once per Rush Toss).
-  if (LINKED_SKILLS.includes(kind) && !linked) return null;
+  // Link skills only work as a link (right after Rush Toss, once per Rush Toss),
+  // unless Quick Toss throws their toss on the ground (see quickTosses).
+  if (LINKED_SKILLS.includes(kind) && !linked && !quickTosses(kind, airborne)) return null;
   // A link waits for the cast it links off to reach its recovery, then fires
   // at once (Rush Toss's strike, the Assault's peak, the end of an animation).
   if (linkQueued(kind)) return buffer(key);

@@ -10,6 +10,7 @@ import { cast } from '../src/skills';
 import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { surfaceYAt } from '../src/surface';
 import { applyStatus, hasStatus } from '../src/status';
+import { appliedDamage } from '../src/combat';
 import { echoPose, castSince } from '../src/drawentities';
 import { localPose } from '../src/net';
 import { archerFrameIndex, pairFold } from '../src/archer';
@@ -633,6 +634,54 @@ describe('Rising Arrows and Skyward Assault (W)', () => {
     tap('w');
     step(20);
     expect(m.hp).toBe(hpAfter); // not again until the next Rush Toss
+  });
+
+  describe('Quick Toss (#1625): a ground W with no rush throws its own toss', () => {
+    it('launches the enemy ahead', () => {
+      learn(30, 'rush-toss', 'rising-arrows', 'quick-toss');
+      const m = dummy(125);
+      tap('w');
+      expect(m.airTime).toBeGreaterThan(0);
+    });
+
+    it('fires Rising Arrows', () => {
+      learn(30, 'rush-toss', 'rising-arrows', 'quick-toss');
+      dummy(125);
+      tap('w');
+      expect(player.casting.key).toBe('rising-arrows');
+    });
+
+    it('volleys the enemy it tossed', () => {
+      learn(30, 'rush-toss', 'rising-arrows', 'quick-toss');
+      const m = dummy(125);
+      const tossAtMost = appliedDamage(1); // the toss alone: one hit at 100%, before the 0.7-1 roll
+      tap('w');
+      expect(1e6 - m.hp).toBeGreaterThan(tossAtMost);
+    });
+
+    it('fires Skyward Assault too, once it replaces Rising Arrows', () => {
+      learn(30, 'rush-toss', 'rising-arrows', 'skyward-assault', 'quick-toss');
+      dummy(125);
+      tap('w');
+      expect(player.casting.key).toBe('skyward-assault');
+    });
+
+    it('does nothing in the air: W there is still Cyclone Sweep', () => {
+      learn(30, 'rush-toss', 'rising-arrows', 'quick-toss');
+      const m = dummy(125);
+      tap('c');
+      step(8);
+      tap('w');
+      expect(m.airTime).toBe(0);
+    });
+
+    it('needs Rush Toss to learn', () => {
+      expect(SKILLS['quick-toss'].requires).toBe('rush-toss');
+    });
+
+    it('is a 3rd job skill', () => {
+      expect(SKILLS['quick-toss'].job).toBe(3);
+    });
   });
 
   it('carries no cooldown: the next Rush Toss can fire the Volley again at once', () => {

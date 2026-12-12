@@ -262,6 +262,9 @@ function midairSpin(r: SkillRank): void {
   alive(tg).forEach((m) => damage(m, r.dmg, { fx: 'spinHit', hits: shotCount(r) }));
 }
 
+/** How far above her head Rising Arrows' volley reaches. */
+const VOLLEY_UP = 124;
+
 /** Rising Arrows (W's ground form): a volley that rains on the enemies Q's
  *  rush has launched, hitting them before they land. Only a link off the rush
  *  makes this available. */
@@ -270,10 +273,12 @@ function skyfallVolley(r: SkillRank): void {
   player.skillPose = 'aimUp'; // drawn aiming at the sky, along the volley's flight
   sfx.risingArrows();
   const face = player.face;
-  // a short band above her: the Rush Toss launches the enemy ~130px up, and
-  // this volley rains onto it mid-air. Only the airborne ones count, so it
-  // rewards the combo rather than grazing the mob standing under her.
-  const tg = airborneInBox(player.x + face * 30, player.y - 60, 110, 128).slice(0, r.targets);
+  // a band from ~8 tiles above her head down to her feet: the Rush Toss
+  // launches the enemy ~130px up, and this volley rains onto it mid-air (or
+  // just off the ground, fresh from a Quick Toss). Only the airborne ones
+  // count, so it rewards the combo rather than grazing the mob standing by her.
+  const top = player.y - VOLLEY_UP, bottom = player.y + player.h;
+  const tg = airborneInBox(player.x + face * 30, (top + bottom) / 2, 110, bottom - top).slice(0, r.targets);
   // the volley rains onto each target, or onto the ground just ahead if there are none
   fxUnder('rain', tg, player.x + face * 40, player.y + player.h, 0.4);
   // the volley rains on each target where it stands (only the Q tosses)
