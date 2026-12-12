@@ -3,6 +3,7 @@ import { climb, ground, release, step, tap } from './helpers';
 import { setKey } from '../src/input';
 import { DUMMY_DPS, FLOOR_W, REST_W, TILE, WORLD } from '../src/config';
 import { dpsHit, dpsNow, dpsTick } from '../src/dummydps';
+import { fmtDpsPct } from '../src/drawentities';
 import { damage } from '../src/combat';
 import { festivePortal, portalTint } from '../src/drawworld';
 import { LAYOUTS } from '../src/floor';
@@ -631,6 +632,12 @@ describe('training dummy DPS meter', () => {
     expect(d.dps!.live).toBe(true);
     expect(now.dps).toBeCloseTo(800);
     expect(now.len).toBeCloseTo(2.5);
+  });
+
+  it('reads the same damage as a % of your attack (#1705)', () => {
+    player.war = 200;
+    hit(100);
+    expect(fmtDpsPct(dpsNow(d.dps!))).toBe('50%/S');
   });
 
   it('ends GAP s after the last hit, frozen as LAST over first to last hit', () => {

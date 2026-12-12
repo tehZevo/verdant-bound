@@ -27,7 +27,7 @@ import { bannerMsg, game, player } from '../src/state';
 import type { SkillKey } from '../src/types';
 import { mobLevel, PATHS, START, TOWNS } from '../src/world';
 import { sageName } from '../src/npcart';
-import { fmtDps } from '../src/drawentities';
+import { fmtDps, fmtDpsPct } from '../src/drawentities';
 import { barIcons } from '../src/hud';
 import { sfx } from '../src/audio';
 import { shop, shopInput, SAGE_ITEMS, sellList, shopStock, trainer, trainerInput, wallet } from '../src/economy';
@@ -363,7 +363,9 @@ describe('HUD numbers', () => {
       ...PATHS.map((p) => `${p.name} 2`),
     ];
     // the HUD's gold, the portals' level line, the dummy's DPS meter
-    const rest = ['120G', 'LV.60+', fmtDps({ dps: 1234, len: 8.25 }), 'LAST 12.4K/S · 8.3S', 'BEST 1.2M/S · 99.9S'];
+    player.war = 100; // the % line's reference: 30 damage/s reads 30%/S, 1234 reads 1.2K%/S
+    const rest = ['120G', 'LV.60+', fmtDps({ dps: 1234, len: 8.25 }), 'LAST 12.4K/S · 8.3S', 'BEST 1.2M/S · 99.9S',
+      fmtDpsPct({ dps: 30, len: 1 }), fmtDpsPct({ dps: 1234, len: 8.25 })];
     for (const s of [...npcNames, `UP: ${npcNames[0]}`, ...labels, ...rest]) expect(tinyable(s), s).toBe(true);
   });
 });
