@@ -10,7 +10,7 @@ import { cleanEmote, clearEmotes, EMOTE_MS, emoteFor, setEmote } from '../src/em
 import { setKey } from '../src/input';
 import { clearPlayerDeath, setPlayerDeath } from '../src/deaths';
 import { ingest, INTERP_MS, newTrack, Recorder, SEND_MS, view, type GhostView, type Packet } from '../src/ghost';
-import { cleanName, cleanRank, clearShots, deathAge, dueShots, ghostFx, NAME_MAX, queueShot, randomName, rankUps, SHOT_GAP, tagFor, tintFor } from '../src/presence';
+import { cleanName, cleanRank, clearShots, deathAge, dueShots, ghostFx, NAME_MAX, queueShot, randomName, rankUps, SHOT_GAP, tintFor } from '../src/presence';
 import { drawPlayer } from '../src/drawentities';
 import { runtime } from '../src/runtime';
 
@@ -191,11 +191,6 @@ describe('presence', () => {
     expect(rankUps({ lv: 10, j: 2 }, { lv: 10, j: 2 })).toEqual([]);
   });
 
-  it('a peer\'s name tag leads with their level, like a mob\'s label (#1340)', () => {
-    expect(tagFor('SWIFTFOX', { lv: 12, j: 2 })).toBe('LV.12 SWIFTFOX');
-    expect(tagFor('SWIFTFOX', undefined)).toBe('SWIFTFOX');
-  });
-
   it('your own name tag draws under your feet, even while your sprite is hidden (#1598)', () => {
     const c = runtime.ctx as { fillRect?: (x: number, y: number, w: number, h: number) => void };
     const ys: number[] = [];
@@ -205,8 +200,8 @@ describe('presence', () => {
     drawPlayer();
     player.hang.t = 0;
     expect(ys.length).toBeGreaterThan(0); // the tag drew at all
-    expect(Math.min(...ys)).toBe(Math.round(player.y + player.h) + 2); // under the feet...
-    expect(Math.max(...ys)).toBe(Math.round(player.y + player.h) + 7); // ...and no taller than the tag and its shadow
+    expect(Math.min(...ys)).toBe(Math.round(player.y + player.h) + 1); // under the feet, the backdrop's pixel above the tag...
+    expect(Math.max(...ys)).toBe(Math.round(player.y + player.h) + 6); // ...and no taller than the tag and its backdrop
   });
 
 

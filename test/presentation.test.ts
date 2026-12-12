@@ -9,6 +9,8 @@ import { newTrack } from '../src/ghost';
 import { cheerPlayer, gotCheer, roster, say } from '../src/net';
 import { snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
+import { ctx } from '../src/canvas';
+import { render } from '../src/render';
 import { poseCycle } from '../src/archer';
 import { HATS } from '../src/hatart';
 import {
@@ -16,10 +18,10 @@ import {
   FEMALE_PRONE, FEMALE_ROLL, FEMALE_SIT, PRONE, ROLL, RUSH, SHOOT, SHOOT_UP, SIT, SPIN, LAYER_PAD, stackRows, WALK, withFace,
   FEMALE_HAIRS, LAYER_H, LAYER_W, MALE_HAIRS, ROLL_OX, ROLL_OY, ROLL_SQ,
 } from '../src/layered';
-import { BLINK_GAP_MAX, BLINK_GAP_MIN, BLINK_MS, blinking, EMOTE_MS, EMOTES, emoteFor } from '../src/emotes';
+import { BLINK_GAP_MAX, BLINK_GAP_MIN, BLINK_MS, blinking, clearEmotes, EMOTE_CD_MS, EMOTE_MS, EMOTES, emoteFor, emotes } from '../src/emotes';
 import { hurtPlayer } from '../src/boss';
 import { dev } from '../src/dev';
-import { NPC_R, wallet } from '../src/economy';
+import { shop, wallet } from '../src/economy';
 import { BASIC, cleanLook, DEFAULT_LOOK, EYES, HAT_NAMES, LOOK_COUNTS, lookCount, myLook, SCARF_HAT, setMyLook, STYLE_NAMES, stepLook } from '../src/look';
 import { disabled, initMenu, items, lookLocked, menu, menuKey } from '../src/menu';
 import { npcFrame } from '../src/npcart';
@@ -34,7 +36,7 @@ import {
   CREATE_ROWS, openStylist, shownLook, ST_ARROW_L, ST_STAR_X, ST_VALUE_X, ST_W, ST_ROWS_W, ST_TOP, styleChanged, styleCost, STYLE_FEE, stylist, stylistBox, stylistRows,
   STYLIST_ROWS, stylistTap } from '../src/stylist';
 import { clearUnlocks, isBasic, isUnlocked, offeredAt, TOWN_LOOKS, UNCOVER_PRICE, unlockExtras } from '../src/townlooks';
-import { placeName, START, TOWNS } from '../src/world';
+import { outside, placeName, roomOf, START, TOWNS } from '../src/world';
 import {
   achKey, achUi, bump, cleanRecord, clearAchievements, GOLD_OUTFIT, isDone, isWorn, openAchievements,
   record, runBonus, titleOf, toggleTitle, visitArea, wornTitle, wornTitleName } from '../src/achievements';
@@ -441,11 +443,16 @@ describe('the stylist', () => {
   });
 
   describe('in town', () => {
+    /** The first full town: a rest keeps no salon (#1640). */
+    const FULL_TOWN = { town: TOWNS.find((t) => !t.rest && !t.gate)!.id };
     const stylistNpc = () => game.floor.npcs!.find((n) => n.kind === 'stylist')!;
-    const town = (): string => placeName(game.floor.place);
+    /** The door into a town's salon (#1713), where the stylist keeps shop. */
+    const salonDoor = () => game.floor.portals.find((q) => roomOf(q.to) === 'salon');
+    const town = (): string => placeName(outside(game.floor.place));
 
     function visitStylist(): void {
-      gotoPlace(START);
+      gotoPlace(FULL_TOWN);
+      gotoPlace(salonDoor()!.to);
       const npc = stylistNpc();
       player.x = npc.x;
       player.y = npc.y - player.h;
@@ -456,23 +463,19 @@ describe('the stylist', () => {
       tap('up');
     }
 
-    it('every full town has one (a rest has none), standing clear of portals, ladders and ropes', () => {
+    it('every full town has a salon (a rest has none)', () => {
       for (const t of TOWNS) {
         gotoPlace({ town: t.id });
-        const f = game.floor, npc = stylistNpc();
-        if (t.rest) {
-          expect(npc, t.name).toBeFalsy();
-          continue;
-        }
-        expect(npc, t.name).toBeTruthy();
-        // a portal on a deck over the stylist (the market's sage door) stands clear of them
-        const busy = [
-          ...f.portals.filter((q) => q.y === npc.y).map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]),
-          ...f.ladders.map((l) => [l.x - 7, l.x + 7]),
-          ...f.ropes.map((r) => [r.x - 7, r.x + 7]),
-        ];
-        for (const [left, right] of busy) expect(npc.x + NPC_R <= left || npc.x - NPC_R >= right, t.name).toBe(true);
+        if (t.rest) expect(salonDoor(), t.name).toBeFalsy();
+        else expect(salonDoor(), t.name).toBeTruthy();
       }
+    });
+
+    it('the stylist stands in her salon, not out in the town', () => {
+      gotoPlace(FULL_TOWN);
+      expect(stylistNpc()).toBeFalsy();
+      gotoPlace(salonDoor()!.to);
+      expect(stylistNpc()).toBeTruthy();
     });
 
     it('Up beside the stylist opens the window: it knows the town, and there is no BODY row', () => {
@@ -650,7 +653,7 @@ describe('the stylist', () => {
 
     describe('its own extra', () => {
       function tryTheExtra(): { k: 'style' | 'hair'; i: number; price: number } {
-        gotoPlace(START);
+        gotoPlace(FULL_TOWN);
         const extra = TOWN_LOOKS[town()][0];
         setMyLook({ ...DEFAULT_LOOK, [extra.k]: extra.i - 1 });
         openStylist(town());
@@ -1276,5 +1279,106 @@ describe('the flinch', () => {
     const now = performance.now();
     expect(emoteFor(SELF, now + EMOTE_MS - 50)).toBe('flinch');
     expect(emoteFor(SELF, now + EMOTE_MS + 1)).toBe(null);
+  });
+});
+
+// While a window holds the world still, the world's art holds still with it
+// (#1615): the render pass must read the world's clock, not the wall clock.
+describe('the world art holds still with the world (#1615)', () => {
+  /** The headless stub in setup.ts lacks the pixel APIs the art bakes use,
+   *  so the bakes' canvases and the shared context get the full set. */
+  const rich = (): Record<string, unknown> => {
+    const noop = (): void => {};
+    const imgData = (w: number, h: number): unknown =>
+      ({ data: new Uint8ClampedArray(Math.max(4, w * h * 4)), width: w, height: h });
+    return {
+      fillRect: noop, strokeRect: noop, clearRect: noop, drawImage: noop,
+      save: noop, restore: noop, translate: noop, scale: noop, setTransform: noop,
+      beginPath: noop, rect: noop, clip: noop, fill: noop, stroke: noop,
+      moveTo: noop, lineTo: noop, closePath: noop,
+      createLinearGradient: () => ({ addColorStop: noop }),
+      createRadialGradient: () => ({ addColorStop: noop }),
+      createImageData: imgData,
+      getImageData: (x: number, y: number, w: number, h: number): unknown => imgData(w, h),
+      putImageData: noop,
+      measureText: (s: string): { width: number } => ({ width: s.length * 4 }),
+      getTransform: () => ({}),
+    };
+  };
+
+  const doc = globalThis.document as { createElement: (tag: string) => unknown };
+  const realCreate = doc.createElement;
+  const c2d = ctx as unknown as { drawImage: (...a: unknown[]) => void };
+  const realDraw = c2d.drawImage;
+  let calls: { img: unknown; args: string }[] = [];
+  let wall = 1000;
+
+  beforeEach(() => {
+    arena(20);
+    doc.createElement = (tag: string): unknown =>
+      tag === 'canvas' ? { width: 0, height: 0, getContext: rich } : realCreate(tag);
+    Object.assign(ctx as unknown as Record<string, unknown>, rich());
+    calls = [];
+    c2d.drawImage = (...a: unknown[]): void => { calls.push({ img: a[0], args: a.slice(1).join() }); };
+    wall = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => wall);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    doc.createElement = realCreate;
+    c2d.drawImage = realDraw;
+    shop.open = false;
+  });
+
+  it('a window holding the world still holds its art still too', () => {
+    shop.open = true; // a window holds the world: its logic and its art freeze together
+    render();
+    expect(calls.length).toBeGreaterThan(0); // the window and the world's art really drew
+    const frozen = calls;
+    const at = game.time;
+
+    wall += 5000;
+    step(30);
+    expect(game.time).toBe(at); // the world's clock held still...
+
+    calls = [];
+    render();
+    expect(calls.length).toBe(frozen.length);
+    for (let i = 0; i < calls.length; i++) {
+      expect(calls[i].img).toBe(frozen[i].img); // ...so the frame is the same frame
+      expect(calls[i].args).toBe(frozen[i].args);
+    }
+
+    shop.open = false; // the window closes: the world and its art go on
+    step(30);
+    expect(game.time).toBeGreaterThan(at);
+  });
+});
+
+// Mashing the F-keys flips faces rapidly; any emote locks every F-key for 3s (#1719).
+describe('the emote cooldown (#1719)', () => {
+  let now = 0;
+  beforeEach(() => {
+    arena();
+    now = 5000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+  });
+  afterEach(() => { vi.restoreAllMocks(); clearEmotes(); });
+
+  it('locks every F-key — the same one included — for 3s after any emote fires', () => {
+    tap('f1');
+    expect(emoteFor(SELF, now)).toBe('flinch');
+    const fired = emotes.get(SELF)!.at;
+
+    now += EMOTE_CD_MS - 1;
+    tap('f2'); // a different emote: locked
+    tap('f1'); // the same one: locked too
+    expect(emotes.get(SELF)!.at).toBe(fired);
+
+    now += 1;
+    tap('f2');
+    expect(emotes.get(SELF)!.at).toBe(now);
+    expect(emoteFor(SELF, now)).toBe('smile');
   });
 });

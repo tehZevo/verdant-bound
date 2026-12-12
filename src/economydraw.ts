@@ -6,11 +6,11 @@ import { labelShadow, text } from './font';
 import { keyName } from './input';
 import { CARRY_T, carrying, gearDrops, weaponWatt, armorDef, baseWatt, gearDef, type GearItem } from './gear';
 import { ICON, iconFrame, shadeIcon } from './icons';
-import { TINY_H, tinyText, tinyWidth } from './tinyfont';
+import { labelBackdrop, TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { miniRect } from './minimap';
 import { drawItemIcon, itemTile } from './itemicons';
 import { foodCount, inventory, type FloorItem, type Item, type PotionKind } from './inventory';
-import { affords, drops, FLY_T, flying, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopCompare, shopRows, stockCount, trainer, wallet, type ShopCompare, type ShopRow } from './economy';
+import { affords, drops, FLY_T, flying, hatOwned, npcNear, potionPick, potionSweep, RESPEC_PRICE, SAGE_ITEMS, shop, shopCompare, shopRows, stockCount, trainer, wallet, type ShopCompare, type ShopRow } from './economy';
 import { myLook } from './look';
 import { board, boardRows, isDone, QUEST_MAX, questProgress, questTarget, quests, REROLL_PRICE } from './quests';
 import type { Npc } from './types';
@@ -36,14 +36,15 @@ export const fadeAlpha = (t: number): number =>
   t >= FADE_T ? 1 : 0.25 + 0.75 * Math.abs(Math.sin((Math.PI * t) / FADE_CYCLE));
 
 /** A slow 2px bob, each drop in its own phase (so a row of them doesn't
- *  breathe as one). Every landed drop floats this way, coin pile or loot. */
-export const bob = (x: number, now = performance.now() / 1000): number =>
+ *  breathe as one). Every landed drop floats this way, coin pile or loot.
+ *  The world's clock by default: the bob holds still with the world (#1615). */
+export const bob = (x: number, now = game.time): number =>
   Math.round((Math.sin(now * 2.2 + x * 0.37) - 1) * 1.5);
 
 /** A coin pile: 1-3 stacked coins by value. Landed piles bob slowly up and
  *  down; a pile fades out over its last seconds; picked-up piles fly into you. */
 export function drawCoins(): void {
-  const now = performance.now() / 1000;
+  const now = game.time; // the world's clock (#1615)
   for (const c of drops) {
     ctx.globalAlpha = fadeAlpha(c.t);
     pile(c.x, c.y + (c.landed ? bob(c.x, now) : 0), c.v);
@@ -116,17 +117,19 @@ function drawNpc(n: Npc, near: boolean): void {
 
 /** The NPC names, drawn as a pass over the baked rigging so a name standing
  *  behind a climb is still readable (#1526), below the NPC's feet rather than
- *  above its head (#1543). Tiny font (#1545). */
+ *  above its head (#1543). Tiny font (#1545), on one translucent backdrop
+ *  behind the whole name (#1614). */
 export function drawNpcLabels(): void {
   const near = npcNear();
   for (const n of game.floor.npcs ?? []) {
     const lines = nameLines(n.name); // the prompt rides the first line (#1527)
     if (n === near) lines[0] = `UP: ${lines[0]}`;
-    labelShadow(ctx);
+    const wpx = Math.max(...lines.map((l) => tinyWidth(l)));
+    const bx = Math.round(Math.round(n.x) - wpx / 2), by = Math.round(n.y + 2);
+    labelBackdrop(ctx, bx - 1, by - 1, wpx + 2, lines.length * (TINY_H + 2));
     lines.forEach((line, i) => {
-      tinyText(ctx, line, Math.round(n.x), Math.round(n.y + 2) + i * (TINY_H + 2), n === near ? GOLD : '#e6d6ff', 'center');
+      tinyText(ctx, line, Math.round(n.x), by + i * (TINY_H + 2), n === near ? GOLD : '#e6d6ff', 'center');
     });
-    labelShadow(ctx, false);
   }
 }
 
@@ -144,7 +147,7 @@ export function nameLines(name: string): string[] {
 function npcSprite(n: Npc, near: boolean): ReturnType<typeof art> {
   const look = n.look ?? (n.kind === 'sage' ? sageFor(hereSage()!) : n.kind);
   return n.kind === 'board' ? art('npc/board')
-    : art(`npc/${look}/${npcFrame(performance.now() / 1000, near, (n.x * 0.37) % 4)}`);
+    : art(`npc/${look}/${npcFrame(game.time, near, (n.x * 0.37) % 4)}`); // the world's clock (#1615)
 }
 
 /** The pet keeper's food bowl (#1130), on the ground by their left foot (the
@@ -325,11 +328,13 @@ export function shopTabBox(selling: boolean): { x: number; y: number; w: number;
 }
 
 /** The item a row's icon wears (#1106): a sell row's own bag piece, or the
- *  piece a buy row offers — gear as it is, a potion stack built from its tier. */
+ *  piece a buy row offers — gear as it is, a potion stack built from its tier,
+ *  or pet food. */
 function rowItem(r: ShopRow): Item | undefined {
   if (r.slot !== undefined) return inventory[r.slot];
   if (r.item) return { what: 'gear', gear: r.item };
   if (r.tier && (r.kind === 'hp' || r.kind === 'mp')) return { what: 'potion', potion: r.kind, tier: r.tier, count: 1 };
+  if (r.food) return { what: 'food', count: 1 };
   return undefined;
 }
 
@@ -366,13 +371,15 @@ export function drawShop(): void {
     const item = rowItem(r);
     if (item) drawItemIcon(ctx, item, bx + 6, y - 3);
     const name = buying && r.key ? `${r.name} - ${keyName(r.key)}` : r.name;
-    tinyText(ctx, name, bx + (item ? 20 : 9), y + 1, HI, 'left');
+    // an owned hat's row greys out: it is yours already, not for sale (#1726)
+    const owned = hatOwned(r);
+    tinyText(ctx, name, bx + (item ? 20 : 9), y + 1, owned ? DIM : HI, 'left');
     // a hat is worn, not stacked: no count beside it (#1677)
     if (r.hat === undefined) tinyText(ctx, `x${r.count ?? stockCount(r)}`, bx + 140, y + 1, DIM, 'left');
-    // the jolly hat you already wear reads WORN, not a price (#1677)
+    // the jolly hat you own reads WORN while you wear it, else OWNED, not a price (#1677, #1726)
     const worn = r.hat !== undefined && myLook().hat === r.hat;
-    tinyText(ctx, worn ? 'WORN' : r.snow ? `${r.price} SNOW` : `${r.price}G`, bx + bw - 9, y + 1,
-      worn ? DIM : buying && !affords(r) ? '#e07a8a' : r.snow ? SNOW : GOLD, 'right');
+    tinyText(ctx, owned ? (worn ? 'WORN' : 'OWNED') : r.snow ? `${r.price} SNOW` : `${r.price}G`, bx + bw - 9, y + 1,
+      owned ? DIM : buying && !affords(r) ? '#e07a8a' : r.snow ? SNOW : GOLD, 'right');
   });
   if (!rows.length) tinyText(ctx, 'YOUR BAG IS EMPTY', w / 2, by + head + 6, DIM, 'center');
 
@@ -381,21 +388,22 @@ export function drawShop(): void {
     w / 2, by + bh - 11, '#5d708f', 'center');
 
   drawShopCompare();
-  if (shop.qtyOpen) drawQty();
+  if (shop.qtyOpen) drawQty(shop.selling ? 'SELL HOW MANY?' : 'BUY HOW MANY?', shop.qty);
 }
 
 /** The quantity dialog (#1516): a small panel over the shop window holding the
  *  two-digit count Z will trade. Up/Down step it (held repeats, wrapping at the
- *  row's caps), Z confirms, Esc backs out to the row. */
-export function drawQty(): void {
+ *  row's caps), Z confirms, Esc backs out to the row. The pet keeper's food row
+ *  trades through it too (#1710), and the blacksmith's rows (#1501), with their own labels. */
+export function drawQty(label: string, qty: number): void {
   const { w, h } = game.view;
   const bw = 100, bh = 32;
   const x = Math.round((w - bw) / 2), y = Math.round((h - bh) / 2);
   ctx.fillStyle = '#050a14e0'; ctx.fillRect(x - 6, y - 6, bw + 12, bh + 12);
   ctx.fillStyle = '#101c30'; ctx.fillRect(x, y, bw, bh);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
-  tinyText(ctx, shop.selling ? 'SELL HOW MANY?' : 'BUY HOW MANY?', w / 2, y + 4, DIM, 'center');
-  tinyText(ctx, String(Math.max(0, shop.qty)).padStart(2, '0'), w / 2, y + 12, HI, 'center');
+  tinyText(ctx, label, w / 2, y + 4, DIM, 'center');
+  tinyText(ctx, String(Math.max(0, qty)).padStart(2, '0'), w / 2, y + 12, HI, 'center');
   tinyText(ctx, 'Z: OK ESC: BACK', w / 2, y + bh - 9, '#5d708f', 'center');
 }
 

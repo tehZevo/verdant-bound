@@ -44,7 +44,7 @@ const cry = face([
 const angry = face([
   ...NOBROW, [7, 7, 'o'], [8, 8, 'oo'], [9, 10, 'o'], [9, 11, 'o'], [8, 12, 'oo'], [7, 14, 'o'], // hard V
   [10, 8, 'we'], [10, 12, 'ew'], [11, 8, 'ww'], [11, 12, 'ww'], // glaring
-  [12, 9, 'oooo'], [13, 9, 'oMMo'], [14, 9, 'oooo'], // shouting
+  [12, 9, 'soos'], [13, 9, 'oMMo'], [14, 9, 'oooo'], // shouting, its top corners rounded off
 ]);
 const surprised = face([
   ...NOBROW, [7, 7, 'ooo'], [7, 12, 'ooo'], // brows shot up

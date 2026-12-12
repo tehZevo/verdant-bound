@@ -5,6 +5,7 @@ import { achKey, achUi, wearSelected } from './achievements';
 import { shop, shopInput, trainer, trainerInput } from './economy';
 import { petShop, petShopInput } from './pets';
 import { chairShop, chairShopInput } from './chairs';
+import { smith, smithInput } from './blacksmith';
 import { dev, devStops } from './dev';
 import { stylist, stylistKey } from './stylist';
 import { board, boardInput } from './quests';
@@ -21,7 +22,7 @@ import { closePage, menuInput, move, openMenu, openPause, pageSettingsKey, railI
 import type { PauseMenu } from './types';
 
 /**
- * In-game windows that hold the world still while open: the shop, trainer, pet keeper, chair merchant,
+ * In-game windows that hold the world still while open: the shop, trainer, pet keeper, chair merchant, blacksmith,
  * stylist, quest board, settings and achievements (from the title menu), the
  * dev menu and the Esc menu (its pages: stats, skills, settings, awards, help).
  * Returns true when one took this frame's input (the world doesn't step).
@@ -33,8 +34,9 @@ export function windowInput(dt: number): boolean {
   if (warpUi.open) { warpInput(); return true; }
   if (shop.open) { shopInput(dt); return true; }
   if (trainer.open) { trainerInput(); return true; }
-  if (petShop.open) { petShopInput(); return true; }
+  if (petShop.open) { petShopInput(dt); return true; }
   if (chairShop.open) { chairShopInput(); return true; }
+  if (smith.open) { smithInput(dt); return true; }
   if (stylist.open) { stylistInput(); return true; }
   if (board.open) { boardInput(); return true; }
   if (deathUi.open) { deathInput(); return true; }
@@ -67,7 +69,7 @@ export function windowInput(dt: number): boolean {
 
 /** True while any of those windows is open (so Enter belongs to it, not the chat line). */
 export function windowOpen(): boolean {
-  return shop.open || trainer.open || petShop.open || chairShop.open || stylist.open || board.open || confirmUi.open
+  return shop.open || trainer.open || petShop.open || chairShop.open || smith.open || stylist.open || board.open || confirmUi.open
     || warpUi.open || deathUi.open || settingsUi.open || achUi.open || dev.open || skillEditor.open || !!game.pause;
 }
 
@@ -117,10 +119,13 @@ function pauseInput(m: PauseMenu, dt: number): void {
   if (!m.page) { railInput(m, dt); return; }
   // an open item menu takes the keys before the page does
   if (m.page === 'inventory' && m.menu) { menuInput(m); return; }
+  // In the bag, Left/Right walk the row on hold-repeat like Up/Down; on the
+  // other pages they switch tabs on a single press
+  const bag = m.page === 'inventory';
   if (repeated('up', dt)) move(m, 'up');
   else if (repeated('down', dt)) move(m, 'down');
-  else if (pressed('left')) move(m, 'left');
-  else if (pressed('right')) move(m, 'right');
+  else if (bag ? repeated('left', dt) : pressed('left')) move(m, 'left');
+  else if (bag ? repeated('right', dt) : pressed('right')) move(m, 'right');
   // Z acts on the row (the stats page's one key, see #848)
   const go = confirmed();
   if (m.page === 'stats') { if (go) spendRow(m); }

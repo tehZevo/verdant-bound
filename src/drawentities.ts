@@ -8,7 +8,7 @@ import { deathPose, DEATH_T, ghostRise, getPlayerDeath, PLAYER_DEATH_T, tombDrop
 import { bakeDeathSheet, deathFrame, loadedDeathSheet } from './deathsheet';
 import { ctx } from './canvas';
 import { game, player } from './state';
-import { bubbleUp, NUM_GAP } from './combat';
+import { baseAttack, bubbleUp, NUM_GAP } from './combat';
 import { mobFrame } from './mobanim';
 import { spawnAlpha } from './mobai';
 import { lunge, mobAnim } from './sprites';
@@ -17,7 +17,7 @@ import { localPose, roster } from './net';
 import { drawPetKind } from './petdraw';
 import { PET_LIST, PET_MOTIONS } from './petart';
 import { DEFAULT_LOOK, myLook, type Look } from './look';
-import { deathAge, dueShots, ghostFx, myName, tagFor, tintFor } from './presence';
+import { deathAge, dueShots, ghostFx, myName, tintFor } from './presence';
 import { wornTitleName } from './achievements';
 import { isLearned } from './progress';
 import { view } from './ghost';
@@ -28,7 +28,7 @@ import { clamp, fmtNum } from './util';
 import { BOSS, windingUp } from './boss';
 import { aimedAt } from './skillfx';
 import { labelShadow, text, textWidth } from './font';
-import { tinyText, tinyWidth } from './tinyfont';
+import { labelBackdrop, TINY_H, tinyText, tinyWidth } from './tinyfont';
 import { dpsNow } from './dummydps';
 import { bubbleFor, SELF } from './chat';
 import { hasStatus, STATUS } from './status';
@@ -109,14 +109,19 @@ function drawDummy(m: Mob): void {
 /** A DPS reading as the meter prints it: 12.4K/S · 8.2S. */
 export const fmtDps = (r: DpsRead): string => `${fmtNum(r.dps)}/S · ${r.len.toFixed(1)}S`;
 
+/** The same reading as a % of your attack per second (#1705): 30 damage/s at
+ *  100 attack reads 30%/S. */
+export const fmtDpsPct = (r: DpsRead): string => `${fmtNum((r.dps / baseAttack()) * 100)}%/S`;
+
 /** The training dummy's DPS meter, to its left (it stands against the right
- *  wall): the current combo's reading, with LAST and BEST under it. Tiny
- *  font (#1545). */
+ *  wall): the current combo's reading as a % of your attack over the raw
+ *  reading, with LAST and BEST under it. Tiny font (#1545, #1705). */
 export function drawDummyDps(m: Mob): void {
   const meter = m.dps;
   if (!m.training || !meter) return;
   const x = Math.round(m.x - m.w / 2 - 4);
-  const lines: [string, string][] = [[fmtDps(dpsNow(meter)), '#ffffff']];
+  const now = dpsNow(meter);
+  const lines: [string, string][] = [[fmtDpsPct(now), '#ffffff'], [fmtDps(now), '#ffffff']];
   if (meter.last) lines.push([`LAST ${fmtDps(meter.last)}`, '#c8c8c8']);
   if (meter.best) lines.push([`BEST ${fmtDps(meter.best)}`, '#ffd166']);
   labelShadow(ctx);
@@ -141,7 +146,7 @@ export function drawMobBar(m: Mob): void {
   if (m === aimedAt()) {
     const line = `LV.${m.level} ${mobLook(m.name)}`, wpx = tinyWidth(line);
     const x = bx + bw / 2 - wpx / 2;
-    tinyText(ctx, line, x + 1, by + 7, '#000'); // 1px down and right, like the HUD's
+    labelBackdrop(ctx, Math.round(x) - 1, by + 5, wpx + 2, TINY_H + 2);
     tinyText(ctx, line, x, by + 6, '#eaf2ff');
   }
 }
@@ -157,7 +162,7 @@ export const friendFps = (x: number, fps: number): number =>
  *  frames in its own rhythm, keyed to where it stands, like the decor's —
  *  a quarter-speed amble, each one's own (#1677). */
 export function drawFriends(): void {
-  const t = performance.now() / 1000;
+  const t = game.time; // the world's clock: the friends' idle holds still with it (#1615)
   for (const fr of game.floor.friends ?? []) {
     const a = mobAnim(fr.n);
     if (!a || !a.idle.length) continue;
@@ -176,14 +181,14 @@ export function drawMob(m: Mob): void {
     : m.atkCd > LUNGE_FROM && !m.dead ? lunge(a) : f.jump ? a.jump! : f.idle ? a.idle[f.i] : a.frames[f.i]);
   // a boss is its enemy grown huge; winding up an attack, it shakes and flashes
   const k = m.boss ? BOSS.SCALE : m.elite ? ELITE.SCALE : 1, wind = windingUp(m);
-  const shake = wind ? (Math.floor(performance.now() / 50) % 2 ? 1 : -1) : 0;
+  const shake = wind ? (Math.floor(game.time * 20) % 2 ? 1 : -1) : 0; // the world's clock (#1615)
   // Walkers animate through their frames; fliers also float. The HP bar and
   // stun star stay anchored to the mob's body position, so they never move with it.
   const bob = m.fly ? -Math.cos(m.anim * 1.6) * 3 : 0;
   ctx.save();
   ctx.globalAlpha = spawnAlpha(m); // a fresh arrival is see-through, hitstun dims it
   if (m.hitFlash > 0) ctx.globalAlpha *= 0.75;
-  if (wind && Math.floor(performance.now() / 100) % 2) ctx.filter = 'brightness(1.8) saturate(0.6)';
+  if (wind && Math.floor(game.time * 10) % 2) ctx.filter = 'brightness(1.8) saturate(0.6)'; // the world's clock (#1615)
 
   if (s) {
     // sprites face right: mirror them when the enemy heads left
@@ -206,7 +211,7 @@ export function drawMob(m: Mob): void {
   }
 
   // a burning enemy has little flames licking up over it while it lasts
-  if (hasStatus(m, 'burn')) drawLoop('burning', m.x, m.y + m.h / 2, performance.now() / 1000, 8);
+  if (hasStatus(m, 'burn')) drawLoop('burning', m.x, m.y + m.h / 2, game.time, 8); // the world's clock (#1615)
   // status effects: one coloured pip per effect over its head
   if (m.effects?.length) {
     let px = Math.round(m.x) - 1 - (m.effects.length - 1) * 2;
@@ -335,12 +340,12 @@ export function drawGhosts(): void {
     for (const f of game.fx) if (f.ghost === id) { f.x = g.x; f.y = g.y + 24; }
     const name = roster.names.get(id);
     // under her feet, in the tiny font the mob labels use: it stays out of the
-    // way of the bubble above her head and reads on any tile; her level leads it
+    // way of the bubble above her head and reads on any tile — her name alone
+    // now (#1614), on a translucent backdrop instead of a shadow
     if (name) {
-      const tag = tagFor(name, roster.ranks.get(id));
-      const nx = Math.round(g.x) - tinyWidth(tag) / 2, ny = Math.round(feet) + 2;
-      tinyText(ctx, tag, nx + 1, ny + 1, '#000'); // 1px down and right, like the mob's
-      tinyText(ctx, tag, nx, ny, col);
+      const nx = Math.round(g.x) - tinyWidth(name) / 2, ny = Math.round(feet) + 2;
+      labelBackdrop(ctx, Math.round(nx) - 1, ny - 1, tinyWidth(name) + 2, TINY_H + 2);
+      tinyText(ctx, name, nx, ny, col);
       // the title they wear rides under their name (#1588)
       drawTitleUnder(roster.titles.get(id) ?? '', g.x, ny + 9);
     }
@@ -397,24 +402,25 @@ export const invulnAlpha = (): number =>
   player.invuln > 0 && !player.invulnQuiet && Math.floor(player.invuln / BLINK_STEP) % 2 === 0 ? HIT_ALPHA : 1;
 
 /** A worn title under its player's name tag (#1588): gold, centred on them,
- *  with the tag's 1px shadow. Nothing while no title is worn. */
+ *  on a translucent backdrop like every other label (#1614). Nothing while
+ *  no title is worn. */
 function drawTitleUnder(title: string, cx: number, y: number): void {
   if (!title) return;
   const nx = Math.round(cx) - tinyWidth(title) / 2;
-  tinyText(ctx, title, nx + 1, y + 1, '#000');
+  labelBackdrop(ctx, Math.round(nx) - 1, y - 1, tinyWidth(title) + 2, TINY_H + 2);
   tinyText(ctx, title, nx, y, '#ffd166');
 }
 
-/** Your own name tag: identical to every other player's — LV.<lv> NAME under
- *  the feet, tiny font with the 1px shadow (#1598), and your worn title under
- *  it (#1588). It draws before the sprite's early-outs, so the name stays at
- *  your position even while the sprite is hidden: death's stone and the ghost
- *  rise above your feet, not over the tag. */
+/** Your own name tag: identical to every other player's — your name under
+ *  the feet, tiny font on a translucent backdrop (#1598, #1614), and your
+ *  worn title under it (#1588). It draws before the sprite's early-outs, so
+ *  the name stays at your position even while the sprite is hidden: death's
+ *  stone and the ghost rise above your feet, not over the tag. */
 function drawOwnTag(): void {
-  const tag = tagFor(myName(), { lv: player.level, j: player.job.job });
+  const tag = myName();
   const feet = seatedY(localPose(), chair.kind ?? 'stool', player.x, player.y + player.h);
   const nx = Math.round(player.x) - tinyWidth(tag) / 2, ny = Math.round(feet) + 2;
-  tinyText(ctx, tag, nx + 1, ny + 1, '#000'); // 1px down and right, like the mob's
+  labelBackdrop(ctx, Math.round(nx) - 1, ny - 1, tinyWidth(tag) + 2, TINY_H + 2);
   tinyText(ctx, tag, nx, ny, tintFor(SELF));
   drawTitleUnder(wornTitleName(), player.x, ny + 9);
 }
@@ -426,16 +432,16 @@ export function drawPlayer(): void {
   if (player.skillPose === 'vanish' && player.castT > 0) return; // Trefoil Tempest: she's gone for the whole cast
   // Electric Blitz: she's gone into the bolt for the rush, a spark riding it
   if (player.rush.t > 0 && player.rush.look === 'blitzRush') {
-    drawLoop('blitzRush', player.x, player.y + player.h, performance.now() / 1000, 16, Math.sign(player.vx) || player.face);
+    drawLoop('blitzRush', player.x, player.y + player.h, game.time, 16, Math.sign(player.vx) || player.face); // the world's clock (#1615)
     return;
   }
   const weapon = gear.weapon?.name;
-  if (player.diving && !player.rolling) drawDiveTrail(myLook(), player.x, player.y + player.h, player.face, performance.now() / 1000, invulnAlpha(), DIVE_TINT, weapon);
+  if (player.diving && !player.rolling) drawDiveTrail(myLook(), player.x, player.y + player.h, player.face, game.time, invulnAlpha(), DIVE_TINT, weapon); // the world's clock (#1615)
   // Twin Echoes: the shadow archer fights at your side, mirroring your pose
   const echo = echoPose();
   if (echo) {
     drawArcher(myLook(), player.x - player.face * ECHO_GAP, player.y + player.h, player.face, echo,
-      performance.now() / 1000, ECHO_ALPHA, castSince(), ECHO_TINT);
+      game.time, ECHO_ALPHA, castSince(), ECHO_TINT); // the world's clock (#1615)
   }
   // Rush Toss's streak grows behind her with the distance slid, its tail where she set off
   if (player.rush.t > 0 && player.rush.look === 'tossRush') {
@@ -443,9 +449,9 @@ export function drawPlayer(): void {
   }
   const pose = localPose();
   drawArcher(myLook(), player.x, seated(pose, chair.kind ?? 'stool', player.x, player.y + player.h, player.face), player.face, pose,
-    performance.now() / 1000, invulnAlpha(), castSince(), undefined, true, emoteFor(SELF, performance.now()), blinking(SELF, performance.now()), weapon);
+    game.time, invulnAlpha(), castSince(), undefined, true, emoteFor(SELF, performance.now()), blinking(SELF, game.time * 1000), weapon); // the sprite runs on the world's clock; the emote on its own (#1615)
   // Aqua Barrier: the shield bubble surrounds her for as long as the passive is learned
-  if (bubbleUp()) drawLoop('bubble', player.x, player.y + player.h, performance.now() / 1000, 6);
+  if (bubbleUp()) drawLoop('bubble', player.x, player.y + player.h, game.time, 6); // the world's clock (#1615)
   drawBubble(SELF, player.x, player.y + player.h - ARCHER_H - 2, performance.now()); // over the sprite's head
 }
 
@@ -474,6 +480,6 @@ function drawDeath(d: PlayerDeath, look: Look, face: number): void {
   // the ghost: her own sprite, rising off the stone and fading out
   if (rise > 0) {
     const alpha = 1 - rise;
-    drawArcher(look, d.x, d.y - 6 - rise * 34, face, 'idle', performance.now() / 1000, alpha * 0.85, undefined, washed('#cfe4ff'));
+    drawArcher(look, d.x, d.y - 6 - rise * 34, face, 'idle', game.time, alpha * 0.85, undefined, washed('#cfe4ff')); // the world's clock (#1615)
   }
 }

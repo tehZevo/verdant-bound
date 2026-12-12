@@ -3,7 +3,8 @@
    F1-F7 each show a face for a few seconds, and everyone in the room
    sees it on your ghost (sent as its own message, like a shot). It's
    drawn on the archer's own face (layered.ts). A hit makes you flinch,
-   held as long as any emote.
+   held as long as any emote. Any emote locks every F-key for EMOTE_CD_MS
+   after it fires (#1719).
    Between emotes the face blinks on its own: each blink is followed by the
    next 2-6s later (drawn per blink), sometimes with a quick double after it,
    at moments each player's id picks, so a room of archers never blinks in sync.
@@ -16,6 +17,19 @@ export type Emote = typeof EMOTES[number];
 
 /** How long an emote stays up, ms. */
 export const EMOTE_MS = 3000;
+
+/** After any emote fires, every F-key emote is locked this long (#1719), ms. */
+export const EMOTE_CD_MS = 3000;
+
+/** When the last emote fired (ms); -Infinity until the first one. */
+let emoteFiredAt = -Infinity;
+
+/** Whether an F-key emote can fire at `now` (#1719): after any emote fires,
+ *  every F-key (the same one included) is locked until EMOTE_CD_MS later. */
+export function emoteReady(now: number): boolean { return now - emoteFiredAt >= EMOTE_CD_MS; }
+
+/** Record that an emote fired at `now` (#1719). */
+export function markEmoteFired(now: number): void { emoteFiredAt = now; }
 
 /** Each player's current emote (SELF for you, peer ids for the others). */
 export const emotes = new Map<string, { kind: Emote; at: number; ms: number }>();

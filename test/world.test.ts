@@ -15,6 +15,8 @@ import { gear, gearFor } from '../src/gear';
 import { cleanPlace, isIcy, isTown, mobLevel, pathById, PATHS, pathsInto, placeKey, relatedAreas, START, START_TOWN, townDepth, TOWNS } from '../src/world';
 import { forgetDiscoveries, pathFound } from '../src/discovery';
 import { FLOOR_H, hereOnMap, MAP, mapUi, shownStops } from '../src/worldmap';
+import { stopMobs } from '../src/worldmapdraw';
+import { TOWN_ICONS } from '../src/mapicons';
 import { move, openPause } from '../src/pausemenu';
 import { clearSave } from '../src/save';
 import { killMob } from '../src/combat';
@@ -1083,6 +1085,21 @@ describe('the map', () => {
 });
 
 describe('the world map (Esc menu MAP page)', () => {
+
+  it('every full town has its own icon (#1558)', () => {
+    const full = TOWNS.filter((t) => !t.rest && !t.gate).map((t) => t.id).sort();
+    expect(Object.keys(TOWN_ICONS).sort()).toEqual(full);
+  });
+
+  it("an area's entry lists its enemies with their levels, lowest first (#1558)", () => {
+    const shore = MAP.find((m) => m.id === 'shore')!;
+    expect(stopMobs(shore)).toEqual(['BLUE CRAB LV.1', 'HERMIT CRAB LV.3', 'ENEMY CRAB LV.5']);
+  });
+
+  it("a town's entry lists no enemies (#1558)", () => {
+    const town = MAP.find((m) => m.id === 'saltwick')!;
+    expect(stopMobs(town)).toEqual([]);
+  });
   beforeEach(() => {
     forgetDiscoveries();
   });
@@ -1187,7 +1204,7 @@ describe('minimap', () => {
   });
 
   it('town NPCs show as dots (#1648)', () => {
-    gotoPlace(START);
+    gotoPlace({ town: 'saltwick' }); // a town with folk in the open: a rest keeps none (#1640)
     const npcs = game.floor.npcs ?? [];
     expect(npcs.length).toBeGreaterThan(0);
     const c = runtime.ctx as { fillStyle: string; fillRect?: (x: number, y: number, w: number, h: number) => void };

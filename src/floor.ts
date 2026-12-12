@@ -458,10 +458,22 @@ export const groundSize = (): number =>
 
 /** The ground surface at a column: the topmost ground platform over it (the
  *  slab or the terrain), or null. */
-function groundTopAt(grounds: Platform[], col: number): Platform | null {
+export function groundTopAt(grounds: Platform[], col: number): Platform | null {
   let best: Platform | null = null;
   for (const p of grounds) if (col >= p.x && col < p.x + p.w && (!best || p.y < best.y)) best = p;
   return best;
+}
+
+/** The surface of a flat ground column (#1651): the topmost ground over x,
+ *  flat with flat columns at the same level either side of it — room for a
+ *  body to stand and patrol on — or null. The rule groundSpawn picks its
+ *  spots by, which a boss's summons now spawn on too (#1651). */
+export function flatGroundTop(grounds: Platform[], x: number): number | null {
+  const top = groundTopAt(grounds, x);
+  if (!top || top.slope) return null;
+  const l = groundTopAt(grounds, x - TILE), r = groundTopAt(grounds, x + TILE);
+  if (!l || !r || l.slope || r.slope || l.y !== top.y || r.y !== top.y) return null;
+  return top.y;
 }
 
 /** The ground is one zone holding up to `cap` enemies of its one or two
@@ -476,11 +488,8 @@ function groundSpawn(ground: Platform, runs: Platform[], types: readonly string[
   const spots: { x: number; y: number }[] = [];
   for (let x = lo + 48; x <= hi - 48; x += TILE) {
     if (avoid && x >= avoid.x && x <= avoid.x + avoid.w) continue;
-    const top = groundTopAt(grounds, x);
-    if (!top || top.slope) continue;
-    const l = groundTopAt(grounds, x - TILE), r = groundTopAt(grounds, x + TILE);
-    if (!l || !r || l.slope || r.slope || l.y !== top.y || r.y !== top.y) continue;
-    spots.push({ x, y: top.y });
+    const y = flatGroundTop(grounds, x);
+    if (y !== null) spots.push({ x, y });
   }
   return { x: (lo + hi) / 2, y: ground.y, types: [...new Set(types)].slice(0, 2), spots, cap, minX: lo + 24, maxX: hi - 24 };
 }

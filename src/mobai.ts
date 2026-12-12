@@ -152,20 +152,26 @@ function contact(m: Mob, dt: number): void {
   m.atkCd = Math.max(0, m.atkCd - dt);
 }
 
-/** The ground a flyer hovers over: its own platform's surface under it. A
- *  slope's height changes across its width, so tracking that (rather than a
- *  fixed world floor) is what keeps a flyer on top of a ramp. The world's floor
- *  when there's nothing under it. */
+/** The ground a flyer hovers over: the surface of whatever it can stand on
+ *  under it (#1674) — the same platforms it lands on (standsOn), so a boss
+ *  carried onto foreign ground hovers over that ground too, not the world
+ *  floor. A slope's height changes across its width, so tracking that (rather
+ *  than a fixed world floor) is what keeps a flyer on top of a ramp. The
+ *  world's floor when there's nothing under it. */
 function hoverFloor(m: Mob): number {
-  const s = surfaceBetween(m.x, m.w, m.y + m.h - STICK, m.y + m.h + STICK, null, (p) => ownPlatform(m, p));
+  const s = surfaceBetween(m.x, m.w, m.y + m.h - STICK, m.y + m.h + STICK, null, standsOn(m));
   return s ? surfaceYAt(s, m.x) : WORLD.h;
 }
 
 /** A mob's own platform: its block, or for the ground's mobs the ground slab
  *  alone (the safe platform has no block either, and they mustn't hop onto
- *  it, #1245). */
+ *  it, #1245) — or, for a mob spawned on the safe platform (#1651), the
+ *  blockless platform it was spawned on, so a boss's summons stand where it
+ *  called them instead of falling through it. */
 const ownPlatform = (m: Mob, p: Platform): boolean =>
-  m.spawn?.block === undefined ? !!p.ground : p.block === m.spawn.block;
+  m.spawn?.block === undefined
+    ? !!p.ground || (!!m.spawn && p.block === undefined && m.spawn.y === p.y)
+    : p.block === m.spawn.block;
 
 /** The platforms a mob can stand on. A mob only ever lands on its own
  *  platform (it passes through any other), so a launch can't knock it onto a

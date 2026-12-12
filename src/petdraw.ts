@@ -3,6 +3,7 @@ import { game } from './state';
 import { tinyText } from './tinyfont';
 import { art } from './artsheets';
 import { wallet } from './economy';
+import { drawQty } from './economydraw';
 import { isGround, PET_WALK_FRAMES, petHatSpot, petWalkFps, type PetMotion } from './petart';
 import { PET_HAT_PRICE, PET_HATS } from './pethatart';
 import { foodCount } from './inventory';
@@ -44,7 +45,7 @@ export function drawPet(): void {
 /** Draw a pet of `kind` at a spot: ours, or another player's as the network
  *  tells us it moved (its flap runs off the local clock, so it needn't be sent).
  *  A flyer is centred on the spot; a ground pet stands on it. */
-export function drawPetKind(kind: PetKind, x: number, y: number, t = game.last / 1000, face = 1, motion: PetMotion = 'idle', hat = 0): void {
+export function drawPetKind(kind: PetKind, x: number, y: number, t = game.time, face = 1, motion: PetMotion = 'idle', hat = 0): void {
   const s = petSprite(kind, t, face < 0, motion);
   const top = isGround(kind) ? y - s.height : y - s.height / 2;
   const sx = Math.round(x - s.width / 2), sy = Math.round(top);
@@ -140,4 +141,5 @@ export function drawPetShop(): void {
   if (top > 0) for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw - 7 - k, by + 18 - k, 2 * k + 1, 1);
   if (top + PET_SHOP_ROWS < rows.length) for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw - 7 - k, by + 20 + PET_SHOP_ROWS * ROW - 2 + k, 2 * k + 1, 1);
   tinyText(ctx, caption(row), w / 2, by + bh - 10, '#5d708f', 'center');
+  if (petShop.qtyOpen) drawQty('BUY HOW MANY?', petShop.qty); // the food row's how-many dialog (#1710)
 }

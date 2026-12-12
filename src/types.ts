@@ -4,7 +4,7 @@ import type { MobBody, MobTier } from './config';
 export type SkillKey = 'quick-shot' | 'double-shot' | 'feather-step' | 'acrobatics' | 'rush-toss' | 'rising-arrows' | 'crystal-tide'
   | 'trefoil-tempest' | 'skyward-assault' | 'bolt-flurry' | 'electric-blitz' | 'talon-dive' | 'ember-rain' | 'cyclone-sweep'
   | 'twin-echoes' | 'fervor' | 'haste' | 'nimble' | 'aqua-barrier' | 'kindling' | 'gale-stream'
-  | 'eye-of-the-storm' | 'overdraw' | 'wind-arrows';
+  | 'eye-of-the-storm' | 'overdraw' | 'wind-arrows' | 'quick-toss';
 
 /** A status effect (see status.ts). */
 export type StatusKind = 'poison' | 'burn' | 'chill';
@@ -506,7 +506,7 @@ export interface Shot {
 }
 
 /** Effects are all baked animations (see fxsprites.ts). */
-export type FxKind = 'tracer' | 'crystal-tide' | 'trefoil-tempest' | 'trefoil-tempest-air' | 'spin' | 'levelUp' | 'jobUp' | 'muzzle' | 'hit' | 'crit' | 'rush' | 'swoosh' | 'rain' | 'rainHit' | 'stunHit' | 'spirit'
+export type FxKind = 'tracer' | 'crystal-tide' | 'trefoil-tempest' | 'trefoil-tempest-air' | 'spin' | 'levelUp' | 'jobUp' | 'muzzle' | 'shotLaunch' | 'boltLaunch' | 'hit' | 'crit' | 'rush' | 'swoosh' | 'rain' | 'rainHit' | 'stunHit' | 'spirit'
   | 'skySwoosh' | 'diveHit' | 'crystalHit' | 'tempestHit' | 'skyHit' | 'spinHit'
   | 'emberHalo' | 'emberFan' | 'emberFlare' | 'burning' | 'climbRise' | 'diveWindup' | 'diveLand' | 'tossTrail' | 'blitzBolt' | 'tossFade' | 'blitzTrail'
   | 'galeMuzzle' | 'galeShot' | 'galeHit' | 'windHit' | 'assaultRise' | 'assaultBang' | 'assaultStrike' | 'assaultDrop' | 'assaultHit'
@@ -526,6 +526,8 @@ export interface Fx {
   len?: number;
   /** Stick to the player (level-up pillar). */
   follow?: boolean;
+  /** Stick to her bow's muzzle, facing `face` (a launch flash, #1402). */
+  bow?: boolean;
   /** Stick to another player's ghost instead, by peer id (their level-up pillar). */
   ghost?: string;
 }
@@ -601,15 +603,16 @@ export interface Decor { x: number; y: number; kind: DecorKind; flip?: boolean }
 export type DecorKind = 'house' | 'tower' | 'lamp' | 'bench' | 'crate' | 'barrel' | 'flowers' | 'well' | 'sign' | 'awning' | 'fence'
   | 'banner' | 'statue' | 'fountain' | 'brazier' | 'hedge' | 'cypress' | 'dais' | 'wreck' | 'xmastree' | 'giftBig' | 'giftSmall' | RoomDecorKind;
 /** The buildings that lead indoors, the rooms inside them and their furniture (see roomart.ts). */
-export type RoomDecorKind = 'shop' | 'hall' | 'library' | 'sanctum'
-  | 'shoproom' | 'hallroom' | 'libraryroom' | 'sanctumroom'
-  | 'shelves' | 'counter' | 'weaponrack' | 'armorstand'
+export type RoomDecorKind = 'shop' | 'hall' | 'library' | 'sanctum' | 'salon'
+  | 'shoproom' | 'hallroom' | 'libraryroom' | 'sanctumroom' | 'salonroom'
+  | 'shelves' | 'counter' | 'cratestack' | 'weaponrack' | 'armorstand'
   | 'strawdummy' | 'haybale' | 'targetboard' | 'bowrack'
   | 'bookcase' | 'readingdesk' | 'bowcase'
-  | 'conduit' | 'armillary' | 'legendcase';
+  | 'conduit' | 'armillary' | 'legendcase'
+  | 'vanity' | 'salonchair' | 'dyecart' | 'wigshelf';
 
 export interface Npc {
-  x: number; y: number; kind: 'shop' | 'stylist' | 'board' | 'pets' | 'sage' | 'chairs'; name: string;
+  x: number; y: number; kind: 'shop' | 'stylist' | 'board' | 'pets' | 'sage' | 'chairs' | 'smith'; name: string;
   /** Wears another NPC's art (Jollyville's shopkeeper is Santa, #1580). */
   look?: 'santa';
 }

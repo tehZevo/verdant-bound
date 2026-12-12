@@ -6,25 +6,26 @@ import { surfaceBetween, surfaceYAt } from './physics';
 import { sfx } from './audio';
 import { openStylist } from './stylist';
 import { openBoard } from './quests';
-import { isTown, lastTown, placeName, townById } from './world';
+import { isTown, lastTown, outside, placeName, townById } from './world';
 import { CANDY_CANES, SNOW_HAT_PRICE, SNOW_PRICE } from './event';
 import { EVENT_HAT } from './hatart';
 import { myLook, setMyLook } from './look';
 import { isUnlocked, unlockHat } from './townlooks';
 import { FOOD_PRICE, openPetShop } from './pets';
 import { openChairShop } from './chairs';
+import { openSmith } from './blacksmith';
 import { openConfirm } from './confirm';
 import { hereSage, visitSage } from './sage';
 import { equip, gear, gearFor, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
-import { addPotion, clearInventory, inventory, potionCount, setPotions, useOne } from './inventory';
+import { addFood, addPotion, clearInventory, foodCount, inventory, potionCount, setPotions, useOne } from './inventory';
 import { FEED_GAIN, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
 import type { PotionKind, PotionStack, Sellable } from './inventory';
-import type { PotionTier } from './potionart';
+import { POTION_TIERS, type PotionTier } from './potionart';
 import { mobLevel } from './world';
 import { MOB_TYPES } from './config';
 import type { MobType } from './types';
-import { MAX_LEVEL, recalcStats, SP_PER_LEVEL, STAT_KEYS } from './progress';
+import { jobForLevel, recalcStats, SP_PER_LEVEL, statsForLevel, STAT_KEYS } from './progress';
 import { hits } from './util';
 import { potionSlot, shopTabBox } from './economydraw';
 import type { Floor, JobDef, Mob, Npc, SkillKey } from './types';
@@ -146,14 +147,18 @@ export function fallDrop(o: Dropped, dt: number, lift = 0): void {
  *  which slot is shuffled per kill, so identical kills don't scatter in an
  *  identical pattern. */
 let dropSlots: Array<(dx: number) => void> | null = null;
+/** The kill's x: what the fan is centred on, and what the floor's edges are
+ *  measured against when they pull it back over the map (#1725). */
+let dropCentre = 0;
 
 /** The step between a kill's drop slots, px: coin piles (a dozen px wide)
  *  and loot glyphs land beside each other without overlapping, and the
  *  spread stays readable. */
 const SLOT_STEP = 16;
 
-/** Start collecting a kill's drops: they spawn spaced when it closes. */
-export function openDropSlots(): void { dropSlots = []; }
+/** Start collecting a kill's drops about `around`, the kill's x: they spawn
+ *  spaced when it closes. */
+export function openDropSlots(around: number): void { dropSlots = []; dropCentre = around; }
 
 /** Queue one of the kill's drops: it leaves from its slot when the batch
  *  closes. With no batch open it spawns at once, square. */
@@ -171,7 +176,15 @@ export function closeDropSlots(): void {
     [order[i], order[j]] = [order[j], order[i]];
   }
   const n = dropSlots.length;
-  dropSlots.forEach((spawn, i) => spawn((order[i] - (n - 1) / 2) * SLOT_STEP));
+  // A fan wide enough to hang over the map's edge would drop its loot off the
+  // ground's end, where no tile holds it and the landing sweep finds nothing
+  // to settle on: the drops fall out of the world (#1725). Slide the whole
+  // fan the least that keeps every slot over the ground, so the spacing stays
+  // even (#1389).
+  const half = (n - 1) / 2 * SLOT_STEP;
+  const edge = game.floor.w - 1; // a slot at the very edge stands on no tile of the ground
+  const shift = Math.max(0, half - dropCentre) - Math.max(0, dropCentre + half - edge);
+  dropSlots.forEach((spawn, i) => spawn((order[i] - (n - 1) / 2) * SLOT_STEP + shift));
   dropSlots = null;
 }
 /** Piles just picked up, flying into the wallet's owner (already in the
@@ -184,7 +197,8 @@ export const FLY_T = 0.25;       // s a picked-up pile takes to reach you
 export const COIN_LIFE = 300;    // s before an uncollected pile vanishes (5 minutes)
 export const PICK_R = 16;        // px from your centre a pile can be picked up
 /** What a potion of each tier restores, flat, whatever level you are (#726),
- *  one tier per job band (#993), each about three times the last (#1211). */
+ *  each about three times the last (#1211). Which tier a shop stocks or a kill
+ *  leaves is aimed off the player's expected pool (#1627), not a band (#993). */
 export const POTION_HEAL: Record<PotionTier, number> = { tiny: 100, small: 300, medium: 1000, large: 3000, huge: 10000 };
 export const POTION_CD = 0.5;    // s between potions of the same kind
 /** How much one gold buys of each kind (#1315): 2 HP or 1 MP, so a point of
@@ -196,21 +210,31 @@ export const PER_GOLD: Record<PotionKind, number> = { hp: 2, mp: 1 };
 export const potionPrice = (kind: PotionKind, tier: PotionTier): number =>
   POTION_HEAL[tier] / PER_GOLD[kind];
 
-/** The tiers a town's shop stocks, by the level of the mobs above it: each
- *  town sells the tier made for its band plus one beside it, so there's a
- *  cheaper top-up and a pricier fill-up to choose between (#1031). The first
- *  listed tier is also what mobs on the way up there drop. */
-const POTION_STOCK: Array<{ upTo: number, tiers: PotionTier[] }> = [
-  { upTo: 10, tiers: ['tiny', 'small'] },
-  { upTo: 30, tiers: ['small', 'tiny'] },
-  { upTo: 60, tiers: ['medium', 'small'] },
-  { upTo: 80, tiers: ['large', 'medium'] },
-  { upTo: MAX_LEVEL, tiers: ['huge', 'large'] },
-];
+/** The expected HP or MP pool at `lvl`: the base growth curve plus that
+ *  level's job flat bonus (#1627). Spent VIT/WIS points and gear don't count. */
+const expectedPool = (kind: PotionKind, lvl: number): number => {
+  const base = statsForLevel(lvl);
+  return (kind === 'hp' ? base.hpMax : base.mpMax) + jobForLevel(lvl).hpmp;
+};
 
-/** The tiers the town at `lvl` sells. */
-export const potionStock = (lvl: number): PotionTier[] =>
-  POTION_STOCK.find((s) => lvl <= s.upTo)?.tiers ?? ['huge', 'large'];
+/** The tier aimed at half of the expected `kind` pool at `lvl`: the one whose
+ *  restore is number-closest to it, the smallest raw difference winning (#1627). */
+export const potionTier = (kind: PotionKind, lvl: number): PotionTier => {
+  const half = expectedPool(kind, lvl) / 2;
+  let best: PotionTier = POTION_TIERS[0];
+  for (const t of POTION_TIERS)
+    if (Math.abs(POTION_HEAL[t] - half) < Math.abs(POTION_HEAL[best] - half)) best = t;
+  return best;
+};
+
+/** The tiers the shop stocks for `kind` at the player's level: the aimed tier
+ *  plus the one above it, a cheaper top-up and a pricier fill-up to choose
+ *  between (#1031, #1627). The top tier stands alone when nothing is above it. */
+export const potionStock = (kind: PotionKind, lvl: number): PotionTier[] => {
+  const tier = potionTier(kind, lvl);
+  const above = POTION_TIERS[POTION_TIERS.indexOf(tier) + 1];
+  return above ? [tier, above] : [tier];
+};
 
 /** Mob loot (the misc a kill leaves behind) sells for this many times the coin
  *  pile a mob of its own level drops, so it is a second source of gold
@@ -218,13 +242,13 @@ export const potionStock = (lvl: number): PotionTier[] =>
 export const MISC_MULT = 2.5;
 
 /** The mob that carries this misc, which is what prices it. */
-const mobForMisc = (name: string): MobType | undefined =>
+export const mobForMisc = (name: string): MobType | undefined =>
   MOB_TYPES.find((m) => m.drops?.includes(name));
 
 /** What a stack of one mob's loot is worth: 2.5x that mob's coin pile, so a
- *  Blue Shell is 25 gold and the top of the world's loot is worth thousands.
+ *  Crab Leg is 25 gold and the top of the world's loot is worth thousands.
  *  It prices off the flat pile, not the rolled one, so the shop's offer for a
- *  Blue Shell doesn't change while you're looking at it. */
+ *  Crab Leg doesn't change while you're looking at it. */
 export const miscValue = (name: string): number =>
   Math.round(MISC_MULT * coinBase(mobForMisc(name)?.lvl ?? 1));
 
@@ -295,7 +319,7 @@ export function pickUp(): number {
   }
   wallet.coins += got;
   bump('coins', got);
-  if (got) { coinOnce(); feedMsg(`+${got} Gold`, { col: FEED_GAIN }); }
+  if (got) { coinOnce(); feedMsg(`+${got} Gold`, { col: FEED_GAIN, low: true }); }
   return got;
 }
 
@@ -388,6 +412,8 @@ export interface ShopRow {
   snow?: boolean;
   /** A hat row: the player hat it buys and puts on (Santa's jolly hat, #1677). */
   hat?: number;
+  /** A pet-food row: the keeper's food, stocked here too (#1709). */
+  food?: boolean;
 }
 
 /** A stock row for one tier of one kind of potion: the tier is required. */
@@ -403,15 +429,16 @@ export const gearPrice = (lvl: number, kind: GearKind = 'weapon'): number =>
 /** What the shopkeeper pays for a stock row: half what it costs to buy. */
 export const sellPrice = (row: ShopRow): number => Math.round(row.price / 2);
 
-/** How many of a stock row you carry: the whole stack for a potion, the
- *  matching pieces lying in the grid for a piece of gear. */
+/** How many of a stock row you carry: the whole stack for a potion or the
+ *  pet food, the matching pieces lying in the grid for a piece of gear. */
 export const stockCount = (row: ShopRow): number =>
   row.item ? inventory.filter((s) => s.what === 'gear' && s.gear.name === row.name).length
-    : row.tier ? potionCount(row.kind as 'hp' | 'mp', row.tier)
-      : wallet[row.kind as 'hp' | 'mp'];
+    : row.food ? foodCount()
+      : row.tier ? potionCount(row.kind as 'hp' | 'mp', row.tier)
+        : wallet[row.kind as 'hp' | 'mp'];
 
 /* ---------------- selling the whole bag ----------------
-   The shopkeeper buys anything, not just the four things he stocks, so the
+   The shopkeeper buys anything, not just the five things he stocks, so the
    sell list is the inventory grid itself: one row per slot, priced off that
    item's own value. A potion stack is a single row that peels one at a time. */
 
@@ -460,21 +487,26 @@ export function sellList(): ShopRow[] {
 /** The list the window shows right now: the shop's stock, or your bag. */
 export const shopRows = (): ShopRow[] => (shop.selling ? sellList() : shopStock());
 
-/** The shopkeeper's stock: the potion tiers made for this town's level, plus a
- *  weapon and an armor piece built for it, so each town sells its own tier. */
+/** The shopkeeper's stock: the potion tiers aimed at the player's own level,
+ *  plus a weapon and an armor piece built for this town's level, and the pet
+ *  food the keeper also sells (#1709, #1627). */
 export function shopStock(): ShopRow[] {
   const lvl = mobLevel(game.floor.place);
   const bow = gearFor('weapon', lvl), plate = gearFor('armor', lvl);
   // Santa (#1580) keeps a regular shop, but the only gear he sells is the event's
   const santa = isTown(game.floor.place) && !!townById(game.floor.place.town).gate;
   const canes: GearItem = { ...CANDY_CANES };
-  const pots = potionStock(lvl).flatMap<PotionStock>((tier) => (['hp', 'mp'] as const).map((potion) => ({
-    kind: potion, tier,
-    name: `${tier.toUpperCase()} ${potion.toUpperCase()} POTION`,
-    key: potion === 'hp' ? 'A' : 's',
-    desc: itemDesc({ what: 'potion', potion, tier, count: 1 }),
-    price: potionPrice(potion, tier),
-  })));
+  const pots = (['hp', 'mp'] as const).flatMap<PotionStock>((potion) =>
+    potionStock(potion, player.level).map((tier) => ({
+      kind: potion, tier,
+      name: `${tier.toUpperCase()} ${potion.toUpperCase()} POTION`,
+      key: potion === 'hp' ? 'A' : 's',
+      desc: itemDesc({ what: 'potion', potion, tier, count: 1 }),
+      price: potionPrice(potion, tier),
+    })));
+  // the pet food the keeper sells, stocked here too at its own price (#1709)
+  const food: ShopRow = { kind: 'misc', name: 'PET FOOD', key: '', price: FOOD_PRICE, food: true,
+    desc: itemDesc({ what: 'food', count: 1 }) };
   if (santa) return [
     ...pots,
     { kind: 'weapon', name: canes.name, key: '', price: SNOW_PRICE, snow: true, item: canes,
@@ -482,6 +514,7 @@ export function shopStock(): ShopRow[] {
     // the jolly hat (#1677): bought in snowflakes, worn from then on, all year
     { kind: 'misc', name: 'JOLLY HAT', key: '', price: SNOW_HAT_PRICE, snow: true, hat: EVENT_HAT, count: 1,
       desc: 'A JOLLY HAT FOR FESTIVE HEADS' },
+    food,
   ];
   return [
     ...pots,
@@ -489,6 +522,7 @@ export function shopStock(): ShopRow[] {
       desc: `${itemDesc({ what: 'gear', gear: bow })} - LV.${bow.lvl}` },
     { kind: 'armor', name: plate.name, key: '', price: gearPrice(plate.lvl, 'armor'), item: plate,
       desc: `${itemDesc({ what: 'gear', gear: plate })} - LV.${plate.lvl}` },
+    food,
   ];
 }
 
@@ -537,21 +571,32 @@ export function resetStatPoints(): boolean {
   return true;
 }
 
-/** Buy one of the row's item; false if you can't afford it or can't carry more. */
+/** Is this a hat row you have already bought (#1726): the shop shows it greyed
+ *  out as yours and no longer sells it — a stylist puts it back on. */
+export const hatOwned = (row: ShopRow): boolean =>
+  row.hat !== undefined && isUnlocked('hat', row.hat, myLook().body);
+
 /** Can you pay for a row: its price in coins, or in snowflakes (#1580). A hat
  *  you have already bought is yours to put on for nothing (#1677). */
 export const affords = (row: ShopRow): boolean =>
-  (row.snow ? wallet.snow : wallet.coins) >= (row.hat !== undefined && isUnlocked('hat', row.hat, myLook().body) ? 0 : row.price);
+  (row.snow ? wallet.snow : wallet.coins) >= (hatOwned(row) ? 0 : row.price);
 
+/** Buy one of the row's item; false if you can't afford it or can't carry more. */
 export function buy(row: ShopRow): boolean {
   if (!affords(row)) return false;
   // Santa's jolly hat (#1677): pay in snowflakes, put it on, and it is yours
   // for good — every stylist offers it from then on, for nothing.
   if (row.hat !== undefined) {
-    wallet.snow -= isUnlocked('hat', row.hat, myLook().body) ? 0 : row.price;
+    wallet.snow -= hatOwned(row) ? 0 : row.price;
     setMyLook({ ...myLook(), hat: row.hat });
     unlockHat(row.hat);
     sfx.coin();
+    return true;
+  }
+  // pet food (#1709): into the bag's food stack, the same trade the keeper makes
+  if (row.food) {
+    if (!addFood()) return false; // the stack is full
+    wallet.coins -= row.price;
     return true;
   }
   // gear goes straight into the inventory grid (see gear.ts)
@@ -590,15 +635,18 @@ export function shopCompare(): ShopCompare | null {
   return { kind: g.kind, equipped: g.kind === 'weapon' ? gear.weapon : gear.armor, offered: g };
 }
 
-/** Z on a sell row: gear that would beat what you wear asks first (#1221),
- *  and spare gear, potions and trophies sell straight away. `n` is the
- *  quantity dialog's count (#1516): a potion, pet food or trophy stack peels
- *  one at a time, up to what the bag holds; gear sells as the single
- *  transaction it is. The sale chirps once, not once per item (#1626). */
+/** Z on a sell row: gear asks first (#1718, #1221) — it does not stack, so
+ *  the x1 quantity dialog is skipped and the confirm dialog asks instead; a
+ *  piece that would beat what you wear says so. Potions, pet food and
+ *  trophies keep the quantity dialog: `n` is its count (#1516), a stack
+ *  peeling one at a time up to what the bag holds. The sale chirps once,
+ *  not once per item (#1626). */
 function sellRow(row: ShopRow, n = 1): void {
   const g = row.item;
-  if (g && beatsEquipped(g)) {
-    openConfirm(`SELL THIS GEAR? IT WOULD RAISE YOUR ${g.kind === 'weapon' ? 'WATT' : 'DEF'}`, () => {
+  if (g) {
+    const raises = beatsEquipped(g);
+    openConfirm(raises ? `SELL THIS GEAR? IT WOULD RAISE YOUR ${g.kind === 'weapon' ? 'WATT' : 'DEF'}`
+      : 'SELL THIS GEAR?', () => {
       if (sell(row)) sfx.coin();
     });
     return;
@@ -633,9 +681,10 @@ export function talk(): boolean {
   if (n.kind === 'shop') { shop.open = true; shop.sel = 0; shop.selling = false; shop.qty = 1; shop.qtyOpen = false; }
   if (n.kind === 'sage') { trainer.open = true; trainer.sel = 0; }
   if (n.kind === 'pets') openPetShop();
-  if (n.kind === 'stylist') openStylist(placeName(game.floor.place));
+  if (n.kind === 'stylist') openStylist(placeName(outside(game.floor.place))); // the town's own name, from inside the salon too
   if (n.kind === 'board') openBoard(lastTown(game.floor.place));
   if (n.kind === 'chairs') openChairShop();
+  if (n.kind === 'smith') openSmith();
   sfx.npc(); // you hear the window open, not just see it
   return true;
 }
@@ -693,11 +742,15 @@ export function qtyMax(row: ShopRow): number {
 
 /** Z on a row opens its quantity dialog (#1516): the two-digit count starts
  *  at 01, bounded by the row's own caps (see qtyMax). On the buy side, a row
- *  you cannot afford a single one of plays the back-out sound instead (#1663). */
+ *  you cannot afford a single one of plays the back-out sound instead (#1663),
+ *  and a hat you have already bought is not for sale at all (#1726).
+ *  Gear on the sell side skips the pointless x1 dialog and asks the confirm
+ *  dialog instead (#1718). */
 function openQty(): void {
   const row = shopRows()[shop.sel];
   if (!row) return;
-  if (!shop.selling && !affords(row)) { sfx.cancel(); return; }
+  if (!shop.selling && (hatOwned(row) || !affords(row))) { sfx.cancel(); return; }
+  if (shop.selling && row.item) { sfx.confirm(); sellRow(row); return; }
   shop.qty = 1;
   shop.qtyOpen = true;
   sfx.nav();
@@ -706,11 +759,24 @@ function openQty(): void {
 /** Moves the quantity dialog's count by `step` in direction `dir` (#1621):
  *  mid-range, a step that would pass an end lands on it; from an end, the next
  *  press wraps to the other end — the same wrap Up/Down do. */
-function stepQty(qty: number, dir: 1 | -1, step: number, max: number): number {
+export function stepQty(qty: number, dir: 1 | -1, step: number, max: number): number {
   const next = qty + dir * step;
   if (next > max) return qty >= max ? 1 : max;
   if (next < 1) return qty <= 1 ? max : 1;
   return next;
+}
+
+/** A quantity dialog's count after this frame's arrows (#1516, #1621): Up/Down
+ *  step it by one and Left/Right by ten, held on the menu repeat, wrapping at
+ *  1 and `max` (see stepQty). Every how-many dialog shares these keys. */
+export function qtyArrows(qty: number, max: number, dt: number): number {
+  const steps = [['down', -1, 1], ['up', 1, 1], ['left', -1, 10], ['right', 1, 10]] as const;
+  for (const [key, dir, step] of steps) {
+    if (!repeated(key, dt)) continue;
+    qty = stepQty(qty, dir, step, max);
+    sfx.nav();
+  }
+  return qty;
 }
 
 /** The quantity dialog's keys (#1516, #1621): Up/Down step the count by one and
@@ -718,11 +784,7 @@ function stepQty(qty: number, dir: 1 | -1, step: number, max: number): number {
  *  stepQty) — Z trades the count, Esc backs out to the row. */
 function qtyInput(dt: number): void {
   const row = shopRows()[shop.sel];
-  const max = row ? Math.max(1, qtyMax(row)) : 1;
-  if (repeated('down', dt)) { shop.qty = stepQty(shop.qty, -1, 1, max); sfx.nav(); }
-  if (repeated('up', dt)) { shop.qty = stepQty(shop.qty, 1, 1, max); sfx.nav(); }
-  if (repeated('left', dt)) { shop.qty = stepQty(shop.qty, -1, 10, max); sfx.nav(); }
-  if (repeated('right', dt)) { shop.qty = stepQty(shop.qty, 1, 10, max); sfx.nav(); }
+  shop.qty = qtyArrows(shop.qty, row ? Math.max(1, qtyMax(row)) : 1, dt);
   if (pressed('double-shot') || pressed('enter') || pressed(' ') || pressed('x')) {
     shop.qtyOpen = false;
     if (!row) return;

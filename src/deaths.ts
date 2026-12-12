@@ -77,6 +77,7 @@ export const DEATHS: Record<string, DeathRecipe> = {
   'Teddy Bear': R('faceplant', 'dust', ['#f0e8d8', '#e8c098'], 6),
   'Brick Golem': R('crumble', 'rock', ['#e0402e', '#f0c020', '#2a6ae0', '#38a838'], 8),
   Candelabra: R('snuff', 'smoke', ['#8a8aa0', '#c8c8d8'], 6),
+  Candle: R('snuff', 'smoke', ['#8a8aa0', '#c8c8d8'], 3),
   Marionette: R('faceplant', 'dust', ['#e8d8c0', '#8a2a5a'], 5),
   'Jointed Puppet': R('crumble', 'rock', ['#a87a4a', '#d8a878'], 6),
   'Stitched Doll': R('flop', 'dust', ['#f0dcb0', '#7ab8d8'], 6),

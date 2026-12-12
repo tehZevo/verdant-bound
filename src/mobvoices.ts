@@ -66,6 +66,7 @@ export const MOB_SOUNDS: Record<string, MobVoice> = {
   'Teddy Bear': { f: 150, d: 0.1, t: 'triangle', s: 110, m: 'soft' },
   'Brick Golem': { f: 110, d: 0.12, t: 'square', s: 70, m: 'metal' },
   Candelabra: { f: 620, d: 0.07, t: 'triangle', s: 820, m: 'spirit' },
+  Candle: { f: 880, d: 0.05, t: 'triangle', s: 1100, m: 'spirit' }, // the candelabra's voice, smaller and higher
   Marionette: { f: 440, d: 0.05, t: 'square', s: 330, m: 'bone' },
   'Jointed Puppet': { f: 180, d: 0.09, t: 'square', s: 120, m: 'stone' },
   'Stitched Doll': { f: 480, d: 0.07, t: 'triangle', s: 340, m: 'soft' },

@@ -10,6 +10,7 @@ import { pressed } from './input';
 import { openDeath } from './deathui';
 import { getPlayerDeath, setPlayerDeath, updateCorpses, updatePlayerDeath } from './deaths';
 import { cast } from './skills';
+import { MUZZLE_X, MUZZLE_Y } from './skillcasts';
 import { updateRush } from './rush';
 import { updateRapid } from './rapid';
 import { AIR_FORM, aimDir, rushHolding } from './castrules';
@@ -232,6 +233,7 @@ function tickEffects(dt: number): void {
   for (let i = game.fx.length - 1; i >= 0; i--) {
     const f = game.fx[i];
     if (f.follow) { f.x = player.x; f.y = player.y + player.h; }
+    if (f.bow) { f.x = player.x + (f.face ?? 1) * MUZZLE_X; f.y = player.y + MUZZLE_Y; }
     f.t -= dt;
     if (f.t <= 0) game.fx.splice(i, 1);
   }

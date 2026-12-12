@@ -367,6 +367,45 @@ const candle: Plan = plan('candle', {}, (p, f0, L) => {
   paintCandelabra(p, L, hurt ? 0 : (f0 & 3) >> 1, f0 % 2, [true, true, true], hurt ? 1 : 0, hurt ? 'shut' : 'open');
 });
 
+/** The brass of a candle's dish (the candelabra's own brass, whatever its look). */
+const BRASS = '#c8a040', BRASS_SHADE = '#7a5a20';
+
+/** A lone candle (#1555), floating `oy` px down its box: a stout candle of the
+ *  look's wax in a brass dish, a drip down its front, a face on the wax, and
+ *  one flame. `lit` false leaves a spent wick; `wax` is how many of its four
+ *  wax rows still stand (it melts down as it dies, see mobdeath.ts). The
+ *  face: eyes open, squeezed shut (hurt) or gone dark (dead). */
+export function paintCandle(p: MobPaint, L: Look, oy: number, flick: number, lit: boolean, lean: number, face: 'open' | 'shut' | 'dead', wax = 4): void {
+  const top = oy + 6 + (4 - wax); // the wax's top row: the flame's five rows and the rim above it
+  // the dish: a brass saucer, a ring for a handle at its back
+  p(0, oy + 10, OUT, 8, 2); p(1, oy + 10, BRASS, 6, 1); p(1, oy + 11, BRASS_SHADE, 6, 1); p(2, oy + 10, '#f0d880');
+  if (wax > 0) {
+    // the candle: outlined wax, lit from the left, a drip down its front
+    p(1, top - 1, OUT, 6, wax + 1); p(2, top, L.c, 4, wax); p(2, top, L.l, 1, wax); p(5, top, L.d, 1, wax);
+    p(2, top - 1, L.l, 4, 1); // the rim, a softer wax where it pools
+    if (wax > 2) { p(0, top + 1, OUT, 1, 2); p(1, top + 3, OUT); p(1, top + 1, L.l, 1, 2); } // a drip, bulging out its back
+  } else p(1, oy + 9, L.c, 6, 1); // a puddle of wax in the dish
+  // its wick and flame
+  if (wax > 0) {
+    if (lit) flame(p, L, 3 - lean, top - 1, flick, lean > 0);
+    else p(3, top - 2, OUT, 1, 1); // a spent wick
+  }
+  // the face, looking ahead (right): two eyes on the wax, a mouth under them
+  if (wax < 3) return;
+  const ey = top + 1;
+  if (face === 'dead') { p(3, ey, OUT); p(5, ey, OUT); return; }
+  eye(p, 3, ey, L, face === 'shut'); eye(p, 5, ey, L, face === 'shut');
+  if (face === 'shut') p(3, ey + 2, OUT, 2, 1); else p(4, ey + 2, L.d);
+}
+
+/** A haunted lone candle (#1555): a smaller cousin of the candelabra,
+ *  floating and flickering the same way. Hurt: its flame blown back, its
+ *  eyes squeezed shut. */
+const taper: Plan = plan('candle', { single: true }, (p, f0, L) => {
+  const hurt = f0 === HURT;
+  paintCandle(p, L, hurt ? 0 : (f0 & 3) >> 1, f0 % 2, true, hurt ? 1 : 0, hurt ? 'shut' : 'open');
+});
+
 /** A species painted on its own (mobcritters.ts): its fills, ringed in one
  *  outline round the whole silhouette (the empty pixels touching it, 4-way).
  *  It still names a body plan, which picks its idle, jump and death. */
@@ -476,6 +515,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Brick Golem': { look: L(18, 24, '#e0402e', '#a82a1e', '#ff8a7a', '#ffffff', '#f0c020'), plan: biped({ studs: true, arms: true }) },
   // Haunted Mansion (#803): its puppets, and the candles that light it
   Candelabra: { look: L(18, 25, '#c8a040', '#7a5a20', '#f0d880', '#5af0c8', '#ff9a2a'), plan: candle },
+  Candle: { look: L(8, 13, '#d8443a', '#8a2420', '#ff9a8a', '#5af0c8', '#ff9a2a'), plan: taper }, // red wax (#1555)
   Marionette: { look: L(15, 24, '#e8d8c0', '#8a6a4a', '#fff4e4', '#1a1018', '#8a2a5a'), plan: biped({ strings: true, arms: true }) },
   'Jointed Puppet': { look: L(18, 24, '#a87a4a', '#6a4a2a', '#d8a878', '#5af0c8', '#e86a7a'), plan: biped({ joints: true, arms: true }) },
   // its plush dolls (#1536), which took the puppets' places

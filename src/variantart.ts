@@ -269,9 +269,10 @@ const STORM_GULL: VariantArt = {
 };
 
 /* ---------------- Cool Gull ----------------
-   The gull's own wingbeat and colours, in a pair of small dark shades (#1126):
-   the lens over the eye with a glint, the arm back to the ear, and the beak
-   left showing below them. */
+   The gull's own wingbeat and colours, in a pair of dark shades (#1126) big
+   enough to read at a glance (#1466): a dark brow bar across the top, a wide
+   lens over the eye with a glint across it, the far lens peeking past the
+   front of the head, the arm back to the ear, and the beak left showing below. */
 /** Where this frame's eye is: [col, row]. */
 const eyeAt = (rows: string[]): [number, number] => {
   const y = rows.findIndex((r) => r.includes('k'));
@@ -279,13 +280,16 @@ const eyeAt = (rows: string[]): [number, number] => {
 };
 /** The shades, worn over the eye at [x, y]. */
 const shades = (rows: string[], [x, y] = eyeAt(rows)): string[] => mark(rows, [
-  [x - 2, y, 'S'], [x - 1, y, 'S'], // the arm
-  [x, y, 'G'], [x + 1, y, 'S'], [x, y + 1, 'S'], // the lens, its glint top left
+  [x - 2, y - 1, 'S'], [x - 1, y - 1, 'S'], [x, y - 1, 'S'], [x + 1, y - 1, 'S'], [x + 2, y - 1, 'S'], // the brow bar
+  [x - 3, y, 'S'], [x - 2, y, 'S'], // the arm
+  [x - 1, y, 'S'], [x, y, 'G'], [x + 1, y, 'H'], [x + 2, y, 'S'], // the near lens, its glint across the top...
+  [x - 1, y + 1, 'S'], [x, y + 1, 'S'], [x + 1, y + 1, 'S'], // ...and its dark bottom
+  [x + 3, y - 1, 'S'], // the far lens, peeking past the front of the head
 ]);
 const coolRows = (f: number): string[] => shades(f % 2 ? GULL_LEVEL : f ? GULL_DOWN : GULL_UP);
 const COOL_GULL: VariantArt = {
   w: 18, h: 12, fps: 10,
-  pal: { o: '#2a3442', w: '#f4f7fc', g: '#9aa6b8', k: '#0d1424', Y: '#f0c040', S: '#141820', G: '#c8e0ff' },
+  pal: { o: '#2a3442', w: '#f4f7fc', g: '#9aa6b8', k: '#0d1424', Y: '#f0c040', S: '#141820', G: '#c8e0ff', H: '#5a7ab8' },
   rows: coolRows,
   // wings flung up, the eye shut, the beak gaping, the shades knocked down its face
   hurt: () => {

@@ -1,4 +1,4 @@
-import { cleanEmote, clearEmotes, EMOTES, setEmote, type Emote } from './emotes';
+import { cleanEmote, clearEmotes, EMOTES, emoteReady, markEmoteFired, setEmote, type Emote } from './emotes';
 import { joinRoom } from 'trystero';
 import type { SendOptions, UserState } from '@trystero-p2p/core';
 import { game, player } from './state';
@@ -398,9 +398,13 @@ export function netShot(x: number, y: number, face: number, len: number, n = 1):
   toRoom('shot', { t: Math.round(performance.now()), x: Math.round(x), y: Math.round(y), f: face, l: Math.round(len), n });
 }
 
-/** Show an emote over your head, and to the room. */
+/** Show an emote over your head, and to the room. Any emote locks every
+ *  F-key until EMOTE_CD_MS after it fires (#1719). */
 export function netEmote(kind: Emote): void {
-  setEmote(SELF, kind, performance.now());
+  const now = performance.now();
+  if (!emoteReady(now)) return;
+  markEmoteFired(now);
+  setEmote(SELF, kind, now);
   toRoom('emote', EMOTES.indexOf(kind));
 }
 

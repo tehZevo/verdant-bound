@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { climb, ground, release, step, tap } from './helpers';
+import { setKey } from '../src/input';
 import { DUMMY_DPS, FLOOR_W, REST_W, TILE, WORLD } from '../src/config';
 import { dpsHit, dpsNow, dpsTick } from '../src/dummydps';
+import { fmtDpsPct } from '../src/drawentities';
 import { damage } from '../src/combat';
 import { festivePortal, portalTint } from '../src/drawworld';
 import { LAYOUTS } from '../src/floor';
@@ -10,14 +12,17 @@ import { game, gotoPlace, player, ARRIVE_SPREAD } from '../src/state';
 import { TOWN_PLANS } from '../src/townfloor';
 import { BASE_H, BASE_W } from '../src/viewsize';
 import type { DecorKind, Floor, Mob, Platform, Portal } from '../src/types';
-import { isPathEnd, isTown, roomOf, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, sageJob, START, TOWNS, townById, townDepth, townLevel } from '../src/world';
+import { isPathEnd, isTown, roomOf, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, SAGE_ROOMS, sageJob, START, TOWNS, townById, townDepth, townLevel } from '../src/world';
 import { sageFor } from '../src/npcart';
 import { floorOverlaps } from '../src/overlap';
 import { AREA_STYLE, decorKey } from '../src/towndecor';
 
+/** The rooms the sages keep (not the shop or the stylist's salon). */
+const SAGE_ROOM_LIST = Object.values(SAGE_ROOMS);
+
 const SALTWICK = { town: 'saltwick' };
 /** The decor that reads as a building in a town's skyline. */
-const BUILDINGS: DecorKind[] = ['house', 'tower', 'shop', 'hall', 'library', 'sanctum'];
+const BUILDINGS: DecorKind[] = ['house', 'tower', 'shop', 'hall', 'library', 'sanctum', 'salon'];
 const here = (): string => placeKey(game.floor.place);
 
 /** A town's ways up and down, ignoring the warp pedestal in its square. */
@@ -208,16 +213,33 @@ describe('every town', () => {
     t.rest = true;
     gotoPlace({ town: 'saltwick' });
     expect(game.floor.layout).toBe('rest');
-    expect(game.floor.npcs).toEqual([]); // the shopkeeper is indoors (#1479)
-    expect(game.floor.portals.some((p) => roomOf(p.to) === 'shop')).toBe(true);
+    expect(game.floor.npcs?.map((n) => n.kind)).toEqual(['shop']); // the shopkeeper out in the open (#1666)
+    expect(game.floor.portals.some((p) => roomOf(p.to) === 'shop')).toBe(false); // no shop building (#1666)
     t.rest = false;
   });
 
   it("a rest's shop building stands on the ground (#1479)", () => {
-    for (const t of TOWNS.filter((q) => q.rest && !q.gate)) { // the event town's Santa stands outdoors (#1580)
+    // the plain rests keep the shopkeeper out in the open instead (#1666);
+    // the event town's Santa stands outdoors (#1580)
+    for (const t of TOWNS.filter((q) => q.rest && q.wreck)) {
       gotoPlace({ town: t.id });
       const door = game.floor.portals.find((p) => roomOf(p.to) === 'shop');
       expect(door?.y, t.name).toBe(ground().y);
+    }
+  });
+
+  it('a plain rest keeps it simple: no training ground, its ways at the edges (#1666)', () => {
+    for (const t of TOWNS.filter((q) => q.rest && !q.gate && !q.wreck)) {
+      gotoPlace({ town: t.id });
+      const f = game.floor;
+      expect(f.dummy, t.name).toBeUndefined();
+      expect(f.npcs?.map((n) => n.kind), t.name).toEqual(['shop']); // the shopkeeper out in the open
+      expect(f.portals.some((p) => roomOf(p.to) === 'shop'), t.name).toBe(false); // no shop building
+      const [up] = ways(f).filter((p) => !p.down);
+      const [down] = ways(f).filter((p) => p.down);
+      expect(Math.min(...f.arrive!.map((p) => p.x)), t.name).toBe(TILE); // the dais hard by the left edge
+      expect(down.x, t.name).toBe(3 * TILE); // its way down on the dais
+      expect(WORLD.w - up.x - up.w / 2, t.name).toBe(TILE); // its way up hard by the right edge
     }
   });
 
@@ -343,8 +365,8 @@ describe('every town', () => {
   it('a rest is half the width of a full town, and a combat floor keeps the full width (#1538)', () => {
     for (const t of TOWNS) {
       gotoPlace({ town: t.id });
-      // Driftwood's wreck adds 15 tiles of beach on the west (#1304)
-      const width = t.rest ? REST_W : FLOOR_W + (t.wreck ? 15 * TILE : 0);
+      // Driftwood's wreck adds 15 tiles of beach on the west, rest or full (#1304)
+      const width = (t.rest ? REST_W : FLOOR_W) + (t.wreck ? 15 * TILE : 0);
       expect(game.floor.w, t.id).toBe(width);
       expect(ground().w, t.id).toBe(width);
     }
@@ -409,8 +431,12 @@ describe('the map of towns and paths', () => {
       gotoPlace({ town: t.id });
       const doors = ways(game.floor);
       expect(doors.filter((p) => !p.down).length, t.name).toBe(pathsFrom(t.id).filter((p) => !p.next).length);
-      // a full town's way back is its warp pedestal (#1476), so it keeps no free-standing door
-      expect(doors.filter((p) => p.down).length, t.name).toBe(t.rest ? 1 : 0);
+      // a full town's way back is its warp pedestal (#1476), so it keeps no free-standing
+      // door; a rest keeps one per town its paths lead into — the start keeps none (#1640),
+      // and an event town one to the town its portal stands in (#1580)
+      const gate = townById(t.id).gate;
+      expect(doors.filter((p) => p.down).length, t.name)
+        .toBe(gate ? 1 : t.rest ? new Set(pathsInto(t.id).map((p) => p.from[0])).size : 0);
     }
   });
 
@@ -427,16 +453,19 @@ describe('the map of towns and paths', () => {
     }
   });
 
-  it('a rest has no warp: its one way down stands on the dais (#1547)', () => {
+  it('a rest has no warp: its way down stands on the dais, and the start keeps none (#1547, #1640)', () => {
     for (const t of TOWNS.filter((q) => q.rest && !q.gate)) { // the event town: see its own tests (#1580)
       gotoPlace({ town: t.id });
       const f = game.floor;
       expect(f.portals.some((p) => p.warp), t.name).toBe(false);
       const downs = f.portals.filter((p) => p.down);
-      expect(downs.length, t.name).toBe(1); // one door only
-      expect(downs[0].y, t.name).toBe(f.arrive![0].y);
-      // and it goes to the town below in the layout, like every way down
-      expect(placeKey(downs[0].to), t.name).toBe(placeKey({ town: pathsInto(t.id)[0].from[0] }));
+      // one door per town its paths lead into; the start town has no town below it (#1640)
+      const below = [...new Set(pathsInto(t.id).map((p) => p.from[0]))];
+      expect(downs.length, t.name).toBe(below.length);
+      for (const [i, d] of downs.entries()) {
+        expect(d.y, t.name).toBe(f.arrive![0].y); // it stands on the dais, like every way down
+        expect(placeKey(d.to), t.name).toBe(placeKey({ town: below[i] }));
+      }
     }
   });
 });
@@ -622,6 +651,12 @@ describe('training dummy DPS meter', () => {
     expect(now.len).toBeCloseTo(2.5);
   });
 
+  it('reads the same damage as a % of your attack (#1705)', () => {
+    player.war = 200;
+    hit(100);
+    expect(fmtDpsPct(dpsNow(d.dps!))).toBe('50%/S');
+  });
+
   it('ends GAP s after the last hit, frozen as LAST over first to last hit', () => {
     combo(1000);
     wait(10);
@@ -667,7 +702,7 @@ describe('each sage in his own town', () => {
   /** The sage in a town, if any: in the room his building's door leads into (#1480). */
   const sageIn = (town: string) => {
     gotoPlace({ town });
-    const door = game.floor.portals.find((p) => roomOf(p.to) && roomOf(p.to) !== 'shop');
+    const door = game.floor.portals.find((p) => SAGE_ROOM_LIST.includes(roomOf(p.to)!));
     if (!door) return undefined;
     gotoPlace(door.to);
     return game.floor.npcs!.find((n) => n.kind === 'sage');
@@ -770,7 +805,8 @@ describe('shop buildings (#1479)', () => {
   const shopDoor = (): Portal | undefined => game.floor.portals.find((p) => roomOf(p.to) === 'shop');
 
   it('every town keeps its shopkeeper indoors, behind a door in its square', () => {
-    for (const t of TOWNS.filter((q) => !q.gate)) { // but Santa, outdoors (#1580)
+    // but Santa, outdoors (#1580), and the plain rests' shopkeepers (#1666)
+    for (const t of TOWNS.filter((q) => !q.gate && !(q.rest && !q.wreck))) {
       const place = t.wards ? { town: t.id, ward: 'market' } : { town: t.id };
       gotoPlace(place);
       expect(game.floor.npcs?.some((n) => n.kind === 'shop'), t.name).toBe(false);
@@ -817,11 +853,117 @@ describe('shop buildings (#1479)', () => {
   });
 });
 
+/** The top you can stand on of the room's piece of furniture `kind`. */
+function topOf(kind: DecorKind): Platform {
+  const piece = game.floor.decor!.find((d) => d.kind === kind)!;
+  return game.floor.platforms.find((p) => p.bare && p.x < piece.x && piece.x < p.x + p.w)!;
+}
+
+/** Jump, then wait to land: where your feet come down. */
+function jumpAndLand(): number {
+  tap('jump');
+  for (let i = 0; i < 90 && !player.onGround; i++) step(1);
+  return player.y + player.h;
+}
+
+describe('standing on the shop furniture (#1698)', () => {
+  beforeEach(() => {
+    release();
+    gotoPlace({ town: 'saltwick', room: 'shop' });
+  });
+
+  /** Stand on `from`, then jump while holding left: where you land. */
+  function jumpLeftFrom(from: Platform): number {
+    standAt({ x: from.x + 2, y: from.y });
+    setKey('left', true);
+    const landed = jumpAndLand();
+    setKey('left', false);
+    return landed;
+  }
+
+  it('the counter is a jump up from the floor', () => {
+    standAt({ x: topOf('counter').x + 10, y: ground().y });
+    expect(jumpAndLand()).toBe(topOf('counter').y);
+  });
+
+  it('the crates are a jump up from the counter', () => {
+    expect(jumpLeftFrom(topOf('counter'))).toBe(topOf('cratestack').y);
+  });
+
+  it('the shelves are a jump up from the crates', () => {
+    expect(jumpLeftFrom(topOf('cratestack'))).toBe(topOf('shelves').y);
+  });
+
+  it('down and jump drops through the counter to the floor', () => {
+    const counter = topOf('counter');
+    standAt({ x: counter.x + 10, y: counter.y });
+    setKey('down', true);
+    tap('jump');
+    for (let i = 0; i < 90 && !(player.onGround && player.y + player.h > counter.y); i++) step(1);
+    setKey('down', false);
+    expect(player.y + player.h).toBe(ground().y);
+  });
+});
+
+describe("standing on the Training Hall's haybale (#1699)", () => {
+  beforeEach(() => {
+    release();
+    gotoPlace({ town: 'reedmouth', room: 'hall' });
+  });
+
+  it('the haybale is a jump up from the floor', () => {
+    standAt({ x: topOf('haybale').x + 10, y: ground().y });
+    expect(jumpAndLand()).toBe(topOf('haybale').y);
+  });
+
+  it('down and jump drops through it to the floor', () => {
+    standAt({ x: topOf('haybale').x + 10, y: topOf('haybale').y });
+    setKey('down', true);
+    tap('jump');
+    for (let i = 0; i < 90 && !(player.onGround && player.y + player.h > topOf('haybale').y); i++) step(1);
+    setKey('down', false);
+    expect(player.y + player.h).toBe(ground().y);
+  });
+});
+
+describe("standing on the Storm Sanctum's legend case (#1702)", () => {
+  beforeEach(() => {
+    release();
+    gotoPlace({ town: 'banneret', room: 'sanctum' });
+  });
+
+  it('the legend case is a jump up from the floor', () => {
+    standAt({ x: topOf('legendcase').x + 10, y: ground().y });
+    expect(jumpAndLand()).toBe(topOf('legendcase').y);
+  });
+
+  it('down and jump drops through it to the floor', () => {
+    standAt({ x: topOf('legendcase').x + 10, y: topOf('legendcase').y });
+    setKey('down', true);
+    tap('jump');
+    for (let i = 0; i < 90 && !(player.onGround && player.y + player.h > topOf('legendcase').y); i++) step(1);
+    setKey('down', false);
+    expect(player.y + player.h).toBe(ground().y);
+  });
+});
+
+describe("standing on the salon's wig shelf (#1713)", () => {
+  beforeEach(() => {
+    release();
+    gotoPlace({ town: 'saltwick', room: 'salon' });
+  });
+
+  it('the wig shelf is a jump up from the floor', () => {
+    standAt({ x: topOf('wigshelf').x + 10, y: ground().y });
+    expect(jumpAndLand()).toBe(topOf('wigshelf').y);
+  });
+});
+
 describe('sage buildings (#1480)', () => {
   beforeEach(() => release());
 
   /** The door in a place that leads into a room other than the shop. */
-  const sageDoor = (): Portal | undefined => game.floor.portals.find((p) => roomOf(p.to) && roomOf(p.to) !== 'shop');
+  const sageDoor = (): Portal | undefined => game.floor.portals.find((p) => SAGE_ROOM_LIST.includes(roomOf(p.to)!));
 
   it('no sage stands outdoors', () => {
     for (const t of TOWNS) {
@@ -830,12 +972,22 @@ describe('sage buildings (#1480)', () => {
     }
   });
 
-  it('each sage keeps his own room: the Training Hall, the Library, the Storm Sanctum', () => {
+  it('each sage keeps his own room: the Training Hall, the Archive, the Storm Sanctum', () => {
     const rooms = ['reedmouth', 'mossgate', 'banneret'].map((town) => {
       gotoPlace({ town });
       return roomOf(sageDoor()!.to);
     });
     expect(rooms).toEqual(['hall', 'library', 'sanctum']);
+  });
+
+  it("the Windrunner sage's room is called the Archive (#1700)", () => {
+    expect(placeName({ town: 'mossgate', room: 'library' })).toBe('Mossgate Village Archive');
+  });
+
+  it("the Archive's bookcases, reading desk and bow case are steps you can stand on (#1700)", () => {
+    gotoPlace({ town: 'mossgate', room: 'library' });
+    const tops = game.floor.platforms.filter((p) => p.block !== undefined && p.block > 0);
+    expect(tops.length).toBe(4);
   });
 
   it("a sageless town has no sage's building", () => {

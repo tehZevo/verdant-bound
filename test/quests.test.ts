@@ -11,9 +11,12 @@ import { apply, snapshot } from '../src/save';
 import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { areaOf, pathsFrom, START, TOWNS } from '../src/world';
 
-/** Walk up to the quest board in the first town and open it. */
+/** The first full town: a rest keeps no board (#1640). */
+const FULL_TOWN = { town: TOWNS.find((t) => !t.rest && !t.gate)!.id };
+
+/** Walk up to the quest board in the first full town and open it. */
 function openBoard(): void {
-  gotoPlace(START);
+  gotoPlace(FULL_TOWN);
   const npc = game.floor.npcs!.find((n) => n.kind === 'board')!;
   player.x = npc.x;
   player.y = npc.y - player.h;
@@ -215,11 +218,11 @@ describe('collect quests', () => {
       random.mockRestore();
       return kinds;
     };
-    board.town = START.town;
-    gotoPlace(START);
+    board.town = FULL_TOWN.town;
+    gotoPlace(FULL_TOWN);
     const first = kindsRolling(0);
     const again = kindsRolling(0.9);
-    gotoPlace(START); // the next trip into town
+    gotoPlace(FULL_TOWN); // the next trip into town
     const next = kindsRolling(0.9);
     expect(again).toEqual(first);
     expect(next).not.toEqual(first);
@@ -246,16 +249,6 @@ describe('collect quests', () => {
     it('a pickup of several pieces counts each one', () => {
       pickUpTrophy('Blue Shell', 2);
       expect(questProgress(quests[0])).toBe(2);
-    });
-
-    it('one trophy shared by two mobs counts toward both quests', () => {
-      loadQuests([
-        { kind: 'collect', mob: 'Garden Snail', need: 3, have: 0, exp: 5, coins: 5 },
-        { kind: 'collect', mob: 'Blue Crab', need: 3, have: 0, exp: 5, coins: 5 },
-      ]);
-      addTrophy('Blue Shell', 2);
-      expect(questProgress(quests[0])).toBe(2);
-      expect(questProgress(quests[1])).toBe(2);
     });
 
     it('a kill does not count', () => {

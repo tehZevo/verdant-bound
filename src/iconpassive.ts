@@ -17,6 +17,20 @@ export const PASSIVE_GLYPHS: Partial<Record<SkillKey, IconGlyph>> = {
     'BA..BA....',
     '....A.....',
   ] },
+  // Quick Toss: Rush Toss's cyan spike bursting off the ground, with a lime
+  // W arrow already rising beside it (no rush streak: the toss comes first)
+  'quick-toss': { pal: { ...hue('cyan', '12345'), ...hue('lime', 'abcde'), ...GLINT }, rows: [
+    '....43..d.',
+    '...4w32dwc',
+    '..443321c.',
+    '....42..c.',
+    '.3..42..c.',
+    '.3..42..b.',
+    '....42..a.',
+    '..3.42.2..',
+    '.3.4432.2.',
+    '1222222221',
+  ] },
   // Haste: an hourglass pouring fast, speed lines streaming off it
   'haste': { pal: { ...hue('gold', '12345'), ...hue('wood', 'abcde'), ...hue('steel', 'ABCDE'), ...GLINT }, rows: [
     '..dddccb..',

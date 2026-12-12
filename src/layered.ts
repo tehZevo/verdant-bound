@@ -1,4 +1,4 @@
-import { gridCanvas, hexRgb, newGrid } from './grid';
+import { gridCanvas, hexRgb, mix, newGrid } from './grid';
 import { EYES, HAIR_COLS, lookKey, OUTFITS, SKINS, type Look } from './look';
 import { HATS, hatView } from './hatart';
 import { art } from './artsheets';
@@ -76,13 +76,6 @@ const FIXED: Record<string, string> = {
   g: '#c9d3de', z: '#3c4656', x: '#ece4cc', // its steel prod, the prod's dark edge, the string
 };
 
-/** A colour mixed part way (0-1) toward another. */
-function mix(a: string, b: string, k: number): string {
-  const [r1, g1, b1] = hexRgb(a), [r2, g2, b2] = hexRgb(b);
-  const ch = (x: number, y: number): string => Math.round(x + (y - x) * k).toString(16).padStart(2, '0');
-  return `#${ch(r1, r2)}${ch(g1, g2)}${ch(b1, b2)}`;
-}
-
 /** A look's colours. Hair: h, shadow H, highlight i. Skin: s, shadow S, the
  *  arms' outline D. Eyes: iris E, its dark top b. The outfit's tunic colours the mantle (c, C, outline Q)
  *  and its cape colours the scarf (r, R, outline Z). */
@@ -122,7 +115,7 @@ const EMOTE_FACES = {
   smile: cel(6, 8, ['. 3H 2. 2H .', '9.', '2. o 4. o .', 'u o . o 2. o . u', '3. 4o 2.', '3. o 2M o 2.', '4. 2o 3.']),
   unamused: cel(7, 9, ['3o 2. 3o', '. 2o 2. 2o .', '. 2E 2. 2E .', '3. S 2o 2.']),
   cry: cel(7, 7, ['2. o 2. o 2.', '2o 4. 2o', '8.', '. 2o 2. 2o .', '. t 4. t .', '. t . 2o 3.', '2. o 2. o 2.']),
-  angry: cel(7, 7, ['o 6. o', '. 2o 2. 2o .', '. 6o .', '. w e 2. e w .', '. 2w 2. 2w .', '2. 4o 2.', '2. o 2M o 2.', '2. 4o 2.']),
+  angry: cel(7, 7, ['o 6. o', '. 2o 2. 2o .', '. 6o .', '. w e 2. e w .', '. 2w 2. 2w .', '3. 2o 3.', '2. o 2M o 2.', '2. 4o 2.']),
   surprised: cel(7, 7, ['3o 2. 3o .', '8. t', '. 2o 2. 2o . t', '. w e 2. w e 2.', '. 2w 2. 2w 2.', '3. 2o 4.', '3. 2o 4.']),
   ugh: cel(7, 8, ['3o 2. 2o', '7.', '. 2o 2. 2o', '7.', '7.', '2. 4o .']),
 };
