@@ -26,14 +26,14 @@ export const DECOR_SIZE: Record<DecorKind, { w: number; h: number }> = {
   banner: { w: 12, h: 30 }, statue: { w: 18, h: 36 },
   fountain: { w: 40, h: 24 }, brazier: { w: 10, h: 22 }, hedge: { w: 20, h: 20 },
   cypress: { w: 20, h: 40 }, dais: { w: 64, h: 17 }, wreck: { w: 224, h: 130 }, xmastree: { w: 28, h: 40 },
-  giftBig: { w: 28, h: 22 }, giftSmall: { w: 14, h: 12 },
+  giftBig: { w: 28, h: 22 }, giftSmall: { w: 14, h: 12 }, smithy: { w: 48, h: 40 },
   ...ROOM_DECOR_SIZE,
 };
 /** Frames of each piece's ambient animation (1: still), and its frame rate. */
 export const DECOR_FRAMES: Record<DecorKind, number> = {
   house: 1, tower: 1, lamp: 4, bench: 1, crate: 1, barrel: 1, flowers: 4, well: 1, sign: 4, awning: 4, fence: 1,
   banner: 4, statue: 1, fountain: 4, brazier: 4, hedge: 1, cypress: 1, dais: 1, wreck: 1, xmastree: 4,
-  giftBig: 1, giftSmall: 1,
+  giftBig: 1, giftSmall: 1, smithy: 4,
   ...Object.fromEntries(Object.keys(ROOM_DECOR_SIZE).map((k) => [k, ROOM_ART[k as keyof typeof ROOM_ART].frames ?? 1])),
 } as Record<DecorKind, number>;
 export const DECOR_FPS = 4;
@@ -41,7 +41,7 @@ export const DECOR_FPS = 4;
 export const SMOKE = { frames: 8, w: 12, h: 22, x: 37, y: 2, fps: 5 };
 
 /** Big pieces stand behind the town's levels; the rest stand in front of them (but behind people). */
-export const BACK_DECOR: ReadonlySet<DecorKind> = new Set(['house', 'tower', 'well', 'statue',
+export const BACK_DECOR: ReadonlySet<DecorKind> = new Set(['house', 'tower', 'well', 'statue', 'smithy',
   ...Object.entries(ROOM_ART).filter(([, a]) => a.back).map(([k]) => k as DecorKind)]);
 
 /** Town palettes, picked by area id. */
@@ -569,12 +569,61 @@ const paintWreck: Decor = (p) => {
   for (const x of [26, 58, 120, 150, 196]) p(x, h - 4, W.weed, 3, 1), p(x + 1, h - 5, W.weed, 1, 1);
 };
 
+/** The smithy's forge fire, frame f: a bed of coals, tongues of flame that
+ *  change each frame, a yellow-white heart, and a spark. Drawn inside the
+ *  forge's mouth, and alone as the night's emissive layer (see EMISSIVE). */
+const paintForgeFire: (p: DecorPaint, f: number) => void = (p, f) => {
+  p(8, 31, '#a8300c', 10, 3); p(9, 33, '#e85a14', 8, 1); // the coal bed, hottest on top
+  const tongues = [[25, 28, 26, 29, 27], [27, 25, 28, 26, 28], [26, 27, 25, 28, 26], [28, 26, 27, 25, 29]][f];
+  tongues.forEach((t, i) => { p(8 + i * 2, t, '#e85a14', 2, 31 - t); p(8 + i * 2, t + 1, '#ff8a2a', 1, 30 - t); });
+  p(11, 29 - (f % 2), '#ffd040', 4, 2 + (f % 2)); p(12, 30, '#fff4c0', 2, 1);
+  p(f % 2 ? 15 : 10, 24 + (f >> 1), '#ffb040'); // a spark
+};
+
+/** The smithy (#1502), the blacksmith's workshop: a stone forge on the left,
+ *  its fire flickering in an arched mouth under a sooty chimney; an open
+ *  timber workshop on the right, hammers and tongs hung on its back wall, a
+ *  sign with an anvil hanging from its beam; an anvil out front. The roof
+ *  takes the town's palette. Low enough (40px) to stand under a deck. */
+const paintSmithy: Decor = (p, c, f) => {
+  const { w, h } = DECOR_SIZE.smithy, wy = 11, SOOT = '#3a3640', DARK = '#2e241c', BOARD = '#3c2e22';
+  p(5, 0, OUT, 9, 12); p(6, 1, STONE_DK, 7, 11); p(6, 1, STONE, 7, 1); p(6, 4, STONE, 3, 1); p(10, 7, STONE, 3, 1); // the chimney
+  p(2, wy, OUT, 44, h - wy);
+  // the forge: dressed stone, blackened round its mouth
+  p(3, wy, STONE, 20, h - wy);
+  for (let y = wy + 3, k = 0; y < h; y += 5, k++) for (let x = 3 + (k % 2) * 3; x < 23; x += 7) p(x, y, STONE_DK, 4, 1);
+  p(5, 20, SOOT, 16, 3); p(6, 19, SOOT, 14, 1);
+  // the mouth: an arch, the fire inside, a ledge of hearthstone under it
+  p(6, 24, OUT, 14, 12); p(7, 22, OUT, 12, 2); p(9, 21, OUT, 8, 1);
+  p(8, 23, DARK, 10, 12); p(7, 25, DARK, 12, 10);
+  paintForgeFire(p, f);
+  p(5, 35, OUT, 16, 3); p(6, 35, STONE, 14, 1); p(6, 36, STONE_DK, 14, 1);
+  // the workshop: a dark back wall of boards, hung with tools
+  p(24, wy, BOARD, 21, h - wy);
+  for (let x = 27; x < 45; x += 5) p(x, wy, DARK, 1, h - wy);
+  for (const x of [27, 30]) { p(x, 17, WOOD, 1, 7); p(x - 1, 16, IRON, 3, 2); p(x - 1, 16, IRON_LT, 3, 1); } // hammers
+  p(32, 16, IRON, 1, 9); p(34, 16, IRON, 1, 9); p(33, 17, IRON, 1, 1); p(32, 16, IRON_LT, 3, 1); // tongs
+  p(40, 30, WOOD_DK, 5, 9); p(40, 31, IRON, 5, 1); p(40, 36, IRON, 5, 1); p(41, 30, '#4a7ab0', 3, 1); // a quench barrel
+  // timber posts and the beam over the opening
+  p(23, wy, WOOD_DK, 2, h - wy); p(44, wy, WOOD_DK, 2, h - wy); p(23, wy, WOOD, 1, h - wy);
+  p(23, wy + 1, WOOD, 23, 1); p(23, wy + 2, WOOD_DK, 23, 1);
+  roof(p, 0, 2, w, 10, c);
+  // the sign, hung from the beam on two chains: an anvil on a board
+  p(37, 14, IRON, 1, 2); p(42, 14, IRON, 1, 2);
+  p(36, 16, OUT, 9, 7); p(37, 17, WOOD, 7, 5); p(37, 17, '#a87a4e', 7, 1);
+  p(37, 18, IRON, 6, 1); p(40, 19, IRON, 2, 1); p(39, 20, IRON, 4, 1); // an anvil, its horn to the left
+  // the anvil out front, on a stump
+  p(29, 31, OUT, 11, 4); p(30, 32, IRON, 9, 2); p(30, 32, IRON_LT, 9, 1); p(27, 32, OUT, 3, 2); p(28, 32, IRON, 2, 1); // face and horn
+  p(32, 35, OUT, 5, 2); p(33, 35, IRON, 3, 1);
+  p(30, 37, OUT, 9, 3); p(31, 37, WOOD, 7, 2); p(31, 37, '#a87a4e', 7, 1);
+};
+
 export const DECOR: Record<DecorKind, Decor> = {
   house: paintHouse, tower: paintTower, lamp: paintLamp, bench: paintBench, crate: paintCrate,
   barrel: paintBarrel, flowers: paintFlowers, well: paintWell, sign: paintSign, awning: paintAwning, fence: paintFence,
   banner: paintBanner, statue: paintStatue, fountain: paintFountain, brazier: paintBrazier, hedge: paintHedge,
   cypress: paintCypress, dais: paintDais, wreck: paintWreck, xmastree: paintXmasTree,
-  giftBig: paintGiftBig, giftSmall: paintGiftSmall,
+  giftBig: paintGiftBig, giftSmall: paintGiftSmall, smithy: paintSmithy,
   ...Object.fromEntries(Object.entries(ROOM_ART).map(([k, a]) => [k, a.paint])),
 } as Record<DecorKind, Decor>;
 
@@ -586,7 +635,7 @@ export const DECOR: Record<DecorKind, Decor> = {
    else dims (see daynight.ts). The glow colours are fixed rather than the
    town's palette, so one set serves every town. */
 export const EMISSIVE: Partial<Record<DecorKind, (p: DecorPaint, f: number) => void>> = {
-  lamp: paintLampEm, brazier: paintBrazierEm,
+  lamp: paintLampEm, brazier: paintBrazierEm, smithy: paintForgeFire,
 };
 
 /** The art key of a piece's emissive frame (see above). */
