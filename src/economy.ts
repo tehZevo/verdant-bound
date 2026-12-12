@@ -733,7 +733,7 @@ function openQty(): void {
 /** Moves the quantity dialog's count by `step` in direction `dir` (#1621):
  *  mid-range, a step that would pass an end lands on it; from an end, the next
  *  press wraps to the other end — the same wrap Up/Down do. */
-function stepQty(qty: number, dir: 1 | -1, step: number, max: number): number {
+export function stepQty(qty: number, dir: 1 | -1, step: number, max: number): number {
   const next = qty + dir * step;
   if (next > max) return qty >= max ? 1 : max;
   if (next < 1) return qty <= 1 ? max : 1;

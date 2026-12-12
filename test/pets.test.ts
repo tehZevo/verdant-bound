@@ -4,7 +4,8 @@ import { P, TILE } from '../src/config';
 import { COIN_LIFE, drops, flying, itemSellPrice, wallet } from '../src/economy';
 import { CARRY_T, carrying, equip, gearDrops, gearFor } from '../src/gear';
 import { SLOTS, addFood, foodCount, inventory } from '../src/inventory';
-import { buyFood, buyLicense, chooseHat, choosePet, clearPets, FOOD_PRICE, forgetPets, LICENSE_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, PET_CUSTOMS, RANGE_RADIUS, toggleCustom } from '../src/pets';
+import { buyFood, buyLicense, chooseHat, choosePet, clearPets, FOOD_PRICE, forgetPets, LICENSE_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, PET_CUSTOMS, petShop, petShopInput, petShopRows, RANGE_RADIUS, toggleCustom } from '../src/pets';
+import { clearPressed, setKey } from '../src/input';
 import { feed } from '../src/feed';
 import { isGround, PET_LIST, petHatSpot, petWalkFps } from '../src/petart';
 import { PET_HAT_PRICE } from '../src/pethatart';
@@ -675,6 +676,28 @@ describe('pet food (200G each): out of town, the pet eats one a minute', () => {
     wallet.coins = FOOD_PRICE - 1;
     expect(buyFood()).toBe(false);
     expect(foodCount()).toBe(0);
+  });
+
+  it('the keeper\'s food row trades through the how-many dialog (#1710)', () => {
+    /** One key press delivered to the keeper's window, the way a frame does. */
+    const keeperKey = (k: string): void => {
+      setKey(k, true);
+      petShopInput(0);
+      setKey(k, false);
+      clearPressed();
+    };
+    wallet.coins = 1000;
+    petShop.open = true;
+    petShop.sel = petShopRows().findIndex((r) => r.type === 'food');
+    keeperKey('z');
+    expect(petShop.qtyOpen).toBe(true);
+    keeperKey('up');
+    expect(petShop.qty).toBe(2);
+    keeperKey('z');
+    expect(petShop.qtyOpen).toBe(false);
+    expect(foodCount()).toBe(2);
+    expect(wallet.coins).toBe(1000 - 2 * FOOD_PRICE);
+    petShop.open = false;
   });
 
   it('it eats one food straight away, and the next a minute later', () => {
