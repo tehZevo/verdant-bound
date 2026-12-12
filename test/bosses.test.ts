@@ -4,7 +4,8 @@ import { BOSS, bossAlive, minions, quakes, summon } from '../src/boss';
 import { CHASE_OVERSHOOT } from '../src/chase';
 import { killMob } from '../src/combat';
 import { barrageTargets } from '../src/skills';
-import { P, WORLD } from '../src/config';
+import { P, TILE, WORLD } from '../src/config';
+import { flatGroundTop, groundTopAt } from '../src/floor';
 import { game, gotoPlace, mobBounds, mobDmg, mobHp, player } from '../src/state';
 import type { Mob, Platform } from '../src/types';
 import { isPathEnd, PATHS, samePlace, START, areaOf } from '../src/world';
@@ -38,6 +39,21 @@ describe('where bosses are', () => {
   it('is already standing there when you arrive, with no rise-in', () => {
     gotoPlace(climb(BOSS_N));
     expect(bossAlive()!.fadeIn).toBeUndefined();
+  });
+
+  it('starts on the terrain\'s surface at his column, not sunk into a hill (#1651)', () => {
+    let raised = 0;
+    for (let n = 1; n <= 12; n++) {
+      const place = climb(n);
+      if (!isPathEnd(place)) continue;
+      gotoPlace(place);
+      const b = bossAlive()!;
+      const top = groundTopAt(game.floor.platforms.filter((p) => p.ground), b.x);
+      expect(top).not.toBeNull();
+      expect(b.y + b.h).toBe(top!.y); // his feet on the surface under him, wherever the terrain is
+      if (top!.y < game.floor.platforms[0].y) raised++; // ground raised above the slab here
+    }
+    expect(raised).toBeGreaterThan(0); // a floor where the old flat-slab start would bury him
   });
 
   it('the boss is one of the area\'s enemies, grown huge and much tougher', () => {
@@ -250,6 +266,31 @@ describe('a boss fight', () => {
       player.invuln = 99;
     });
 
+    /** Stand the boss where a full summon spread fits: flat ground three spots
+     *  each side of him, on the ground's surface there (#1651: the summons
+     *  land on flat spots only, so a spread needs room on both sides). */
+    function standWhereTheSpreadFits(): void {
+      const grounds = game.floor.platforms.filter((p) => p.ground);
+      const flatsLeft = (from: number): number => {
+        let n = 0;
+        for (let x = from; x >= 0 && n < 3; x -= TILE) if (flatGroundTop(grounds, x) !== null) n++;
+        return n;
+      };
+      const flatsRight = (from: number): number => {
+        let n = 0;
+        for (let x = from; x < WORLD.w && n < 3; x += TILE) if (flatGroundTop(grounds, x) !== null) n++;
+        return n;
+      };
+      for (let x = 24; x <= WORLD.w - 24; x += TILE) {
+        if (flatGroundTop(grounds, x) === null) continue;
+        if (flatsLeft(x - TILE) < 3 || flatsRight(x + TILE) < 3) continue;
+        bossAt(x, 'walk');
+        boss.y = flatGroundTop(grounds, x)! - boss.h; // on the terrain's surface, not the slab below a hill (#1651)
+        return;
+      }
+      bossAt(300, 'walk'); // a floor with no room anywhere: nowhere to spread
+    }
+
     it('an easy boss never summons', () => {
       boss.level = BOSS.SUMMON_LVL - 1;
       boss.boss = { act: 'walk', t: 0, cd: 0, air: false };
@@ -274,23 +315,110 @@ describe('a boss fight', () => {
     });
 
     it('a full call lands three on the boss\'s left', () => {
-      bossAt(300, 'walk');
+      standWhereTheSpreadFits();
       summon(boss);
       const centre = boss.x + boss.w / 2;
       expect(minions(boss).filter((m) => m.x + m.w / 2 < centre).length).toBe(3);
     });
 
     it('a full call lands three on the boss\'s right', () => {
-      bossAt(300, 'walk');
+      standWhereTheSpreadFits();
       summon(boss);
       const centre = boss.x + boss.w / 2;
       expect(minions(boss).filter((m) => m.x + m.w / 2 > centre).length).toBe(3);
     });
 
     it('the pack spreads out: no two land on the same spot', () => {
-      bossAt(300, 'walk');
+      standWhereTheSpreadFits();
       summon(boss);
       expect(new Set(minions(boss).map((m) => m.x)).size).toBe(BOSS.SUMMON_N);
+    });
+
+    it('summons land on the surface of the ground they spawn on, not the slab below a hill (#1651)', () => {
+      // a raised flat column with three flat spots each side — room for a full
+      // spread on ground that rises above the slab
+      const raisedRoom = (): number => {
+        const grounds = game.floor.platforms.filter((p) => p.ground);
+        const slabY = game.floor.platforms[0].y;
+        const flats = (from: number, dir: number): number => {
+          let n = 0;
+          for (let x = from; x >= 0 && x < WORLD.w && n < 3; x += dir * TILE)
+            if (flatGroundTop(grounds, x) !== null) n++;
+          return n;
+        };
+        for (let x = 24; x <= WORLD.w - 24; x += TILE) {
+          const y = flatGroundTop(grounds, x);
+          if (y === null || y >= slabY) continue;
+          if (flats(x - TILE, -1) < 3 || flats(x + TILE, 1) < 3) continue;
+          return x;
+        }
+        return -1;
+      };
+      for (let n = 1; n <= 12; n++) {
+        const place = climb(n);
+        if (!isPathEnd(place)) continue;
+        gotoPlace(place);
+        const b = bossAlive()!;
+        const x = raisedRoom();
+        if (x < 0) continue;
+        // the boss calls for help from the raised ground...
+        const grounds = game.floor.platforms.filter((p) => p.ground);
+        b.x = x;
+        b.y = flatGroundTop(grounds, x)! - b.h;
+        b.fadeIn = 0;
+        player.invuln = 99;
+        summon(b);
+        const called = minions(b);
+        expect(called.length).toBe(BOSS.SUMMON_N);
+        let onTheHill = 0;
+        for (const m of called) {
+          const top = groundTopAt(grounds, m.x);
+          expect(m.y + m.h).toBe(top ? top.y : game.floor.platforms[0].y); // it stands on the surface under it
+          if (m.y + m.h < game.floor.platforms[0].y) onTheHill++;
+        }
+        expect(onTheHill).toBeGreaterThan(0); // ...and the call really does land on the hill
+        return;
+      }
+      expect.fail('no boss floor carries raised ground with room to spread on');
+    });
+
+    it('a boss on the safe platform calls in summons that stand on it (#1651)', () => {
+      // a flat top of the safe platform with flat tops either side, for the
+      // boss to stand on and the summons to land on
+      const flatTopAt = (safe: Platform[], x: number): number | null => {
+        const t = safe.find((q) => q.x === x && !q.slope && !q.inner);
+        if (!t) return null;
+        const side = (xx: number): boolean =>
+          safe.some((q) => q.x === xx && !q.slope && !q.inner && q.y === t.y);
+        return side(x - TILE) && side(x + TILE) ? t.y : null;
+      };
+      for (let n = 1; n <= 12; n++) {
+        const place = climb(n);
+        if (!isPathEnd(place)) continue;
+        gotoPlace(place);
+        const b = bossAlive()!;
+        const safe = game.floor.platforms.filter((p) => !p.ground && p.block === undefined);
+        let x = -1, top = 0;
+        for (let q = 0; q < WORLD.w; q += TILE) {
+          const y = flatTopAt(safe, q);
+          if (y !== null) { x = q; top = y; break; }
+        }
+        if (x < 0) continue;
+        b.x = x;
+        b.y = top - b.h;
+        b.fadeIn = 0;
+        player.x = x + b.w / 2; // you are up there with it: the summons keep near you
+        player.y = top - player.h;
+        player.onGround = true;
+        player.invuln = 99;
+        summon(b);
+        const onSafe = minions(b).filter((m) => m.y + m.h === top && flatTopAt(safe, m.x) === top);
+        expect(onSafe.length).toBeGreaterThan(0); // the call lands on the safe platform...
+        step(5);
+        for (const m of onSafe) expect(m.y + m.h).toBe(top); // ...and they stand on it, not fall through
+        return;
+      }
+      expect.fail('no boss floor has a safe platform flat enough to summon on');
     });
 
     it('the hardest bosses summon elites', () => {

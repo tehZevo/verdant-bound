@@ -165,9 +165,13 @@ function hoverFloor(m: Mob): number {
 
 /** A mob's own platform: its block, or for the ground's mobs the ground slab
  *  alone (the safe platform has no block either, and they mustn't hop onto
- *  it, #1245). */
+ *  it, #1245) — or, for a mob spawned on the safe platform (#1651), the
+ *  blockless platform it was spawned on, so a boss's summons stand where it
+ *  called them instead of falling through it. */
 const ownPlatform = (m: Mob, p: Platform): boolean =>
-  m.spawn?.block === undefined ? !!p.ground : p.block === m.spawn.block;
+  m.spawn?.block === undefined
+    ? !!p.ground || (!!m.spawn && p.block === undefined && m.spawn.y === p.y)
+    : p.block === m.spawn.block;
 
 /** The platforms a mob can stand on. A mob only ever lands on its own
  *  platform (it passes through any other), so a launch can't knock it onto a
