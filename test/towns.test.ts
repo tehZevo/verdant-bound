@@ -940,12 +940,22 @@ describe('sage buildings (#1480)', () => {
     }
   });
 
-  it('each sage keeps his own room: the Training Hall, the Library, the Storm Sanctum', () => {
+  it('each sage keeps his own room: the Training Hall, the Archive, the Storm Sanctum', () => {
     const rooms = ['reedmouth', 'mossgate', 'banneret'].map((town) => {
       gotoPlace({ town });
       return roomOf(sageDoor()!.to);
     });
     expect(rooms).toEqual(['hall', 'library', 'sanctum']);
+  });
+
+  it("the Windrunner sage's room is called the Archive (#1700)", () => {
+    expect(placeName({ town: 'mossgate', room: 'library' })).toBe('Mossgate Village Archive');
+  });
+
+  it("the Archive's bookcases, reading desk and bow case are steps you can stand on (#1700)", () => {
+    gotoPlace({ town: 'mossgate', room: 'library' });
+    const tops = game.floor.platforms.filter((p) => p.block !== undefined && p.block > 0);
+    expect(tops.length).toBe(4);
   });
 
   it("a sageless town has no sage's building", () => {

@@ -16,7 +16,7 @@ import type { RoomDecorKind } from './types';
    The rooms are one design each wherever they stand, so their pieces
    keep fixed colours rather than the town's palette. The sages' three
    escalate with the job each gives: a humble Training Hall, a refined
-   Library, a grand Storm Sanctum. The stylist keeps a pink salon (#1713).
+   Archive, a grand Storm Sanctum. The stylist keeps a pink salon (#1713).
    ============================================================ */
 
 /** Each piece's canvas: its bottom edge is the ground, centred on x. */
@@ -132,9 +132,9 @@ const paintHallFacade: Decor = (p, c) => {
   p(45, h - 10, OUT, 14, 8); p(46, h - 9, STRAW, 12, 6); p(46, h - 9, STRAW_LT, 12, 1); p(51, h - 9, STRAW_DK, 1, 6);
 };
 
-/** The Library: pale stone with tall arched windows either side of its
+/** The Archive: pale stone with tall arched windows either side of its
  *  doorway, an open book hung over it and wind chimes under the eaves. */
-const paintLibraryFacade: Decor = (p, c) => {
+const paintArchiveFacade: Decor = (p, c) => {
   const { w, h } = S.library, wy = 16;
   facadeWall(p, wy, h, c.wall, c.wallDk, STONE);
   for (const x of [5, 57]) for (let y = wy + 2; y < h - 2; y += 6) p(x, y, STONE_DK, 2, 3); // the quoins
@@ -448,40 +448,190 @@ const paintHallRoom: Decor = (p) => {
   for (const x of [20, 66, 132, 190, 226]) p(x, S.hallroom.h - ROOM_FLOOR + 1, STRAW, 3, 1); // straw scattered on the boards
 };
 
-/** The Library: plaster over panelled wood, tall arched windows, a framed map,
- *  pale streamers drifting from the beam and wind chimes. Refined. */
-const paintLibraryRoom: Decor = (p) => {
-  const { w } = S.libraryroom, fy = S.libraryroom.h - ROOM_FLOOR;
-  p(0, 0, '#e8dcc0', w, fy);
-  for (let y = 16; y < fy; y += 18) p(0, y, '#ddd0b0', w, 1); // a faint plaster course
-  // the panelling
-  const wy = fy - 40;
-  p(0, wy, OUT, w, 1); p(0, wy + 1, '#9a6a44', w, 2); p(0, wy + 3, '#5a3420', w, fy - wy - 3);
-  for (let x = 2; x < w; x += 22) { p(x, wy + 7, '#7a4a2e', 18, fy - wy - 11); p(x, wy + 7, '#9a6a44', 18, 1); p(x, wy + 7, '#9a6a44', 1, fy - wy - 11); }
-  // tall arched windows
-  for (const x of [150, 196]) {
-    p(x, 22, OUT, 22, 52); p(x + 1, 24, SKY, 20, 49);
-    for (let i = 0; i < 4; i++) { p(x + 1, 23 + i, OUT, [6, 3, 2, 1][i], 1); p(x + 21 - [6, 3, 2, 1][i], 23 + i, OUT, [6, 3, 2, 1][i], 1); }
-    p(x + 7, 22, OUT, 8, 1); p(x + 3, 26, SKY_LT, 16, 4); p(x + 10, 24, '#7a4a2e', 2, 49); p(x + 1, 46, '#7a4a2e', 20, 2);
-    p(x - 2, 74, '#9a6a44', 26, 2);
+/** The Archive's colours: a night-blue vault, its walnut panelling, gold leaf
+ *  and the teal glow of its runes. */
+const VAULT = '#221d40', VAULT_LT = '#2e2854', VAULT_DK = '#17132e';
+const WALNUT = '#4a2e1c', WALNUT_LT = '#6a4428', WALNUT_DK = '#2e1c10';
+const RUNE = '#4ad8d0', RUNE_LT = '#a8fff4', RUNE_DK = '#1e7a80';
+const MOON = '#e8f0ff', NIGHT = '#141c3c', NIGHT_LT = '#24305a';
+const VELLUM = '#e8dcc0', VELLUM_DK = '#c8b48e';
+
+/** A straight line of single pixels from (x0, y0) to (x1, y1). */
+function pixelLine(p: DecorPaint, x0: number, y0: number, x1: number, y1: number, col: string): void {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= n; i++) p(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), col);
+}
+
+/** A star that twinkles: dim, lit, or a bright cross, by frame. */
+function twinkle(p: DecorPaint, x: number, y: number, phase: number, f: number): void {
+  const k = (phase + f) % 4;
+  if (k === 0) { p(x - 1, y, GOLD_DK, 3, 1); p(x, y - 1, GOLD_DK, 1, 3); p(x, y, GLOW); }
+  else p(x, y, k === 2 ? GOLD_DK : GOLD);
+}
+
+/** The Archive's lights: its floating candles' flames (warm) and its two
+ *  windows, whose moonlight falls down and to the left in cool shafts. */
+const ARCHIVE_CANDLES = [[96, 26, 0], [128, 20, 2], [152, 30, 1], [30, 50, 3]] as const;
+const ARCHIVE_WINDOWS = [176, 208];
+const WIN_W = 18, WIN_TOP = 18, WIN_BOTTOM = 74;
+
+/** How the Archive's light tints its wall at (x, y), a pixel at a time:
+ *  warmed near a candle, cooled in a shaft of moonlight, dithered at each
+ *  step so the light falls off softly. */
+function archiveLight(col: string, x: number, y: number): string {
+  const dither = (x + y) % 2 ? 0.5 : 0;
+  let warm = 0;
+  for (const [cx, cy] of ARCHIVE_CANDLES) warm = Math.max(warm, 2 - Math.hypot(x - cx, (y - cy) * 1.2) / 7);
+  let cool = 0;
+  for (const wx of ARCHIVE_WINDOWS) {
+    const drop = y - WIN_BOTTOM;
+    if (drop > 0 && x > wx - drop * 0.5 + 2 && x < wx + WIN_W - drop * 0.5 - 2) cool = Math.max(cool, 2 - drop / 40);
   }
-  // the map, in a gilt frame
-  p(56, 22, GOLD_DK, 30, 22); p(57, 23, GOLD, 28, 20); p(58, 24, '#e8dcb0', 26, 18);
-  p(62, 28, '#8a7a5a', 6, 1); p(61, 29, '#8a7a5a', 1, 5); p(62, 34, '#8a7a5a', 8, 1); p(70, 31, '#8a7a5a', 1, 4);
-  p(74, 27, '#8a7a5a', 7, 1); p(80, 28, '#8a7a5a', 1, 8); p(76, 36, '#c84040', 2, 2); p(65, 31, '#4a7ae8', 3, 2);
+  const w = Math.floor(Math.max(0, Math.min(2, warm + dither))), c = Math.floor(Math.max(0, Math.min(2, cool + dither)));
+  if (w >= c && w) return mix(col, '#ff9a48', w * 0.1);
+  return c ? mix(col, '#a8c8ff', c * 0.1) : col;
+}
+
+/** A tall pointed window at x: leaded diamond panes over a night sky,
+ *  a stone surround and sill. The first holds the crescent moon. */
+function archiveWindow(p: DecorPaint, x: number, moon: boolean, f: number): void {
+  const w = WIN_W, top = WIN_TOP, bottom = WIN_BOTTOM, cx = x + w / 2;
+  // the pointed head: each row narrower toward the point
+  const halfAt = (y: number): number => (y - top < 10 ? Math.round(Math.sqrt(Math.max(0, (y - top) / 10)) * (w / 2)) : w / 2);
+  for (let y = top - 2; y < bottom + 2; y++) {
+    const hw = halfAt(y + 2) + 2;
+    if (hw > 1) p(Math.round(cx - hw), y, STONE_DK, hw * 2, 1);
+  }
+  for (let y = top; y < bottom; y++) {
+    const hw = halfAt(y);
+    if (hw <= 0) continue;
+    p(Math.round(cx - hw), y, OUT, hw * 2, 1);
+    if (hw > 1) p(Math.round(cx - hw) + 1, y, y < top + 30 ? NIGHT : NIGHT_LT, hw * 2 - 2, 1);
+  }
+  // stars in the sky, and the moon
+  [[3, 22, 0], [12, 30, 1], [6, 44, 2], [14, 54, 3], [4, 64, 1]].forEach(([dx, y, ph]) => twinkle(p, x + dx, y, ph + (moon ? 0 : 2), f));
+  if (moon) {
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      if (dx * dx + dy * dy > 16) continue;
+      if ((dx - 2) * (dx - 2) + (dy + 1) * (dy + 1) <= 10) continue; // the crescent's bite
+      p(x + 7 + dx, 34 + dy, MOON);
+    }
+  }
+  // the leading: a diamond lattice, and the mullion
+  for (let y = top + 6; y < bottom; y++) {
+    const hw = halfAt(y), d = (y - top) % 8;
+    for (const dx of [d, 8 - d, 8 + d, 16 - d]) if (Math.abs(x + 1 + dx - cx) < hw - 1) p(x + 1 + dx, y, IRON);
+  }
+  p(Math.round(cx) - 1, top + 3, IRON, 1, bottom - top - 3);
+  p(x - 3, bottom, STONE, w + 6, 2); p(x - 3, bottom, '#c8c4cc', w + 6, 1); p(x - 2, bottom + 2, STONE_DK, w + 4, 1); // the sill
+}
+
+/** The Archive's seal: a great circle of glowing runes over the sage, an
+ *  eight-pointed star in it and an eye at its heart, its glow breathing frame by frame. */
+function archiveSeal(p: DecorPaint, cx: number, cy: number, f: number): void {
+  const bright = [RUNE, RUNE_LT, RUNE_LT, RUNE][f], dim = f === 1 || f === 2 ? RUNE : RUNE_DK;
+  for (let a = 0; a < 120; a++) {
+    const t = (a / 120) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
+    p(cx + Math.round(c * 19), cy + Math.round(s * 19), (a + f * 3) % 6 ? VAULT_LT : RUNE_DK); // the halo
+    p(cx + Math.round(c * 17), cy + Math.round(s * 17), bright);
+    p(cx + Math.round(c * 11), cy + Math.round(s * 11), dim);
+  }
+  // the runes between the rings, a different mark at each of twelve points
+  for (let i = 0; i < 12; i++) {
+    const t = (i / 12) * Math.PI * 2 + 0.26, rx = cx + Math.round(Math.cos(t) * 14), ry = cy + Math.round(Math.sin(t) * 14);
+    const mark = i % 3;
+    if (mark === 0) p(rx, ry - 1, bright, 1, 3);
+    else if (mark === 1) { p(rx - 1, ry, bright, 3, 1); p(rx, ry - 1, dim); }
+    else { p(rx - 1, ry - 1, dim); p(rx + 1, ry + 1, dim); p(rx, ry, bright); }
+  }
+  // the eight-pointed star, each point joined to the third along
+  const pts = Array.from({ length: 8 }, (_, i) => {
+    const t = -Math.PI / 2 + (i / 8) * Math.PI * 2;
+    return [cx + Math.round(Math.cos(t) * 11), cy + Math.round(Math.sin(t) * 11)];
+  });
+  for (let i = 0; i < 8; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 3) % 8]; pixelLine(p, x0, y0, x1, y1, dim); }
+  // the eye
+  p(cx - 3, cy, bright, 7, 1); p(cx - 2, cy - 1, bright, 5, 1); p(cx - 2, cy + 1, bright, 5, 1);
+  p(cx - 1, cy - 1, VAULT_DK, 3, 3); p(cx, cy, f % 2 ? '#ffffff' : RUNE_LT);
+}
+
+/** A candle floating in the air, bobbing a pixel on its own beat, its flame
+ *  flickering. (x, y) is the flame. */
+function floatingCandle(p: DecorPaint, x: number, y: number, phase: number, f: number): void {
+  const bob = [0, -1, 0, 1][(phase + f) % 4], fy = y + bob;
+  p(x - 1, fy + 2, OUT, 3, 8); p(x, fy + 2, '#f4ecd8', 1, 7); p(x - 1, fy + 3, '#f4ecd8', 1, 6); // the candle
+  p(x - 1, fy + 2, '#fffaf0'); p(x + 1, fy + 4, '#f4ecd8', 1, 1); // a drip
+  p(x, fy + 1, OUT); // the wick
+  const tall = (phase + f) % 2;
+  p(x, fy - 1 - tall, GLASS, 1, 2 + tall); p(x, fy, GLOW); // the flame
+  if ((phase + f) % 3 === 0) p(x + (f % 2 ? 1 : -1), fy - 3, GLASS); // a spark off it
+}
+
+/** A small book flying open over the shelves, its pages flapping. */
+function flyingBook(p: DecorPaint, x: number, y: number, col: string, phase: number, f: number): void {
+  const k = (phase + f) % 4, up = k === 1 || k === 2 ? 1 : 0, by = y - [0, 1, 1, 0][k];
+  p(x - 4, by + up, col, 4, 3 - up); p(x + 1, by + up, col, 4, 3 - up); // the covers
+  p(x - 3, by - 1 + up * 2, VELLUM, 3, 1); p(x + 1, by - 1 + up * 2, VELLUM, 3, 1); // the pages
+  p(x, by, OUT, 1, 3); // the spine
+}
+
+/** The Archive (#1700): a night-blue vault painted with gold constellations
+ *  over walnut panelling inlaid with a band of glowing runes; tall pointed
+ *  windows onto a moonlit sky, their light falling in cool shafts; a great
+ *  seal of runes over the sage; candles floating in the air, a book or two
+ *  flying open overhead, motes of light drifting, and a floor inlaid with
+ *  gold stars. Mystical. */
+const paintArchiveRoom: Decor = (p, _c, f) => {
+  const { w } = S.libraryroom, fy = S.libraryroom.h - ROOM_FLOOR, wy = fy - 34;
+  for (let y = 0; y < wy; y++) for (let x = 0; x < w; x++) {
+    // the vault: darker toward the top, a pilaster every 64px
+    const px = (x + 24) % 64;
+    let col = y < 30 ? VAULT_DK : y < 34 && (x + y) % 2 ? VAULT_DK : VAULT;
+    if (px < 6) col = px === 0 ? OUT : px === 1 ? VAULT_LT : px === 5 ? VAULT_DK : '#262048';
+    p(x, y, archiveLight(col, x, y));
+  }
+  for (let x = 40; x < w; x += 64) { p(x - 1, 14, GOLD_DK, 8, 2); p(x - 1, 14, GOLD, 8, 1); } // the pilasters' gilt capitals
+  // the constellations, gold leaf on the vault
+  const CONSTELLATIONS = [
+    [[86, 44], [94, 50], [104, 46], [110, 54], [120, 51]],
+    [[132, 56], [138, 46], [148, 50], [156, 42]],
+    [[196, 92], [206, 86], [222, 90]],
+  ];
+  CONSTELLATIONS.forEach((c, ci) => {
+    for (let i = 1; i < c.length; i++) pixelLine(p, c[i - 1][0], c[i - 1][1], c[i][0], c[i][1], mix(GOLD_DK, VAULT, 0.45));
+    c.forEach(([x, y], i) => twinkle(p, x, y, ci + i, f));
+  });
+  // the panelling: walnut panels under a rail inlaid with glowing runes
+  for (let y = wy; y < fy; y++) for (let x = 0; x < w; x++) {
+    const yy = y - wy, bx = (x + 4) % 24;
+    let col = WALNUT;
+    if (yy < 5) col = [OUT, GOLD_DK, WALNUT_DK, WALNUT_DK, WALNUT][yy];
+    else if (yy > 7 && yy < 30 && bx > 2 && bx < 22) col = yy === 8 || bx === 3 ? WALNUT_DK : yy === 29 || bx === 21 ? WALNUT_LT : '#55341f';
+    p(x, y, archiveLight(col, x, y));
+  }
+  for (let x = 6, i = 0; x < w - 6; x += 7, i++) {
+    const lit = (i + f) % 4 === 0 ? RUNE_LT : RUNE, m = i % 4;
+    if (m === 0) p(x, wy + 2, lit, 3, 1);
+    else if (m === 1) { p(x, wy + 2, lit); p(x + 2, wy + 2, lit); p(x + 1, wy + 3, lit); }
+    else if (m === 2) p(x + 1, wy + 2, lit, 1, 2);
+    else { p(x, wy + 3, lit, 3, 1); p(x + 1, wy + 2, lit); }
+  }
+  for (const [i, x] of ARCHIVE_WINDOWS.entries()) archiveWindow(p, x, i === 0, f);
+  archiveSeal(p, 60, 42, f);
+  for (const [x, y, ph] of ARCHIVE_CANDLES) floatingCandle(p, x, y, ph, f);
+  flyingBook(p, 114, 36, '#5a2e66', 0, f);
+  flyingBook(p, 24, 76, '#24447a', 2, f);
+  // motes of light drifting up, a little higher each frame
+  [[90, 70], [36, 82], [166, 60], [196, 80], [228, 40]].forEach(([x, y], i) => {
+    const my = y - ((f + i) % 4) * 3;
+    p(x + ((f + i) % 2), my, (f + i) % 4 === 3 ? RUNE : RUNE_LT);
+  });
   shellFrame(p, {
-    beam: '#4a2e1c', beamLt: '#6a4428', post: '#4a2e1c', postLt: '#6a4428',
-    plank: '#7a4a2e', plankLt: '#9a6a44', plankDk: '#4a2e1c', under: '#2e1c10',
-    stone: '#8a8478', stoneLt: '#a8a294', mortar: '#5a544c', arch: GREY_STONE,
+    beam: WALNUT_DK, beamLt: WALNUT, post: WALNUT_DK, postLt: WALNUT,
+    plank: '#3e2616', plankLt: WALNUT_LT, plankDk: '#24160c', under: '#1a0e08',
+    stone: '#4a4660', stoneLt: '#5e5a78', mortar: '#26223a', arch: { face: '#5e5a78', lit: '#8a86a4', key: RUNE },
   });
-  // streamers drifting from the beam, and wind chimes
-  ([[118, '#a8e0d0', 30], [140, '#f0e8c0', 22], [184, '#c8d8f8', 26], [226, '#a8e0d0', 20]] as const).forEach(([x, col, len]) => {
-    for (let y = 0; y < len; y++) p(x + Math.round(Math.sin(y / 4) * 2), 12 + y, col, 2, 1);
-  });
-  for (const x of [96, 170]) {
-    p(x + 3, 8, SILVER_DK, 1, 5); p(x, 13, SILVER_DK, 8, 1);
-    [6, 9, 7, 10].forEach((len, i) => p(x + i * 2, 14, SILVER, 1, len));
-  }
+  for (let x = 10; x < w; x += 20) { p(x, fy + 2, GOLD_DK, 3, 1); p(x + 1, fy + 1, GOLD, 1, 3); } // gold stars inlaid in the boards
 };
 
 /** A steady pseudo-random roll in [0, n) for the brick at (col, row): the
@@ -783,65 +933,99 @@ const paintBowRack: Decor = (p) => {
   }
 };
 
-/* ---- The Library's furniture ---- */
+/* ---- The Archive's furniture ---- */
 
-/** A tall bookcase: rows of tomes in their bindings, a row of scroll cubbies. */
-const paintBookcase: Decor = (p) => {
+/** A tall bookcase: a gilt crown along its flat top (you can stand on it,
+ *  STANDABLE), rows of tomes in their bindings, one shelf of glowing grimoires,
+ *  a row of scroll cubbies, a crystal skull and a stack of ledgers. */
+const paintBookcase: Decor = (p, _c, f) => {
   const { w, h } = S.bookcase;
-  p(0, 0, OUT, w, h); p(1, 1, '#2e1c10', w - 2, h - 2);
-  p(1, 1, '#7a4a2e', 3, h - 2); p(w - 4, 1, '#7a4a2e', 3, h - 2); p(1, 1, '#9a6a44', 1, h - 2);
-  p(1, 1, '#7a4a2e', w - 2, 3); p(1, 1, '#9a6a44', w - 2, 1);
-  const spines = ['#8a3424', '#2e5e24', '#24447a', '#7e5a18', '#5a2e66', '#8a3424', '#1a5a5a'];
-  const shelf = (y: number): void => { p(4, y, '#9a6a44', w - 8, 1); p(4, y + 1, '#7a4a2e', w - 8, 1); };
-  for (const [top, n] of [[6, 0], [20, 3], [48, 5]] as const) {
-    let x = 4;
-    for (let i = 0; x < w - 5; i++) {
+  p(0, 0, OUT, w, h); p(1, 4, WALNUT_DK, w - 2, h - 5);
+  p(1, 4, WALNUT, 3, h - 5); p(w - 4, 4, WALNUT, 3, h - 5); p(1, 4, WALNUT_LT, 1, h - 5); p(w - 2, 4, '#24160c', 1, h - 5); // the sides
+  p(0, 0, OUT, w, 5); p(1, 1, WALNUT, w - 2, 2); p(1, 1, GOLD_DK, w - 2, 1); p(1, 3, GOLD_DK, w - 2, 1); // the crown, gilt-edged
+  for (let x = 6; x < w - 6; x += 6) p(x, 2, GOLD); // its studs
+  const spines = ['#8a3424', '#2e5e24', '#24447a', '#7e5a18', '#5a2e66', '#1a5a5a'];
+  const shelf = (y: number): void => { p(4, y, WALNUT_LT, w - 8, 1); p(4, y + 1, WALNUT, w - 8, 1); p(4, y + 2, '#1a0e08', w - 8, 1); };
+  const tomes = (top: number, n: number): void => {
+    for (let x = 4, i = 0; x < w - 5; i++) {
       const bw = 2 + ((i + n) % 3 === 0 ? 1 : 0), bh = 10 - ((i * 3 + n) % 4);
-      p(x, top + 12 - bh, spines[(i + n) % spines.length], bw, bh); p(x, top + 12 - bh + 2, GOLD, bw, 1);
+      p(x, top + 12 - bh, spines[(i + n) % spines.length], bw, bh); p(x, top + 12 - bh + 2, GOLD, bw, 1); p(x, top + 12 - bh, OUT, 1, bh);
       x += bw + ((i + n) % 5 === 4 ? 2 : 0);
     }
-    shelf(top + 12);
+  };
+  tomes(6, 0); shelf(18);
+  // the grimoires: thick tomes with glowing clasps, a crystal skull and leaning ledgers
+  for (const [x, col] of [[5, '#3a1e4a'], [10, '#1e3a4a'], [15, '#4a1e1e']] as const) {
+    p(x, 23, OUT, 5, 10); p(x + 1, 24, col, 3, 9); p(x + 1, 26, GOLD_DK, 3, 1); p(x + 2, 28, (f + x) % 4 ? RUNE : RUNE_LT, 1, 2);
   }
+  p(23, 26, OUT, 7, 7); p(24, 27, '#bfefff', 5, 5); p(25, 28, '#2a6ab0', 1, 1); p(27, 28, '#2a6ab0', 1, 1); p(24, 27, '#ffffff'); p(25, 31, '#6fd3ff', 3, 1); // the crystal skull
+  for (let i = 0; i < 3; i++) p(31 + i * 2, 25 + i, spines[i + 2], 2, 8 - i);
+  shelf(33);
   // the scroll cubbies
   for (let x = 4; x < w - 5; x += 8) {
-    p(x, 35, '#4a2e1c', 1, 12);
-    for (const y of [37, 41]) { p(x + 2, y, '#e8dcc0', 5, 3); p(x + 2, y, '#c8b48e', 1, 3); }
+    p(x, 36, WALNUT, 1, 11);
+    for (const y of [38, 42]) { p(x + 2, y, VELLUM, 5, 3); p(x + 2, y, VELLUM_DK, 1, 3); p(x + 4, y, '#8a3424', 1, 3); }
   }
-  shelf(46);
-  p(0, h - 4, OUT, w, 4); p(1, h - 3, '#7a4a2e', w - 2, 2); p(1, h - 3, '#9a6a44', w - 2, 1);
+  shelf(47);
+  tomes(50, 3);
+  p(0, h - 4, OUT, w, 4); p(1, h - 3, WALNUT, w - 2, 2); p(1, h - 3, GOLD_DK, w - 2, 1);
 };
 
-/** A reading desk: a slanted top with a map spread on it, a candle and an ink
- *  pot with its quill. */
-const paintReadingDesk: Decor = (p) => {
+/** A reading desk (its top you can stand on, STANDABLE): carved walnut on
+ *  claw legs, a great tome lying open with runes rising off its pages, a
+ *  star chart unrolled beside it, a candle and an ink pot with its quill. */
+const paintReadingDesk: Decor = (p, _c, f) => {
   const { w, h } = S.readingdesk, top = 12;
-  for (const x of [4, w - 7]) { p(x, top + 3, OUT, 3, h - top - 3); p(x + 1, top + 3, '#7a4a2e', 1, h - top - 4); } // the legs
-  p(4, h - 8, '#4a2e1c', w - 8, 2); // the stretcher
-  p(1, top, OUT, w - 2, 4); p(2, top + 1, '#9a6a44', w - 4, 1); p(2, top + 2, '#7a4a2e', w - 4, 1); // the top
-  // the map, its corners curling
-  p(8, top - 2, '#e8dcb0', 22, 2); p(7, top - 3, '#d8c898', 2, 1); p(29, top - 3, '#d8c898', 2, 1);
-  p(11, top - 2, '#8a7a5a', 6, 1); p(20, top - 2, '#4a7ae8', 3, 1); p(25, top - 2, '#c84040', 1, 1);
-  // the candle and its flame
-  p(34, top - 6, '#f4ecd8', 3, 6); p(34, top - 1, GOLD_DK, 5, 1); p(35, top - 9, GLASS, 1, 3); p(35, top - 8, GLOW, 1, 1);
-  // the ink pot and its quill
-  p(39, top - 3, OUT, 3, 3); p(40, top - 7, '#f4ecd8', 1, 4); p(41, top - 9, '#f4ecd8', 1, 3);
+  for (const x of [3, w - 7]) {
+    p(x, top + 3, OUT, 4, h - top - 3); p(x + 1, top + 3, WALNUT, 2, h - top - 4); p(x + 1, top + 3, WALNUT_LT, 1, h - top - 4);
+    p(x - 1, h - 2, OUT, 6, 2); p(x, h - 2, WALNUT_LT, 4, 1); // the claw
+  }
+  p(5, h - 9, OUT, w - 10, 3); p(6, h - 8, WALNUT_DK, w - 12, 1); // the stretcher
+  p(0, top, OUT, w, 4); p(1, top + 1, WALNUT_LT, w - 2, 1); p(1, top + 2, WALNUT, w - 2, 1); // the top
+  p(2, top + 4, OUT, w - 4, 4); p(3, top + 4, WALNUT_DK, w - 6, 3); // the apron
+  for (let x = 6; x < w - 6; x += 6) p(x, top + 5, GOLD_DK, 2, 1); // its carving, gilt
+  // the star chart, curling at its ends
+  p(4, top - 2, '#2a3462', 14, 2); p(3, top - 3, '#3e4a80', 2, 2); p(17, top - 3, '#3e4a80', 2, 2);
+  p(7, top - 2, GOLD); p(11, top - 1, GOLD); p(14, top - 2, GOLD);
+  // the great tome, open, its pages lit by the runes rising off them
+  p(19, top - 3, OUT, 15, 3); p(20, top - 3, VELLUM, 6, 2); p(27, top - 3, VELLUM, 6, 2); p(26, top - 3, '#8a3424', 1, 3);
+  p(21, top - 2, VELLUM_DK, 4, 1); p(28, top - 2, VELLUM_DK, 4, 1);
+  [[23, 5], [27, 8], [30, 6]].forEach(([x, rise], i) => {
+    const y = top - 4 - ((rise + f * 2 + i) % 8);
+    p(x, y, (f + i) % 2 ? RUNE_LT : RUNE);
+    if (i === 1) p(x + 1, y + 1, RUNE_DK);
+  });
+  // the candle and its flame, the ink pot and its quill
+  const tall = f % 2;
+  p(36, top - 6, '#f4ecd8', 3, 6); p(35, top - 1, GOLD_DK, 5, 1); p(37, top - 8 - tall, GLASS, 1, 2 + tall); p(37, top - 7, GLOW);
+  p(40, top - 3, OUT, 3, 3); p(41, top - 7, '#f4ecd8', 1, 4); p(42, top - 9, '#f4ecd8', 1, 3);
 };
 
-/** A glass case on a cabinet: a fine silver bow and a green wind cloak. */
-const paintBowCase: Decor = (p) => {
-  const { w, h } = S.bowcase, cab = 14;
-  p(0, h - cab, OUT, w, cab); p(1, h - cab + 1, '#7a4a2e', w - 2, cab - 2); p(1, h - cab + 1, '#9a6a44', w - 2, 1);
-  p(4, h - cab + 4, '#5a3420', w - 8, cab - 8); p(w / 2 - 1, h - cab + 6, GOLD, 2, 1);
-  const top = 2;
-  p(0, top, OUT, w, h - cab - top); p(1, top + 1, '#cfe6ee', w - 2, h - cab - top - 2); p(1, top + 1, '#ffffff', 1, h - cab - top - 2);
-  p(0, top, '#9a6a44', w, 2);
-  // the bow: silver limbs, a gold grip
-  for (let y = top + 4; y < h - cab - 3; y++) p(7 + Math.round(3 * Math.sin(Math.PI * (y - top - 4) / (h - cab - top - 7))), y, SILVER, 1, 1);
-  p(7, top + 5, '#ffffff', 1, h - cab - top - 9); p(9, Math.round((top + h - cab) / 2) - 1, GOLD, 2, 3);
+/** A glass case on a walnut cabinet (its cornice you can stand on,
+ *  STANDABLE): a fine silver bow with runes glowing down its limbs, a green
+ *  wind cloak, and a sigil on the cabinet's door. */
+const paintBowCase: Decor = (p, _c, f) => {
+  const { w, h } = S.bowcase, cab = 14, top = 0;
+  p(0, h - cab, OUT, w, cab); p(1, h - cab + 1, WALNUT, w - 2, cab - 2); p(1, h - cab + 1, WALNUT_LT, w - 2, 1);
+  p(4, h - cab + 4, WALNUT_DK, w - 8, cab - 8);
+  const sx = w / 2, sy = h - cab + 7; // the sigil on the door
+  p(sx - 2, sy, GOLD, 4, 1); p(sx - 1, sy - 1, GOLD, 2, 3); p(sx - 1, sy, f % 2 ? RUNE_LT : RUNE, 2, 1);
+  const glass = h - cab - 3;
+  p(0, top, OUT, w, 3); p(1, top + 1, WALNUT, w - 2, 1); p(1, top + 1, GOLD_DK, w - 2, 1); // the cornice
+  p(0, top + 3, OUT, w, glass - top); p(1, top + 3, '#1e2a4a', w - 2, glass - top - 1); p(1, top + 3, '#3e4a7a', 1, glass - top - 1); // dark glass
+  p(2, top + 4, '#5a6aa0', 1, 6); // its glint
+  // the bow: silver limbs with runes glowing down them, a gold grip
+  const span = glass - top - 6;
+  for (let i = 0; i < span; i++) {
+    const y = top + 5 + i, x = 7 + Math.round(3 * Math.sin(Math.PI * i / (span - 1)));
+    p(x, y, SILVER); if (i % 5 === (f + 1) % 5) p(x + 1, y, RUNE_LT);
+  }
+  p(7, top + 6, '#ffffff', 1, span - 2); p(9, top + 5 + Math.round(span / 2) - 1, GOLD, 2, 3);
   // the cloak, hung from a rail, its hem flaring as if in a breeze
-  p(14, top + 4, GOLD_DK, 11, 1);
-  for (let y = 0; y < 20; y++) p(16 - Math.floor(y / 6), top + 5 + y, y % 5 === 4 ? '#2e5e24' : '#4a8a3a', 7 + Math.floor(y / 3), 1);
-  p(17, top + 5, '#6aaa5a', 2, 12);
+  p(14, top + 5, GOLD_DK, 11, 1);
+  for (let y = 0; y < 20; y++) p(16 - Math.floor(y / 6), top + 6 + y, y % 5 === 4 ? '#2e5e24' : '#4a8a3a', 7 + Math.floor(y / 3), 1);
+  p(17, top + 6, '#6aaa5a', 2, 12);
+  p(0, glass, OUT, w, 3); p(1, glass + 1, WALNUT, w - 2, 1); // the case's foot
 };
 
 /* ---- The Storm Sanctum's furniture ---- */
@@ -1040,12 +1224,12 @@ export interface RoomArt { paint: Decor; frames?: number; back?: boolean }
 
 export const ROOM_ART: Record<RoomDecorKind, RoomArt> = {
   shop: { paint: paintShop, back: true }, hall: { paint: paintHallFacade, back: true },
-  library: { paint: paintLibraryFacade, back: true }, sanctum: { paint: paintSanctumFacade, back: true },
+  library: { paint: paintArchiveFacade, back: true }, sanctum: { paint: paintSanctumFacade, back: true },
   shoproom: { paint: paintShopRoom, back: true }, hallroom: { paint: paintHallRoom, back: true },
-  libraryroom: { paint: paintLibraryRoom, back: true }, sanctumroom: { paint: paintSanctumRoom, back: true },
+  libraryroom: { paint: paintArchiveRoom, frames: 4, back: true }, sanctumroom: { paint: paintSanctumRoom, back: true },
   shelves: { paint: paintShelves }, counter: { paint: paintCounter }, cratestack: { paint: paintCrateStack }, weaponrack: { paint: paintWeaponRack }, armorstand: { paint: paintArmorStand },
   strawdummy: { paint: paintStrawDummy }, haybale: { paint: paintHayBale }, targetboard: { paint: paintTargetBoard }, bowrack: { paint: paintBowRack },
-  bookcase: { paint: paintBookcase }, readingdesk: { paint: paintReadingDesk }, bowcase: { paint: paintBowCase },
+  bookcase: { paint: paintBookcase, frames: 4 }, readingdesk: { paint: paintReadingDesk, frames: 4 }, bowcase: { paint: paintBowCase, frames: 4 },
   conduit: { paint: paintConduit, frames: 4 }, armillary: { paint: paintArmillary }, legendcase: { paint: paintLegendCase },
   salon: { paint: paintSalonFacade, back: true }, salonroom: { paint: paintSalonRoom, back: true },
   vanity: { paint: paintVanity }, salonchair: { paint: paintSalonChair }, dyecart: { paint: paintDyeCart }, wigshelf: { paint: paintWigShelf },
@@ -1057,6 +1241,7 @@ export const ROOM_ART: Record<RoomDecorKind, RoomArt> = {
 export const STANDABLE: Partial<Record<RoomDecorKind, { w: number; y: number }>> = {
   shelves: { w: S.shelves.w, y: 0 }, counter: { w: S.counter.w, y: 10 }, cratestack: { w: S.cratestack.w - 4, y: 0 },
   haybale: { w: S.haybale.w, y: 1 }, wigshelf: { w: S.wigshelf.w, y: 0 }, legendcase: { w: S.legendcase.w, y: 0 },
+  bookcase: { w: S.bookcase.w, y: 0 }, readingdesk: { w: S.readingdesk.w, y: 12 }, bowcase: { w: S.bowcase.w, y: 0 },
 };
 
 /** Each room piece's canvas size. */

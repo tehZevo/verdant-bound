@@ -22,8 +22,9 @@ import type { Decor, DecorKind, Floor, Npc, Platform, Portal, RoomDecorKind } fr
    - each sage's own, escalating with the job he gives: the Training
      Hall (practice dummies with a haybale between them you can stand
      on, a target, a rack of plain bows, straw),
-     the Library (tall bookcases, a reading desk with maps, a case of
-     finer bows) and the Storm Sanctum (crystal lightning conduits, an
+     the Archive (#1700: a mystical vault of tall bookcases, a reading
+     desk with an open tome, a case of finer bows, all three steps you
+     can climb) and the Storm Sanctum (crystal lightning conduits, an
      armillary sphere, the legendary bow on its plinth);
    - the stylist's salon (#1713): a vanity and its mirror, a salon chair,
      a cart of hair dyes and a shelf of wig heads you can stand on.
@@ -70,8 +71,9 @@ const ROOMS: Record<Room, RoomPlan> = {
   },
   library: {
     shell: 'libraryroom',
-    furniture: [{ kind: 'bookcase', x: 66 }, { kind: 'bookcase', x: 106, flip: true }, { kind: 'readingdesk', x: 192 }, { kind: 'bowcase', x: 226 }],
-    keeper: { kind: 'sage', x: 150 },
+    // a stair of steps (#1700): the desk, then the bow case, then the bookcases
+    furniture: [{ kind: 'bookcase', x: 100 }, { kind: 'bookcase', x: 140, flip: true }, { kind: 'bowcase', x: 174 }, { kind: 'readingdesk', x: 210 }],
+    keeper: { kind: 'sage', x: 60 },
   },
   sanctum: {
     shell: 'sanctumroom',

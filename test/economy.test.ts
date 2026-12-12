@@ -971,7 +971,7 @@ describe('the shop', () => {
 
 describe('the sage', () => {
   /** The town's sage (Mossgate has the Windrunner sage, see #1305), in his
-   *  Library (#1480). */
+   *  Archive (#1480). */
   const coach = () => game.floor.npcs!.find((n) => n.kind === 'sage')!;
   const LIBRARY = { town: 'mossgate', room: 'library' } as const;
 

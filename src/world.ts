@@ -278,8 +278,9 @@ export const areaOf = (p: Place): string => (isTown(p) ? townArea(p.town) : path
  *  No live area is cold yet: flag a path `icy` when a cold one (Frozen Summit) joins the map. */
 export const isIcy = (p: Place): boolean => !isTown(p) && !!pathById(p.path)?.icy;
 
-/** What a room is called, after its town's name ("Saltwick Port Shop"). */
-export const ROOM_NAMES: Record<Room, string> = { shop: 'Shop', hall: 'Training Hall', library: 'Library', sanctum: 'Storm Sanctum', salon: 'Salon' };
+/** What a room is called, after its town's name ("Saltwick Port Shop"). The
+ *  Archive keeps its old `library` key, which saves hold (#1700). */
+export const ROOM_NAMES: Record<Room, string> = { shop: 'Shop', hall: 'Training Hall', library: 'Archive', sanctum: 'Storm Sanctum', salon: 'Salon' };
 /** The room each sage keeps, by the job he advances you to (#1480). */
 export const SAGE_ROOMS: Record<number, Room> = { 2: 'hall', 3: 'library', 4: 'sanctum' };
 /** What players call a place: "Whispering Woods 3", or the town's name. */
