@@ -485,7 +485,7 @@ describe('Christmas follow-ups (#1677)', () => {
     });
 
     it('a plain town warp is not', () => {
-      gotoPlace({ town: 'driftwood' });
+      gotoPlace({ town: 'saltwick' }); // a full town: a rest keeps no warp pedestal (#1640)
       expect(festivePortal(game.floor.portals.find((q) => q.warp)!)).toBe(false);
     });
 

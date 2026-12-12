@@ -441,13 +441,15 @@ describe('the stylist', () => {
   });
 
   describe('in town', () => {
+    /** The first full town: a rest keeps no salon (#1640). */
+    const FULL_TOWN = { town: TOWNS.find((t) => !t.rest && !t.gate)!.id };
     const stylistNpc = () => game.floor.npcs!.find((n) => n.kind === 'stylist')!;
     /** The door into a town's salon (#1713), where the stylist keeps shop. */
     const salonDoor = () => game.floor.portals.find((q) => roomOf(q.to) === 'salon');
     const town = (): string => placeName(outside(game.floor.place));
 
     function visitStylist(): void {
-      gotoPlace(START);
+      gotoPlace(FULL_TOWN);
       gotoPlace(salonDoor()!.to);
       const npc = stylistNpc();
       player.x = npc.x;
@@ -468,7 +470,7 @@ describe('the stylist', () => {
     });
 
     it('the stylist stands in her salon, not out in the town', () => {
-      gotoPlace(START);
+      gotoPlace(FULL_TOWN);
       expect(stylistNpc()).toBeFalsy();
       gotoPlace(salonDoor()!.to);
       expect(stylistNpc()).toBeTruthy();
@@ -649,7 +651,7 @@ describe('the stylist', () => {
 
     describe('its own extra', () => {
       function tryTheExtra(): { k: 'style' | 'hair'; i: number; price: number } {
-        gotoPlace(START);
+        gotoPlace(FULL_TOWN);
         const extra = TOWN_LOOKS[town()][0];
         setMyLook({ ...DEFAULT_LOOK, [extra.k]: extra.i - 1 });
         openStylist(town());

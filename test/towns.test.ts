@@ -347,8 +347,8 @@ describe('every town', () => {
   it('a rest is half the width of a full town, and a combat floor keeps the full width (#1538)', () => {
     for (const t of TOWNS) {
       gotoPlace({ town: t.id });
-      // Driftwood's wreck adds 15 tiles of beach on the west (#1304)
-      const width = t.rest ? REST_W : FLOOR_W + (t.wreck ? 15 * TILE : 0);
+      // Driftwood's wreck adds 15 tiles of beach on the west, rest or full (#1304)
+      const width = (t.rest ? REST_W : FLOOR_W) + (t.wreck ? 15 * TILE : 0);
       expect(game.floor.w, t.id).toBe(width);
       expect(ground().w, t.id).toBe(width);
     }
@@ -413,8 +413,12 @@ describe('the map of towns and paths', () => {
       gotoPlace({ town: t.id });
       const doors = ways(game.floor);
       expect(doors.filter((p) => !p.down).length, t.name).toBe(pathsFrom(t.id).filter((p) => !p.next).length);
-      // a full town's way back is its warp pedestal (#1476), so it keeps no free-standing door
-      expect(doors.filter((p) => p.down).length, t.name).toBe(t.rest ? 1 : 0);
+      // a full town's way back is its warp pedestal (#1476), so it keeps no free-standing
+      // door; a rest keeps one per town its paths lead into — the start keeps none (#1640),
+      // and an event town one to the town its portal stands in (#1580)
+      const gate = townById(t.id).gate;
+      expect(doors.filter((p) => p.down).length, t.name)
+        .toBe(gate ? 1 : t.rest ? new Set(pathsInto(t.id).map((p) => p.from[0])).size : 0);
     }
   });
 
@@ -431,16 +435,19 @@ describe('the map of towns and paths', () => {
     }
   });
 
-  it('a rest has no warp: its one way down stands on the dais (#1547)', () => {
+  it('a rest has no warp: its way down stands on the dais, and the start keeps none (#1547, #1640)', () => {
     for (const t of TOWNS.filter((q) => q.rest && !q.gate)) { // the event town: see its own tests (#1580)
       gotoPlace({ town: t.id });
       const f = game.floor;
       expect(f.portals.some((p) => p.warp), t.name).toBe(false);
       const downs = f.portals.filter((p) => p.down);
-      expect(downs.length, t.name).toBe(1); // one door only
-      expect(downs[0].y, t.name).toBe(f.arrive![0].y);
-      // and it goes to the town below in the layout, like every way down
-      expect(placeKey(downs[0].to), t.name).toBe(placeKey({ town: pathsInto(t.id)[0].from[0] }));
+      // one door per town its paths lead into; the start town has no town below it (#1640)
+      const below = [...new Set(pathsInto(t.id).map((p) => p.from[0]))];
+      expect(downs.length, t.name).toBe(below.length);
+      for (const [i, d] of downs.entries()) {
+        expect(d.y, t.name).toBe(f.arrive![0].y); // it stands on the dais, like every way down
+        expect(placeKey(d.to), t.name).toBe(placeKey({ town: below[i] }));
+      }
     }
   });
 });

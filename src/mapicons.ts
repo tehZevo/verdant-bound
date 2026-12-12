@@ -27,8 +27,6 @@ type Icon = readonly string[];
 
 /** Each full town's own icon, by town id. */
 export const TOWN_ICONS: Record<string, Icon> = {
-  // a shipwreck on the beach
-  driftwood: ['....n....', '....nw...', '....nww..', '....nwww.', 'kNnnnnnNk', '.kNNNNNk.', 'bbbsssbbb', 'bsssssssb', '.sssssss.'],
   // an anchor
   saltwick: ['...bbb...', '...b.b...', '...bbb...', '..bbbbb..', '....b....', '....b....', 'b...b...b', '.b..b..b.', '..bbbbb..'],
   // a thatched hut among the reeds

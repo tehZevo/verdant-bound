@@ -88,7 +88,7 @@ export type Place = { town: string; ward?: string; room?: Room } | { path: strin
 // layout and palette (see townPlanFor, townPal).
 export const TOWNS: readonly Town[] = [
   // the start: a beach whose way up is the Shore, toward the port
-  { id: 'driftwood', name: 'Driftwood Rest', look: 'Sunlit Shore', wreck: true, desc: 'A quiet beach where the climb begins, a shipwreck half buried in its sand.' },
+  { id: 'driftwood', name: 'Driftwood Rest', look: 'Sunlit Shore', rest: true, wreck: true, desc: 'A quiet beach where the climb begins, a shipwreck half buried in its sand.' },
   { id: 'saltwick', name: 'Saltwick Port', look: 'Harbor', desc: 'A busy harbor town of gulls, fishing nets and salt-stained docks.' },
   { id: 'reedmouth', name: 'Reedmouth Village', sage: 2, desc: 'A riverside village among the reeds, where the first sage trains archers.' },
   { id: 'fernwick', name: 'Bower Hamlet', rest: true, desc: 'A leafy hamlet under the boughs, a rest on the way to the river.' },
