@@ -101,3 +101,15 @@ export function labelBackdrop(ctx: CanvasRenderingContext2D, x: number, y: numbe
   ctx.fillRect(x, y + 1, w, h - 2);
   ctx.globalAlpha = 1;
 }
+
+/** Greedy word wrap of a string to lines at most `w` px wide in the tiny font. */
+export function tinyWrap(s: string, w: number): string[] {
+  const out: string[] = [];
+  let cur = '';
+  for (const word of s.split(' ')) {
+    const next = cur ? `${cur} ${word}` : word;
+    if (cur && tinyWidth(next) > w) { out.push(cur); cur = word; } else cur = next;
+  }
+  if (cur) out.push(cur);
+  return out;
+}

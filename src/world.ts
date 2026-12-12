@@ -45,6 +45,8 @@ export interface Town {
   /** An event town (#1580): off the climb, reached only while its event runs,
    *  through a portal in this town (and back down to it). See event.ts. */
   gate?: string;
+  /** A line or two about it, for the MAP page (#1558). */
+  desc: string;
 }
 
 /** Layout weights for a path's floors (missing layouts never roll). */
@@ -73,6 +75,8 @@ export interface Path {
   next?: string;
   /** Cold areas have icy ground on every floor. */
   icy?: boolean;
+  /** A line or two about it, for the MAP page (#1558). */
+  desc: string;
 }
 
 /** A room inside a town (#1479): its own small floor, entered through a
@@ -84,25 +88,25 @@ export type Place = { town: string; ward?: string; room?: Room } | { path: strin
 // layout and palette (see townPlanFor, townPal).
 export const TOWNS: readonly Town[] = [
   // the start: a beach whose way up is the Shore, toward the port
-  { id: 'driftwood', name: 'Driftwood Rest', look: 'Sunlit Shore', wreck: true },
-  { id: 'saltwick', name: 'Saltwick Port', look: 'Harbor' },
-  { id: 'reedmouth', name: 'Reedmouth Village', sage: 2 },
-  { id: 'fernwick', name: 'Bower Hamlet', rest: true },
-  { id: 'mossgate', name: 'Mossgate Village', sage: 3 },
-  { id: 'sporehollow', name: 'Sporehollow Camp', rest: true },
-  { id: 'glimmerdeep', name: 'Glimmerdeep Town', rest: true },
+  { id: 'driftwood', name: 'Driftwood Rest', look: 'Sunlit Shore', wreck: true, desc: 'A quiet beach where the climb begins, a shipwreck half buried in its sand.' },
+  { id: 'saltwick', name: 'Saltwick Port', look: 'Harbor', desc: 'A busy harbor town of gulls, fishing nets and salt-stained docks.' },
+  { id: 'reedmouth', name: 'Reedmouth Village', sage: 2, desc: 'A riverside village among the reeds, where the first sage trains archers.' },
+  { id: 'fernwick', name: 'Bower Hamlet', rest: true, desc: 'A leafy hamlet under the boughs, a rest on the way to the river.' },
+  { id: 'mossgate', name: 'Mossgate Village', sage: 3, desc: 'A mossy walled village. Its sage keeps the Archive.' },
+  { id: 'sporehollow', name: 'Sporehollow Camp', rest: true, desc: 'A camp pitched among giant mushrooms that glow softly at night.' },
+  { id: 'glimmerdeep', name: 'Glimmerdeep Town', rest: true, desc: "A lantern-lit stop at the caverns' mouth, where miners trade crystal." },
   // the hub at the top of the climb, walled safe from the monsters around it.
   // Three wards: the gate square (the town itself), the market and the court.
-  { id: 'banneret', name: 'Banneret Keep', look: 'Old Keep', sky: 'Castle Sky', pal: 1, sage: 4, wards: [
+  { id: 'banneret', name: 'Banneret Keep', look: 'Old Keep', sky: 'Castle Sky', pal: 1, sage: 4, desc: 'A walled keep at the top of the climb, safe from the monsters around it.', wards: [
     { id: 'market', name: 'Market Row' }, { id: 'keep', name: 'Royal Court' },
   ] },
   // past the keep the climb forks: out through the old walls to a manor town,
   // or up the chapel tower and the sky reef to an abbey
-  { id: 'hollowmere', name: 'Hollowmere Town', look: 'Haunted Mansion' }, // a manor town, past the mansion
-  { id: 'bellcourt', name: 'Bellcourt Abbey' },
+  { id: 'hollowmere', name: 'Hollowmere Town', look: 'Haunted Mansion', desc: 'A misty manor town past the old walls, its windows always lit.' }, // a manor town, past the mansion
+  { id: 'bellcourt', name: 'Bellcourt Abbey', desc: 'An abbey above the clouds, its bells heard across the sky.' },
   // the Christmas event's stop (#1580), through a portal in Mossgate in December;
   // last, so the towns before it keep their layouts and palettes
-  { id: 'jollyville', name: 'Jollyville', look: 'Jollyville', rest: true, gate: 'mossgate' },
+  { id: 'jollyville', name: 'Jollyville', look: 'Jollyville', rest: true, gate: 'mossgate', desc: 'A snowy holiday village, open only in December.' },
 ];
 
 // The straight 1-60: twelve areas of two to five floors each (the shortest at
@@ -116,23 +120,23 @@ export const TOWNS: readonly Town[] = [
 // floors run through its area's own mix of the shared layouts (see LAYOUTS in
 // floor.ts).
 export const PATHS: readonly Path[] = [
-  { id: 'shore', name: 'Sunlit Shore', from: ['driftwood'], to: ['saltwick'], floors: 2, lvl: [1, 5], layouts: { stack: 3, open: 2 } },
-  { id: 'woods', name: 'Whispering Woods', from: ['saltwick'], to: ['reedmouth'], floors: 2, lvl: [6, 10], layouts: { stack: 5, zigzag: 3, open: 1 } },
-  { id: 'meadows', name: 'Sunny Meadows', from: ['reedmouth'], to: ['fernwick'], floors: 2, lvl: [11, 15], layouts: { stack: 3, open: 4 } },
-  { id: 'caves', name: 'Echoing Caves', from: ['reedmouth'], to: ['fernwick'], floors: 3, lvl: [16, 20], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'meadows' },
-  { id: 'riverbank', name: 'Misty Riverbank', from: ['fernwick'], to: ['mossgate'], floors: 3, lvl: [21, 25], layouts: { stack: 3, open: 4 } },
-  { id: 'crags', name: 'Craggy Mountains', from: ['fernwick'], to: ['mossgate'], floors: 4, lvl: [26, 30], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'riverbank' },
-  { id: 'grotto', name: 'Mushroom Grotto', from: ['mossgate'], to: ['sporehollow'], floors: 4, lvl: [31, 35], layouts: { stack: 4, zigzag: 3, open: 1 } },
-  { id: 'ruins', name: 'Sunken Ruins', from: ['mossgate'], to: ['sporehollow'], floors: 4, lvl: [36, 40], layouts: { stack: 3, open: 4 }, next: 'grotto' },
-  { id: 'dreamwood', name: 'Dreamwood', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [41, 45], layouts: { stack: 4, zigzag: 2, open: 2 } },
-  { id: 'caverns', name: 'Crystal Caverns', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [46, 50], layouts: { stack: 3, open: 4 }, next: 'dreamwood' },
-  { id: 'tidepools', name: 'Tide Pools', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [51, 55], layouts: { stack: 2, open: 5 } },
-  { id: 'clockwork', name: 'Clockwork Spire', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [56, 60], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'tidepools' },
+  { id: 'shore', name: 'Sunlit Shore', from: ['driftwood'], to: ['saltwick'], floors: 2, lvl: [1, 5], layouts: { stack: 3, open: 2 }, desc: 'Warm sand and shallow surf where crabs scuttle sideways.' },
+  { id: 'woods', name: 'Whispering Woods', from: ['saltwick'], to: ['reedmouth'], floors: 2, lvl: [6, 10], layouts: { stack: 5, zigzag: 3, open: 1 }, desc: 'Hushed, shady woods where snails creep along the roots.' },
+  { id: 'meadows', name: 'Sunny Meadows', from: ['reedmouth'], to: ['fernwick'], floors: 2, lvl: [11, 15], layouts: { stack: 3, open: 4 }, desc: 'Rolling sunny fields of flowers, hares and buzzing bees.' },
+  { id: 'caves', name: 'Echoing Caves', from: ['reedmouth'], to: ['fernwick'], floors: 3, lvl: [16, 20], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'meadows', desc: 'Dark caves that echo every step. Mind the bats.' },
+  { id: 'riverbank', name: 'Misty Riverbank', from: ['fernwick'], to: ['mossgate'], floors: 3, lvl: [21, 25], layouts: { stack: 3, open: 4 }, desc: "A misty river's edge, loud with frogs and playful otters." },
+  { id: 'crags', name: 'Craggy Mountains', from: ['fernwick'], to: ['mossgate'], floors: 4, lvl: [26, 30], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'riverbank', desc: 'Steep rocky peaks ruled by stubborn goats and rams.' },
+  { id: 'grotto', name: 'Mushroom Grotto', from: ['mossgate'], to: ['sporehollow'], floors: 4, lvl: [31, 35], layouts: { stack: 4, zigzag: 3, open: 1 }, desc: 'A damp grotto of giant toadstools and drifting spores.' },
+  { id: 'ruins', name: 'Sunken Ruins', from: ['mossgate'], to: ['sporehollow'], floors: 4, lvl: [36, 40], layouts: { stack: 3, open: 4 }, next: 'grotto', desc: 'The sunken halls of an old kingdom, guarded still.' },
+  { id: 'dreamwood', name: 'Dreamwood', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [41, 45], layouts: { stack: 4, zigzag: 2, open: 2 }, desc: 'A twilight wood where moths and fox spirits drift.' },
+  { id: 'caverns', name: 'Crystal Caverns', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [46, 50], layouts: { stack: 3, open: 4 }, next: 'dreamwood', desc: 'Glittering caverns of crystal, home to living stone.' },
+  { id: 'tidepools', name: 'Tide Pools', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [51, 55], layouts: { stack: 2, open: 5 }, desc: 'Shallow rock pools aglow with drifting jellyfish.' },
+  { id: 'clockwork', name: 'Clockwork Spire', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [56, 60], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'tidepools', desc: 'A ticking tower of gears, wound tight with windup soldiers.' },
   // Banneret Keep's two ways up: the first fork in the climb
-  { id: 'oldkeep', name: 'Old Keep', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [61, 65], layouts: { stack: 4, zigzag: 3, open: 1 } },
-  { id: 'mansion', name: 'Haunted Mansion', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [66, 70], layouts: { stack: 3, zigzag: 2, open: 2 }, next: 'oldkeep' },
-  { id: 'chapel', name: 'Chapel Spire', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [61, 65], layouts: { stack: 5, zigzag: 3 } },
-  { id: 'skyreef', name: 'Sky Reef', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [66, 70], layouts: { stack: 2, open: 5 }, next: 'chapel' },
+  { id: 'oldkeep', name: 'Old Keep', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [61, 65], layouts: { stack: 4, zigzag: 3, open: 1 }, desc: 'The crumbling old keep, still patrolled by armored knights.' },
+  { id: 'mansion', name: 'Haunted Mansion', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [66, 70], layouts: { stack: 3, zigzag: 2, open: 2 }, next: 'oldkeep', desc: 'A haunted manor of flickering candles and stitched dolls.' },
+  { id: 'chapel', name: 'Chapel Spire', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [61, 65], layouts: { stack: 5, zigzag: 3 }, desc: 'A tall chapel tower where stone gargoyles keep watch.' },
+  { id: 'skyreef', name: 'Sky Reef', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [66, 70], layouts: { stack: 2, open: 5 }, next: 'chapel', desc: 'A reef adrift in the sky, where rays glide on the storm.' },
 ];
 
 const TOWN_BY_ID = new Map(TOWNS.map((t) => [t.id, t]));
