@@ -3,6 +3,7 @@ import { tinyText } from './tinyfont';
 import { ARCHER_H } from './archer';
 import { drawLayered } from './layered';
 import { gear } from './gear';
+import { game } from './state';
 import { blinking } from './emotes';
 import { SELF } from './chat';
 import { BODY_NAMES, EYES, HAIR_COLS, HAT_NAMES, OUTFITS, SKINS, STYLE_NAMES, type Look } from './look';
@@ -58,6 +59,6 @@ const PREVIEW_SCALE = 2;
 function drawPreview(l: Look, cx: number, feet: number): void {
   const k = PREVIEW_SCALE, now = performance.now();
   ctx.imageSmoothingEnabled = false;
-  const { img, left, top } = drawLayered(l, now / 1000, 'idle', undefined, undefined, blinking(SELF, now), gear.weapon?.name);
+  const { img, left, top } = drawLayered(l, now / 1000, 'idle', undefined, undefined, blinking(SELF, game.time * 1000), gear.weapon?.name); // the blink shares the world sprite's clock (#1615)
   ctx.drawImage(img, Math.round(cx + left * k), feet + top * k, img.width * k, img.height * k);
 }

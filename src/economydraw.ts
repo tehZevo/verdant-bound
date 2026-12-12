@@ -36,14 +36,15 @@ export const fadeAlpha = (t: number): number =>
   t >= FADE_T ? 1 : 0.25 + 0.75 * Math.abs(Math.sin((Math.PI * t) / FADE_CYCLE));
 
 /** A slow 2px bob, each drop in its own phase (so a row of them doesn't
- *  breathe as one). Every landed drop floats this way, coin pile or loot. */
-export const bob = (x: number, now = performance.now() / 1000): number =>
+ *  breathe as one). Every landed drop floats this way, coin pile or loot.
+ *  The world's clock by default: the bob holds still with the world (#1615). */
+export const bob = (x: number, now = game.time): number =>
   Math.round((Math.sin(now * 2.2 + x * 0.37) - 1) * 1.5);
 
 /** A coin pile: 1-3 stacked coins by value. Landed piles bob slowly up and
  *  down; a pile fades out over its last seconds; picked-up piles fly into you. */
 export function drawCoins(): void {
-  const now = performance.now() / 1000;
+  const now = game.time; // the world's clock (#1615)
   for (const c of drops) {
     ctx.globalAlpha = fadeAlpha(c.t);
     pile(c.x, c.y + (c.landed ? bob(c.x, now) : 0), c.v);
@@ -146,7 +147,7 @@ export function nameLines(name: string): string[] {
 function npcSprite(n: Npc, near: boolean): ReturnType<typeof art> {
   const look = n.look ?? (n.kind === 'sage' ? sageFor(hereSage()!) : n.kind);
   return n.kind === 'board' ? art('npc/board')
-    : art(`npc/${look}/${npcFrame(performance.now() / 1000, near, (n.x * 0.37) % 4)}`);
+    : art(`npc/${look}/${npcFrame(game.time, near, (n.x * 0.37) % 4)}`); // the world's clock (#1615)
 }
 
 /** The pet keeper's food bowl (#1130), on the ground by their left foot (the
