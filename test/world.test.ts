@@ -1204,7 +1204,7 @@ describe('minimap', () => {
   });
 
   it('town NPCs show as dots (#1648)', () => {
-    gotoPlace(START);
+    gotoPlace({ town: 'saltwick' }); // a town with folk in the open: a rest keeps none (#1640)
     const npcs = game.floor.npcs ?? [];
     expect(npcs.length).toBeGreaterThan(0);
     const c = runtime.ctx as { fillStyle: string; fillRect?: (x: number, y: number, w: number, h: number) => void };

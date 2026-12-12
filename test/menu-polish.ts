@@ -346,9 +346,11 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
   stylistTap(2, 2, 320, 180);
   check('tapping outside the window closes it', !stylist.open);
   menu.open = false;
-  // the town stylist keeps a salon (#1713): its door leads in to her
-  let townN = 1; while (gotoPlace(climb(townN)), !game.floor.town) townN++;
+  // the town stylist keeps a salon (#1713): its door leads in to her; a rest keeps none (#1640)
+  const isRest = (): boolean => !!TOWNS.find((t) => t.name === placeName(game.floor.place))?.rest;
+  let townN = 1; while (gotoPlace(climb(townN)), !game.floor.town || isRest()) townN++;
   const town = placeName(game.floor.place);
+  const townPlace = game.floor.place;
   const salonDoor = game.floor.portals.find((q) => 'room' in q.to && q.to.room === 'salon');
   check('towns have a salon door', !!salonDoor);
   gotoPlace(salonDoor!.to);
@@ -387,7 +389,7 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
     if (!offers.length || !offers.every((o) => want.has(o.mob) && o.exp > 0 && o.coins > 0)) { check(`${a.town} posts quests for the areas above`, false, offers.map((o) => o.mob).join(',')); break; }
   }
   check('every full town has a quest board clear of portals, ladders and ropes', true);
-  gotoPlace(START);
+  gotoPlace(townPlace);
   const boardNpc = game.floor.npcs!.find((n) => n.kind === 'board')!;
   player.x = boardNpc.x; player.y = boardNpc.y - player.h; player.vy = 0; player.onGround = true; player.climb = null;
   tap('up');
