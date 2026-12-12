@@ -1,6 +1,6 @@
 import { ctx } from './canvas';
 import { game } from './state';
-import { tinyText } from './tinyfont';
+import { TINY_H, tinyText } from './tinyfont';
 import { art } from './artsheets';
 import { wallet } from './economy';
 import { seatHeight } from './chairart';
@@ -20,14 +20,15 @@ export function drawChair(kind: ChairKind, x: number, feet: number, face: number
   ctx.drawImage(s, Math.round(x) - s.width / 2, Math.round(feet) - s.height);
 }
 
-/** The chair merchant's window (screen space): the five chairs, cheapest
+/** The chair merchant's window (screen space): the six chairs, cheapest
  *  first, with their prices (OWNED on one you have, YOURS on the one you carry).
- *  Tiny font (#1461); the rows keep their sprite-driven pitch and the text
- *  centres inside each. */
+ *  Tiny font (#1461); the rows keep their sprite-driven pitch (the tallest
+ *  chair, the throne, and a hair of floor: six rows still fit the 180px
+ *  view) and the text centres inside each. */
 export function drawChairShop(): void {
   const { w, h } = game.view;
   ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
-  const ROW = 26, bw = 184, bh = 40 + CHAIR_LIST.length * ROW;
+  const ROW = 23, bw = 184, bh = 40 + CHAIR_LIST.length * ROW;
   const bx = Math.round((w - bw) / 2), by = Math.round((h - bh) / 2);
   ctx.fillStyle = '#101a2e'; ctx.fillRect(bx, by, bw, bh);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
@@ -37,11 +38,11 @@ export function drawChairShop(): void {
     const y = by + 18 + i * ROW, def = CHAIR_KINDS[kind];
     if (chairShop.sel === i) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 0.5, bw - 9, ROW - 1); }
     // each chair stands on the row's floor (the throne just fits)
-    const s = art(`chair/${kind}`);
-    ctx.drawImage(s, bx + 8, y + ROW - 3 - s.height);
-    tinyText(ctx, def.name, bx + 30, y + 10, HI, 'left');
+    const s = art(`chair/${kind}`), textY = y + Math.floor((ROW - TINY_H) / 2);
+    ctx.drawImage(s, bx + 8, y + ROW - 2 - s.height);
+    tinyText(ctx, def.name, bx + 30, textY, HI, 'left');
     const mine = chair.owned.includes(kind), active = chair.kind === kind;
-    tinyText(ctx, active ? 'YOURS' : mine ? 'OWNED' : `${def.price}G`, bx + bw - 9, y + 10, mine ? MINE : wallet.coins >= def.price ? GOLD : POOR, 'right');
+    tinyText(ctx, active ? 'YOURS' : mine ? 'OWNED' : `${def.price}G`, bx + bw - 9, textY, mine ? MINE : wallet.coins >= def.price ? GOLD : POOR, 'right');
   });
   const sel = CHAIR_LIST[chairShop.sel];
   if (chair.kind === sel) tinyText(ctx, 'F TO SIT', w / 2, by + bh - 18, DIM, 'center');

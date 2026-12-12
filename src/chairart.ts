@@ -2,7 +2,7 @@ import { fillRect, newGrid, type Grid } from './grid';
 
 /* ============================================================
    CHAIR ART
-   The five chairs the chair merchant sells (chairs.ts). Each is a
+   The six chairs the chair merchant sells (chairs.ts). Each is a
    16px-wide grid, seen side on with its back to the left (the archer
    faces right sitting on it, and both are mirrored together when she
    faces left). Column 8 sits under her middle, the bottom row on the
@@ -11,7 +11,7 @@ import { fillRect, newGrid, type Grid } from './grid';
    scenery (artsheets.ts: chair/<kind>).
    ============================================================ */
 
-export const CHAIR_LIST = ['stool', 'wooden', 'armchair', 'throne', 'porcelain'] as const;
+export const CHAIR_LIST = ['stool', 'wooden', 'armchair', 'throne', 'rocket', 'porcelain'] as const;
 export type ChairKind = typeof CHAIR_LIST[number];
 
 const OUT = '#0d1424';
@@ -93,6 +93,29 @@ const THRONE = [
   'oooooo....oooooo',
 ];
 
+/* The Rocket Lawnchair (#1550): a folding aluminium lawn chair in green and
+   white webbing, a red-nosed rocket strapped up its back, lit. */
+const ROCKET = [
+  '.oo.............',
+  'orro............',
+  'orRo............',
+  'owWoooo.........',
+  'owWoAAo.........',
+  'owWoggo.........',
+  'owWoyyo.........',
+  'osssggo.........',
+  'owWoyyo.........',
+  'owWoggo.........',
+  'owWoyyoooooooooo',
+  'osssggyggyyggyAo',
+  'rwWrAAAAAAAAAAAo',
+  'rRRr..oAo...oAo.',
+  'oooo..oAo...oAo.',
+  '.FF...oAo...oAo.',
+  'FffF..oAo...oAo.',
+  '.FF...ooo...ooo.',
+];
+
 /* The Porcelain Throne: a white toilet, its lid up against the tank (with a
    chrome flush lever), the seat over a bowl that narrows to its pedestal. */
 const PORCELAIN = [
@@ -119,6 +142,10 @@ const ART: Record<ChairKind, { rows: string[]; pal: Record<string, string> }> = 
   wooden: { rows: WOODEN, pal: { w: '#b0783e', W: '#7a4e26' } },
   armchair: { rows: ARMCHAIR, pal: { r: '#c8404a', R: '#8a2a34', y: '#ffd166', W: '#5e3b1f' } },
   throne: { rows: THRONE, pal: { g: '#ffd166', G: '#c9952f', r: '#b8303e', R: '#7a1e2a', e: '#ff5a6e' } },
+  rocket: {
+    rows: ROCKET,
+    pal: { r: '#e04848', R: '#a02a34', w: '#eef2f8', W: '#b0b8c8', A: '#c8d0dc', g: '#4ab86a', y: '#f4f0e0', s: '#5e3b1f', f: '#ffd166', F: '#ff8a2a' },
+  },
   porcelain: { rows: PORCELAIN, pal: { w: '#f4f6fb', W: '#c3ccdc', s: '#8e9ab0', c: '#7f97b4' } },
 };
 
