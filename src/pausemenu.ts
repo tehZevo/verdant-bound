@@ -483,6 +483,11 @@ export function itemNumber(item: Item): string {
   return `LV ${item.gear.lvl} ${item.gear.kind.toUpperCase()}`;
 }
 
+/** The number line's colour: a piece's `LV` line reads in the warning colour
+ *  while the player is under the piece's level (#1728). */
+export const itemNumberColour = (item: Item): string =>
+  item.what === 'gear' && player.level < item.gear.lvl ? WORSE : HI;
+
 /** The change against the piece you wear in that slot (bare skin counts 0). */
 export const itemDelta = (item: Item): number =>
   item.what === 'gear' ? Math.round(statOf(item.gear) - (gear[item.gear.kind] ? statOf(gear[item.gear.kind]!) : 0)) : 0;
@@ -544,7 +549,7 @@ function drawInfo(m: PauseMenu): void {
   ctx.fillStyle = '#2e3d57'; ctx.fillRect(p.x + 2, y - 5, p.w - 4, 1);
   if (!sel) { tinyText(ctx, 'NOTHING SELECTED', p.x + 4, y + 2, FAINT, 'left'); return; }
   tinyText(ctx, rowName(sel), p.x + 4, y + 2, HI, 'left');
-  tinyText(ctx, itemNumber(sel), p.x + 4, y + 12, HI, 'left');
+  tinyText(ctx, itemNumber(sel), p.x + 4, y + 12, itemNumberColour(sel), 'left');
   if (sel.what === 'gear') {
     // its number, then the change against what you wear in its colour
     const stat = gearStat(sel.gear) + ' ', d = itemDelta(sel);
