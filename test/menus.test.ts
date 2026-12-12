@@ -1054,12 +1054,12 @@ describe('skills screen', () => {
 
   it('the Windrunner tab lists its actives first, then its passives', () => {
     // the 4th job's skills are on their own tab, not here
-    expect(tabSkills(2)).toEqual(['talon-dive', 'skyward-assault', 'ember-rain', 'aqua-barrier', 'haste']);
+    expect(tabSkills(2)).toEqual(['talon-dive', 'skyward-assault', 'ember-rain', 'aqua-barrier', 'haste', 'quick-toss']);
   });
 
   it('passives are spread evenly across the jobs, and hidden Kindling stays in the data', () => {
     const passives = JOBS.map((_, i) => tabSkills(i).filter((k) => SKILLS[k].passive).length);
-    expect(passives).toEqual([1, 3, 2, 3]);
+    expect(passives).toEqual([1, 3, 3, 3]);
     expect(SKILLS.kindling.hidden).toBe(true);
     expect(JOBS.flatMap((_, i) => tabSkills(i))).not.toContain('kindling');
   });

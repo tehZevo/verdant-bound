@@ -225,6 +225,12 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   'haste': { id: 'haste', name: 'Haste', job: 3, passive: true,
         cd: 0, mp: 0, dmg: 0, bonus: 0.2,
         desc: 'Attack speed up (shorter use time, not cooldowns)' },
+  // Frees the ground W from the rush (#1625): with no rush to link off, W
+  // throws its own toss first, then fires (see skills.gate).
+  'quick-toss': { id: 'quick-toss', name: 'Quick Toss', job: 3, passive: true,
+        requires: 'rush-toss',
+        cd: 0, mp: 0, dmg: 0,
+        desc: 'Ground W without a rush first: it tosses the enemies ahead, then fires' },
   'bolt-flurry': { id: 'bolt-flurry', key: 'z', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'trefoil-tempest'], upgrades: 'double-shot', name: 'Bolt Flurry', job: 4,
        cd: 0, use: 0.2, delay: 0.3, mp: 80, dmg: 160, hits: 4, targets: 6,
        desc: 'Multi-arrow burst that stuns, +30% vs burning' },
@@ -282,7 +288,8 @@ export const SKILL_BAR: { label: string; skill: SkillKey }[] = SKILL_ORDER
 /** The skills Overdraw drives harder and cools down slower. */
 export const OVERDRAW_SKILLS: SkillKey[] = ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'cyclone-sweep'];
 
-/** Skills that only work as a link (off Rush Toss and the other launchers). */
+/** Skills that only work as a link (off Rush Toss and the other launchers),
+ *  unless Quick Toss throws their toss for them on the ground. */
 export const LINKED_SKILLS: SkillKey[] = ['rising-arrows', 'skyward-assault'];
 
 /** The old terse key codes (pre-slug), mapped to their current slug, so saves
