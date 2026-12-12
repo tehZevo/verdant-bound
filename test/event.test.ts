@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { arena, dummy, memoryStorage, step } from './helpers';
+import { arena, dummy, memoryStorage, step, tap } from './helpers';
 import { christmasOn, mobLook, SNOWFLAKE, SNOW_PRICE, xmas } from '../src/event';
-import { buy, resetWallet, shopStock, wallet } from '../src/economy';
+import { buy, resetWallet, shop, shopStock, wallet } from '../src/economy';
 import { gear, gearDrops, takeGear } from '../src/gear';
 import { inventory } from '../src/inventory';
 import { killMob } from '../src/combat';
 import { clearSave, load, save } from '../src/save';
-import { game, gotoPlace } from '../src/state';
+import { game, gotoPlace, player } from '../src/state';
 import { mobAnim } from '../src/sprites';
 import { floorOverlaps } from '../src/overlap';
 import { cleanPlace, mobLevel, placeKey } from '../src/world';
@@ -395,6 +395,25 @@ describe('Christmas follow-ups (#1677)', () => {
       expect(buy(row())).toBe(true);
       expect(wallet.snow).toBe(0);
       expect(myLook().hat).toBe(EVENT_HAT);
+    });
+
+    it('once bought, its row greys out as OWNED and Z will not buy it again (#1726)', () => {
+      wallet.snow = 100;
+      buy(row()); // bought: yours for good
+      setMyLook({ ...myLook(), hat: 0 }); // take it off: owned, not worn
+      const santa = game.floor.npcs!.find((n) => n.name === 'SANTA')!;
+      player.x = santa.x; player.y = santa.y - player.h; player.vy = 0;
+      player.onGround = true; player.climb = null;
+      tap('up'); // open Santa's shop
+      expect(shop.open).toBe(true);
+      shop.sel = shopStock().findIndex((r) => r.hat === EVENT_HAT);
+      wallet.snow = 50;
+      tap('z');
+      expect(shop.qtyOpen).toBe(false); // the owned row is not for sale
+      expect(wallet.snow).toBe(50);
+      expect(myLook().hat).toBe(0); // and Z does not put it back on
+      tap('escape');
+      shop.sel = 0;
     });
 
     it('no stylist offers it until you have bought it', () => {

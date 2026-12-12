@@ -546,18 +546,23 @@ export function resetStatPoints(): boolean {
   return true;
 }
 
-/** Buy one of the row's item; false if you can't afford it or can't carry more. */
+/** Is this a hat row you have already bought (#1726): the shop shows it greyed
+ *  out as yours and no longer sells it — a stylist puts it back on. */
+export const hatOwned = (row: ShopRow): boolean =>
+  row.hat !== undefined && isUnlocked('hat', row.hat, myLook().body);
+
 /** Can you pay for a row: its price in coins, or in snowflakes (#1580). A hat
  *  you have already bought is yours to put on for nothing (#1677). */
 export const affords = (row: ShopRow): boolean =>
-  (row.snow ? wallet.snow : wallet.coins) >= (row.hat !== undefined && isUnlocked('hat', row.hat, myLook().body) ? 0 : row.price);
+  (row.snow ? wallet.snow : wallet.coins) >= (hatOwned(row) ? 0 : row.price);
 
+/** Buy one of the row's item; false if you can't afford it or can't carry more. */
 export function buy(row: ShopRow): boolean {
   if (!affords(row)) return false;
   // Santa's jolly hat (#1677): pay in snowflakes, put it on, and it is yours
   // for good — every stylist offers it from then on, for nothing.
   if (row.hat !== undefined) {
-    wallet.snow -= isUnlocked('hat', row.hat, myLook().body) ? 0 : row.price;
+    wallet.snow -= hatOwned(row) ? 0 : row.price;
     setMyLook({ ...myLook(), hat: row.hat });
     unlockHat(row.hat);
     sfx.coin();
@@ -711,13 +716,14 @@ export function qtyMax(row: ShopRow): number {
 
 /** Z on a row opens its quantity dialog (#1516): the two-digit count starts
  *  at 01, bounded by the row's own caps (see qtyMax). On the buy side, a row
- *  you cannot afford a single one of plays the back-out sound instead (#1663).
+ *  you cannot afford a single one of plays the back-out sound instead (#1663),
+ *  and a hat you have already bought is not for sale at all (#1726).
  *  Gear on the sell side skips the pointless x1 dialog and asks the confirm
  *  dialog instead (#1718). */
 function openQty(): void {
   const row = shopRows()[shop.sel];
   if (!row) return;
-  if (!shop.selling && !affords(row)) { sfx.cancel(); return; }
+  if (!shop.selling && (hatOwned(row) || !affords(row))) { sfx.cancel(); return; }
   if (shop.selling && row.item) { sfx.confirm(); sellRow(row); return; }
   shop.qty = 1;
   shop.qtyOpen = true;
