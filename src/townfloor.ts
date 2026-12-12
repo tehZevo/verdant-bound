@@ -96,15 +96,18 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
     // (columns 21-28) the sage, in the town that has one. The shop's door
     // stands at column 13, between the upper ladder's foot (column 11) and the
     // rope, clear of the ends of both climbs.
-    const west = level(8, 8, 1);
+    // the west deck reaches two columns further left (#1670): the shop's facade
+    // keeps its place on the deck's right, and the second storey over the deck's
+    // left stands clear of it, its ladder beside the facade, not across it
+    const west = level(6, 10, 1);
     ladder(8, west.top, G); rope(15, west.top, G);
     shop(at(13), west.top); deco('flowers', at(10) + 6, west.top);
-    // the loft plan's loft goes over the west deck's right side (built second, so it's level 2)
+    // the loft plan's loft goes over the west deck's left side (built second, so it's level 2)
     let loftTop = 0;
     if (plan === 'loft') {
-      const loft = level(11, 5, 2);
-      ladder(11, loft.top, west.top);
-      deco('lamp', at(15) + 4, loft.top);
+      const loft = level(6, 5, 2);
+      ladder(10, loft.top, west.top);
+      deco('lamp', at(10) - 4, loft.top);
       loftTop = loft.top;
     }
     const east = level(21, 8, 1, 1);
@@ -115,15 +118,15 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
     npc('board', at(5) + T / 2, G); salon(at(18) + T / 2, G); npc('pets', at(30) - T / 2, G);
     deco('lamp', at(6) - T / 2, G); deco('lamp', at(31) + T / 2, G);
     deco('bench', at(24), G); deco('crate', at(12) + 4, G);
-    npc('chairs', at(9) + 6, west.top);
-    if (plan === 'loft') return { x: at(14), y: loftTop };
+    npc('chairs', at(11) + 4, west.top);
+    if (plan === 'loft') return { x: at(8), y: loftTop };
     // the plaza's own 2nd storey: a balcony over the west deck's left columns,
     // and the way down on the east deck between its ladder and rope
-    const balcony = level(8, 5, 2);
+    const balcony = level(6, 5, 2);
     // off the ground ladder's column: two ladders stacked in one column read
     // as one long climb (#1520)
-    ladder(11, balcony.top, west.top);
-    deco('lamp', at(12) - 4, balcony.top); deco('flowers', at(9) + 4, balcony.top);
+    ladder(10, balcony.top, west.top);
+    deco('lamp', at(10) - 4, balcony.top); deco('flowers', at(8) + 4, balcony.top);
     return { x: at(24) + T / 2, y: east.top };
   }
   if (plan === 'market') {
@@ -217,14 +220,17 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
     // that humps in the middle. Profiles written out (no widening), so every
     // piece below stands on a flat column, never a slope.
     // the terraces' steps are 3 columns long, so the houses sit on a level, not a stair
-    shaped(4, '111' + '2'.repeat(7) + '111', up(1), 13);  // cols 4-16: top 7-13
+    // the shop's terrace carries the whole 64px facade on its flat (#1670), so
+    // its high run reaches two columns further right; the bridge stands a tile
+    // above the facade's roof and its ladder drops clear of the shop
+    shaped(4, '111' + '2'.repeat(9) + '111', up(1), 15);  // cols 4-18: top 7-15
     shaped(20, '111' + '2'.repeat(6) + '111', up(1), 12); // cols 20-31: top 23-28
-    shaped(9, '111u2222d111', up(6), 18);                 // cols 9-26: flat 9-11, 16-19, 24-26
-    ladder(11, up(6), up(2)); rope(26, up(6), up(2));
+    shaped(9, '111u2222d111', up(7), 18);                 // cols 9-26: flat 9-11, 16-19, 24-26
+    ladder(16, up(7), up(2)); rope(26, up(7), up(2));
     shop(at(12) + 4, up(2)); npc('chairs', at(27) + 4, up(2));
-    deco('house', at(8) + 4, up(2)); deco('flowers', at(15), up(1));
+    deco('house', at(8) + 4, up(2)); deco('flowers', at(17), up(1));
     deco('house', at(24) + 4, up(2), true); deco('awning', at(27) + 4, up(2), true); deco('crate', at(30), up(1));
-    deco('lamp', at(9), up(6)); deco('banner', at(17) + 8, up(7)); deco('lamp', at(25) - 2, up(6));
+    deco('lamp', at(18), up(7)); deco('banner', at(17) + 8, up(8)); deco('lamp', at(25) - 2, up(7));
     deco('well', at(18), G);
     return { x: 0, y: G };
   }
