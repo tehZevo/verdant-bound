@@ -8,7 +8,7 @@ import { deathPose, DEATH_T, ghostRise, getPlayerDeath, PLAYER_DEATH_T, tombDrop
 import { bakeDeathSheet, deathFrame, loadedDeathSheet } from './deathsheet';
 import { ctx } from './canvas';
 import { game, player } from './state';
-import { bubbleUp, NUM_GAP } from './combat';
+import { baseAttack, bubbleUp, NUM_GAP } from './combat';
 import { mobFrame } from './mobanim';
 import { spawnAlpha } from './mobai';
 import { lunge, mobAnim } from './sprites';
@@ -109,14 +109,19 @@ function drawDummy(m: Mob): void {
 /** A DPS reading as the meter prints it: 12.4K/S · 8.2S. */
 export const fmtDps = (r: DpsRead): string => `${fmtNum(r.dps)}/S · ${r.len.toFixed(1)}S`;
 
+/** The same reading as a % of your attack per second (#1705): 30 damage/s at
+ *  100 attack reads 30%/S. */
+export const fmtDpsPct = (r: DpsRead): string => `${fmtNum((r.dps / baseAttack()) * 100)}%/S`;
+
 /** The training dummy's DPS meter, to its left (it stands against the right
- *  wall): the current combo's reading, with LAST and BEST under it. Tiny
- *  font (#1545). */
+ *  wall): the current combo's reading as a % of your attack over the raw
+ *  reading, with LAST and BEST under it. Tiny font (#1545, #1705). */
 export function drawDummyDps(m: Mob): void {
   const meter = m.dps;
   if (!m.training || !meter) return;
   const x = Math.round(m.x - m.w / 2 - 4);
-  const lines: [string, string][] = [[fmtDps(dpsNow(meter)), '#ffffff']];
+  const now = dpsNow(meter);
+  const lines: [string, string][] = [[fmtDpsPct(now), '#ffffff'], [fmtDps(now), '#ffffff']];
   if (meter.last) lines.push([`LAST ${fmtDps(meter.last)}`, '#c8c8c8']);
   if (meter.best) lines.push([`BEST ${fmtDps(meter.best)}`, '#ffd166']);
   labelShadow(ctx);
