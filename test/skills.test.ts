@@ -125,7 +125,7 @@ describe('Double Shot (Z)', () => {
     // a whiff is a single arrow flying out across the range, not a volley
     expect(game.shots.length).toBe(1);
     expect(game.shots[0].t).toBeGreaterThan(0); // and it has the range to fly
-    expect(game.fx.some((f) => f.type === 'muzzle')).toBe(true);
+    expect(game.fx.some((f) => f.type === 'shotLaunch')).toBe(true);
   });
 
   it('a whiff flies only as far as the shot can hit', () => {
@@ -1830,5 +1830,67 @@ describe('landing keeps momentum, locks Jump', () => {
     expect(player.onGround).toBe(false);
     expect(player.vy).toBeLessThan(0);
     release();
+  });
+});
+
+describe('Launch flashes (#1402)', () => {
+  /** Every launch flash of this kind shown over the next second. */
+  function flashesOverASecond(type: string): number {
+    const seen = new Set<object>();
+    for (let i = 0; i < Math.ceil(1 / P.STEP); i++) {
+      step(1);
+      for (const f of game.fx) if (f.type === type) seen.add(f);
+    }
+    return seen.size;
+  }
+
+  it('Double Shot flashes 2 shots out of her repeaters', () => {
+    learn(1);
+    dummy(140);
+    game.fx.length = 0;
+    tap('z');
+    expect(flashesOverASecond('shotLaunch')).toBe(2);
+  });
+
+  it('Double Shot still flashes 2 shots with Twin Echoes', () => {
+    learn(70, 'double-shot', 'twin-echoes');
+    dummy(140);
+    game.fx.length = 0;
+    tap('z');
+    expect(flashesOverASecond('shotLaunch')).toBe(2);
+  });
+
+  it('Bolt Flurry flashes 4 shots, Twin Echoes or not', () => {
+    learn(70, 'bolt-flurry', 'twin-echoes');
+    dummy(140);
+    game.fx.length = 0;
+    tap('z');
+    expect(flashesOverASecond('boltLaunch')).toBe(4);
+  });
+
+  it('a launch flash rides her muzzle as she moves', () => {
+    learn(70, 'bolt-flurry');
+    dummy(140);
+    game.fx.length = 0;
+    tap('z');
+    step(1);
+    const flash = game.fx.find((f) => f.type === 'boltLaunch');
+    const before = flash!.x;
+    player.x += 10;
+    step(1);
+    expect(flash!.x).toBe(before + 10);
+  });
+
+  it('a launched bolt homes toward its target\'s height', () => {
+    learn(70, 'bolt-flurry');
+    const m = dummy(200);
+    game.shots.length = 0;
+    tap('z');
+    step(1);
+    m.y -= 30; // the target jumps above her muzzle mid-flight
+    const bolt = game.shots[0];
+    const startY = bolt.y;
+    step(3);
+    expect(bolt.y).toBeLessThan(startY);
   });
 });

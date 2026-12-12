@@ -3,6 +3,8 @@
     "hit": {"file":"fx/hit.png","w":31,"h":31,"frames":6,"x":15.5,"y":15.5},
     "crit": {"file":"fx/crit.png","w":41,"h":41,"frames":6,"x":20.5,"y":20.5},
     "muzzle": {"file":"fx/muzzle.png","w":22,"h":18,"frames":6,"x":1,"y":9},
+    "shotLaunch": {"file":"fx/shotLaunch.png","w":30,"h":11,"frames":5,"x":1,"y":5},
+    "boltLaunch": {"file":"fx/boltLaunch.png","w":30,"h":11,"frames":5,"x":1,"y":5},
     "arrow": {"file":"fx/arrow.png","w":26,"h":7,"frames":1,"x":24,"y":3.5},
     "strike": {"file":"fx/strike.png","w":34,"h":9,"frames":1,"x":32,"y":4.5},
     "crystal-tide": {"file":"fx/crystal-tide.png","w":160,"h":96,"frames":14,"x":6,"y":72},

@@ -28,7 +28,7 @@ import type { Mob, ShotSprite, SkillKey, SkillRank } from './types';
 type Cast = (r: SkillRank) => void;
 
 /** The bow's muzzle, px ahead of her centre (and down from her top). */
-const MUZZLE_X = 8, MUZZLE_Y = 13;
+export const MUZZLE_X = 8, MUZZLE_Y = 13;
 /** How far past the muzzle a shot's tip starts (#1309): far enough that its
  *  trail (the sheet's tip origin is the trail's length) ends at her front edge
  *  instead of poking out from behind her body (shots draw under her). */
@@ -43,13 +43,26 @@ function strikes(n: number, fire: (i: number) => void): void {
   for (let i = 1; i < n; i++) later(i * NUM_GAP, () => fire(i));
 }
 
+/** Where her bow's muzzle is now, facing `face`. */
+const muzzleAt = (face: number): { x: number; y: number } => ({ x: player.x + face * MUZZLE_X, y: player.y + MUZZLE_Y });
+
+/** A strike's launch (#1402): one bolt flashing out of her repeater, riding
+ *  her muzzle as she moves, so a volley shows its own number of shots. */
+function launchFlash(type: 'shotLaunch' | 'boltLaunch', face: number): void {
+  const at = muzzleAt(face);
+  game.fx.push({ type, x: at.x, y: at.y, t: FX_DUR[type], face, bow: true });
+}
+
+/** A launched arrow homes on its target's height as it flies (#1402). */
+const homeOn = (m: Mob | undefined): (() => number) | undefined => m && ((): number => m.y + m.h / 2);
+
 /** Quick Shot / Double Shot: draw the bow (a short windup), then release
  *  `n` strikes (Quick Shot's lone arrow, Double Shot's two bolts one after the
  *  other), each sending one arrow at each of the closest enemies, flying out
  *  at ARROW_V. Their hits carry the 1.3x bonus against burning enemies, like
  *  Bolt Flurry's (see burnBonus). Off a Skyward Assault hover it's a ground
  *  link, so it drops you (see links.ts). */
-const twinShot = (sprite: ShotSprite, n: number): Cast => (r) => {
+const twinShot = (sprite: ShotSprite, n: number, launch?: 'shotLaunch'): Cast => (r) => {
   endHover();
   pose('shoot', 'double-shot');
   const face = player.face;
@@ -68,11 +81,17 @@ const twinShot = (sprite: ShotSprite, n: number): Cast => (r) => {
     // rising one per NUM_GAP, as the later strikes arrive; the first of them
     // to land (the nearest) summons the cast's wind arrows.
     const ends: (Mob | undefined)[] = live.length ? live : [undefined];
+    // A launching cast's later strikes leave her muzzle wherever she is by then.
     strikes(n, (k) => {
       sfx.shoot();
+      if (launch) launchFlash(launch, face);
+      const at = muzzleAt(face);
       ends.forEach((m, i) => {
         const onHit = m && k === 0 ? (): void => { damage(m, r.dmg, { hits: shots, burnBonus: true }); if (i === 0) windArrows(face); } : undefined;
-        spawnArrow(mx, my, m ? m.x : mx + face * reach, onHit, { speed: P.ARROW_V, sprite, dir: face, lead: shotLead(sprite) });
+        spawnArrow(at.x, at.y, m ? m.x : mx + face * reach, onHit, {
+          speed: P.ARROW_V, sprite, dir: face, lead: shotLead(sprite),
+          noMuzzle: !!launch, homeY: launch ? homeOn(m) : undefined,
+        });
       });
     });
   });
@@ -340,8 +359,8 @@ function shellBarrage(r: SkillRank): void {
   // the box starts at the player and reaches 128px out in front of her (no gap);
   // it keeps its bottom 3/4, so the top quarter is cut off
   const tg = flurryBox().slice(0, r.targets);
-  const x0 = player.x + player.face * MUZZLE_X, y0 = player.y + MUZZLE_Y;
-  const aim = tg.length ? tg[0].x : x0 + player.face * 200, face = player.face;
+  const face = player.face, x0 = muzzleAt(face).x;
+  const aim = tg.length ? tg[0].x : x0 + face * 200;
   // the first strike lands the cast's hits on every target when it reaches the
   // nearest; the rest follow it in
   const onHit = tg.length
@@ -349,12 +368,16 @@ function shellBarrage(r: SkillRank): void {
     : undefined;
   strikes(FLURRY_STRIKES, (k) => {
     sfx.flurry();
-    spawnArrow(x0, y0, aim, k === 0 ? onHit : undefined, { speed: P.BOLT_V, sprite: 'stunBolt', dir: face, lead: shotLead('stunBolt') });
+    launchFlash('boltLaunch', face);
+    const at = muzzleAt(face);
+    spawnArrow(at.x, at.y, aim, k === 0 ? onHit : undefined, {
+      speed: P.BOLT_V, sprite: 'stunBolt', dir: face, lead: shotLead('stunBolt'), noMuzzle: true, homeY: homeOn(tg[0]),
+    });
   });
 }
 
 export const CASTS: Partial<Record<SkillKey, Cast>> = {
-  'quick-shot': twinShot('arrow', 1), 'double-shot': twinShot('strike', 2), 'feather-step': glide,
+  'quick-shot': twinShot('arrow', 1), 'double-shot': twinShot('strike', 2, 'shotLaunch'), 'feather-step': glide,
   'rush-toss': skyToss, 'electric-blitz': electricBlitz, 'talon-dive': airDive,
   'rising-arrows': skyfallVolley, 'skyward-assault': skyAssault, 'cyclone-sweep': midairSpin,
   'crystal-tide': crystalTide, 'ember-rain': plungingVolley,

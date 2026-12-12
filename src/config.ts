@@ -618,7 +618,7 @@ export const SCROLL_BONUS: Record<ScrollLine, number> = {
 export const FX_DUR: Record<Fx['type'], number> = {
   tracer: 0.14, levelUp: 1.1, jobUp: 1.6,
   'crystal-tide': 1.1, 'trefoil-tempest': 0.8, 'trefoil-tempest-air': 0.8, spin: SKILLS['cyclone-sweep'].use ?? P.USE_TIME,
-  muzzle: 0.18, hit: 0.24, crit: 0.28, rush: 0.4, swoosh: 0.2,
+  muzzle: 0.18, shotLaunch: 0.15, boltLaunch: 0.15, hit: 0.24, crit: 0.28, rush: 0.4, swoosh: 0.2,
   rain: 0.4, rainHit: 0.24, stunHit: 0.3, spirit: 0.3,
   skySwoosh: 0.2, diveHit: 0.24, crystalHit: 0.28, tempestHit: 0.24, skyHit: 0.24, spinHit: 0.24,
   emberHalo: 0.4, emberFan: 0.4, emberFlare: 0.3, burning: 0.5, climbRise: 0.3, diveWindup: 0.4, diveLand: 0.4,
