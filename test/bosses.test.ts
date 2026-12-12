@@ -379,6 +379,22 @@ describe('a boss carried by a rush', () => {
     }
     expect(sunk).toBeLessThan(1);
   });
+
+  it('left hovering over foreign ground, it hovers on that ground, not the world floor (#1674)', () => {
+    arena(20);
+    const plat = game.floor.platforms.find((p) => p.block !== undefined && !p.slope && !p.inner
+      && Math.abs(p.x - player.x) > 150)!;
+    const boss = dummy(player.x + 40);
+    boss.boss = { act: 'walk', t: 0, cd: 99, air: false };
+    boss.home = plat.x; boss.range = WORLD.w;
+    boss.w *= BOSS.SCALE; boss.h *= BOSS.SCALE;
+    boss.fly = true; // what a carried flyer does: its hover floor keeps it in the fight
+    // sunk a couple of px into the foreign block, as a carry across a step leaves it
+    boss.x = plat.x + 8; boss.y = plat.y - boss.h + 2; boss.vx = 0; boss.vy = 0; boss.airTime = 0;
+    player.x = boss.x; player.y = plat.y - player.h; player.onGround = true;
+    step(1);
+    expect(boss.y).toBe(plat.y - boss.h);
+  });
 });
 
 describe('the boss\'s ground', () => {
