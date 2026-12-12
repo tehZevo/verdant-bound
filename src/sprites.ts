@@ -101,12 +101,24 @@ function quadruped(s: Sprite, f: number, legs: [number, number], legY: number, l
   return up;
 }
 
+/** The pig standing or trotting: body lifted `up`, head lowered `nod`, eye open or `shut`. */
+function pig(s: Sprite, up: number, nod: number, shut: boolean): void {
+  px(s, 3, 4 - up, '#e79ac4', 16, 11);
+  px(s, 16, 6 - up + nod, '#d07fae', 5, 6);
+  px(s, 19, 7 - up + nod, shut ? '#d07fae' : '#ffffff', 1, 1);
+  if (nod) px(s, 20, 10 - up + nod, '#a85a88', 1, 1); // a nostril, snout to the dirt
+}
 function pigSprite(f: number): Sprite {
   const s = make(23, 18);
-  const up = quadruped(s, f, [5, 14], 15, 3, '#c56f9f');
-  px(s, 3, 4 - up, '#e79ac4', 16, 11);
-  px(s, 16, 6 - up, '#d07fae', 5, 6);
-  px(s, 19, 7 - up, '#ffffff', 1, 1);
+  pig(s, quadruped(s, f, [5, 14], 15, 3, '#c56f9f'), 0, false);
+  return s;
+}
+/** Idle, content: it roots, snout dipped to the dirt, roots deeper with its
+ *  eyes shut in bliss, then lifts its head again. */
+function pigIdle(i: number): Sprite {
+  const s = make(23, 18);
+  quadruped(s, 0, [5, 14], 15, 3, '#c56f9f');
+  pig(s, 0, [0, 2, 3, 0][i], i === 2);
   return s;
 }
 /** Hurt: legs braced apart, snout tossed up, eye shut, squealing. */
@@ -145,13 +157,27 @@ function wispHurt(): Sprite {
   return s;
 }
 
-function hogSprite(f: number): Sprite {
-  const s = make(26, 21);
-  const up = quadruped(s, f, [5, 16], 17, 4, '#5a6b80');
+/** The iron hog standing or trotting: body lifted `up` (negative: sagging),
+ *  head lowered `nod`, eye open, half-lidded or shut. */
+function hog(s: Sprite, up: number, nod: number, eye: 'open' | 'lidded' | 'shut'): void {
   px(s, 3, 4 - up, '#8fa2b8', 19, 13);
   px(s, 3, 4 - up, '#6f8096', 19, 3);
-  px(s, 19, 7 - up, '#5a6b80', 5, 6);
-  px(s, 22, 8 - up, '#ffffff', 1, 1);
+  px(s, 19, 7 - up + nod, '#5a6b80', 5, 6);
+  if (eye === 'open') px(s, 22, 8 - up + nod, '#ffffff', 1, 1);
+  else if (eye === 'lidded') px(s, 22, 8 - up + nod, '#c8d0dc', 1, 1);
+  else px(s, 21, 8 - up + nod, SHUT, 2, 1);
+}
+function hogSprite(f: number): Sprite {
+  const s = make(26, 21);
+  hog(s, quadruped(s, f, [5, 16], 17, 4, '#5a6b80'), 0, 'open');
+  return s;
+}
+/** Idle, drowsy: its eye droops, it sags on its legs with its head hung and
+ *  nods off, then jolts awake, head up. */
+function hogIdle(i: number): Sprite {
+  const s = make(26, 21);
+  quadruped(s, 0, [5, 16], 17, 4, '#5a6b80');
+  hog(s, [0, 0, -1, 0][i], [0, 1, 2, -1][i], (['open', 'lidded', 'shut', 'open'] as const)[i]);
   return s;
 }
 function hogHurt(): Sprite {
@@ -359,9 +385,9 @@ const artMob = (name: string, fps: number): MobAnim => {
 export const MOB_GEN: Record<string, () => MobAnim> = {
   'Garden Snail': () => anim(snailSprite, 4, 6, snailHurt, snailIdle),
   'Festive Snail': () => anim(festiveSprite, 4, 6, festiveHurt, festiveIdle),
-  'Boar': () => anim(pigSprite, 4, 9, pigHurt),
+  'Boar': () => anim(pigSprite, 4, 9, pigHurt, pigIdle),
   'Wisp': () => anim(wispSprite, 4, 8, wispHurt),
-  'Iron Hog': () => anim(hogSprite, 4, 7, hogHurt),
+  'Iron Hog': () => anim(hogSprite, 4, 7, hogHurt, hogIdle),
   'Enemy Crab': () => anim(crabSprite, 4, 7, crabHurt, crabIdle),
   'Hermit Crab': () => anim(hermitSprite, 4, 5, hermitHurt, hermitIdle),
   'Gull': () => anim(gullSprite, 4, 10, gullHurt),
