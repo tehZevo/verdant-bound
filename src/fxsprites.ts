@@ -254,6 +254,30 @@ function muzzleAnim(): FxSheet {
   });
 }
 
+/** Frames in a launch flash (launchAnim). */
+const LAUNCH_FRAMES = 5;
+
+/** Double Shot / Bolt Flurry launch (#1402): one bolt flashing out of her
+ *  repeater, one per strike, so a volley reads as its own number of shots.
+ *  The bolt shoots out from the muzzle, its trail thinning as it goes, and
+ *  fades on its own within the strike gap. Faces right; origin at the muzzle. */
+function launchAnim(glow: RampName, core: RampName): FxSheet {
+  const W = 30, H = 11, y = Math.floor(H / 2);
+  return anim(W, H, 1, y, LAUNCH_FRAMES, (L, f) => {
+    const R = rng(83 + f * 7);
+    const fade = f < 2 ? 1 : 1 - (f - 1) / LAUNCH_FRAMES;
+    const tip = 9 + f * 4.5, len = 8 + f * 1.5;
+    // a kick of light at the repeater as the bolt leaves it
+    if (f < 2) L.disc(core, 2 + f, y, 2.4 - f, 1.2);
+    L.line(glow, Math.max(1, tip - len - 6), y, tip - len, y, 0.1, 0.7, 0.5 * fade); // the trail
+    L.line(glow, tip - len, y, tip - 2, y, 0.3, 1.1, 1.15 * fade); // the shaft
+    L.line(core, tip - len * 0.5, y, tip - 3, y, 0.2, 1.5, 0.6 * fade); // its hot core
+    for (const s of [-1, 1]) L.line(glow, tip, y, tip - 3, y + s * 2, 0.5, 0.4, 1.1 * fade); // the barbs
+    L.disc(core, tip - 1, y, 0.9, 1.3 * fade);
+    if (f >= 1) L.spark(core, tip - 4 - R() * len, y + (R() < 0.5 ? -2 : 2), 0.8 * fade, f === 1);
+  });
+}
+
 /** Gale Stream muzzle: a small green gust ring snapping open at the bow,
  *  with leaf-like sparks spun off it. Faces right; origin at the muzzle. */
 function galeMuzzleAnim(): FxSheet {
@@ -1232,6 +1256,8 @@ export const FX_GEN: Record<string, () => FxSheet> = {
   hit: () => hitAnim(false, 'cyan'),
   crit: () => hitAnim(true, 'green'),
   muzzle: () => muzzleAnim(),
+  shotLaunch: () => launchAnim('cyan', 'teal'),
+  boltLaunch: () => launchAnim('green', 'lime'),
   arrow: () => arrowAnim(),
   strike: () => strikeAnim(),
   'crystal-tide': () => crystalTideAnim(),
