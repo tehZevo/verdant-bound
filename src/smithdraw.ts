@@ -1,0 +1,89 @@
+import { ctx } from './canvas';
+import { game } from './state';
+import { tinyText, tinyWidth } from './tinyfont';
+import { drawItemIcon } from './itemicons';
+import { drawQty } from './economydraw';
+import { POWDERS, SCROLL_TIERS } from './config';
+import { powderCount, scrollCount, trophyCount } from './inventory';
+import { meltPowder, meltYield, scrollCost, scrollsAffordable, smith, smithRows, type SmithRow, type SmithTab } from './blacksmith';
+import { clamp } from './util';
+import type { Powder } from './types';
+
+/* The blacksmith's window (#1501): drawing only; see blacksmith.ts. */
+
+const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', POOR = '#e07a8a', FOOT = '#5d708f';
+/** Each powder's name colour: its icon's body. */
+const POWDER_COL: Record<Powder, string> = { might: '#ff7a5e', ward: '#7aa8ff', grace: '#f2c84a' };
+const TABS: { tab: SmithTab; label: string }[] = [{ tab: 'melt', label: 'MELT' }, { tab: 'scrolls', label: 'SCROLLS' }];
+const SHOWN = 7, ROW_H = 14, HEAD = 30, FOOT_H = 24, BW = 220;
+
+/** The list's top row: scrolling once the cursor passes the middle, as the shop's does. */
+const listTop = (count: number): number => clamp(smith.sel - (SHOWN >> 1), 0, Math.max(0, count - SHOWN));
+
+/** A powder's icon and a count after it, from x; returns the x past it. */
+function powderTag(powder: Powder, n: number, x: number, y: number, col: string): number {
+  drawItemIcon(ctx, { what: 'powder', powder, count: n }, x, y - 3);
+  tinyText(ctx, String(n), x + 12, y + 1, col, 'left');
+  return x + 14 + tinyWidth(String(n));
+}
+
+/** The caption under the list: what the picked row trades. */
+function caption(row: SmithRow | undefined): string {
+  if (!row) return smith.tab === 'melt' ? 'NO TROPHIES TO MELT' : '';
+  if (row.type === 'melt') return `EACH MELTS INTO ${meltYield(row.mob)} ${meltPowder(row.mob).toUpperCase()} POWDER`;
+  return `${Math.round(SCROLL_TIERS[row.tier].success * 100)}% TO SUCCEED`;
+}
+
+/** The blacksmith's window (screen space): the powders you carry up top, the
+ *  MELT / SCROLLS tab bar, then the tab's list. A melt row shows the trophy,
+ *  how many you carry and the powder one melts into; a scroll row the scroll,
+ *  how many you carry and its price in powder. */
+export function drawSmith(): void {
+  const { w, h } = game.view;
+  ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
+  const rows = smithRows(), bh = HEAD + SHOWN * ROW_H + FOOT_H;
+  const bx = Math.round((w - BW) / 2), by = Math.round((h - bh) / 2);
+  ctx.fillStyle = '#101a2e'; ctx.fillRect(bx, by, BW, bh);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, BW - 1, bh - 1);
+  tinyText(ctx, 'BLACKSMITH', bx + 8, by + 5, GOLD, 'left');
+  // the powders you carry, right-aligned along the title's row
+  let px = bx + BW - 6 - POWDERS.reduce((sum, p) => sum + 14 + tinyWidth(String(powderCount(p))), 0);
+  for (const p of POWDERS) px = powderTag(p, powderCount(p), px, by + 5, HI);
+
+  // the tab bar, the one showing underlined
+  let tx = bx + 8;
+  for (const { tab, label } of TABS) {
+    const on = smith.tab === tab;
+    tinyText(ctx, label, tx, by + 17, on ? GOLD : DIM, 'left');
+    if (on) { ctx.fillStyle = GOLD; ctx.fillRect(tx - 3, by + 24, tinyWidth(label) + 6, 1); }
+    tx += tinyWidth(label) + 12;
+  }
+
+  const top = listTop(rows.length);
+  rows.slice(top, top + SHOWN).forEach((r, i) => {
+    const y = by + HEAD + 3 + i * ROW_H;
+    if (smith.sel === top + i) { ctx.strokeStyle = GOLD; ctx.strokeRect(bx + 4.5, y - 3.5, BW - 9, 13); }
+    if (r.type === 'melt') {
+      drawItemIcon(ctx, { what: 'trophy', trophy: r.trophy, count: 1 }, bx + 6, y - 3);
+      tinyText(ctx, r.trophy, bx + 20, y + 1, HI, 'left');
+      tinyText(ctx, `x${trophyCount(r.trophy)}`, bx + 120, y + 1, DIM, 'left');
+      const powder = meltPowder(r.mob), gain = meltYield(r.mob);
+      powderTag(powder, gain, bx + BW - 22 - tinyWidth(String(gain)), y, POWDER_COL[powder]);
+    } else {
+      drawItemIcon(ctx, { what: 'scroll', line: r.line, tier: r.tier, count: 1 }, bx + 6, y - 3);
+      tinyText(ctx, `${r.line} ${r.tier}%`, bx + 20, y + 1, HI, 'left'); // the icon says it's a scroll
+      tinyText(ctx, `x${scrollCount(r.line, r.tier)}`, bx + 112, y + 1, DIM, 'left');
+      const col = scrollsAffordable(r.line, r.tier) > 0 ? GOLD : POOR;
+      let cx = bx + 134;
+      for (const { powder, n } of scrollCost(r.line, r.tier)) cx = powderTag(powder, n, cx, y, col) + 2;
+    }
+  });
+  if (!rows.length) tinyText(ctx, 'BRING ME TROPHIES TO MELT', w / 2, by + HEAD + 4, DIM, 'center');
+  // little arrows show there are more rows above / below the list
+  ctx.fillStyle = DIM;
+  const listY = by + HEAD - 1, listEnd = by + HEAD + SHOWN * ROW_H;
+  if (top > 0) for (let k = 0; k < 3; k++) ctx.fillRect(bx + BW - 4 - k, listY - 2 + k, 2 * k + 1, 1);
+  if (top + SHOWN < rows.length) for (let k = 0; k < 3; k++) ctx.fillRect(bx + BW - 4 - k, listEnd + 2 - k, 2 * k + 1, 1);
+  tinyText(ctx, caption(rows[smith.sel]), w / 2, by + bh - 11, FOOT, 'center');
+  if (smith.qtyOpen) drawQty(smith.tab === 'melt' ? 'MELT HOW MANY?' : 'BUY HOW MANY?', smith.qty);
+}

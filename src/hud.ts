@@ -3,6 +3,8 @@ import { CHEER, cheerLeftMs, minutes } from './cheer';
 import { shop, trainer } from './economy';
 import { petShop } from './pets';
 import { chairShop } from './chairs';
+import { smith } from './blacksmith';
+import { drawSmith } from './smithdraw';
 import { drawChairShop } from './chairdraw';
 import { drawPetShop } from './petdraw';
 import { confirmUi, drawConfirm } from './confirm';
@@ -308,6 +310,7 @@ function drawOverlays(w: number, h: number): void {
   if (trainer.open) { drawTrainer(); return; }
   if (petShop.open) { drawPetShop(); return; }
   if (chairShop.open) { drawChairShop(); return; }
+  if (smith.open) { drawSmith(); return; }
   if (stylist.open) { drawStylist(w, h); return; }
   if (board.open) { drawBoard(); return; }
   if (deathUi.open) { drawDeath(); return; }
@@ -331,7 +334,7 @@ function drawHUDItems(): void {
   drawMinimap(); // under the skill bar
   drawPotions(); // ...and the potion bar (pet food, HP, MP) to its left
   drawChatLog(Math.min(drawBottomBars(), drawFeed()));
-  if (dev.open || shop.open || trainer.open || petShop.open || chairShop.open || stylist.open || board.open || confirmUi.open || warpUi.open) hudShadow(false); // full-screen panels have their own backdrops; the Esc menu floats over the world (#1537), which keeps the HUD's shadow
+  if (dev.open || shop.open || trainer.open || petShop.open || chairShop.open || smith.open || stylist.open || board.open || confirmUi.open || warpUi.open) hudShadow(false); // full-screen panels have their own backdrops; the Esc menu floats over the world (#1537), which keeps the HUD's shadow
   drawOverlays(w, h);
 }
 

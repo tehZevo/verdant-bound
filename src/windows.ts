@@ -5,6 +5,7 @@ import { achKey, achUi, wearSelected } from './achievements';
 import { shop, shopInput, trainer, trainerInput } from './economy';
 import { petShop, petShopInput } from './pets';
 import { chairShop, chairShopInput } from './chairs';
+import { smith, smithInput } from './blacksmith';
 import { dev, devStops } from './dev';
 import { stylist, stylistKey } from './stylist';
 import { board, boardInput } from './quests';
@@ -21,7 +22,7 @@ import { closePage, menuInput, move, openMenu, openPause, pageSettingsKey, railI
 import type { PauseMenu } from './types';
 
 /**
- * In-game windows that hold the world still while open: the shop, trainer, pet keeper, chair merchant,
+ * In-game windows that hold the world still while open: the shop, trainer, pet keeper, chair merchant, blacksmith,
  * stylist, quest board, settings and achievements (from the title menu), the
  * dev menu and the Esc menu (its pages: stats, skills, settings, awards, help).
  * Returns true when one took this frame's input (the world doesn't step).
@@ -35,6 +36,7 @@ export function windowInput(dt: number): boolean {
   if (trainer.open) { trainerInput(); return true; }
   if (petShop.open) { petShopInput(dt); return true; }
   if (chairShop.open) { chairShopInput(); return true; }
+  if (smith.open) { smithInput(dt); return true; }
   if (stylist.open) { stylistInput(); return true; }
   if (board.open) { boardInput(); return true; }
   if (deathUi.open) { deathInput(); return true; }
@@ -67,7 +69,7 @@ export function windowInput(dt: number): boolean {
 
 /** True while any of those windows is open (so Enter belongs to it, not the chat line). */
 export function windowOpen(): boolean {
-  return shop.open || trainer.open || petShop.open || chairShop.open || stylist.open || board.open || confirmUi.open
+  return shop.open || trainer.open || petShop.open || chairShop.open || smith.open || stylist.open || board.open || confirmUi.open
     || warpUi.open || deathUi.open || settingsUi.open || achUi.open || dev.open || skillEditor.open || !!game.pause;
 }
 

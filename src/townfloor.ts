@@ -129,6 +129,7 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
     deco('lamp', at(6) - T / 2, G); deco('lamp', at(31) + T / 2, G);
     deco('bench', at(24), G); deco('crate', at(12) + 4, G);
     npc('chairs', at(9) + 6, west.top);
+    npc('smith', at(22) + 4, east.top); // just inside the east deck's ladder (#1501)
     if (plan === 'loft') return { x: at(14), y: loftTop };
     // the plaza's own 2nd storey: a balcony over the west deck's left columns,
     // and the way down on the east deck between its ladder and rope
@@ -152,6 +153,7 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
     deco('crate', at(13) - 4, left.top); deco('barrel', at(27) + 4, right.top);
     deco('lamp', at(17) + 4, bridge.top); deco('lamp', at(23) - 4, bridge.top);
     npc('chairs', at(22), G);
+    npc('smith', at(14) + 4, G); // under the shop's deck, clear of the board (#1501)
     salon(at(19) + T / 2, G); // under the bridge, tall enough for it (#1713)
     deco('well', at(30), G);
     deco('flowers', at(16) - 2, G); deco('flowers', at(26) + 2, G); deco('bench', at(6), G);
@@ -167,6 +169,7 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
   deco('flowers', at(24) - 2, high.top); deco('flowers', at(30), ledge.top);
   deco('well', at(22) + T / 2, high.top); deco('house', at(11) + 8, low.top);
   npc('chairs', at(23) + 4, G);
+  npc('smith', at(13) + 4, low.top); // before the low terrace's house (#1501)
   deco('lamp', at(26), G); deco('bench', at(28), G); deco('fence', at(30) - 4, G); deco('flowers', at(12) - 4, low.top);
   return { x: at(22), y: high.top };
 }
@@ -235,6 +238,7 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
     shaped(9, '111u2222d111', up(6), 18);                 // cols 9-26: flat 9-11, 16-19, 24-26
     ladder(11, up(6), up(2)); rope(26, up(6), up(2));
     shop(at(12) + 4, up(2)); npc('chairs', at(27) + 4, up(2));
+    npc('smith', at(8) + 4, up(2)); // before the west terrace's house (#1501)
     deco('house', at(8) + 4, up(2)); deco('flowers', at(15), up(1));
     deco('house', at(24) + 4, up(2), true); deco('awning', at(27) + 4, up(2), true); deco('crate', at(30), up(1));
     deco('lamp', at(9), up(6)); deco('banner', at(17) + 8, up(7)); deco('lamp', at(25) - 2, up(6));
@@ -366,7 +370,7 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // buildings (see `building`)
   const npc = (kind: OutdoorNpc, x: number, y: number): void => {
     if (kind === 'chairs' && !hasChairs(town) && !castle) return;
-    const name = { board: 'QUESTS', pets: 'PETS', chairs: 'CHAIRS' }[kind];
+    const name = { board: 'QUESTS', pets: 'PETS', chairs: 'CHAIRS', smith: 'BLACKSMITH' }[kind];
     npcs.push({ x, y, kind, name });
   };
   const deco = (kind: DecorKind, x: number, y: number, flip = false): void => { decor.push({ x, y, kind, ...(flip ? { flip } : {}) }); };

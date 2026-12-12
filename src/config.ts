@@ -539,8 +539,8 @@ export const INVASION = {
 /* ============================================================
    POWDERS AND SCROLLS (#821)
    The scrolling system's items. A trophy melts into the powder of its
-   mob's theme, and powders buy scrolls. Nothing hands them out yet: the
-   blacksmith (#1501) melts and sells, the upgrade screen (#1500) applies.
+   mob's theme, and powders buy scrolls. The blacksmith (#1501) melts and
+   sells, the upgrade screen (#1500) applies.
    ============================================================ */
 
 export const POWDERS: Powder[] = ['might', 'ward', 'grace'];
@@ -584,6 +584,16 @@ export const SCROLL_RECIPES: Record<ScrollLine, Powder[]> = {
   status: ['might', 'ward', 'grace'],
 };
 export const SCROLL_LINES = Object.keys(SCROLL_RECIPES) as ScrollLine[];
+
+/** The blacksmith's rates (#1501). A trophy melts into 1 powder, plus 1 more
+ *  for every MELT_STEP levels of the mob that dropped it (Lv.1: 1, Lv.100: 11).
+ *  A scroll costs its tier's price in each powder its line's recipe names, so
+ *  a hybrid costs that much of both. Placeholders until tuned in play; the
+ *  dark tiers are not for sale. */
+export const SMITH = {
+  MELT_STEP: 10,
+  SCROLL_PRICE: { '100': 10, '60': 15, '10': 20 } as Partial<Record<ScrollTier, number>>,
+} as const;
 
 /** Each scroll tier's chance to succeed, and its gain relative to a 100%
  *  scroll's: the rarer the success, the bigger the gain. The gains are

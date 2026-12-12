@@ -387,14 +387,14 @@ export function drawShop(): void {
     w / 2, by + bh - 11, '#5d708f', 'center');
 
   drawShopCompare();
-  if (shop.qtyOpen) drawQty(shop.selling ? 'SELL HOW MANY?' : 'BUY HOW MANY?');
+  if (shop.qtyOpen) drawQty(shop.selling ? 'SELL HOW MANY?' : 'BUY HOW MANY?', shop.qty);
 }
 
 /** The quantity dialog (#1516): a small panel over the shop window holding the
  *  two-digit count Z will trade. Up/Down step it (held repeats, wrapping at the
  *  row's caps), Z confirms, Esc backs out to the row. The pet keeper's food row
- *  trades through it too (#1710), with its own label. */
-export function drawQty(label: string): void {
+ *  trades through it too (#1710), and the blacksmith's rows (#1501), with their own labels. */
+export function drawQty(label: string, qty: number): void {
   const { w, h } = game.view;
   const bw = 100, bh = 32;
   const x = Math.round((w - bw) / 2), y = Math.round((h - bh) / 2);
@@ -402,7 +402,7 @@ export function drawQty(label: string): void {
   ctx.fillStyle = '#101c30'; ctx.fillRect(x, y, bw, bh);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
   tinyText(ctx, label, w / 2, y + 4, DIM, 'center');
-  tinyText(ctx, String(Math.max(0, shop.qty)).padStart(2, '0'), w / 2, y + 12, HI, 'center');
+  tinyText(ctx, String(Math.max(0, qty)).padStart(2, '0'), w / 2, y + 12, HI, 'center');
   tinyText(ctx, 'Z: OK ESC: BACK', w / 2, y + bh - 9, '#5d708f', 'center');
 }
 
