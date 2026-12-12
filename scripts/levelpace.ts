@@ -7,7 +7,23 @@
    - takes each job the moment it opens, through the 4th job (Stormcaller,
      Lv.60), which this tool treats as live, and ramps each job's passives in
      over that job's span (0% the day they unlock, 100% the day the next opens),
-   - only fires Z, nonstop, always into its full count of targets,
+   - works the averaged full rotation (#1646): every skill their job has
+     opened, cycled back-to-back — the Z attack, the ground Q and W chains at
+     their deepest opened upgrade, and every air form and R whose job has
+     opened (Lv.1-9 Double Shot; + Rush Toss and Rising Arrows at Lv.10;
+     + Talon Dive, Skyward Assault and Ember Rain at Lv.30, the Assault
+     replacing the Arrows; + Electric Blitz, Cyclone Sweep, Crystal Tide and
+     Trefoil Tempest at Lv.60, the Blitz replacing the Toss). No concrete
+     order is modelled: averaging damage and times over the same skill set
+     gives the same number as cycling each skill once, back-to-back.
+     HP/MP are infinite, so MP never gates; cooldowns stay ready via the
+     combo (every long cooldown is link-shavable, see skills.pay), so each
+     skill counts at its use time; Haste divides all times; and the statuses
+     the rotation itself keeps up are assumed always on — burning from Lv.30
+     (Ember Rain recast; its burn DoT counts), stunned from Lv.60 (Bolt
+     Flurry), airborne from Lv.30 (Rush Toss's launch), Overdraw from Lv.60.
+     Gale Stream is out: the Z contribution stays discrete shots, and
+     Kindling is out (Fervor is already assumed at cap for crits).
    - fights enemies of their own level (so no misses, and EXP per kill is
      mobExp(level): a level always takes killsToLevel(level) kills),
    - takes average damage (no variance) and average crits,
@@ -32,23 +48,25 @@
    It is a survivability readout, not part of the time-to-level total.
 
    The spec this is tuned to (see the check at the foot of the output):
-   3 casts to kill at Lv.1, 10 casts to kill at Lv.100. A "cast" is one
-   press of Z firing its whole volley, so it is the number a player feels.
+   3 presses to kill at Lv.1, 10 presses to kill at Lv.100. A "press" is one
+   press of any skill in the averaged cycle, so it is the number a player
+   feels; at Lv.1 the rotation is Double Shot alone, so it reduces to Double
+   Shot presses.
 
    npm run pace                  every 10 levels, full Fervor from Lv.10
    npm run pace -- --to 60       up to Lv.60
    npm run pace -- --every 1     every level
-   npm run pace -- --no-fervor   no Fervor stacks (Z alone builds none:
-                                 only links do)
+   npm run pace -- --no-fervor   no Fervor stacks (only links build them)
    npm run pace -- --floor-cap 36  override the measured floor mob budget
    npm run pace -- --hp1 470 --hp100 2900000
                                  what-ifs: the two ends of the enemy HP curve
    npm run pace -- --kills-last 750
                                  the kills-per-level curve's Lv.100 end
-   npm run pace -- --casts-first 3 --casts-last 10
+   npm run pace -- --presses-first 3 --presses-last 10
                                  the spec the check at the foot measures
    ============================================================ */
-import { P, SKILLS } from '../src/config';
+import { OVERDRAW_SKILLS, P, SKILLS } from '../src/config';
+import { RUSHES } from '../src/castrules';
 import { CRIT_BASE, passiveDmg } from '../src/combat';
 import { areaMobs, generateFloor } from '../src/floor';
 import { armorDef, GEAR_LADDER, gearFor, req, weaponWatt, type GearKind } from '../src/gear';
@@ -66,8 +84,8 @@ const TO = arg('--to', MAX_LEVEL), EVERY = arg('--every', 10);
 // what-ifs: the two ends of the enemy HP curve, and of the kills-per-level curve
 const HP_1 = arg('--hp1', LV_1_HP), HP_100 = arg('--hp100', LV_100_HP);
 const KILLS_100 = arg('--kills-last', KILLS_LAST);
-// the spec: casts to kill at the first and last levels that need killing
-const CASTS_FIRST = arg('--casts-first', 3), CASTS_LAST = arg('--casts-last', 10);
+// the spec: presses to kill at the first and last levels that need killing
+const PRESSES_FIRST = arg('--presses-first', 3), PRESSES_LAST = arg('--presses-last', 10);
 const mobHp = (t: MobType, level: number): number => HP_1 * (HP_100 / HP_1) ** levelCurve(level) * (t.hp / 100);
 const killsToLevel = (l: number): number => KILLS_FIRST * (KILLS_100 / KILLS_FIRST) ** ((l - 1) / (MAX_LEVEL - 2));
 // Fervor is a 2nd-job passive and Eye of the Storm a 4th-job one that raises its
@@ -140,14 +158,37 @@ const rampIn = (key: SkillKey, level: number): number => {
   return !to ? 1 : Math.min(1, Math.max(0, (level - from) / (to - from)));
 };
 
-/** The Z skill in hand at a level: Quick Shot, then each upgrade from its job. */
-function zSkill(job: number): SkillKey {
-  let key: SkillKey = 'quick-shot';
+/** The skill a slot's base resolves to at a job: the base, or its deepest
+ *  upgrade whose job has opened (Quick Shot -> Double Shot -> Bolt Flurry,
+ *  Rush Toss -> Electric Blitz, Rising Arrows -> Skyward Assault). */
+function chainAt(base: SkillKey, job: number): SkillKey {
+  let key: SkillKey = base;
   for (;;) {
     const up = (Object.keys(SKILLS) as SkillKey[]).find((k) => SKILLS[k].upgrades === key && SKILLS[k].job <= job);
     if (!up) return key;
     key = up;
   }
+}
+
+/** The Z skill in hand at a level: Quick Shot, then each upgrade from its job. */
+const zSkill = (job: number): SkillKey => chainAt('quick-shot', job);
+
+/** The air forms and R that join the rotation once their job opens (the
+ *  ground chains ride their slot's upgrade chain instead, see rotationAt). */
+const AIR_AND_R: SkillKey[] = ['talon-dive', 'ember-rain', 'cyclone-sweep', 'crystal-tide', 'trefoil-tempest'];
+
+/** The averaged rotation's skill set at a job (#1646): the Z attack, the
+ *  ground Q and W chains at their deepest opened upgrade, and every air
+ *  form and R whose job has opened. Lv.1-9 Double Shot alone; + Rush Toss
+ *  and Rising Arrows at Lv.10; + Talon Dive, Skyward Assault and Ember Rain
+ *  at Lv.30; + Electric Blitz (replacing Rush Toss), Cyclone Sweep, Crystal
+ *  Tide and Trefoil Tempest at Lv.60. */
+function rotationAt(job: number): SkillKey[] {
+  const set: SkillKey[] = [zSkill(job)];
+  if (job >= SKILLS['rush-toss'].job) set.push(chainAt('rush-toss', job));
+  if (job >= SKILLS['rising-arrows'].job) set.push(chainAt('rising-arrows', job));
+  for (const key of AIR_AND_R) if (job >= SKILLS[key].job) set.push(key);
+  return set;
 }
 
 /** The species an equal-level fight would meet at `level`. */
@@ -184,34 +225,68 @@ const barrierOf = (job: number, fervor: number, level: number): number =>
     ? (SKILLS['aqua-barrier'].bonus ?? 0) * rampIn('aqua-barrier', level)
     : 0;
 
-interface Row { level: number; z: string; perHit: number; perCast: number; scale: number; hp: number; hitsToKill: number; casts: number; perKill: number; perLevel: number; hpMax: number; armor: number; taken: number; toDie: number }
+/** The skills whose hits carry the +30% vs stunned bonus (skillcasts.ts:
+ *  Crystal Tide's wave, Electric Blitz's rush and its strike). */
+const STUN_BONUS: SkillKey[] = ['crystal-tide', 'electric-blitz'];
+
+interface Row { level: number; z: string; perHit: number; cycleDamage: number; cyclePresses: number; scale: number; hp: number; presses: number; perKill: number; perLevel: number; hpMax: number; armor: number; taken: number; toDie: number }
 
 function rowAt(level: number): Row {
   const job = jobAt(level);
-  const z = SKILLS[zSkill(job)];
+  const rotation = rotationAt(job);
+  const zKey = zSkill(job);
+  const z = SKILLS[zKey];
   // Each passive ramps in across its job's span (see rampIn), so a level gets
   // the fraction of the stack count / volley / cast speed it will have by the
   // time the next job opens, not the whole of it on the day the last one did.
   const fervor = NO_FERVOR ? 0 : P.FERVOR_MAX * rampIn('fervor', level)
     + (job >= SKILLS['eye-of-the-storm'].job ? (SKILLS['eye-of-the-storm'].bonus ?? 0) * rampIn('eye-of-the-storm', level) : 0);
-  const twin = job >= SKILLS['twin-echoes'].job;
-  // Twin Echoes fires the volley twice at 0.6x each, so 1.2x a cast: the ramp
-  // runs that from 1x on the day it opens to 1.2x at the next job.
+  // Twin Echoes fires every skill's volley twice at 0.6x each, so 1.2x a cast:
+  // the ramp runs that from 1x on the day it opens to 1.2x at the next job.
   // Wind Arrows adds one more arrow a cast, at its own multiplier, into one of
   // the cast's targets: its share of a shot to each (Twin Echoes doubles it
   // at 0.6x each, the same as the volley, so the echo factor covers both)
+  const echo = job >= SKILLS['twin-echoes'].job ? 1 + 0.2 * rampIn('twin-echoes', level) : 1;
   const wind = job >= SKILLS['wind-arrows'].job
     ? rampIn('wind-arrows', level) * (SKILLS['wind-arrows'].dmg / z.dmg) / (z.targets ?? 1)
     : 0;
-  const shots = ((z.hits ?? 1) + wind) * (twin ? 1 + 0.2 * rampIn('twin-echoes', level) : 1);
   const haste = (SKILLS.haste.bonus ?? 0) * rampIn('haste', level);
   // the weapon gate: just enough VIT to lift this level's bow, the rest of the
   // AP in DEX (the build that maximises damage while still holding the bow)
   const weapon = weaponAt(level);
   const vitPts = Math.max(0, weapon.vit - P.STAT_START);
   const dex = P.STAT_START + Math.max(0, (level - 1) * AP_PER_LEVEL - vitPts);
-  const perHit = weapon.watt * dex * passiveDmg() * (z.dmg / 100) * critFactor(fervor);
-  const cycle = (z.use + z.delay) / (1 + haste);
+  const attack = weapon.watt * dex * passiveDmg();
+  const crit = critFactor(fervor);
+  // The statuses the rotation keeps up are assumed always on (#1646): burning
+  // from Ember Rain's recast (Lv.30), stunned from Bolt Flurry's (Lv.60),
+  // airborne from Rush Toss's launch (Lv.30), and Overdraw learned (Lv.60).
+  const burning = job >= SKILLS['ember-rain'].job, stunned = job >= SKILLS['bolt-flurry'].job;
+  const airborne = job >= SKILLS['skyward-assault'].job, overdrawn = job >= SKILLS['overdraw'].job;
+  // One averaged cycle: every skill of the rotation once, back-to-back. Each
+  // deals its damage into its full count of targets and commits its cast time
+  // (its use time, a rush's toss on top, then its recovery — see castTime and
+  // delayTime), Haste over all of it. Cooldowns never gate: the combo shaves
+  // every long one (skills.pay), so each skill counts at its use time; MP and
+  // Tempest's Fervor cost are ignored too (infinite bars, Fervor at cap).
+  let cycleTime = 0, oneEnemy = 0, wholeFight = 0;
+  for (const key of rotation) {
+    const s = SKILLS[key];
+    let dmg = s.dmg / 100;
+    if (overdrawn && OVERDRAW_SKILLS.includes(key)) dmg *= 1 + (SKILLS.overdraw.bonus ?? 0);
+    if (burning && key === zKey) dmg *= 1.30; // the Z attack's burn bonus
+    if (stunned && STUN_BONUS.includes(key)) dmg *= 1.30;
+    if (airborne && key === 'skyward-assault') dmg *= 1.30;
+    const shots = ((s.hits ?? 1) + (key === zKey ? wind : 0)) * echo;
+    const hit = attack * crit * dmg * shots;
+    oneEnemy += hit;
+    wholeFight += hit * (s.targets ?? 1);
+    cycleTime += ((s.use ?? P.USE_TIME) + (RUSHES.has(key) ? P.TOSS_T : 0) + (s.delay ?? P.DELAY_TIME)) / (1 + haste);
+  }
+  // Ember Rain's burn DoT: every enemy burns constantly from Lv.30, ticking
+  // its share of the attack every second of the cycle (see status.updateStatus)
+  if (burning) oneEnemy += attack * P.EMBER_BURN_DOT * cycleTime;
+  const perHit = attack * crit * (z.dmg / 100) * (burning ? 1.3 : 1);
   const mobs = speciesAt(level);
   // the curve's own HP at this level, before the species multiplier (avg hp/100)
   const base = HP_1 * (HP_100 / HP_1) ** levelCurve(level);
@@ -224,28 +299,29 @@ function rowAt(level: number): Row {
   const barrier = barrierOf(job, fervor, level);
   const taken = (t: MobType): number =>
     Math.max(1, Math.round((mobDmg(t, level) * AVG_ROLL - armor) * (1 - barrier)));
-  // each species takes whole casts; a cast hits its full count of targets
+  // fighting a full group, the whole cycle's spread damage is what kills, so
+  // a kill takes the enemy's HP over that rate
   const times = mobs.map((t) => {
     const hp = mobHp(t, level);
-    const casts = Math.ceil(Math.ceil(hp / perHit) / shots);
-    return { hp, hits: Math.ceil(hp / perHit), casts, taken: taken(t),
-      perKill: (casts * cycle) / (z.targets ?? 1) };
+    return { hp, taken: taken(t), perKill: (hp * cycleTime) / wholeFight };
   });
   const avg = (f: (x: typeof times[number]) => number): number => times.reduce((s, x) => s + f(x), 0) / times.length;
   // shooting faster than the floor refills doesn't help
   const perKill = Math.max(avg((x) => x.perKill), 1 / SUPPLY);
   return {
-    level, z: z.name, perHit, perCast: perHit * shots,
+    level, z: z.name, perHit,
+    cycleDamage: oneEnemy, cyclePresses: rotation.length,
     scale: avg((x) => x.hp) / base,
-    hp: avg((x) => x.hp), hitsToKill: avg((x) => x.hits), casts: avg((x) => x.casts),
+    hp: avg((x) => x.hp), presses: (avg((x) => x.hp) * rotation.length) / oneEnemy,
     perKill, perLevel: perKill * killsToLevel(level),
     hpMax, armor, taken: avg((x) => x.taken), toDie: hpMax / avg((x) => x.taken),
   };
 }
 
 /** The HP-curve constant (Lv.1's or Lv.100's) that would make the average mob
- *  at this level take `target` casts to kill. */
-const hpForCasts = (r: Row, target: number): number => Math.round((target * r.perCast) / r.scale);
+ *  at this level take `target` presses to kill. */
+const hpForPresses = (r: Row, target: number): number =>
+  Math.round((target * r.cycleDamage) / (r.cyclePresses * r.scale));
 
 const hrs = (s: number): string => (s / 3600).toFixed(1).padStart(6);
 const pad = (s: string | number, n: number): string => String(s).padStart(n);
@@ -254,24 +330,24 @@ const budgetNote = process.argv.includes('--floor-cap')
   : `mean over ${BUDGET_HOURS} hours of layouts`;
 console.log(`Fervor: ${NO_FERVOR ? 0 : P.FERVOR_MAX} stacks, ramped in over Lv.${JOBS[1].level} -> ${JOBS[2].level}, +${SKILLS['eye-of-the-storm'].bonus} from Eye of the Storm at Lv.${JOBS[3].level}. Floor budget ${FLOOR_BUDGET.toFixed(1)} (${budgetNote}); kills capped at ${SUPPLY.toFixed(1)}/s.`);
 console.log(`Enemy HP curve: Lv.1 ${HP_1} x Lv.100 ${HP_100.toLocaleString()}.\n`);
-console.log(`${pad('LV', 4)}  ${pad('Z skill', 12)} ${pad('dmg/hit', 9)} ${pad('enemy HP', 12)} ${pad('hits', 5)} ${pad('casts', 6)} ${pad('s/kill', 7)} ${pad('min/level', 10)} ${pad('your HP', 8)} ${pad('armour', 7)} ${pad('to die', 7)}  ${pad('total h', 6)}`);
+console.log(`${pad('LV', 4)}  ${pad('Z skill', 12)} ${pad('dmg/hit', 9)} ${pad('enemy HP', 12)} ${pad('presses', 7)} ${pad('s/kill', 7)} ${pad('min/level', 10)} ${pad('your HP', 8)} ${pad('armour', 7)} ${pad('to die', 7)}  ${pad('total h', 6)}`);
 let total = 0;
 for (let level = 1; level < TO; level++) {
   const r = rowAt(level);
   total += r.perLevel;
   if ((level + 1) % EVERY === 0 || level + 1 === TO || level === 1) {
-    console.log(`${pad(level, 4)}  ${r.z.padEnd(12)} ${pad(Math.round(r.perHit), 9)} ${pad(Math.round(r.hp), 12)} ${pad(r.hitsToKill.toFixed(1), 5)} ${pad(r.casts.toFixed(1), 6)} ${pad(r.perKill.toFixed(2), 7)} ${pad((r.perLevel / 60).toFixed(1), 10)} ${pad(r.hpMax, 8)} ${pad(Math.round(r.armor), 7)} ${pad(r.toDie.toFixed(1), 7)}  ${hrs(total)}`);
+    console.log(`${pad(level, 4)}  ${r.z.padEnd(12)} ${pad(Math.round(r.perHit), 9)} ${pad(Math.round(r.hp), 12)} ${pad(r.presses.toFixed(1), 7)} ${pad(r.perKill.toFixed(2), 7)} ${pad((r.perLevel / 60).toFixed(1), 10)} ${pad(r.hpMax, 8)} ${pad(Math.round(r.armor), 7)} ${pad(r.toDie.toFixed(1), 7)}  ${hrs(total)}`);
   }
 }
-// The spec check: the cast counts at the two ends of the curve, named for the
+// The spec check: the press counts at the two ends of the curve, named for the
 // HP constants that set them, so the suggestion can be pasted back in.
 const report = (label: string, r: Row, target: number): string => {
-  const ok = Math.abs(r.casts - target) < 0.5;
-  const want = hpForCasts(r, target);
-  return `${label.padEnd(6)} ${r.z.padEnd(12)} ${pad(r.casts.toFixed(1), 4)} casts vs ${target}  ${ok ? '✓ on spec' : `off — set ${label} to ${want.toLocaleString()}`}`;
+  const ok = Math.abs(r.presses - target) < 0.5;
+  const want = hpForPresses(r, target);
+  return `${label.padEnd(6)} ${r.z.padEnd(12)} ${pad(r.presses.toFixed(1), 4)} presses vs ${target}  ${ok ? '✓ on spec' : `off — set ${label} to ${want.toLocaleString()}`}`;
 };
 const firstRow = rowAt(1), lastRow = rowAt(MAX_LEVEL);
-console.log(`\n${report('Lv.1', firstRow, CASTS_FIRST)}`);
-console.log(`${report('Lv.100', lastRow, CASTS_LAST)}`);
+console.log(`\n${report('Lv.1', firstRow, PRESSES_FIRST)}`);
+console.log(`${report('Lv.100', lastRow, PRESSES_LAST)}`);
 console.log(`\nSurvivability: ${lastRow.toDie.toFixed(1)} hits to die at Lv.${MAX_LEVEL} against a ${Math.round(lastRow.taken)}-damage hit (a ${Math.round(lastRow.armor)}-DEF ${aboveLadder('armor', MAX_LEVEL) ? 'placeholder armour piece' : gearFor('armor', MAX_LEVEL).name} on a ${lastRow.hpMax} HP pool).`);
 console.log(`Lv.1 -> Lv.${TO}: ${(total / 3600).toFixed(1)} h of nonstop attacking.`);
