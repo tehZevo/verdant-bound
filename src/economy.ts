@@ -147,14 +147,18 @@ export function fallDrop(o: Dropped, dt: number, lift = 0): void {
  *  which slot is shuffled per kill, so identical kills don't scatter in an
  *  identical pattern. */
 let dropSlots: Array<(dx: number) => void> | null = null;
+/** The kill's x: what the fan is centred on, and what the floor's edges are
+ *  measured against when they pull it back over the map (#1725). */
+let dropCentre = 0;
 
 /** The step between a kill's drop slots, px: coin piles (a dozen px wide)
  *  and loot glyphs land beside each other without overlapping, and the
  *  spread stays readable. */
 const SLOT_STEP = 16;
 
-/** Start collecting a kill's drops: they spawn spaced when it closes. */
-export function openDropSlots(): void { dropSlots = []; }
+/** Start collecting a kill's drops about `around`, the kill's x: they spawn
+ *  spaced when it closes. */
+export function openDropSlots(around: number): void { dropSlots = []; dropCentre = around; }
 
 /** Queue one of the kill's drops: it leaves from its slot when the batch
  *  closes. With no batch open it spawns at once, square. */
@@ -172,7 +176,15 @@ export function closeDropSlots(): void {
     [order[i], order[j]] = [order[j], order[i]];
   }
   const n = dropSlots.length;
-  dropSlots.forEach((spawn, i) => spawn((order[i] - (n - 1) / 2) * SLOT_STEP));
+  // A fan wide enough to hang over the map's edge would drop its loot off the
+  // ground's end, where no tile holds it and the landing sweep finds nothing
+  // to settle on: the drops fall out of the world (#1725). Slide the whole
+  // fan the least that keeps every slot over the ground, so the spacing stays
+  // even (#1389).
+  const half = (n - 1) / 2 * SLOT_STEP;
+  const edge = game.floor.w - 1; // a slot at the very edge stands on no tile of the ground
+  const shift = Math.max(0, half - dropCentre) - Math.max(0, dropCentre + half - edge);
+  dropSlots.forEach((spawn, i) => spawn((order[i] - (n - 1) / 2) * SLOT_STEP + shift));
   dropSlots = null;
 }
 /** Piles just picked up, flying into the wallet's owner (already in the

@@ -208,9 +208,26 @@ describe('drops land in evenly spaced slots (#1389)', () => {
     expect(o.y).toBe(surfaceYAt(tile, x0 + 40)); // rests on the slope's surface
   });
 
+  it('a kill at the map\'s edge still drops every pile onto the floor (#1725)', () => {
+    for (const edgeX of [8, game.floor.w - 8]) { // hard by either edge
+      const m = dummy(edgeX);
+      m.elite = true;
+      m.y -= 120; m.airTime = Infinity; // killed midair, as the report saw
+      vi.spyOn(Math, 'random').mockReturnValue(0.99); // coins only: the batch holds no other loot
+      killMob(m);
+      vi.restoreAllMocks();
+      step(Math.ceil(DROP_FLY_T / P.STEP) + 30); // the flight out of the enemy, the fall, and the settle
+      expect(drops.length).toBe(ELITE.COINS);
+      expect(drops.every((d) => d.landed)).toBe(true); // none falls out of the world
+      const xs = drops.map((d) => d.x).sort((a, b) => a - b);
+      xs.forEach((x, i) => expect(x).toBeCloseTo(xs[0] + i * 16, 6)); // the fan keeps its even spacing
+      drops.length = 0;
+    }
+  });
+
   it('which drop takes which slot is shuffled per kill (#1389)', () => {
     const dxs: number[] = [];
-    openDropSlots();
+    openDropSlots(game.floor.w / 2); // mid-floor: no edge pulls the fan, the raw slots show
     for (let i = 0; i < 3; i++) queueDrop((dx) => dxs.push(dx));
     vi.spyOn(Math, 'random').mockReturnValue(0);
     closeDropSlots();
@@ -221,7 +238,7 @@ describe('drops land in evenly spaced slots (#1389)', () => {
     const seen = new Set<string>();
     for (let k = 0; k < 30; k++) {
       const d: number[] = [];
-      openDropSlots();
+      openDropSlots(game.floor.w / 2);
       for (let i = 0; i < 3; i++) queueDrop((dx) => d.push(dx));
       closeDropSlots();
       seen.add(d.join(','));
