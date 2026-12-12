@@ -1630,7 +1630,7 @@ describe('menu sounds (#1509)', () => {
     Object.assign(settings, DEFAULT_SETTINGS);
     shop.open = false; shop.selling = false; shop.sel = 0; shop.qty = 1; shop.qtyOpen = false;
     trainer.open = false; trainer.sel = 0;
-    petShop.open = false; petShop.sel = 0;
+    petShop.open = false; petShop.sel = 0; petShop.qty = 1; petShop.qtyOpen = false;
     chairShop.open = false; chairShop.sel = 0;
     board.open = false; board.sel = 0;
     warpUi.open = false;

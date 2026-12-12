@@ -1,7 +1,7 @@
 import { bump } from './achievements';
 import { game, player } from './state';
-import { pressed } from './input';
-import { drink, drops, fallDrop, flying, wallet, type Coin } from './economy';
+import { pressed, repeated } from './input';
+import { drink, drops, fallDrop, flying, stepQty, wallet, type Coin } from './economy';
 import { christmasOn } from './event';
 import { gearDrops, takeGear, takeable, type GearDrop } from './gear';
 import { sfx } from './audio';
@@ -471,7 +471,7 @@ export function loadPets(licensed: unknown, kind: unknown, customs: unknown, bou
    (cheapest first), then the global customizations (shared by every pet) below. Z acts on
    the highlighted row — buy/call/send home a pet, or flip a customization. */
 
-export const petShop = { open: false, sel: 0 };
+export const petShop = { open: false, sel: 0, qty: 1, qtyOpen: false };
 
 /** One row of the keeper's list: a pet you can buy/call, a customization, or a hat. */
 export type ShopRow =
@@ -505,7 +505,7 @@ export const PET_SHOP_ROWS = 5;
 export const petShopScroll = (): number =>
   Math.max(0, Math.min(petShop.sel - (PET_SHOP_ROWS >> 1), petShopRows().length - PET_SHOP_ROWS));
 
-export function openPetShop(): void { petShop.open = true; petShop.sel = 0; }
+export function openPetShop(): void { petShop.open = true; petShop.sel = 0; petShop.qty = 1; petShop.qtyOpen = false; }
 
 /** Z on a pet row: buy it, swap to it, or (on the one following you) send it
  *  home. Without the run's license you can buy one but not call it. */
@@ -535,13 +535,18 @@ export function toggleCustom(kind: PetKind, key: keyof PetCustoms): boolean {
   return true;
 }
 
-/** Z on the food row: buy one pet food into your bag. False if you can't
- *  afford it or the bag has no room. */
-export function buyFood(): boolean {
-  if (wallet.coins < FOOD_PRICE || !addFood()) return false;
-  wallet.coins -= FOOD_PRICE;
-  sfx.coin();
-  return true;
+/** Buy up to `n` pet food into your bag (the food row's quantity dialog,
+ *  #1710). Coins only leave for what arrives; the sale chirps once, not once
+ *  per item. False if none arrived. */
+export function buyFood(n = 1): boolean {
+  let bought = false;
+  for (let i = 0; i < n; i++) {
+    if (wallet.coins < FOOD_PRICE || !addFood()) break;
+    wallet.coins -= FOOD_PRICE;
+    bought = true;
+  }
+  if (bought) sfx.coin();
+  return bought;
 }
 
 /** Z on a hat row: buy it (one-time, and it goes straight on), put on one
@@ -570,11 +575,44 @@ export function chooseRow(row: ShopRow): boolean {
   return toggleCustom(pet.kind ?? PET_LIST[0], row.key);
 }
 
-/** Up/Down move through the list, Z/Enter acts on the highlighted row, Esc/X closes. */
-export function petShopInput(): void {
+/** Z on the food row opens the shop's how-many dialog over it (#1710, #1516):
+ *  the count starts at 01, bounded by what the wallet covers. One you cannot
+ *  afford plays the back-out sound instead (#1663). */
+function openFoodQty(): void {
+  if (wallet.coins < FOOD_PRICE) { sfx.cancel(); return; }
+  petShop.qty = 1;
+  petShop.qtyOpen = true;
+  sfx.nav();
+}
+
+/** The how-many dialog's keys over the food row (#1710): the shop dialog's
+ *  rules (see economy.ts) — Up/Down step the count by one and Left/Right by
+ *  ten, Z buys the count, Esc backs out to the row. */
+function foodQtyInput(dt: number): void {
+  const max = Math.max(1, Math.min(99, Math.floor(wallet.coins / FOOD_PRICE)));
+  if (repeated('down', dt)) { petShop.qty = stepQty(petShop.qty, -1, 1, max); sfx.nav(); }
+  if (repeated('up', dt)) { petShop.qty = stepQty(petShop.qty, 1, 1, max); sfx.nav(); }
+  if (repeated('left', dt)) { petShop.qty = stepQty(petShop.qty, -1, 10, max); sfx.nav(); }
+  if (repeated('right', dt)) { petShop.qty = stepQty(petShop.qty, 1, 10, max); sfx.nav(); }
+  if (pressed('double-shot') || pressed('enter') || pressed(' ')) {
+    petShop.qtyOpen = false;
+    sfx.confirm();
+    buyFood(petShop.qty);
+    return;
+  }
+  if (pressed('escape') || pressed('pick-up')) { petShop.qtyOpen = false; sfx.cancel(); }
+}
+
+/** Up/Down move through the list, Z/Enter acts on the highlighted row (the
+ *  food row opens its how-many dialog, #1710), Esc/X closes. */
+export function petShopInput(dt: number): void {
+  if (petShop.qtyOpen) { foodQtyInput(dt); return; }
   const rows = petShopRows(), n = rows.length;
   if (pressed('up')) { petShop.sel = (petShop.sel + n - 1) % n; sfx.nav(); }
   if (pressed('down')) { petShop.sel = (petShop.sel + 1) % n; sfx.nav(); }
-  if (pressed('double-shot') || pressed('enter') || pressed(' ')) { sfx.confirm(); chooseRow(rows[petShop.sel]); }
+  if (pressed('double-shot') || pressed('enter') || pressed(' ')) {
+    if (rows[petShop.sel].type === 'food') { openFoodQty(); return; }
+    sfx.confirm(); chooseRow(rows[petShop.sel]);
+  }
   if (pressed('escape') || pressed('pick-up')) { petShop.open = false; sfx.cancel(); }
 }

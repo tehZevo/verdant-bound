@@ -33,7 +33,7 @@ export function windowInput(dt: number): boolean {
   if (warpUi.open) { warpInput(); return true; }
   if (shop.open) { shopInput(dt); return true; }
   if (trainer.open) { trainerInput(); return true; }
-  if (petShop.open) { petShopInput(); return true; }
+  if (petShop.open) { petShopInput(dt); return true; }
   if (chairShop.open) { chairShopInput(); return true; }
   if (stylist.open) { stylistInput(); return true; }
   if (board.open) { boardInput(); return true; }
