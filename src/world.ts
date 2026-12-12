@@ -77,7 +77,7 @@ export interface Path {
 
 /** A room inside a town (#1479): its own small floor, entered through a
  *  building's doorway portal. The shop, and each sage's own hall (#1480). */
-export type Room = 'shop' | 'hall' | 'library' | 'sanctum';
+export type Room = 'shop' | 'hall' | 'library' | 'sanctum' | 'salon';
 export type Place = { town: string; ward?: string; room?: Room } | { path: string; floor: number };
 
 // Towns in map order (left branches first): the order picks each town's
@@ -279,7 +279,7 @@ export const areaOf = (p: Place): string => (isTown(p) ? townArea(p.town) : path
 export const isIcy = (p: Place): boolean => !isTown(p) && !!pathById(p.path)?.icy;
 
 /** What a room is called, after its town's name ("Saltwick Port Shop"). */
-export const ROOM_NAMES: Record<Room, string> = { shop: 'Shop', hall: 'Training Hall', library: 'Library', sanctum: 'Storm Sanctum' };
+export const ROOM_NAMES: Record<Room, string> = { shop: 'Shop', hall: 'Training Hall', library: 'Library', sanctum: 'Storm Sanctum', salon: 'Salon' };
 /** The room each sage keeps, by the job he advances you to (#1480). */
 export const SAGE_ROOMS: Record<number, Room> = { 2: 'hall', 3: 'library', 4: 'sanctum' };
 /** What players call a place: "Whispering Woods 3", or the town's name. */

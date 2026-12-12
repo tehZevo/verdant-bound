@@ -601,12 +601,13 @@ export interface Decor { x: number; y: number; kind: DecorKind; flip?: boolean }
 export type DecorKind = 'house' | 'tower' | 'lamp' | 'bench' | 'crate' | 'barrel' | 'flowers' | 'well' | 'sign' | 'awning' | 'fence'
   | 'banner' | 'statue' | 'fountain' | 'brazier' | 'hedge' | 'cypress' | 'dais' | 'wreck' | 'xmastree' | 'giftBig' | 'giftSmall' | RoomDecorKind;
 /** The buildings that lead indoors, the rooms inside them and their furniture (see roomart.ts). */
-export type RoomDecorKind = 'shop' | 'hall' | 'library' | 'sanctum'
-  | 'shoproom' | 'hallroom' | 'libraryroom' | 'sanctumroom'
+export type RoomDecorKind = 'shop' | 'hall' | 'library' | 'sanctum' | 'salon'
+  | 'shoproom' | 'hallroom' | 'libraryroom' | 'sanctumroom' | 'salonroom'
   | 'shelves' | 'counter' | 'cratestack' | 'weaponrack' | 'armorstand'
   | 'strawdummy' | 'haybale' | 'targetboard' | 'bowrack'
   | 'bookcase' | 'readingdesk' | 'bowcase'
-  | 'conduit' | 'armillary' | 'legendcase';
+  | 'conduit' | 'armillary' | 'legendcase'
+  | 'vanity' | 'salonchair' | 'dyecart' | 'wigshelf';
 
 export interface Npc {
   x: number; y: number; kind: 'shop' | 'stylist' | 'board' | 'pets' | 'sage' | 'chairs'; name: string;

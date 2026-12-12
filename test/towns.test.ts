@@ -11,14 +11,17 @@ import { game, gotoPlace, player, ARRIVE_SPREAD } from '../src/state';
 import { TOWN_PLANS } from '../src/townfloor';
 import { BASE_H, BASE_W } from '../src/viewsize';
 import type { DecorKind, Floor, Mob, Platform, Portal } from '../src/types';
-import { isPathEnd, isTown, roomOf, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, sageJob, START, TOWNS, townById, townDepth, townLevel } from '../src/world';
+import { isPathEnd, isTown, roomOf, mobLevel, nextPlace, PATHS, pathsFrom, pathsInto, placeKey, placeName, placeWithFloor, SAGE_ROOMS, sageJob, START, TOWNS, townById, townDepth, townLevel } from '../src/world';
 import { sageFor } from '../src/npcart';
 import { floorOverlaps } from '../src/overlap';
 import { AREA_STYLE, decorKey } from '../src/towndecor';
 
+/** The rooms the sages keep (not the shop or the stylist's salon). */
+const SAGE_ROOM_LIST = Object.values(SAGE_ROOMS);
+
 const SALTWICK = { town: 'saltwick' };
 /** The decor that reads as a building in a town's skyline. */
-const BUILDINGS: DecorKind[] = ['house', 'tower', 'shop', 'hall', 'library', 'sanctum'];
+const BUILDINGS: DecorKind[] = ['house', 'tower', 'shop', 'hall', 'library', 'sanctum', 'salon'];
 const here = (): string => placeKey(game.floor.place);
 
 /** A town's ways up and down, ignoring the warp pedestal in its square. */
@@ -668,7 +671,7 @@ describe('each sage in his own town', () => {
   /** The sage in a town, if any: in the room his building's door leads into (#1480). */
   const sageIn = (town: string) => {
     gotoPlace({ town });
-    const door = game.floor.portals.find((p) => roomOf(p.to) && roomOf(p.to) !== 'shop');
+    const door = game.floor.portals.find((p) => SAGE_ROOM_LIST.includes(roomOf(p.to)!));
     if (!door) return undefined;
     gotoPlace(door.to);
     return game.floor.npcs!.find((n) => n.kind === 'sage');
@@ -912,11 +915,23 @@ describe("standing on the Storm Sanctum's legend case (#1702)", () => {
   });
 });
 
+describe("standing on the salon's wig shelf (#1713)", () => {
+  beforeEach(() => {
+    release();
+    gotoPlace({ town: 'saltwick', room: 'salon' });
+  });
+
+  it('the wig shelf is a jump up from the floor', () => {
+    standAt({ x: topOf('wigshelf').x + 10, y: ground().y });
+    expect(jumpAndLand()).toBe(topOf('wigshelf').y);
+  });
+});
+
 describe('sage buildings (#1480)', () => {
   beforeEach(() => release());
 
   /** The door in a place that leads into a room other than the shop. */
-  const sageDoor = (): Portal | undefined => game.floor.portals.find((p) => roomOf(p.to) && roomOf(p.to) !== 'shop');
+  const sageDoor = (): Portal | undefined => game.floor.portals.find((p) => SAGE_ROOM_LIST.includes(roomOf(p.to)!));
 
   it('no sage stands outdoors', () => {
     for (const t of TOWNS) {

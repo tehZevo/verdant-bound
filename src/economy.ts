@@ -6,7 +6,7 @@ import { surfaceBetween, surfaceYAt } from './physics';
 import { sfx } from './audio';
 import { openStylist } from './stylist';
 import { openBoard } from './quests';
-import { isTown, lastTown, placeName, townById } from './world';
+import { isTown, lastTown, outside, placeName, townById } from './world';
 import { CANDY_CANES, SNOW_HAT_PRICE, SNOW_PRICE } from './event';
 import { EVENT_HAT } from './hatart';
 import { myLook, setMyLook } from './look';
@@ -648,7 +648,7 @@ export function talk(): boolean {
   if (n.kind === 'shop') { shop.open = true; shop.sel = 0; shop.selling = false; shop.qty = 1; shop.qtyOpen = false; }
   if (n.kind === 'sage') { trainer.open = true; trainer.sel = 0; }
   if (n.kind === 'pets') openPetShop();
-  if (n.kind === 'stylist') openStylist(placeName(game.floor.place));
+  if (n.kind === 'stylist') openStylist(placeName(outside(game.floor.place))); // the town's own name, from inside the salon too
   if (n.kind === 'board') openBoard(lastTown(game.floor.place));
   if (n.kind === 'chairs') openChairShop();
   sfx.npc(); // you hear the window open, not just see it
