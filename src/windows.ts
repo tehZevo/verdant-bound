@@ -117,10 +117,13 @@ function pauseInput(m: PauseMenu, dt: number): void {
   if (!m.page) { railInput(m, dt); return; }
   // an open item menu takes the keys before the page does
   if (m.page === 'inventory' && m.menu) { menuInput(m); return; }
+  // In the bag, Left/Right walk the row on hold-repeat like Up/Down; on the
+  // other pages they switch tabs on a single press
+  const bag = m.page === 'inventory';
   if (repeated('up', dt)) move(m, 'up');
   else if (repeated('down', dt)) move(m, 'down');
-  else if (pressed('left')) move(m, 'left');
-  else if (pressed('right')) move(m, 'right');
+  else if (bag ? repeated('left', dt) : pressed('left')) move(m, 'left');
+  else if (bag ? repeated('right', dt) : pressed('right')) move(m, 'right');
   // Z acts on the row (the stats page's one key, see #848)
   const go = confirmed();
   if (m.page === 'stats') { if (go) spendRow(m); }

@@ -1466,6 +1466,27 @@ describe('the bag list', () => {
     expect(game.pause!.page).toBe('inventory');
   });
 
+  it('holding Right in the bag repeats along the row, and letting go stops it', () => {
+    arena(30);
+    clearInventory();
+    for (let i = 0; i < 12; i++) addTrophy(`Trophy ${i}`);
+    openPause('inventory');
+    tap('down'); // into the grid, on the first item
+    setKey('right', true);
+    const frames = Math.ceil((REPEAT_DELAY + 4 * REPEAT_RATE) / P.STEP) + 1;
+    let moves = 0;
+    for (let i = 0; i < frames; i++) {
+      const row = game.pause!.row;
+      step(1);
+      if (game.pause!.row !== row) moves++;
+    }
+    expect(moves).toBeGreaterThanOrEqual(2); // held, not tapped: it kept walking
+    setKey('right', false);
+    const row = game.pause!.row;
+    step(5);
+    expect(game.pause!.row).toBe(row); // letting go stops it
+  });
+
   it('the pane gives the row its number and the change against what you wear', () => {
     const worn = gearFor('weapon', 10), spare = gearFor('weapon', 20);
     equip(worn);
