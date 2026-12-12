@@ -183,6 +183,8 @@ const BOAR_BODY = [
   '.oBlllllllllllllBBto...',
   '..obbbbbbbbbbbbbbbo....',
 ];
+/** The mane's tufts stood up a pixel taller (on the standing frame's rows). */
+const BRISTLE: [number, number, string][] = [[4, 2, 'M'], [6, 2, 'M'], [8, 2, 'M'], [10, 2, 'M'], [12, 3, 'M']];
 const boarRows = (f: number): string[] => {
   const up = f % 2, step = f === 1 ? 1 : f === 3 ? -1 : 0;
   const body = drop(BOAR_BODY, 1 - up);
@@ -201,6 +203,9 @@ const WILD_BOAR: VariantArt = {
   rows: boarRows,
   // the snout tossed up, the eye shut, the mane flattened back
   hurt: () => mark(boarRows(0), [[16, 6, 'o'], [17, 6, 'o'], [16, 5, 'B'], [4, 2, '.'], [6, 2, '.'], [8, 2, '.'], [10, 2, '.'], [21, 7, 'B'], [21, 8, 'o']]),
+  // idle, ornery: its mane bristles up, it glares through a blink, then it
+  // snorts, nostrils flared, as the mane settles
+  idle: (i) => mark(boarRows(0), [[], BRISTLE, [...BRISTLE, [16, 7, 'B']], [[20, 9, 'k']]][i] as [number, number, string][]),
 };
 
 /* ---------------- Storm Gull ----------------
