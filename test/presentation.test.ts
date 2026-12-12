@@ -16,7 +16,7 @@ import {
   FEMALE_PRONE, FEMALE_ROLL, FEMALE_SIT, PRONE, ROLL, RUSH, SHOOT, SHOOT_UP, SIT, SPIN, LAYER_PAD, stackRows, WALK, withFace,
   FEMALE_HAIRS, LAYER_H, LAYER_W, MALE_HAIRS, ROLL_OX, ROLL_OY, ROLL_SQ,
 } from '../src/layered';
-import { BLINK_GAP_MAX, BLINK_GAP_MIN, BLINK_MS, blinking, EMOTE_MS, EMOTES, emoteFor } from '../src/emotes';
+import { BLINK_GAP_MAX, BLINK_GAP_MIN, BLINK_MS, blinking, clearEmotes, EMOTE_CD_MS, EMOTE_MS, EMOTES, emoteFor, emotes } from '../src/emotes';
 import { hurtPlayer } from '../src/boss';
 import { dev } from '../src/dev';
 import { wallet } from '../src/economy';
@@ -1275,5 +1275,32 @@ describe('the flinch', () => {
     const now = performance.now();
     expect(emoteFor(SELF, now + EMOTE_MS - 50)).toBe('flinch');
     expect(emoteFor(SELF, now + EMOTE_MS + 1)).toBe(null);
+  });
+});
+
+// Mashing the F-keys flips faces rapidly; any emote locks every F-key for 3s (#1719).
+describe('the emote cooldown (#1719)', () => {
+  let now = 0;
+  beforeEach(() => {
+    arena();
+    now = 5000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+  });
+  afterEach(() => { vi.restoreAllMocks(); clearEmotes(); });
+
+  it('locks every F-key — the same one included — for 3s after any emote fires', () => {
+    tap('f1');
+    expect(emoteFor(SELF, now)).toBe('flinch');
+    const fired = emotes.get(SELF)!.at;
+
+    now += EMOTE_CD_MS - 1;
+    tap('f2'); // a different emote: locked
+    tap('f1'); // the same one: locked too
+    expect(emotes.get(SELF)!.at).toBe(fired);
+
+    now += 1;
+    tap('f2');
+    expect(emotes.get(SELF)!.at).toBe(now);
+    expect(emoteFor(SELF, now)).toBe('smile');
   });
 });
