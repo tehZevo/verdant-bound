@@ -605,15 +605,18 @@ export function shopCompare(): ShopCompare | null {
   return { kind: g.kind, equipped: g.kind === 'weapon' ? gear.weapon : gear.armor, offered: g };
 }
 
-/** Z on a sell row: gear that would beat what you wear asks first (#1221),
- *  and spare gear, potions and trophies sell straight away. `n` is the
- *  quantity dialog's count (#1516): a potion, pet food or trophy stack peels
- *  one at a time, up to what the bag holds; gear sells as the single
- *  transaction it is. The sale chirps once, not once per item (#1626). */
+/** Z on a sell row: gear asks first (#1718, #1221) — it does not stack, so
+ *  the x1 quantity dialog is skipped and the confirm dialog asks instead; a
+ *  piece that would beat what you wear says so. Potions, pet food and
+ *  trophies keep the quantity dialog: `n` is its count (#1516), a stack
+ *  peeling one at a time up to what the bag holds. The sale chirps once,
+ *  not once per item (#1626). */
 function sellRow(row: ShopRow, n = 1): void {
   const g = row.item;
-  if (g && beatsEquipped(g)) {
-    openConfirm(`SELL THIS GEAR? IT WOULD RAISE YOUR ${g.kind === 'weapon' ? 'WATT' : 'DEF'}`, () => {
+  if (g) {
+    const raises = beatsEquipped(g);
+    openConfirm(raises ? `SELL THIS GEAR? IT WOULD RAISE YOUR ${g.kind === 'weapon' ? 'WATT' : 'DEF'}`
+      : 'SELL THIS GEAR?', () => {
       if (sell(row)) sfx.coin();
     });
     return;
@@ -708,11 +711,14 @@ export function qtyMax(row: ShopRow): number {
 
 /** Z on a row opens its quantity dialog (#1516): the two-digit count starts
  *  at 01, bounded by the row's own caps (see qtyMax). On the buy side, a row
- *  you cannot afford a single one of plays the back-out sound instead (#1663). */
+ *  you cannot afford a single one of plays the back-out sound instead (#1663).
+ *  Gear on the sell side skips the pointless x1 dialog and asks the confirm
+ *  dialog instead (#1718). */
 function openQty(): void {
   const row = shopRows()[shop.sel];
   if (!row) return;
   if (!shop.selling && !affords(row)) { sfx.cancel(); return; }
+  if (shop.selling && row.item) { sfx.confirm(); sellRow(row); return; }
   shop.qty = 1;
   shop.qtyOpen = true;
   sfx.nav();
