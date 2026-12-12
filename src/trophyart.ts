@@ -201,6 +201,18 @@ const CANDLE = [ // a candle stub in its dish, still burning
   'oddddddddo',
   '.oooooooo.',
 ];
+const WICK = [ // a burnt wick, smoking, in a bead of the candle's wax (#1555)
+  '......g...',
+  '.....g....',
+  '......g...',
+  '.....k....',
+  '....kk....',
+  '....k.....',
+  '...olco...',
+  '..olccdo..',
+  '.olcccddo.',
+  '..oooooo..',
+];
 const STRINGS = [ // a marionette's control bar, its strings hanging
   'oooooooooo',
   'oyyyyyyyYo',
@@ -648,6 +660,7 @@ export const TROPHIES: Record<string, Trophy> = {
   'Plush Stuffing': { col: '#f0e8d8', rows: FUR },
   'Toy Brick': { col: '#e0402e', rows: BRICK },
   'Candle Stub': { col: '#c8a040', rows: CANDLE },
+  'Burnt Wick': { col: '#d8443a', rows: WICK },
   'Puppet Strings': { col: '#8a2a5a', rows: STRINGS },
   'Wooden Joint': { col: '#a87a4a', rows: JOINT },
   'Felt Eye': { col: '#2a4a5a', rows: FELT_EYE },
