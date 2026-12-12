@@ -101,7 +101,7 @@ function tickPlayer(dt: number): void {
 
 /** Emotes, skill keys and dev keys. True if a dev warp left the floor. */
 function keyInput(): boolean {
-  // F1-F7: emotes
+  // F1-F8: emotes
   EMOTES.forEach((e, i) => { if (pressed(`f${i + 1}`)) netEmote(e); });
   // Each key fires its own skill (an upgrade fires from its base's key, an air
   // form from its ground form's: see castrules.AIR_FORM).

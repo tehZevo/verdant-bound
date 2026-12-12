@@ -1,5 +1,5 @@
-// The seven emotes on the big head: neutral, flinch, smile, unamused, cry,
-// angry, surprised, ugh. Each is cells poked over the neutral face.
+// The eight emotes on the big head: neutral, flinch, smile, unamused, cry,
+// angry, surprised, ugh, heart eyes. Each is cells poked over the neutral face.
 import { poke } from './png.mjs';
 import { BASE, PAL } from './big.mjs';
 export { PAL };
@@ -58,8 +58,18 @@ const ugh = face([
   [12, 10, 'ss'], [13, 9, 'oooo'], // _
 ]);
 
-/** Each emote's frame, in F1-F7 order. */
-export const EMOTES = { flinch, smile, unamused, cry, angry, surprised, ugh };
+/** Heart eyes (#1721): a red heart in place of each eye, a pixel wider than
+ *  the eye, the brows lifted off them, the open grin and blush of the smile. */
+const hearts = face([
+  ...NOBROW,
+  [9, 7, 'jsj'], [10, 7, 'jjj'], [11, 7, 'sjs'], // <3
+  [9, 12, 'jsj'], [10, 12, 'jjj'], [11, 12, 'sjs'], // <3
+  [12, 6, 'u'], [12, 15, 'u'], // blush
+  [12, 9, 'oooo'], [13, 9, 'oMMo'], [14, 10, 'oo'], // open grin
+]);
+
+/** Each emote's frame, in F1-F8 order. */
+export const EMOTES = { flinch, smile, unamused, cry, angry, surprised, ugh, hearts };
 export const FRAMES = [BASE, ...Object.values(EMOTES)];
 export const MS = FRAMES.map(() => 900);
-export const NAME = 'Emotes: neutral, flinch, smile, unamused, cry, angry, surprised, ugh';
+export const NAME = 'Emotes: neutral, flinch, smile, unamused, cry, angry, surprised, ugh, heart eyes';
