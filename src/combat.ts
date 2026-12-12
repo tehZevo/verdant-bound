@@ -277,7 +277,7 @@ export function killMob(m: Mob): void {
   addCorpse(m, m.boss ? BOSS.SCALE : m.elite ? ELITE.SCALE : 1); // it dies its own way (deaths.ts)
   sfx.mobDeath(m.name, !!(m.boss || m.elite)); // ...and sounds its own way (mobvoices.ts)
   const exp = Math.round(m.exp * expMult());
-  feedMsg(`+${exp} EXP`, { col: FEED_GAIN }); // what the kill paid out, before any level-up it causes
+  feedMsg(`+${exp} EXP`, { col: FEED_GAIN, low: true }); // what the kill paid out, before any level-up it causes
   gainExp(exp);
   openDropSlots(); // the kill's whole drop set collects first, then spawns in evenly spaced slots (#1389)
   dropCoins(m);

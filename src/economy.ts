@@ -295,7 +295,7 @@ export function pickUp(): number {
   }
   wallet.coins += got;
   bump('coins', got);
-  if (got) { coinOnce(); feedMsg(`+${got} Gold`, { col: FEED_GAIN }); }
+  if (got) { coinOnce(); feedMsg(`+${got} Gold`, { col: FEED_GAIN, low: true }); }
   return got;
 }
 

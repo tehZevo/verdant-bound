@@ -321,9 +321,10 @@ export function takeGear(d: GearDrop, byPet = false): boolean {
   else addTrophy(d.item.trophy, d.item.count);
   gearDrops.splice(gearDrops.indexOf(d), 1);
   carrying.push({ x: d.x, y: d.y, item: d.item, t: 0, byPet });
-  // the feed names what went in, the way it names the gold you scoop up
+  // the feed names what went in, the way it names the gold you scoop up;
+  // gear is kept, the other items are low-priority like the gold
   const n = d.item.what === 'gear' || d.item.count === 1 ? '' : ` x${d.item.count}`;
-  feedMsg(`+${itemLabel(d.item)}${n}`, { col: FEED_ITEM });
+  feedMsg(`+${itemLabel(d.item)}${n}`, { col: FEED_ITEM, low: d.item.what !== 'gear' });
   return true;
 }
 
