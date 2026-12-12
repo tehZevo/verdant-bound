@@ -28,6 +28,7 @@ import { fmtNum } from './util';
 import { BASE_H, BASE_W } from './viewsize';
 import { navDown, navTab, navUp, type Layer, type Nav } from './nav';
 import { potionTap, shop, shopTap } from './economy';
+import { isBooted } from './loading';
 import type { PauseMenu, PausePage, StatKey } from './types';
 
 /* ---------------- the Esc menu (#1537) ----------------
@@ -727,6 +728,7 @@ export function skillsTap(x: number, y: number, m: PauseMenu): void {
  *  arrive here too. */
 export function bindMenuClicks(canvas: HTMLCanvasElement): void {
   canvas.addEventListener('pointerdown', (e) => {
+    if (!isBooted()) return; // the loading screen swallows clicks until the boot is done (#1724)
     const b = canvas.getBoundingClientRect();
     const x = (e.clientX - b.left) / b.width * game.view.w, y = (e.clientY - b.top) / b.height * game.view.h;
     if (shop.open) { shopTap(x, y); return; }
