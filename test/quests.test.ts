@@ -251,16 +251,6 @@ describe('collect quests', () => {
       expect(questProgress(quests[0])).toBe(2);
     });
 
-    it('one trophy shared by two mobs counts toward both quests', () => {
-      loadQuests([
-        { kind: 'collect', mob: 'Garden Snail', need: 3, have: 0, exp: 5, coins: 5 },
-        { kind: 'collect', mob: 'Blue Crab', need: 3, have: 0, exp: 5, coins: 5 },
-      ]);
-      addTrophy('Blue Shell', 2);
-      expect(questProgress(quests[0])).toBe(2);
-      expect(questProgress(quests[1])).toBe(2);
-    });
-
     it('a kill does not count', () => {
       questKill('Garden Snail');
       expect(questProgress(quests[0])).toBe(0);

@@ -91,6 +91,18 @@ const HERMIT_SHELL = [ // a whelk, its mouth open
   '..oddddoo.',
   '...oooo...',
 ];
+const CRAB_LEG = [ // the Blue Crab's walking leg (#1602): bent at the knee to a pointed tip, the meat showing at the cut
+  '....oooo..',
+  '...ollcco.',
+  '..olcddcdo',
+  '.olcdoolco',
+  '.ocdo.olco',
+  'olcdo.ocdo',
+  'owpo..ocdo',
+  '.oo...oco.',
+  '.......o..',
+  '..........',
+];
 const CLAW = [
   '..oo..ooo.',
   '.ollo.olco',
@@ -596,7 +608,19 @@ const KEY = [ // a wind-up key
   '..........',
 ];
 
-/** Every trophy, by name: its glyph and its mob's colour. */
+/* ---------------- worn ---------------- */
+const TINY_SHADES = [ // the Cool Gull's sunglasses (#1602): a brow bar, two dark lenses, a glint on each
+  '..........',
+  '..........',
+  'oooooooooo',
+  'owccoowcco',
+  'oclddocldo',
+  'oddddodddo',
+  '.oddo.oddo',
+  '..oo...oo.',
+  '..........',
+  '..........',
+];
 /* ---------------- event ---------------- */
 const SNOWFLAKE = [ // the Christmas event's drop and currency (#1580): six arms with branches, a pale heart, glints of light
   '..c....c..',
@@ -611,10 +635,12 @@ const SNOWFLAKE = [ // the Christmas event's drop and currency (#1580): six arms
   '..c....c..',
 ];
 
+/** Every trophy, by name: its glyph and its mob's colour. */
 export const TROPHIES: Record<string, Trophy> = {
   'Blue Shell': { col: '#5fb8f0', rows: SQUARE_SHELL },
   Snowflake: { col: '#5cb8ff', rows: SNOWFLAKE },
   'Hermit Shell': { col: '#e8b48a', rows: HERMIT_SHELL },
+  'Crab Leg': { col: '#4a8ae8', rows: CRAB_LEG },
   'Crab Claw': { col: '#e8643c', rows: CLAW },
   'Green Shell': { col: '#4aa84a', rows: CONE_SHELL },
   'Red Shell': { col: '#f07a5a', rows: SPIRAL_SHELL },
@@ -650,6 +676,7 @@ export const TROPHIES: Record<string, Trophy> = {
   'Jelly Stinger': { col: '#e8a0d8', rows: JELLY_STINGER },
   'Blue Glob': { col: '#70a8f0', rows: GLOB },
   'Gull Feather': { col: '#f4f7fc', rows: FEATHER },
+  'Tiny Shades': { col: '#5a7ab8', rows: TINY_SHADES },
   'Storm Feather': { col: '#8a94a8', rows: STORM_FEATHER },
   'Void Petal': { col: '#8a4ad8', rows: PETAL },
   'Thorn Branch': { col: '#d83a5a', rows: BRANCH },
