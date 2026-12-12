@@ -141,5 +141,5 @@ export function drawPetShop(): void {
   if (top > 0) for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw - 7 - k, by + 18 - k, 2 * k + 1, 1);
   if (top + PET_SHOP_ROWS < rows.length) for (let k = 0; k < 3; k++) ctx.fillRect(bx + bw - 7 - k, by + 20 + PET_SHOP_ROWS * ROW - 2 + k, 2 * k + 1, 1);
   tinyText(ctx, caption(row), w / 2, by + bh - 10, '#5d708f', 'center');
-  if (petShop.qtyOpen) drawQty('BUY HOW MANY?'); // the food row's how-many dialog (#1710)
+  if (petShop.qtyOpen) drawQty('BUY HOW MANY?', petShop.qty); // the food row's how-many dialog (#1710)
 }

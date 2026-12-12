@@ -1,7 +1,7 @@
 import { bump } from './achievements';
 import { game, player } from './state';
-import { pressed, repeated } from './input';
-import { drink, drops, fallDrop, flying, stepQty, wallet, type Coin } from './economy';
+import { pressed } from './input';
+import { drink, drops, fallDrop, flying, qtyArrows, wallet, type Coin } from './economy';
 import { christmasOn } from './event';
 import { gearDrops, takeGear, takeable, type GearDrop } from './gear';
 import { sfx } from './audio';
@@ -589,11 +589,7 @@ function openFoodQty(): void {
  *  rules (see economy.ts) — Up/Down step the count by one and Left/Right by
  *  ten, Z buys the count, Esc backs out to the row. */
 function foodQtyInput(dt: number): void {
-  const max = Math.max(1, Math.min(99, Math.floor(wallet.coins / FOOD_PRICE)));
-  if (repeated('down', dt)) { petShop.qty = stepQty(petShop.qty, -1, 1, max); sfx.nav(); }
-  if (repeated('up', dt)) { petShop.qty = stepQty(petShop.qty, 1, 1, max); sfx.nav(); }
-  if (repeated('left', dt)) { petShop.qty = stepQty(petShop.qty, -1, 10, max); sfx.nav(); }
-  if (repeated('right', dt)) { petShop.qty = stepQty(petShop.qty, 1, 10, max); sfx.nav(); }
+  petShop.qty = qtyArrows(petShop.qty, Math.max(1, Math.min(99, Math.floor(wallet.coins / FOOD_PRICE))), dt);
   if (pressed('double-shot') || pressed('enter') || pressed(' ')) {
     petShop.qtyOpen = false;
     sfx.confirm();

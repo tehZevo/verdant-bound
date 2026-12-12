@@ -10,7 +10,7 @@ import { fillRect, newGrid, type Grid } from './grid';
    rest of the scenery (artsheets.ts: npc/<kind>/<frame>).
    ============================================================ */
 
-export type NpcLook = 'shop' | 'santa' | 'stylist' | 'trainer' | 'pets' | SageLook | 'chairs';
+export type NpcLook = 'shop' | 'santa' | 'stylist' | 'trainer' | 'pets' | SageLook | 'chairs' | 'smith';
 /** The three sages, one per job advancement (see sageFor). */
 export const SAGE_LOOKS = ['sage-fleetfoot', 'sage-windrunner', 'sage-stormcaller'] as const;
 export type SageLook = typeof SAGE_LOOKS[number];
@@ -404,9 +404,50 @@ const SANTA: NpcArt = {
   wave: { x: 12, y: 11, rows: [' oo.', 'ooro', ' wWo', ' rRo', ' rro', ' rRo', 'o...', 'Woo.', 'o...'] },
 };
 
+/* The blacksmith (#1501): broad and bare-armed, a soot-grey cap over a
+   red-brown fringe, a full beard, a leather apron with a brass buckle over
+   a dark vest, and his hammer hanging from his right hand. Waving, he lifts
+   his free hand. */
+const SMITH: NpcArt = {
+  rows: [
+    '................',
+    '.....oooooo.....',
+    '....ocicccCo....',
+    '...occcccccCo...',
+    '..oCCCCCCCCCCo..',
+    '..ohssssssssho..',
+    '..ohssnnssnnso..',
+    '..ossewssewsso..',
+    '..ossJessJesso..',
+    '..oSsIKssIKsSo..',
+    '..obbssssssbbo..',
+    '..obbbbmmbbbbo..',
+    '..obbbbbbbbbBo..',
+    '...obbbbbbbBo...',
+    '.osssgobbogssSo.',
+    '.osSgaaaaaagsSo.',
+    '.osSoaaaaaaosSo.',
+    '.osSoaaxxaaosSo.',
+    '.oSSoaaaaaaoSSo.',
+    '..oooaaaaaaoqo..',
+    '...oAaaaaaAoqo..',
+    '...oAAAAAAozzzzo',
+    '...oBBBo..oZZZZo',
+    '...oooo...oooooo',
+  ],
+  pal: {
+    c: '#555b68', C: '#30343e', i: '#7a8190', h: '#8a3a20', n: '#6a2a14',
+    I: '#5a7a3a', J: '#3a5020', b: '#b8562e', B: '#7e3418',
+    g: '#3d4250', a: '#8a5a34', A: '#5e3b1f', x: '#ffd166',
+    q: '#6a4428', z: '#b4bec9', Z: '#6a7280',
+  },
+  eyes: 7, neck: 13,
+  wave: { x: 0, y: 8, rows: ['.oo ', 'oSso', 'oSso', 'oSso', 'oSso', 'oSso', '.oss', '..os', '...o', '....', '....', '....'] },
+};
+
 const ART: Record<NpcLook, NpcArt> = {
   shop: SHOP, santa: SANTA, stylist: STYLIST, trainer: TRAINER, pets: PETS,
-  'sage-fleetfoot': FLEET, 'sage-windrunner': WIND, 'sage-stormcaller': SAGE, chairs: CHAIRS,
+  'sage-fleetfoot': FLEET, 'sage-windrunner': WIND, 'sage-stormcaller': SAGE, chairs: CHAIRS, smith: SMITH,
 };
 
 /** A sage's look, by the job he advances you to (the 2nd: Fleetfoot, the

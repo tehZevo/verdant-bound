@@ -13,6 +13,7 @@ import { myLook, setMyLook } from './look';
 import { isUnlocked, unlockHat } from './townlooks';
 import { FOOD_PRICE, openPetShop } from './pets';
 import { openChairShop } from './chairs';
+import { openSmith } from './blacksmith';
 import { openConfirm } from './confirm';
 import { hereSage, visitSage } from './sage';
 import { equip, gear, gearFor, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
@@ -218,7 +219,7 @@ export const potionStock = (lvl: number): PotionTier[] =>
 export const MISC_MULT = 2.5;
 
 /** The mob that carries this misc, which is what prices it. */
-const mobForMisc = (name: string): MobType | undefined =>
+export const mobForMisc = (name: string): MobType | undefined =>
   MOB_TYPES.find((m) => m.drops?.includes(name));
 
 /** What a stack of one mob's loot is worth: 2.5x that mob's coin pile, so a
@@ -659,6 +660,7 @@ export function talk(): boolean {
   if (n.kind === 'stylist') openStylist(placeName(outside(game.floor.place))); // the town's own name, from inside the salon too
   if (n.kind === 'board') openBoard(lastTown(game.floor.place));
   if (n.kind === 'chairs') openChairShop();
+  if (n.kind === 'smith') openSmith();
   sfx.npc(); // you hear the window open, not just see it
   return true;
 }
@@ -740,16 +742,25 @@ export function stepQty(qty: number, dir: 1 | -1, step: number, max: number): nu
   return next;
 }
 
+/** A quantity dialog's count after this frame's arrows (#1516, #1621): Up/Down
+ *  step it by one and Left/Right by ten, held on the menu repeat, wrapping at
+ *  1 and `max` (see stepQty). Every how-many dialog shares these keys. */
+export function qtyArrows(qty: number, max: number, dt: number): number {
+  const steps = [['down', -1, 1], ['up', 1, 1], ['left', -1, 10], ['right', 1, 10]] as const;
+  for (const [key, dir, step] of steps) {
+    if (!repeated(key, dt)) continue;
+    qty = stepQty(qty, dir, step, max);
+    sfx.nav();
+  }
+  return qty;
+}
+
 /** The quantity dialog's keys (#1516, #1621): Up/Down step the count by one and
  *  Left/Right by ten — held, on the menu repeat, and wrapping at both ends (see
  *  stepQty) — Z trades the count, Esc backs out to the row. */
 function qtyInput(dt: number): void {
   const row = shopRows()[shop.sel];
-  const max = row ? Math.max(1, qtyMax(row)) : 1;
-  if (repeated('down', dt)) { shop.qty = stepQty(shop.qty, -1, 1, max); sfx.nav(); }
-  if (repeated('up', dt)) { shop.qty = stepQty(shop.qty, 1, 1, max); sfx.nav(); }
-  if (repeated('left', dt)) { shop.qty = stepQty(shop.qty, -1, 10, max); sfx.nav(); }
-  if (repeated('right', dt)) { shop.qty = stepQty(shop.qty, 1, 10, max); sfx.nav(); }
+  shop.qty = qtyArrows(shop.qty, row ? Math.max(1, qtyMax(row)) : 1, dt);
   if (pressed('double-shot') || pressed('enter') || pressed(' ') || pressed('x')) {
     shop.qtyOpen = false;
     if (!row) return;

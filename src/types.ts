@@ -612,7 +612,7 @@ export type RoomDecorKind = 'shop' | 'hall' | 'library' | 'sanctum' | 'salon'
   | 'vanity' | 'salonchair' | 'dyecart' | 'wigshelf';
 
 export interface Npc {
-  x: number; y: number; kind: 'shop' | 'stylist' | 'board' | 'pets' | 'sage' | 'chairs'; name: string;
+  x: number; y: number; kind: 'shop' | 'stylist' | 'board' | 'pets' | 'sage' | 'chairs' | 'smith'; name: string;
   /** Wears another NPC's art (Jollyville's shopkeeper is Santa, #1580). */
   look?: 'santa';
 }

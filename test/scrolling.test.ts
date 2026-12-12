@@ -1,17 +1,23 @@
 // Scrolls (#1500): the slots a piece holds, what applying one does to it,
 // how each line's bonus rides into combat, how they survive a save, and the
-// Esc menu's UPGRADE page that spends them.
+// Esc menu's UPGRADE page that spends them; and the blacksmith (#1501) who
+// melts trophies into powder and sells the scrolls.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, dummy, memoryStorage, step, tap } from './helpers';
-import { SCROLL_BONUS } from '../src/config';
+import { SCROLL_BONUS, SMITH } from '../src/config';
 import { hurtPlayer } from '../src/boss';
 import {
   applyScroll, clearGear, equip, gear, gearCurve, gearDef, gearFor, scrollSlots, wear, weaponWatt, wornBonus,
 } from '../src/gear';
-import { addPotion, addScroll, clearInventory, scrollCount, takeScroll } from '../src/inventory';
+import {
+  addPotion, addPowder, addScroll, addTrophy, clearInventory, powderCount, scrollCount, takeScroll, trophyCount,
+} from '../src/inventory';
 import { apply, clearSave, load, save, snapshot } from '../src/save';
 import { critChance, damage } from '../src/combat';
-import { game, player } from '../src/state';
+import { game, gotoPlace, player } from '../src/state';
+import { TOWNS } from '../src/world';
+import { townPlanFor } from '../src/townfloor';
+import { buyScrolls, melt, openSmith, smith, smithRows } from '../src/blacksmith';
 import { recalcStats, statTotal } from '../src/progress';
 import { hasStatus } from '../src/status';
 import { applyPicked, scrollStacks, upgradesTap, upgradesUi } from '../src/upgrades';
@@ -302,5 +308,91 @@ describe('the upgrade screen', () => {
     expect(upgradesUi.note?.text).toBe('APPLIED');
     expect(gear.armor?.scrolls).toEqual([{ line: 'defense', tier: '100', ok: true }]);
     expect(scrollCount('defense', '100')).toBe(0);
+  });
+});
+describe('the blacksmith', () => {
+  beforeEach(() => {
+    arena(10);
+    clearInventory();
+    smith.open = false;
+  });
+
+  it('stands in every full town (#1501)', () => {
+    const full = TOWNS.filter((t) => townPlanFor(t.id) !== 'rest');
+    const without = full.filter((t) => {
+      const wards = [undefined, ...(t.wards ?? []).map((w) => w.id)];
+      return !wards.some((ward) => {
+        gotoPlace(ward ? { town: t.id, ward } : { town: t.id });
+        return (game.floor.npcs ?? []).some((n) => n.kind === 'smith');
+      });
+    });
+    expect(without).toEqual([]);
+  });
+
+  it('Up beside him opens his window', () => {
+    const town = TOWNS.find((t) => townPlanFor(t.id) === 'plaza')!;
+    gotoPlace({ town: town.id });
+    const npc = game.floor.npcs!.find((n) => n.kind === 'smith')!;
+    player.x = npc.x;
+    player.y = npc.y - player.h;
+    player.onGround = true;
+    tap('up');
+    expect(smith.open).toBe(true);
+  });
+
+  it('a trophy melts into its mob theme\'s powder, and the trophy is spent', () => {
+    addTrophy('Crab Claw', 2); // the Enemy Crab's: orange, so Might
+    expect(melt('Crab Claw', 1)).toBe(1);
+    expect(trophyCount('Crab Claw')).toBe(1);
+    expect(powderCount('might')).toBe(1);
+  });
+
+  it('a higher-level mob\'s trophy melts into more powder', () => {
+    addTrophy('Raaaam Horn'); // the Lv.30 Raaaam's: grey, so Grace
+    melt('Raaaam Horn', 1);
+    expect(powderCount('grace')).toBe(4);
+  });
+
+  it('melting stops at a full powder stack, keeping the trophies it could not melt', () => {
+    addPowder('might', 98);
+    addTrophy('Crab Claw', 5);
+    expect(melt('Crab Claw', 5)).toBe(1);
+    expect(powderCount('might')).toBe(99);
+    expect(trophyCount('Crab Claw')).toBe(4);
+  });
+
+  it('a hybrid scroll costs its tier\'s price in each of its powders', () => {
+    const price = SMITH.SCROLL_PRICE['60']!;
+    addPowder('might', price);
+    addPowder('grace', price + 1);
+    expect(buyScrolls('crit', '60', 1)).toBe(1);
+    expect(scrollCount('crit', '60')).toBe(1);
+    expect(powderCount('might')).toBe(0);
+    expect(powderCount('grace')).toBe(1);
+  });
+
+  it('a scroll your powder cannot cover is not sold, and nothing is spent', () => {
+    addPowder('might', SMITH.SCROLL_PRICE['100']!);
+    expect(buyScrolls('lifesteal', '100', 1)).toBe(0); // needs Ward too
+    expect(scrollCount('lifesteal', '100')).toBe(0);
+    expect(powderCount('might')).toBe(SMITH.SCROLL_PRICE['100']);
+  });
+
+  it('he sells no dark scrolls', () => {
+    const tiers = smithRows('scrolls').map((r) => (r.type === 'scroll' ? r.tier : ''));
+    expect(tiers).not.toContain('dark70');
+    expect(tiers).not.toContain('dark30');
+  });
+
+  it('in his window, Z on a trophy asks how many, and Z again melts that many', () => {
+    addTrophy('Crab Claw', 5);
+    openSmith();
+    tap('z');
+    expect(smith.qtyOpen).toBe(true);
+    tap('up'); // 2
+    tap('up'); // 3
+    tap('z');
+    expect(trophyCount('Crab Claw')).toBe(2);
+    expect(powderCount('might')).toBe(3);
   });
 });
