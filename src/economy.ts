@@ -21,11 +21,11 @@ import { addFood, addPotion, clearInventory, foodCount, inventory, potionCount, 
 import { FEED_GAIN, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
 import type { PotionKind, PotionStack, Sellable } from './inventory';
-import type { PotionTier } from './potionart';
+import { POTION_TIERS, type PotionTier } from './potionart';
 import { mobLevel } from './world';
 import { MOB_TYPES } from './config';
 import type { MobType } from './types';
-import { MAX_LEVEL, recalcStats, SP_PER_LEVEL, STAT_KEYS } from './progress';
+import { jobForLevel, recalcStats, SP_PER_LEVEL, statsForLevel, STAT_KEYS } from './progress';
 import { hits } from './util';
 import { potionSlot, shopTabBox } from './economydraw';
 import type { Floor, JobDef, Mob, Npc, SkillKey } from './types';
@@ -197,7 +197,8 @@ export const FLY_T = 0.25;       // s a picked-up pile takes to reach you
 export const COIN_LIFE = 300;    // s before an uncollected pile vanishes (5 minutes)
 export const PICK_R = 16;        // px from your centre a pile can be picked up
 /** What a potion of each tier restores, flat, whatever level you are (#726),
- *  one tier per job band (#993), each about three times the last (#1211). */
+ *  each about three times the last (#1211). Which tier a shop stocks or a kill
+ *  leaves is aimed off the player's expected pool (#1627), not a band (#993). */
 export const POTION_HEAL: Record<PotionTier, number> = { tiny: 100, small: 300, medium: 1000, large: 3000, huge: 10000 };
 export const POTION_CD = 0.5;    // s between potions of the same kind
 /** How much one gold buys of each kind (#1315): 2 HP or 1 MP, so a point of
@@ -209,21 +210,31 @@ export const PER_GOLD: Record<PotionKind, number> = { hp: 2, mp: 1 };
 export const potionPrice = (kind: PotionKind, tier: PotionTier): number =>
   POTION_HEAL[tier] / PER_GOLD[kind];
 
-/** The tiers a town's shop stocks, by the level of the mobs above it: each
- *  town sells the tier made for its band plus one beside it, so there's a
- *  cheaper top-up and a pricier fill-up to choose between (#1031). The first
- *  listed tier is also what mobs on the way up there drop. */
-const POTION_STOCK: Array<{ upTo: number, tiers: PotionTier[] }> = [
-  { upTo: 10, tiers: ['tiny', 'small'] },
-  { upTo: 30, tiers: ['small', 'tiny'] },
-  { upTo: 60, tiers: ['medium', 'small'] },
-  { upTo: 80, tiers: ['large', 'medium'] },
-  { upTo: MAX_LEVEL, tiers: ['huge', 'large'] },
-];
+/** The expected HP or MP pool at `lvl`: the base growth curve plus that
+ *  level's job flat bonus (#1627). Spent VIT/WIS points and gear don't count. */
+const expectedPool = (kind: PotionKind, lvl: number): number => {
+  const base = statsForLevel(lvl);
+  return (kind === 'hp' ? base.hpMax : base.mpMax) + jobForLevel(lvl).hpmp;
+};
 
-/** The tiers the town at `lvl` sells. */
-export const potionStock = (lvl: number): PotionTier[] =>
-  POTION_STOCK.find((s) => lvl <= s.upTo)?.tiers ?? ['huge', 'large'];
+/** The tier aimed at half of the expected `kind` pool at `lvl`: the one whose
+ *  restore is number-closest to it, the smallest raw difference winning (#1627). */
+export const potionTier = (kind: PotionKind, lvl: number): PotionTier => {
+  const half = expectedPool(kind, lvl) / 2;
+  let best: PotionTier = POTION_TIERS[0];
+  for (const t of POTION_TIERS)
+    if (Math.abs(POTION_HEAL[t] - half) < Math.abs(POTION_HEAL[best] - half)) best = t;
+  return best;
+};
+
+/** The tiers the shop stocks for `kind` at the player's level: the aimed tier
+ *  plus the one above it, a cheaper top-up and a pricier fill-up to choose
+ *  between (#1031, #1627). The top tier stands alone when nothing is above it. */
+export const potionStock = (kind: PotionKind, lvl: number): PotionTier[] => {
+  const tier = potionTier(kind, lvl);
+  const above = POTION_TIERS[POTION_TIERS.indexOf(tier) + 1];
+  return above ? [tier, above] : [tier];
+};
 
 /** Mob loot (the misc a kill leaves behind) sells for this many times the coin
  *  pile a mob of its own level drops, so it is a second source of gold
@@ -476,22 +487,23 @@ export function sellList(): ShopRow[] {
 /** The list the window shows right now: the shop's stock, or your bag. */
 export const shopRows = (): ShopRow[] => (shop.selling ? sellList() : shopStock());
 
-/** The shopkeeper's stock: the potion tiers made for this town's level, plus a
- *  weapon and an armor piece built for it, so each town sells its own tier, and
- *  the pet food the keeper also sells (#1709). */
+/** The shopkeeper's stock: the potion tiers aimed at the player's own level,
+ *  plus a weapon and an armor piece built for this town's level, and the pet
+ *  food the keeper also sells (#1709, #1627). */
 export function shopStock(): ShopRow[] {
   const lvl = mobLevel(game.floor.place);
   const bow = gearFor('weapon', lvl), plate = gearFor('armor', lvl);
   // Santa (#1580) keeps a regular shop, but the only gear he sells is the event's
   const santa = isTown(game.floor.place) && !!townById(game.floor.place.town).gate;
   const canes: GearItem = { ...CANDY_CANES };
-  const pots = potionStock(lvl).flatMap<PotionStock>((tier) => (['hp', 'mp'] as const).map((potion) => ({
-    kind: potion, tier,
-    name: `${tier.toUpperCase()} ${potion.toUpperCase()} POTION`,
-    key: potion === 'hp' ? 'A' : 's',
-    desc: itemDesc({ what: 'potion', potion, tier, count: 1 }),
-    price: potionPrice(potion, tier),
-  })));
+  const pots = (['hp', 'mp'] as const).flatMap<PotionStock>((potion) =>
+    potionStock(potion, player.level).map((tier) => ({
+      kind: potion, tier,
+      name: `${tier.toUpperCase()} ${potion.toUpperCase()} POTION`,
+      key: potion === 'hp' ? 'A' : 's',
+      desc: itemDesc({ what: 'potion', potion, tier, count: 1 }),
+      price: potionPrice(potion, tier),
+    })));
   // the pet food the keeper sells, stocked here too at its own price (#1709)
   const food: ShopRow = { kind: 'misc', name: 'PET FOOD', key: '', price: FOOD_PRICE, food: true,
     desc: itemDesc({ what: 'food', count: 1 }) };
