@@ -716,8 +716,7 @@ describe('the shop', () => {
     tap('up');
     tap('right'); // over to the SELL side: the bow is your whole bag
     wallet.coins = 0;
-    tap('z'); // the quantity dialog opens; gear is a single item
-    tap('z'); // trading it asks first, as today
+    tap('z'); // the gear row asks first, with no x1 quantity dialog (#1718)
     expect(confirmUi.open).toBe(true);
     expect(confirmUi.title).toBe('SELL THIS GEAR? IT WOULD RAISE YOUR WATT');
     tap('z'); // yes
@@ -736,8 +735,7 @@ describe('the shop', () => {
     tap('up');
     tap('right');
     wallet.coins = 0;
-    tap('z'); // the quantity dialog opens; gear is a single item
-    tap('z'); // trading it asks first, as today
+    tap('z'); // the gear row asks first, with no x1 quantity dialog (#1718)
     expect(confirmUi.open).toBe(true);
     expect(confirmUi.title).toBe('SELL THIS GEAR? IT WOULD RAISE YOUR DEF');
     tap('down'); // flip to NO
@@ -747,7 +745,7 @@ describe('the shop', () => {
     expect(inventory).toHaveLength(1);
   });
 
-  it('spare gear sells without a dialog', () => {
+  it('spare gear asks too, in plain terms', () => {
     clearGear();
     inventory.push({ what: 'gear', gear: gearFor('weapon', 20) });
     gear.weapon = gearFor('weapon', 30); // what you wear beats it
@@ -755,8 +753,10 @@ describe('the shop', () => {
     tap('up');
     tap('right');
     wallet.coins = 0;
-    tap('z'); // the quantity dialog opens
-    tap('z'); // it sells straight through
+    tap('z'); // every gear sale asks first, spare gear included (#1718)
+    expect(confirmUi.open).toBe(true);
+    expect(confirmUi.title).toBe('SELL THIS GEAR?');
+    tap('z'); // yes
     expect(confirmUi.open).toBe(false);
     expect(wallet.coins).toBe(Math.round(gearPrice(20, 'weapon') / 2));
     expect(inventory).toHaveLength(0);
