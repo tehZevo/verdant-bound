@@ -891,6 +891,27 @@ describe("standing on the Training Hall's haybale (#1699)", () => {
   });
 });
 
+describe("standing on the Storm Sanctum's legend case (#1702)", () => {
+  beforeEach(() => {
+    release();
+    gotoPlace({ town: 'banneret', room: 'sanctum' });
+  });
+
+  it('the legend case is a jump up from the floor', () => {
+    standAt({ x: topOf('legendcase').x + 10, y: ground().y });
+    expect(jumpAndLand()).toBe(topOf('legendcase').y);
+  });
+
+  it('down and jump drops through it to the floor', () => {
+    standAt({ x: topOf('legendcase').x + 10, y: topOf('legendcase').y });
+    setKey('down', true);
+    tap('jump');
+    for (let i = 0; i < 90 && !(player.onGround && player.y + player.h > topOf('legendcase').y); i++) step(1);
+    setKey('down', false);
+    expect(player.y + player.h).toBe(ground().y);
+  });
+});
+
 describe('sage buildings (#1480)', () => {
   beforeEach(() => release());
 

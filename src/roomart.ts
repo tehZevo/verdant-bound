@@ -443,16 +443,82 @@ const paintLibraryRoom: Decor = (p) => {
   }
 };
 
+/** A steady pseudo-random roll in [0, n) for the brick at (col, row): the
+ *  same brick always weathers the same way. `salt` picks an independent roll. */
+function brickRoll(col: number, row: number, salt: number, n: number): number {
+  let h = (col * 374761393 + row * 668265263 + salt * 2147483647) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) % n;
+}
+
+/** The sanctum's ashlar: three tones of dark slate. */
+const ASHLAR = ['#363a4a', '#3a3e4e', '#3f4356'];
+const MORTAR = '#1c1e26', MORTAR_LT = '#2a2c38';
+
+/** The Storm Sanctum's back wall: staggered ashlar blocks, each its own tone,
+ *  bevelled (lit top and left, shaded bottom and right), in mortar that wears
+ *  unevenly. Some blocks are chipped or cracked, a few streaked pale with
+ *  age, and here and there one is carved with a rune that still glows. */
+function sanctumWall(p: DecorPaint, w: number, fy: number): void {
+  p(0, 0, MORTAR, w, fy);
+  for (let y = 0, row = 0; y < fy; y += 10, row++) {
+    for (let x = (row % 2) * 10 - 10, col = 0; x < w; x += 20, col++) {
+      const face = ASHLAR[brickRoll(col, row, 0, ASHLAR.length)];
+      const lit = mix(face, '#8a90b0', 0.3), shade = mix(face, '#000000', 0.3);
+      p(x + 1, y + 1, face, 18, 9);
+      p(x + 1, y + 1, lit, 18, 1); p(x + 1, y + 2, mix(face, lit, 0.5), 1, 7); // lit top and left
+      p(x + 2, y + 9, shade, 17, 1); p(x + 18, y + 2, shade, 1, 7); // shaded bottom and right
+      if (brickRoll(col, row, 1, 3) === 0) p(x + 4 + brickRoll(col, row, 2, 12), y, MORTAR_LT, 3, 1); // worn mortar
+      weatherBrick(p, x, y, face, brickRoll(col, row, 3, 10));
+    }
+  }
+}
+
+/** Wear on one ashlar block whose top-left is (x, y), picked by `roll`: a
+ *  chipped corner, a hairline crack, a pale streak, a carved glowing rune,
+ *  or (most often) nothing. */
+function weatherBrick(p: DecorPaint, x: number, y: number, face: string, roll: number): void {
+  const dark = mix(face, '#000000', 0.45), pale = mix(face, '#c8cce0', 0.25);
+  if (roll === 0) { p(x + 16, y + 1, MORTAR, 3, 1); p(x + 17, y + 2, MORTAR, 2, 1); p(x + 18, y + 3, MORTAR); p(x + 16, y + 2, dark); } // a chipped corner
+  else if (roll === 1) { for (const [cx, cy] of [[6, 2], [7, 3], [7, 4], [8, 5], [9, 6], [9, 7]]) p(x + cx, y + cy, dark); } // a crack
+  else if (roll === 2) { p(x + 11, y + 2, pale, 1, 6); p(x + 12, y + 4, pale, 1, 4); } // a pale streak
+  else if (roll === 3) carvedRune(p, x + 7, y + 3);
+}
+
+/** A rune carved into a block, 5x4 with its top-left at (x, y): a dark
+ *  groove with a glow of crystal along it. */
+function carvedRune(p: DecorPaint, x: number, y: number): void {
+  p(x + 2, y, CRYSTAL_DK, 1, 4); p(x, y + 1, CRYSTAL_DK, 5, 1); p(x + 1, y + 3, CRYSTAL_DK, 3, 1); // the groove
+  p(x + 2, y + 1, CRYSTAL); p(x + 1, y + 1, CRYSTAL); p(x + 3, y + 1, CRYSTAL); p(x + 2, y + 2, CRYSTAL_LT); // its glow
+}
+
+/** The glyphs along the rune band, 5 wide by 3 tall ('#' carved). */
+const BAND_GLYPHS = [
+  ['#.#.#', '.###.', '..#..'],
+  ['##..#', '.#.#.', '#..##'],
+  ['..#..', '#####', '#...#'],
+  ['#...#', '.#.#.', '..#..'],
+];
+
+/** The glowing rune band at row y: a dark stone course between gilt-edged
+ *  trim, glyphs carved along it, each lit from within with a soft halo. */
+function sanctumRuneBand(p: DecorPaint, w: number, y: number): void {
+  p(0, y, OUT, w, 10); p(0, y + 1, ASH_DK, w, 1); p(0, y + 8, ASH_DK, w, 1); // the trim
+  p(0, y + 1, GOLD_DK, w, 1); p(0, y + 8, GOLD_DK, w, 1); p(0, y + 2, '#2a2c38', w, 6);
+  for (let x = 4, i = 0; x < w - 4; x += 12, i++) {
+    const glyph = BAND_GLYPHS[i % BAND_GLYPHS.length];
+    p(x - 1, y + 2, '#26324a', 7, 6); // the halo the glyph throws on the stone
+    glyph.forEach((line, gy) => [...line].forEach((c, gx) => { if (c === '#') p(x + gx, y + 3 + gy, gy === 0 ? CRYSTAL_LT : CRYSTAL); }));
+    p(x + 8, y + 4, ASH_MD, 2, 2); p(x + 8, y + 4, ASH_LT); // a stud between glyphs
+  }
+}
+
 /** The Storm Sanctum: dark ashlar under a band of glowing runes, a great
  *  round window on a storm with a bolt through it, crystal sconces. Grand. */
 const paintSanctumRoom: Decor = (p) => {
   const { w } = S.sanctumroom, fy = S.sanctumroom.h - ROOM_FLOOR;
-  p(0, 0, '#22242e', w, fy);
-  for (let y = 0, row = 0; y < fy; y += 10, row++)
-    for (let x = (row % 2) * 10 - 10; x < w; x += 20) { p(x + 1, y + 1, '#3a3e4e', 18, 9); p(x + 1, y + 1, '#4a4e60', 18, 1); }
-  // the rune band
-  p(0, 78, OUT, w, 8); p(0, 79, '#2a2c38', w, 6);
-  for (let x = 8; x < w; x += 12) { p(x, 81, CRYSTAL, 3, 1); p(x + 1, 82, CRYSTAL_LT, 1, 1); p(x + (x % 24 ? 0 : 2), 83, CRYSTAL, 1, 1); }
+  sanctumWall(p, w, fy);
+  sanctumRuneBand(p, w, 78);
   // the storm window: a gold rim round dark sky, clouds, and the bolt
   const cx = 144, cy = 42, r = 24;
   for (let dy = -r - 2; dy <= r + 2; dy++) for (let dx = -r - 2; dx <= r + 2; dx++) {
@@ -772,15 +838,18 @@ const paintArmillary: Decor = (p) => {
 };
 
 /** The legendary bow on a stone plinth under glass, gold and storm-blue,
- *  sparks crackling round it. */
+ *  sparks crackling round it. Its gilt lid is flat enough to stand on
+ *  (STANDABLE). */
 const paintLegendCase: Decor = (p) => {
   const { w, h } = S.legendcase, plinth = 14;
   p(2, h - plinth, OUT, w - 4, plinth); p(3, h - plinth + 1, ASH_MD, w - 6, plinth - 2); p(3, h - plinth + 1, ASH_LT, w - 6, 1);
   p(6, h - plinth + 4, ASH_DK, w - 12, plinth - 7);
   for (let x = 8; x < w - 8; x += 5) p(x, h - plinth + 6, CRYSTAL, 2, 1); // runes on its face
-  const top = 2, bot = h - plinth;
+  const top = 3, bot = h - plinth;
   p(3, top, OUT, w - 6, bot - top); p(4, top + 1, '#1e2a4a', w - 8, bot - top - 1);
-  p(3, top, GOLD, w - 6, 2); p(4, top + 2, '#2e3e66', 1, bot - top - 2);
+  p(4, top + 2, '#2e3e66', 1, bot - top - 2);
+  // the gilt lid, broad and flat: you can stand on it (STANDABLE)
+  p(0, 0, OUT, w, 4); p(1, 1, GOLD, w - 2, 2); p(1, 1, '#fff4c0', w - 2, 1); p(1, 3, GOLD_DK, w - 2, 1);
   // the bow: gold limbs, a crystal set in its grip, a string of light
   const cx = w / 2 - 2;
   p(cx - 2, top + 5, CRYSTAL_LT, 1, bot - top - 9);
@@ -814,7 +883,7 @@ export const ROOM_ART: Record<RoomDecorKind, RoomArt> = {
  *  stands above it). */
 export const STANDABLE: Partial<Record<RoomDecorKind, { w: number; y: number }>> = {
   shelves: { w: S.shelves.w, y: 0 }, counter: { w: S.counter.w, y: 10 }, cratestack: { w: S.cratestack.w - 4, y: 0 },
-  haybale: { w: S.haybale.w, y: 1 },
+  haybale: { w: S.haybale.w, y: 1 }, legendcase: { w: S.legendcase.w, y: 0 },
 };
 
 /** Each room piece's canvas size. */
