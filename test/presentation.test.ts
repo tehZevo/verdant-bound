@@ -19,7 +19,7 @@ import {
 import { BLINK_GAP_MAX, BLINK_GAP_MIN, BLINK_MS, blinking, EMOTE_MS, EMOTES, emoteFor } from '../src/emotes';
 import { hurtPlayer } from '../src/boss';
 import { dev } from '../src/dev';
-import { NPC_R, wallet } from '../src/economy';
+import { wallet } from '../src/economy';
 import { BASIC, cleanLook, DEFAULT_LOOK, EYES, HAT_NAMES, LOOK_COUNTS, lookCount, myLook, SCARF_HAT, setMyLook, STYLE_NAMES, stepLook } from '../src/look';
 import { disabled, initMenu, items, lookLocked, menu, menuKey } from '../src/menu';
 import { npcFrame } from '../src/npcart';
@@ -34,7 +34,7 @@ import {
   CREATE_ROWS, openStylist, shownLook, ST_ARROW_L, ST_STAR_X, ST_VALUE_X, ST_W, ST_ROWS_W, ST_TOP, styleChanged, styleCost, STYLE_FEE, stylist, stylistBox, stylistRows,
   STYLIST_ROWS, stylistTap } from '../src/stylist';
 import { clearUnlocks, isBasic, isUnlocked, offeredAt, TOWN_LOOKS, UNCOVER_PRICE, unlockExtras } from '../src/townlooks';
-import { placeName, START, TOWNS } from '../src/world';
+import { outside, placeName, roomOf, START, TOWNS } from '../src/world';
 import {
   achKey, achUi, bump, cleanRecord, clearAchievements, GOLD_OUTFIT, isDone, isWorn, openAchievements,
   record, runBonus, titleOf, toggleTitle, visitArea, wornTitle, wornTitleName } from '../src/achievements';
@@ -442,10 +442,13 @@ describe('the stylist', () => {
 
   describe('in town', () => {
     const stylistNpc = () => game.floor.npcs!.find((n) => n.kind === 'stylist')!;
-    const town = (): string => placeName(game.floor.place);
+    /** The door into a town's salon (#1713), where the stylist keeps shop. */
+    const salonDoor = () => game.floor.portals.find((q) => roomOf(q.to) === 'salon');
+    const town = (): string => placeName(outside(game.floor.place));
 
     function visitStylist(): void {
       gotoPlace(START);
+      gotoPlace(salonDoor()!.to);
       const npc = stylistNpc();
       player.x = npc.x;
       player.y = npc.y - player.h;
@@ -456,23 +459,19 @@ describe('the stylist', () => {
       tap('up');
     }
 
-    it('every full town has one (a rest has none), standing clear of portals, ladders and ropes', () => {
+    it('every full town has a salon (a rest has none)', () => {
       for (const t of TOWNS) {
         gotoPlace({ town: t.id });
-        const f = game.floor, npc = stylistNpc();
-        if (t.rest) {
-          expect(npc, t.name).toBeFalsy();
-          continue;
-        }
-        expect(npc, t.name).toBeTruthy();
-        // a portal on a deck over the stylist (the market's sage door) stands clear of them
-        const busy = [
-          ...f.portals.filter((q) => q.y === npc.y).map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]),
-          ...f.ladders.map((l) => [l.x - 7, l.x + 7]),
-          ...f.ropes.map((r) => [r.x - 7, r.x + 7]),
-        ];
-        for (const [left, right] of busy) expect(npc.x + NPC_R <= left || npc.x - NPC_R >= right, t.name).toBe(true);
+        if (t.rest) expect(salonDoor(), t.name).toBeFalsy();
+        else expect(salonDoor(), t.name).toBeTruthy();
       }
+    });
+
+    it('the stylist stands in her salon, not out in the town', () => {
+      gotoPlace(START);
+      expect(stylistNpc()).toBeFalsy();
+      gotoPlace(salonDoor()!.to);
+      expect(stylistNpc()).toBeTruthy();
     });
 
     it('Up beside the stylist opens the window: it knows the town, and there is no BODY row', () => {

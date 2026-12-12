@@ -346,19 +346,21 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
   stylistTap(2, 2, 320, 180);
   check('tapping outside the window closes it', !stylist.open);
   menu.open = false;
-  // the town stylist
+  // the town stylist keeps a salon (#1713): its door leads in to her
   let townN = 1; while (gotoPlace(climb(townN)), !game.floor.town) townN++;
+  const town = placeName(game.floor.place);
+  const salonDoor = game.floor.portals.find((q) => 'room' in q.to && q.to.room === 'salon');
+  check('towns have a salon door', !!salonDoor);
+  gotoPlace(salonDoor!.to);
   const st = game.floor.npcs?.find((n) => n.kind === 'stylist');
-  // a portal on a deck over the board (the market's shop door) stands clear of it
-    const zones = game.floor.portals.filter((q) => q.y === b?.y).map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]).concat(game.floor.ladders.map((l) => [l.x - 7, l.x + 7]), game.floor.ropes.map((l) => [l.x - 7, l.x + 7]));
-  check('towns have a stylist, clear of portals, ladders and ropes', !!st && zones.every(([lo, hi]) => st.x + NPC_R <= lo || st.x - NPC_R >= hi));
+  check('the stylist stands in her salon', !!st);
   release(); setMyLook(DEFAULT_LOOK);
   player.x = st!.x; player.y = st!.y - player.h; player.vx = player.vy = 0; player.onGround = true; player.climb = null;
   tap('up');
   check('Up beside the stylist opens the window, and arrows change your look there too', stylist.open);
   tap('right');
   check('the arrow applies', shownLook().style === 1);
-  const town = placeName(game.floor.place), extra = TOWN_LOOKS[town][0];
+  const extra = TOWN_LOOKS[town][0];
   check('the town stylist knows which town it is in', stylist.town === town);
   void 0;
   setMyLook({ ...DEFAULT_LOOK, [extra.k]: extra.i - 1 });

@@ -24,9 +24,14 @@ import type { Decor, DecorKind, Floor, Npc, Platform, Portal, RoomDecorKind } fr
      on, a target, a rack of plain bows, straw),
      the Library (tall bookcases, a reading desk with maps, a case of
      finer bows) and the Storm Sanctum (crystal lightning conduits, an
-     armillary sphere, the legendary bow on its plinth).
+     armillary sphere, the legendary bow on its plinth);
+   - the stylist's salon (#1713): a vanity and its mirror, a salon chair,
+     a cart of hair dyes and a shelf of wig heads you can stand on.
    Talking to the person inside opens their window as it always has.
    ============================================================ */
+
+/** The name over a room's keeper, when it isn't a sage (who has his own). */
+const KEEPER_NAMES = { shop: 'SHOP', stylist: 'STYLIST' };
 
 /** A room is one screen wide. */
 export const ROOM_W = BASE_W;
@@ -43,7 +48,7 @@ const EXIT_X = 24;
 interface RoomPlan {
   shell: DecorKind;
   furniture: { kind: RoomDecorKind; x: number; flip?: boolean }[];
-  keeper: { kind: 'shop' | 'sage'; x: number };
+  keeper: { kind: 'shop' | 'sage' | 'stylist'; x: number };
 }
 
 const ROOMS: Record<Room, RoomPlan> = {
@@ -75,6 +80,13 @@ const ROOMS: Record<Room, RoomPlan> = {
     ],
     keeper: { kind: 'sage', x: 144 },
   },
+  salon: {
+    shell: 'salonroom',
+    furniture: [
+      { kind: 'vanity', x: 70 }, { kind: 'salonchair', x: 104 }, { kind: 'dyecart', x: 190 }, { kind: 'wigshelf', x: 222 },
+    ],
+    keeper: { kind: 'stylist', x: 150 },
+  },
 };
 
 /** The top of a piece of furniture you can stand on (see STANDABLE), as a
@@ -96,7 +108,7 @@ export function roomFloor(place: Place & { town: string; room: Room }): Floor {
   const back = outside(place);
   const exit: Portal = { x: EXIT_X, y: G, w: DOOR_W, h: 56, to: back, label: placeName(back), gate: true };
   const { kind, x } = plan.keeper;
-  const name = kind === 'sage' ? sageName(sageJob(place.town) ?? 2) : 'SHOP';
+  const name = kind === 'sage' ? sageName(sageJob(place.town) ?? 2) : KEEPER_NAMES[kind];
   const npcs: Npc[] = [{ x, y: G, kind, name }];
   const decor: Decor[] = [
     { x: ROOM_W / 2, y: GEN_H, kind: plan.shell },

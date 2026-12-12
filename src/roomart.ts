@@ -16,7 +16,7 @@ import type { RoomDecorKind } from './types';
    The rooms are one design each wherever they stand, so their pieces
    keep fixed colours rather than the town's palette. The sages' three
    escalate with the job each gives: a humble Training Hall, a refined
-   Library, a grand Storm Sanctum.
+   Library, a grand Storm Sanctum. The stylist keeps a pink salon (#1713).
    ============================================================ */
 
 /** Each piece's canvas: its bottom edge is the ground, centred on x. */
@@ -27,6 +27,8 @@ const S = {
   strawdummy: { w: 20, h: 40 }, haybale: { w: 24, h: 14 }, targetboard: { w: 28, h: 36 }, bowrack: { w: 26, h: 36 },
   bookcase: { w: 40, h: 66 }, readingdesk: { w: 44, h: 30 }, bowcase: { w: 28, h: 44 },
   conduit: { w: 18, h: 56 }, armillary: { w: 28, h: 38 }, legendcase: { w: 32, h: 48 },
+  salon: { w: 64, h: 56 }, salonroom: { w: 240, h: 192 },
+  vanity: { w: 40, h: 58 }, salonchair: { w: 24, h: 34 }, dyecart: { w: 24, h: 30 }, wigshelf: { w: 30, h: 50 },
 } satisfies Record<RoomDecorKind, { w: number; h: number }>;
 
 const WOOD_LT = '#a87a4e', DOORWAY = '#241a2a';
@@ -35,6 +37,10 @@ const STRAW = '#d8b860', STRAW_DK = '#b89440', STRAW_LT = '#f0d890';
 const SKY = '#9fd4f4', SKY_LT = '#d4f0ff';
 const BOLT = '#fff080', CRYSTAL = '#6fd3ff', CRYSTAL_LT = '#bfefff', CRYSTAL_DK = '#2a6ab0';
 const SILVER = '#c8ccd8', SILVER_DK = '#8a8e9c';
+/** The salon's colours: the stylist's own pinks and violets, cream and gilt. */
+const PINK = '#f08ab0', PINK_LT = '#ffc4d8', PINK_DK = '#b8507a', CREAM = '#f4ecd8', VIOLET = '#8a5ab8', VIOLET_DK = '#5a3480';
+/** The hair on the salon's wig heads and portraits: pink, gold, teal, chestnut. */
+const HAIRS = ['#f06aa0', '#f0c040', '#3ab8a8', '#8a4a24'];
 
 /** A potion bottle 3 wide and 5 tall, its top-left at (x, y): a cork, then a
  *  glass body with a glint. */
@@ -176,6 +182,41 @@ function ring(p: DecorPaint, cx: number, cy: number, r: number, cols: string[]):
     p(cx + dx, cy + dy, d === r + 1 ? OUT : cols[Math.min(cols.length - 1, r - d)]);
   }
 }
+
+/** The stylist's salon: pastel plaster under a scalloped awning in the
+ *  stylist's pink, a hanging sign of scissors over a comb, and a round
+ *  display window with a wig head in it, a box of flowers under it. */
+const paintSalonFacade: Decor = (p, c) => {
+  const { w, h } = S.salon, wy = 16;
+  facadeWall(p, wy, h, c.wall, c.wallDk, WOOD_DK);
+  roof(p, 0, 0, w, wy, c);
+  facadeDoor(p, h);
+  // the awning over the door, pink and cream stripes, its edge scalloped
+  for (let x = 16; x < 48; x++) {
+    const col = Math.floor((x - 16) / 4) % 2 ? CREAM : PINK;
+    p(x, 18, col, 1, 4);
+    if ((x - 16) % 4 < 3) p(x, 22, col, 1, (x - 16) % 4 === 1 ? 2 : 1);
+  }
+  p(15, 17, OUT, 34, 1); p(15, 17, OUT, 1, 5); p(48, 17, OUT, 1, 5);
+  // the hanging sign on its bracket: open scissors over a comb
+  p(6, 24, IRON, 10, 1); p(8, 25, IRON, 1, 2); p(13, 25, IRON, 1, 2);
+  p(6, 27, OUT, 10, 12); p(7, 28, CREAM, 8, 10); p(7, 28, '#ffffff', 8, 1); p(7, 37, mix(CREAM, '#000000', 0.2), 8, 1);
+  for (let i = 0; i < 5; i++) { p(8 + i, 29 + i, SILVER_DK); p(13 - i, 29 + i, SILVER); } // the blades
+  p(8, 34, PINK_DK, 2, 2); p(12, 34, PINK_DK, 2, 2); // the finger loops
+  p(8, 36, GOLD_DK, 6, 1); for (let x = 8; x < 14; x += 2) p(x, 37, GOLD_DK); // the comb
+  // the round display window: a wig head on a stand behind the glass
+  const cx = 51, cy = 34, r = 6;
+  for (let dy = -r - 1; dy <= r + 1; dy++) for (let dx = -r - 1; dx <= r + 1; dx++) {
+    const d = Math.hypot(dx, dy);
+    if (d <= r + 1) p(cx + dx, cy + dy, d > r ? OUT : d > r - 1 ? WOOD_DK : SKY);
+  }
+  p(cx - 4, cy - 4, SKY_LT, 3, 1);
+  p(cx - 2, cy - 2, HAIRS[0], 5, 3); p(cx - 3, cy - 1, HAIRS[0], 1, 3); p(cx + 3, cy - 1, HAIRS[0], 1, 3); // the wig
+  p(cx - 2, cy + 1, '#f2d0a9', 5, 2); p(cx, cy + 3, WOOD_DK, 1, 3); // the head and its stand
+  // a box of flowers under it
+  p(43, 42, OUT, 16, 4); p(44, 43, WOOD, 14, 2);
+  for (const [fx, col] of [[45, PINK], [48, '#ffd166'], [51, PINK_LT], [54, VIOLET], [56, PINK]] as const) { p(fx, 40, '#4a8a3a', 1, 2); p(fx, 39, col, 2, 1); }
+};
 
 /* ---- Room shells ---- */
 
@@ -863,6 +904,136 @@ const paintLegendCase: Decor = (p) => {
   for (const [x, y] of [[8, 10], [w - 10, 16], [9, 30], [w - 9, 34], [w - 12, 8]]) { p(x, y, BOLT); p(x + 1, y + 1, CRYSTAL_LT); }
 };
 
+const SALON_LIGHTS: RoomLights = { lanterns: [[58, 26], [214, 26]], window: { x: 176, y: 30, w: 26, h: 30 } };
+
+/** A small framed portrait of a hairdo, its top-left at (x, y): a gilt frame,
+ *  a pale ground, a head with `hair` piled on it. */
+function hairPortrait(p: DecorPaint, x: number, y: number, hair: string): void {
+  p(x, y, GOLD_DK, 16, 20); p(x + 1, y + 1, GOLD, 14, 18); p(x + 2, y + 2, '#e8dcf0', 12, 16);
+  p(x + 4, y + 4, hair, 8, 5); p(x + 3, y + 6, hair, 1, 5); p(x + 12, y + 6, hair, 1, 5); // the hair
+  p(x + 5, y + 8, '#f2d0a9', 6, 5); p(x + 6, y + 10, OUT); p(x + 9, y + 10, OUT); // the face
+  p(x + 4, y + 14, VIOLET, 8, 4); p(x + 7, y + 14, CREAM, 2, 2); // the shoulders
+  p(x + 5, y + 4, mix(hair, '#ffffff', 0.4), 3, 1); // the shine on it
+}
+
+/** The salon: pink-and-cream striped paper over a violet wainscot with a
+ *  gilt rail, warmed by two lanterns and the window's shaft of daylight; the
+ *  window hung with pink drapes; three framed portraits of hairdos; a
+ *  hanging fern; a ribbon garland swagged along the beam. */
+const paintSalonRoom: Decor = (p) => {
+  const { w } = S.salonroom, fy = S.salonroom.h - ROOM_FLOOR, rail = fy - 30;
+  litWall(p, w, fy, SALON_LIGHTS, (x, y) => {
+    if (y >= rail) { // the wainscot: violet panels between stiles
+      const panel = (x % 30), edge = panel < 2 || y === rail + 3 || y === fy - 3;
+      return edge ? VIOLET_DK : panel === 2 || y === rail + 4 ? '#a47ad0' : VIOLET;
+    }
+    const stripe = Math.floor(x / 6) % 2;
+    if (stripe && (y + Math.floor(x / 12) * 9) % 18 === 0 && x % 6 === 3) return PINK_DK; // a small motif in the pink stripes
+    return stripe ? '#f4b8cc' : '#fbe8ee';
+  });
+  p(0, rail, OUT, w, 1); p(0, rail + 1, GOLD, w, 1); p(0, rail + 2, GOLD_DK, w, 1); // the rail
+  // the window, pink drapes swept to either side
+  const { x: wx, y: wy0, w: ww, h: wh } = SALON_LIGHTS.window;
+  p(wx, wy0, OUT, ww, wh); p(wx + 1, wy0 + 1, '#f4f0e8', ww - 2, wh - 2); p(wx + 3, wy0 + 3, SKY, ww - 6, wh - 6);
+  p(wx + 3, wy0 + 3, SKY_LT, ww - 6, 3); p(wx + 12, wy0 + 1, '#f4f0e8', 2, wh - 2); p(wx + 1, wy0 + 14, '#f4f0e8', ww - 2, 2);
+  for (const [cx, dir] of [[wx - 4, 1], [wx + ww - 2, -1]] as const) {
+    p(cx, wy0 - 3, OUT, 6, wh + 4); p(cx + 1, wy0 - 2, PINK, 4, wh + 2);
+    p(cx + (dir > 0 ? 1 : 4), wy0 - 2, PINK_LT, 1, wh + 2); p(cx + (dir > 0 ? 3 : 2), wy0 - 2, PINK_DK, 1, wh + 2);
+    p(cx, wy0 + 16, GOLD_DK, 6, 2); p(cx + 1, wy0 + 16, GOLD, 4, 1); // the tie
+  }
+  p(wx - 6, wy0 - 4, OUT, ww + 12, 2); p(wx - 5, wy0 - 4, GOLD, ww + 10, 1); // the rod
+  p(wx - 2, wy0 + wh, OUT, ww + 4, 3); p(wx - 1, wy0 + wh, CREAM, ww + 2, 1);
+  // the portraits of hairdos
+  [[92, 40, HAIRS[1]], [116, 34, HAIRS[0]], [140, 40, HAIRS[2]]].forEach(([x, y, hair]) => hairPortrait(p, x as number, y as number, hair as string));
+  // a fern hung from the beam in a basket
+  const fx = 82;
+  p(fx + 4, 8, '#c8b48e', 1, 14);
+  p(fx, 22, OUT, 10, 6); p(fx + 1, 22, '#c8945a', 8, 5); p(fx + 1, 23, '#a8743a', 8, 1); p(fx + 1, 25, '#a8743a', 8, 1);
+  for (let i = 0; i < 5; i++) { p(fx - 2 + i, 20 - (i % 2), '#4a8a3a'); p(fx + 7 + i, 20 - ((i + 1) % 2), '#4a8a3a'); p(fx - 3 + i, 28 + i, '#3f7a34'); p(fx + 9 + i, 32 - i, '#3f7a34'); }
+  p(fx + 3, 19, '#6aaa5a', 4, 2);
+  // a ribbon garland swagged along the beam, a bow at each peak
+  for (let x = 40; x < w - 10; x++) p(x, 12 + Math.round(4 * Math.sin(Math.PI * ((x - 40) % 40) / 40)), PINK_DK);
+  for (let x = 40; x < w - 10; x += 40) { p(x - 2, 10, PINK, 2, 3); p(x + 1, 10, PINK, 2, 3); p(x, 11, PINK_DK, 1, 2); }
+  shellFrame(p, {
+    beam: '#4a2e3a', beamLt: '#6a4458', post: '#4a2e3a', postLt: '#6a4458',
+    plank: '#c8a07a', plankLt: '#e0bc94', plankDk: '#8a6448', under: '#4a3020',
+    stone: '#8a7a74', stoneLt: '#a8968e', mortar: '#4e403c', arch: { face: CREAM, lit: '#ffffff', key: PINK },
+  });
+  lanterns(p, SALON_LIGHTS, 14);
+};
+
+/* ---- The salon's furniture ---- */
+
+/** A vanity: a pale dresser with drawers and brass pulls, a tall oval mirror
+ *  in a gilt frame on it, brushes and bottles laid out before the glass. */
+const paintVanity: Decor = (p) => {
+  const { w, h } = S.vanity, top = 32;
+  // the dresser
+  p(0, top, OUT, w, h - top); p(1, top + 1, CREAM, w - 2, h - top - 2); p(1, top + 1, '#ffffff', w - 2, 1);
+  p(0, top, OUT, w, 1); p(1, h - 2, mix(CREAM, '#000000', 0.3), w - 2, 1);
+  for (const y of [top + 4, top + 13]) { p(3, y, mix(CREAM, '#000000', 0.25), w - 6, 1); p(3, y + 8, mix(CREAM, '#000000', 0.25), w - 6, 1); p(w / 2 - 2, y + 4, GOLD, 4, 1); p(w / 2 - 1, y + 4, GOLD_DK, 2, 1); }
+  for (const x of [1, w - 3]) p(x, h - 2, WOOD_DK, 2, 2); // its feet
+  // the oval mirror in its gilt frame
+  const cx = w / 2, cy = 15, rx = 11, ry = 14;
+  for (let dy = -ry - 2; dy <= ry + 2; dy++) for (let dx = -rx - 2; dx <= rx + 2; dx++) {
+    const d = Math.hypot(dx / (rx + 0.5), dy / (ry + 0.5));
+    if (d > 1.18) continue;
+    p(cx + dx, cy + dy, d > 1.1 ? OUT : d > 0.94 ? (dy < 0 ? GOLD : GOLD_DK) : dx + dy < -6 ? '#e8f4fc' : '#b8d4e8');
+  }
+  p(cx - 6, cy - 9, '#ffffff', 2, 1); p(cx - 7, cy - 8, '#ffffff', 1, 3); p(cx - 4, cy - 6, '#ffffff', 1, 1); // the glass's glint
+  p(cx - 1, 0, GOLD, 2, 1); p(cx - 2, 1, GOLD_DK, 4, 1); // the crest on its frame
+  // brushes and bottles before the glass
+  p(4, top - 2, PINK, 3, 2); p(4, top - 3, OUT, 3, 1); bottle(p, 9, top - 5, VIOLET);
+  p(w - 12, top - 2, WOOD_LT, 6, 2); p(w - 12, top - 3, SILVER_DK, 6, 1); // a brush, bristles up
+  p(w - 5, top - 4, '#f2d0a9', 2, 4); p(w - 5, top - 5, GOLD, 2, 1); // a powder puff jar
+};
+
+/** A salon chair: a pink upholstered seat and tall back on a chrome
+ *  pedestal, a footrest at its foot. It faces left (towards the vanity). */
+const paintSalonChair: Decor = (p) => {
+  const { w, h } = S.salonchair;
+  p(w - 9, 2, OUT, 8, 20); p(w - 8, 3, PINK, 6, 18); p(w - 8, 3, PINK_LT, 1, 17); p(w - 3, 3, PINK_DK, 1, 18); // the back
+  for (const y of [7, 12, 17]) p(w - 6, y, PINK_DK); // its buttons
+  p(w - 8, 0, OUT, 6, 3); p(w - 7, 1, PINK_DK, 4, 1); // the headrest
+  p(3, 18, OUT, w - 4, 6); p(4, 19, PINK, w - 6, 4); p(4, 19, PINK_LT, w - 6, 1); p(4, 22, PINK_DK, w - 6, 1); // the seat
+  p(4, 15, SILVER_DK, 10, 1); p(4, 15, SILVER, 9, 1); p(4, 16, SILVER_DK, 1, 2); // the armrest
+  p(w / 2 - 1, 24, SILVER_DK, 3, h - 28); p(w / 2 - 1, 24, SILVER, 1, h - 28); // the pedestal
+  p(w / 2 - 6, h - 4, OUT, 13, 4); p(w / 2 - 5, h - 3, SILVER, 11, 1); p(w / 2 - 5, h - 2, SILVER_DK, 11, 1); // its base
+  p(0, 27, SILVER_DK, 6, 1); p(0, 27, SILVER, 5, 1); p(3, 24, SILVER_DK, 1, 3); // the footrest
+};
+
+/** A dye cart: a two-shelf trolley on castors, rows of hair dye in every
+ *  colour on top and a stack of folded towels below. */
+const paintDyeCart: Decor = (p) => {
+  const { w, h } = S.dyecart;
+  for (const x of [1, w - 3]) { p(x, 6, OUT, 2, h - 9); p(x, 6, SILVER, 1, h - 9); } // the uprights
+  for (const y of [11, 22]) { p(0, y, OUT, w, 3); p(1, y + 1, SILVER, w - 2, 1); } // the shelves
+  HAIRS.concat([VIOLET]).forEach((col, i) => bottle(p, 3 + i * 4, 6, col)); // the dyes
+  for (let i = 0; i < 3; i++) { p(4, 20 - i * 2, i % 2 ? PINK_LT : '#ffffff', 16, 2); p(4, 21 - i * 2, mix(CREAM, '#000000', 0.15), 16, 1); } // the towels
+  for (const x of [1, w - 4]) { p(x, h - 3, OUT, 3, 3); p(x + 1, h - 2, IRON_LT); } // the castors
+};
+
+/** A wig shelf: a tall cream stand with three wig heads on its two shelves,
+ *  each in its own colour of hair; its top is clear to stand on (STANDABLE). */
+const paintWigShelf: Decor = (p) => {
+  const { w, h } = S.wigshelf;
+  p(0, 0, OUT, w, 3); p(1, 1, CREAM, w - 2, 1); // the top board
+  for (const x of [0, w - 3]) { p(x, 0, OUT, 3, h); p(x + 1, 1, CREAM, 1, h - 2); } // the sides
+  p(3, 3, '#e0d4c0', w - 6, h - 5); // the back
+  const head = (x: number, y: number, hair: string, tall: boolean): void => {
+    p(x + 2, y + 9, WOOD_DK, 1, 3); p(x, y + 12, WOOD_DK, 5, 1); // the stand
+    p(x, y + 4, '#f2d0a9', 5, 5); p(x + 1, y + 6, OUT); p(x + 3, y + 6, OUT); // the head
+    p(x - 1, y + (tall ? 0 : 2), hair, 7, tall ? 5 : 3); p(x - 1, y + 4, hair, 1, tall ? 6 : 4); p(x + 5, y + 4, hair, 1, tall ? 6 : 4); // the wig
+    p(x, y + (tall ? 0 : 2), mix(hair, '#ffffff', 0.4), 3, 1);
+  };
+  head(6, 6, HAIRS[1], true); head(18, 8, HAIRS[2], false);
+  p(3, 21, OUT, w - 6, 2); p(3, 21, CREAM, w - 6, 1); // the middle shelf
+  head(12, 28, HAIRS[3], true);
+  p(3, 42, OUT, w - 6, 2); p(3, 42, CREAM, w - 6, 1); // the bottom shelf
+  for (let i = 0; i < 3; i++) p(5 + i * 7, 45, [PINK, VIOLET, '#f0c040'][i], 5, 3); // ribbons rolled on it
+  p(0, h - 2, OUT, w, 2);
+};
+
 /** A room piece's art: its paint routine, its frames (1: still), and whether
  *  it stands behind the town's levels (a facade, a room's shell). */
 export interface RoomArt { paint: Decor; frames?: number; back?: boolean }
@@ -876,6 +1047,8 @@ export const ROOM_ART: Record<RoomDecorKind, RoomArt> = {
   strawdummy: { paint: paintStrawDummy }, haybale: { paint: paintHayBale }, targetboard: { paint: paintTargetBoard }, bowrack: { paint: paintBowRack },
   bookcase: { paint: paintBookcase }, readingdesk: { paint: paintReadingDesk }, bowcase: { paint: paintBowCase },
   conduit: { paint: paintConduit, frames: 4 }, armillary: { paint: paintArmillary }, legendcase: { paint: paintLegendCase },
+  salon: { paint: paintSalonFacade, back: true }, salonroom: { paint: paintSalonRoom, back: true },
+  vanity: { paint: paintVanity }, salonchair: { paint: paintSalonChair }, dyecart: { paint: paintDyeCart }, wigshelf: { paint: paintWigShelf },
 };
 
 /** The furniture you can stand on: the width of its top, centred on the
@@ -883,7 +1056,7 @@ export const ROOM_ART: Record<RoomDecorKind, RoomArt> = {
  *  stands above it). */
 export const STANDABLE: Partial<Record<RoomDecorKind, { w: number; y: number }>> = {
   shelves: { w: S.shelves.w, y: 0 }, counter: { w: S.counter.w, y: 10 }, cratestack: { w: S.cratestack.w - 4, y: 0 },
-  haybale: { w: S.haybale.w, y: 1 }, legendcase: { w: S.legendcase.w, y: 0 },
+  haybale: { w: S.haybale.w, y: 1 }, wigshelf: { w: S.wigshelf.w, y: 0 }, legendcase: { w: S.legendcase.w, y: 0 },
 };
 
 /** Each room piece's canvas size. */
