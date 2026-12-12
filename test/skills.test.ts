@@ -10,6 +10,7 @@ import { cast } from '../src/skills';
 import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { surfaceYAt } from '../src/surface';
 import { applyStatus, hasStatus } from '../src/status';
+import { appliedDamage } from '../src/combat';
 import { echoPose, castSince } from '../src/drawentities';
 import { localPose } from '../src/net';
 import { archerFrameIndex, pairFold } from '../src/archer';
@@ -124,7 +125,7 @@ describe('Double Shot (Z)', () => {
     // a whiff is a single arrow flying out across the range, not a volley
     expect(game.shots.length).toBe(1);
     expect(game.shots[0].t).toBeGreaterThan(0); // and it has the range to fly
-    expect(game.fx.some((f) => f.type === 'muzzle')).toBe(true);
+    expect(game.fx.some((f) => f.type === 'shotLaunch')).toBe(true);
   });
 
   it('a whiff flies only as far as the shot can hit', () => {
@@ -633,6 +634,54 @@ describe('Rising Arrows and Skyward Assault (W)', () => {
     tap('w');
     step(20);
     expect(m.hp).toBe(hpAfter); // not again until the next Rush Toss
+  });
+
+  describe('Quick Toss (#1625): a ground W with no rush throws its own toss', () => {
+    it('launches the enemy ahead', () => {
+      learn(30, 'rush-toss', 'rising-arrows', 'quick-toss');
+      const m = dummy(125);
+      tap('w');
+      expect(m.airTime).toBeGreaterThan(0);
+    });
+
+    it('fires Rising Arrows', () => {
+      learn(30, 'rush-toss', 'rising-arrows', 'quick-toss');
+      dummy(125);
+      tap('w');
+      expect(player.casting.key).toBe('rising-arrows');
+    });
+
+    it('volleys the enemy it tossed', () => {
+      learn(30, 'rush-toss', 'rising-arrows', 'quick-toss');
+      const m = dummy(125);
+      const tossAtMost = appliedDamage(1); // the toss alone: one hit at 100%, before the 0.7-1 roll
+      tap('w');
+      expect(1e6 - m.hp).toBeGreaterThan(tossAtMost);
+    });
+
+    it('fires Skyward Assault too, once it replaces Rising Arrows', () => {
+      learn(30, 'rush-toss', 'rising-arrows', 'skyward-assault', 'quick-toss');
+      dummy(125);
+      tap('w');
+      expect(player.casting.key).toBe('skyward-assault');
+    });
+
+    it('does nothing in the air: W there is still Cyclone Sweep', () => {
+      learn(30, 'rush-toss', 'rising-arrows', 'quick-toss');
+      const m = dummy(125);
+      tap('c');
+      step(8);
+      tap('w');
+      expect(m.airTime).toBe(0);
+    });
+
+    it('needs Rush Toss to learn', () => {
+      expect(SKILLS['quick-toss'].requires).toBe('rush-toss');
+    });
+
+    it('is a 3rd job skill', () => {
+      expect(SKILLS['quick-toss'].job).toBe(3);
+    });
   });
 
   it('carries no cooldown: the next Rush Toss can fire the Volley again at once', () => {
@@ -1781,5 +1830,67 @@ describe('landing keeps momentum, locks Jump', () => {
     expect(player.onGround).toBe(false);
     expect(player.vy).toBeLessThan(0);
     release();
+  });
+});
+
+describe('Launch flashes (#1402)', () => {
+  /** Every launch flash of this kind shown over the next second. */
+  function flashesOverASecond(type: string): number {
+    const seen = new Set<object>();
+    for (let i = 0; i < Math.ceil(1 / P.STEP); i++) {
+      step(1);
+      for (const f of game.fx) if (f.type === type) seen.add(f);
+    }
+    return seen.size;
+  }
+
+  it('Double Shot flashes 2 shots out of her repeaters', () => {
+    learn(1);
+    dummy(140);
+    game.fx.length = 0;
+    tap('z');
+    expect(flashesOverASecond('shotLaunch')).toBe(2);
+  });
+
+  it('Double Shot still flashes 2 shots with Twin Echoes', () => {
+    learn(70, 'double-shot', 'twin-echoes');
+    dummy(140);
+    game.fx.length = 0;
+    tap('z');
+    expect(flashesOverASecond('shotLaunch')).toBe(2);
+  });
+
+  it('Bolt Flurry flashes 4 shots, Twin Echoes or not', () => {
+    learn(70, 'bolt-flurry', 'twin-echoes');
+    dummy(140);
+    game.fx.length = 0;
+    tap('z');
+    expect(flashesOverASecond('boltLaunch')).toBe(4);
+  });
+
+  it('a launch flash rides her muzzle as she moves', () => {
+    learn(70, 'bolt-flurry');
+    dummy(140);
+    game.fx.length = 0;
+    tap('z');
+    step(1);
+    const flash = game.fx.find((f) => f.type === 'boltLaunch');
+    const before = flash!.x;
+    player.x += 10;
+    step(1);
+    expect(flash!.x).toBe(before + 10);
+  });
+
+  it('a launched bolt homes toward its target\'s height', () => {
+    learn(70, 'bolt-flurry');
+    const m = dummy(200);
+    game.shots.length = 0;
+    tap('z');
+    step(1);
+    m.y -= 30; // the target jumps above her muzzle mid-flight
+    const bolt = game.shots[0];
+    const startY = bolt.y;
+    step(3);
+    expect(bolt.y).toBeLessThan(startY);
   });
 });

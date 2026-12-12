@@ -3,6 +3,8 @@ import { CHEER, cheerLeftMs, minutes } from './cheer';
 import { shop, trainer } from './economy';
 import { petShop } from './pets';
 import { chairShop } from './chairs';
+import { smith } from './blacksmith';
+import { drawSmith } from './smithdraw';
 import { drawChairShop } from './chairdraw';
 import { drawPetShop } from './petdraw';
 import { confirmUi, drawConfirm } from './confirm';
@@ -174,7 +176,7 @@ function drawBossBar(w: number): void {
   if (!b) return;
   const bw = 150, bx = Math.round((w - bw) / 2), by = 40;
   const fill = Math.max(b.hp > 0 ? 1 : 0, Math.round((bw - 2) * clamp(b.hp / b.hpMax, 0, 1)));
-  text(ctx, b.name.toUpperCase(), w / 2, by - 9, 1, '#ff9f9f', 'center');
+  tinyText(ctx, b.name, w / 2, by - 9, '#ff9f9f', 'center'); // tiny (#1695)
   ctx.fillStyle = '#000'; ctx.fillRect(bx, by, bw, 5);
   ctx.fillStyle = '#3a1a1a'; ctx.fillRect(bx + 1, by + 1, bw - 2, 3);
   ctx.fillStyle = '#e05a5a'; ctx.fillRect(bx + 1, by + 1, fill, 3);
@@ -216,7 +218,7 @@ function drawTopLeft(pad: number): number {
   for (const [s, done] of questLines()) { text(ctx, s, pad, ly, 1, done ? '#9be89b' : '#c8d3e6', 'left'); ly += 9; }
   if (player.ap || player.sp) {
     const pts = [player.ap ? `AP ${player.ap}` : '', player.sp ? `SP ${player.sp}` : ''].filter(Boolean).join(' ');
-    text(ctx, `${pts} - ESC`, pad, ly, 1, '#ffd166', 'left');
+    tinyText(ctx, `${pts} - ESC`, pad, ly, '#ffd166'); // tiny (#1695)
     ly += 9;
   }
   return ly;
@@ -308,6 +310,7 @@ function drawOverlays(w: number, h: number): void {
   if (trainer.open) { drawTrainer(); return; }
   if (petShop.open) { drawPetShop(); return; }
   if (chairShop.open) { drawChairShop(); return; }
+  if (smith.open) { drawSmith(); return; }
   if (stylist.open) { drawStylist(w, h); return; }
   if (board.open) { drawBoard(); return; }
   if (deathUi.open) { drawDeath(); return; }
@@ -331,7 +334,7 @@ function drawHUDItems(): void {
   drawMinimap(); // under the skill bar
   drawPotions(); // ...and the potion bar (pet food, HP, MP) to its left
   drawChatLog(Math.min(drawBottomBars(), drawFeed()));
-  if (dev.open || shop.open || trainer.open || petShop.open || chairShop.open || stylist.open || board.open || confirmUi.open || warpUi.open) hudShadow(false); // full-screen panels have their own backdrops; the Esc menu floats over the world (#1537), which keeps the HUD's shadow
+  if (dev.open || shop.open || trainer.open || petShop.open || chairShop.open || smith.open || stylist.open || board.open || confirmUi.open || warpUi.open) hudShadow(false); // full-screen panels have their own backdrops; the Esc menu floats over the world (#1537), which keeps the HUD's shadow
   drawOverlays(w, h);
 }
 

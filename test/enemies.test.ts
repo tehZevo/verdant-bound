@@ -435,6 +435,16 @@ describe('the roster (every enemy stands on its own, with no variants)', () => {
     expect(hawk.lvl).toBe(36);
   });
 
+  it('no two enemies share a drop (#1602)', () => {
+    const owner = new Map<string, string>();
+    for (const m of MOB_TYPES) {
+      for (const drop of m.drops ?? []) {
+        expect(owner.get(drop), `${drop} (${m.n})`).toBeUndefined();
+        owner.set(drop, m.n);
+      }
+    }
+  });
+
   it('a wave spawns the enemy its zone names', () => {
     gotoPlace(climb(2));
     game.mobs.length = 0;
@@ -706,13 +716,29 @@ describe('the gulls, shelved with no area at all (#1126, #1465, #1490)', () => {
   });
 });
 
-describe('Haunted Mansion (#803, #1536)', () => {
-  it('fields the candelabra and its two plush dolls', () => {
-    expect(areaMobs('Haunted Mansion').map((m) => m.n)).toEqual(['Candelabra', 'Stitched Doll', 'Patchwork Doll']);
+describe('Haunted Mansion (#803, #1536, #1555)', () => {
+  it('fields a lone candle, the candelabra and its two plush dolls', () => {
+    expect(areaMobs('Haunted Mansion').map((m) => m.n)).toEqual(['Candle', 'Candelabra', 'Stitched Doll', 'Patchwork Doll']);
   });
 
   it('is guarded by a giant patchwork doll', () => {
     expect(bossType('Haunted Mansion').n).toBe('Patchwork Doll');
+  });
+
+  it('the lone candle takes the bottom slot at Lv.66', () => {
+    expect(MOB_BY_NAME['Candle'].lvl).toBe(66);
+  });
+
+  it('the candelabra stands at Lv.67', () => {
+    expect(MOB_BY_NAME['Candelabra'].lvl).toBe(67);
+  });
+
+  it('the lone candle is smaller than the candelabra', () => {
+    expect(MOB_BY_NAME['Candle'].tier).toBe('S');
+  });
+
+  it('the lone candle floats', () => {
+    expect(MOB_BY_NAME['Candle'].fly).toBe(true);
   });
 
   it('the stitched doll stands at Lv.68', () => {

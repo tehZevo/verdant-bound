@@ -71,7 +71,7 @@ function stackFor(kind: PotionKind, tier: PotionTier): PotionStack | null {
 }
 
 /** Drop a stack that has run dry, so the bag never shows an empty entry. */
-const prune = (stack: PotionStack | FoodStack | ScrollStack | TrophyStack): void => {
+const prune = (stack: PotionStack | FoodStack | ScrollStack | TrophyStack | PowderStack): void => {
   if (stack.count <= 0) inventory.splice(inventory.indexOf(stack), 1);
 };
 
@@ -121,6 +121,15 @@ const stackOfTrophy = (name: string): TrophyStack | undefined =>
 /** How many of this trophy you carry. */
 export const trophyCount = (name: string): number => stackOfTrophy(name)?.count ?? 0;
 
+/** Take one trophy off its stack (the last takes the slot): melted at the
+ *  blacksmith. False when you carry none. */
+export function takeTrophy(name: string): boolean {
+  const stack = stackOfTrophy(name);
+  if (!stack || stack.count <= 0) return false;
+  useOne(stack);
+  return true;
+}
+
 /** Add `n` of a mob's trophy to its stack, opening a slot for it when the bag
  *  holds none. The stack fills to CARRY_MAX and the rest is left on the floor;
  *  False when nothing fits. */
@@ -167,8 +176,8 @@ export function takeFood(): boolean {
 }
 
 /* Powders and scrolls (#821): stacks like the trophies, one slot per powder
-   and one per line and tier of scroll. Nothing hands them out yet: the
-   blacksmith (#1501) will. */
+   and one per line and tier of scroll. The blacksmith (#1501) melts
+   trophies into powders and sells scrolls for them. */
 
 /** Add `n` to the stack `find` picks out, opening it with `open` when the bag
  *  holds none. The stack fills to CARRY_MAX and the rest is left out; false
@@ -195,6 +204,21 @@ export const powderCount = (kind: Powder): number => inventory.find(isPowder(kin
 /** Add `n` of a powder to its stack. */
 export const addPowder = (kind: Powder, n = 1): boolean =>
   addToStack(isPowder(kind), () => ({ what: 'powder', powder: kind, count: 0 }), n);
+
+/** Whether `n` more of a powder fit whole: its stack stays within CARRY_MAX,
+ *  and a powder you carry none of has a free slot to open. */
+export const powderFits = (kind: Powder, n: number): boolean =>
+  powderCount(kind) + n <= CARRY_MAX && (powderCount(kind) > 0 || !invFull());
+
+/** Take `n` of a powder off its stack (the last takes the slot): spent at the
+ *  blacksmith. False, taking nothing, when you carry fewer. */
+export function takePowder(kind: Powder, n: number): boolean {
+  const stack = inventory.find(isPowder(kind));
+  if (!stack || stack.count < n) return false;
+  stack.count -= n;
+  prune(stack);
+  return true;
+}
 
 /** How many scrolls of one line and tier you carry. */
 export const scrollCount = (line: ScrollLine, tier: ScrollTier): number => inventory.find(isScroll(line, tier))?.count ?? 0;

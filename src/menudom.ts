@@ -5,6 +5,7 @@ import { stylist, stylistTap } from './stylist';
 import { settingsTap, settingsUi } from './settings';
 import { achUi } from './achievements';
 import { actionFor, capture, normalize } from './input';
+import { isBooted } from './loading';
 
 /* ============================================================
    MENU INPUT (browser only)
@@ -55,6 +56,7 @@ export function bindMenu(canvas: HTMLCanvasElement): void {
   }, true);
 
   canvas.addEventListener('pointerdown', (e) => {
+    if (!isBooted()) return; // the loading screen swallows clicks until the boot is done (#1724)
     if (!menu.open) return;
     const b = canvas.getBoundingClientRect();
     const x = (e.clientX - b.left) / b.width * game.view.w, y = (e.clientY - b.top) / b.height * game.view.h;

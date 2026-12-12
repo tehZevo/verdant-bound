@@ -264,6 +264,14 @@ export function easeSlide(dt: number): void {
   player.vx = ((ease.target - player.x) * (1 - (1 - s) ** ease.power)) / dt;
 }
 
+/** Quick Toss (#1625): a ground W with no rush first throws the rush's toss
+ *  on the spot, launching the enemies ahead, so the W that follows has them
+ *  airborne the same as off a Rush Toss. */
+export function quickToss(): void {
+  sfx.rushToss();
+  strike(player.face, 'rush', 'rush-toss');
+}
+
 /** The rush's strike: the carried enemies, then the nearest ones ahead. `fx`
  *  is the burst under each target (the dive's landing has its own). `key` is
  *  the skill being cast (Rush Toss or its Electric Blitz upgrade). */

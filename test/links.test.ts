@@ -614,6 +614,11 @@ describe('Trefoil Tempest', () => {
 });
 
 describe('more links', () => {
+  it('Talon Dive and Cyclone Sweep link into Trefoil Tempest', () => {
+    expect(SKILLS['talon-dive'].linksInto).toContain('trefoil-tempest');
+    expect(SKILLS['cyclone-sweep'].linksInto).toContain('trefoil-tempest');
+  });
+
   it('a Trefoil Tempest linked off the Assault hover spends 10 Fervor, and the link adds one back', () => {
     learn(20, 'rush-toss', 'skyward-assault', 'trefoil-tempest', 'fervor');
     dummy(130);

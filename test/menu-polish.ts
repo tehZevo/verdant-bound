@@ -346,19 +346,23 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
   stylistTap(2, 2, 320, 180);
   check('tapping outside the window closes it', !stylist.open);
   menu.open = false;
-  // the town stylist
-  let townN = 1; while (gotoPlace(climb(townN)), !game.floor.town) townN++;
+  // the town stylist keeps a salon (#1713): its door leads in to her; a rest keeps none (#1640)
+  const isRest = (): boolean => !!TOWNS.find((t) => t.name === placeName(game.floor.place))?.rest;
+  let townN = 1; while (gotoPlace(climb(townN)), !game.floor.town || isRest()) townN++;
+  const town = placeName(game.floor.place);
+  const townPlace = game.floor.place;
+  const salonDoor = game.floor.portals.find((q) => 'room' in q.to && q.to.room === 'salon');
+  check('towns have a salon door', !!salonDoor);
+  gotoPlace(salonDoor!.to);
   const st = game.floor.npcs?.find((n) => n.kind === 'stylist');
-  // a portal on a deck over the board (the market's shop door) stands clear of it
-    const zones = game.floor.portals.filter((q) => q.y === b?.y).map((q) => [q.x - q.w / 2 - 10, q.x + q.w / 2 + 10]).concat(game.floor.ladders.map((l) => [l.x - 7, l.x + 7]), game.floor.ropes.map((l) => [l.x - 7, l.x + 7]));
-  check('towns have a stylist, clear of portals, ladders and ropes', !!st && zones.every(([lo, hi]) => st.x + NPC_R <= lo || st.x - NPC_R >= hi));
+  check('the stylist stands in her salon', !!st);
   release(); setMyLook(DEFAULT_LOOK);
   player.x = st!.x; player.y = st!.y - player.h; player.vx = player.vy = 0; player.onGround = true; player.climb = null;
   tap('up');
   check('Up beside the stylist opens the window, and arrows change your look there too', stylist.open);
   tap('right');
   check('the arrow applies', shownLook().style === 1);
-  const town = placeName(game.floor.place), extra = TOWN_LOOKS[town][0];
+  const extra = TOWN_LOOKS[town][0];
   check('the town stylist knows which town it is in', stylist.town === town);
   void 0;
   setMyLook({ ...DEFAULT_LOOK, [extra.k]: extra.i - 1 });
@@ -385,7 +389,7 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
     if (!offers.length || !offers.every((o) => want.has(o.mob) && o.exp > 0 && o.coins > 0)) { check(`${a.town} posts quests for the areas above`, false, offers.map((o) => o.mob).join(',')); break; }
   }
   check('every full town has a quest board clear of portals, ladders and ropes', true);
-  gotoPlace(START);
+  gotoPlace(townPlace);
   const boardNpc = game.floor.npcs!.find((n) => n.kind === 'board')!;
   player.x = boardNpc.x; player.y = boardNpc.y - player.h; player.vy = 0; player.onGround = true; player.climb = null;
   tap('up');

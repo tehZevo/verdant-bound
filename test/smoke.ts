@@ -104,7 +104,7 @@ setKey('feather-step', false);
 reset();
 setKey('double-shot', true);
 step(1 + Math.ceil(P.Z_WINDUP / P.STEP)); // the arrows fly after the bow-draw windup
-check('Double Shot fires (muzzle flash, and its arrows fly out)', game.fx.some((f) => f.type === 'muzzle') && game.shots.length > 0);
+check('Double Shot fires (a launch flash, and its arrows fly out)', game.fx.some((f) => f.type === 'shotLaunch') && game.shots.length > 0);
 check('Double Shot sets its use time', player.casting.useT > 0);
 setKey('double-shot', false);
 

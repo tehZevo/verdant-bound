@@ -195,7 +195,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
         desc: 'Each link builds a Fervor stack (up to 20): 1% crit chance each. They fade 10s after your last link' },
   // The air forms of Q, W and E: their own rows and unlock levels, each with
   // no cooldown (use time only) and chaining into its ground form.
-  'talon-dive': { id: 'talon-dive', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'crystal-tide', 'double-shot', 'bolt-flurry'], name: 'Talon Dive', job: 3,
+  'talon-dive': { id: 'talon-dive', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'crystal-tide', 'double-shot', 'bolt-flurry', 'trefoil-tempest'], name: 'Talon Dive', job: 3,
        cd: 2, use: 0.3, delay: 0.5, mp: 40, dmg: 140, hits: 1, targets: 6, requires: 'rush-toss',
        desc: 'Mid-air Q: rake down on golden talons, then roll into the ground rush' },
   'skyward-assault': { id: 'skyward-assault', key: 'w', linksInto: ['cyclone-sweep', 'talon-dive', 'trefoil-tempest', 'double-shot', 'bolt-flurry', 'rush-toss', 'ember-rain', 'feather-step'], upgrades: 'rising-arrows', name: 'Skyward Assault', job: 3,
@@ -225,13 +225,19 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   'haste': { id: 'haste', name: 'Haste', job: 3, passive: true,
         cd: 0, mp: 0, dmg: 0, bonus: 0.2,
         desc: 'Attack speed up (shorter use time, not cooldowns)' },
+  // Frees the ground W from the rush (#1625): with no rush to link off, W
+  // throws its own toss first, then fires (see skills.gate).
+  'quick-toss': { id: 'quick-toss', name: 'Quick Toss', job: 3, passive: true,
+        requires: 'rush-toss',
+        cd: 0, mp: 0, dmg: 0,
+        desc: 'Ground W without a rush first: it tosses the enemies ahead, then fires' },
   'bolt-flurry': { id: 'bolt-flurry', key: 'z', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'trefoil-tempest'], upgrades: 'double-shot', name: 'Bolt Flurry', job: 4,
        cd: 0, use: 0.2, delay: 0.3, mp: 80, dmg: 160, hits: 4, targets: 6,
        desc: 'Multi-arrow burst that stuns, +30% vs burning' },
   'electric-blitz': { id: 'electric-blitz', key: 'q', linksInto: ['rising-arrows', 'skyward-assault', 'rush-toss', 'electric-blitz', 'double-shot', 'bolt-flurry', 'crystal-tide', 'trefoil-tempest'], upgrades: 'rush-toss', name: 'Electric Blitz', job: 4,
        cd: 0, use: 0.5, delay: 0.5, mp: 120, dmg: 380, hits: 2, targets: 10, rushHits: 2,
        desc: 'A charged rush that carries enemies with you (2 charges), +30% vs stunned' },
-  'cyclone-sweep': { id: 'cyclone-sweep', key: 'w', linksInto: ['feather-step', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry'], name: 'Cyclone Sweep', job: 4,
+  'cyclone-sweep': { id: 'cyclone-sweep', key: 'w', linksInto: ['feather-step', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry', 'trefoil-tempest'], name: 'Cyclone Sweep', job: 4,
        cd: P.SPIN_CD, use: 0.6, delay: 0.4, mp: 200, dmg: 200, hits: 4, targets: 8, requires: 'ember-rain',
        desc: 'Mid-air W: a 360-degree sweep around you' },
   'crystal-tide': { id: 'crystal-tide', key: 'e', linksInto: ['rush-toss', 'electric-blitz', 'double-shot', 'bolt-flurry', 'trefoil-tempest'], keyed: true, bar: true, name: 'Crystal Tide', job: 4,
@@ -254,7 +260,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
   // arrows into the closest enemy ahead (see rapid.ts). mp is per shot.
   'gale-stream': { id: 'gale-stream', key: 'z', name: 'Gale Stream', job: 4,
        requires: 'bolt-flurry',
-       cd: 0, use: 0.1, mp: 50, dmg: 110, hits: 2, targets: 1,
+       cd: 0, use: 0.1, mp: 30, dmg: 110, hits: 2, targets: 1,
        desc: 'Hold Z after a shot: a stream of arrows into the closest enemy, and you can walk while firing' },
   'trefoil-tempest': { id: 'trefoil-tempest', key: 'r', linksInto: ['rush-toss', 'electric-blitz', 'talon-dive', 'ember-rain', 'double-shot', 'bolt-flurry', 'feather-step', 'crystal-tide', 'cyclone-sweep', 'trefoil-tempest'], keyed: true, bar: true, name: 'Trefoil Tempest', job: 4,
        requires: 'gale-stream',
@@ -282,7 +288,8 @@ export const SKILL_BAR: { label: string; skill: SkillKey }[] = SKILL_ORDER
 /** The skills Overdraw drives harder and cools down slower. */
 export const OVERDRAW_SKILLS: SkillKey[] = ['rush-toss', 'electric-blitz', 'talon-dive', 'crystal-tide', 'cyclone-sweep'];
 
-/** Skills that only work as a link (off Rush Toss and the other launchers). */
+/** Skills that only work as a link (off Rush Toss and the other launchers),
+ *  unless Quick Toss throws their toss for them on the ground. */
 export const LINKED_SKILLS: SkillKey[] = ['rising-arrows', 'skyward-assault'];
 
 /** The old terse key codes (pre-slug), mapped to their current slug, so saves
@@ -341,7 +348,7 @@ export type MobBody = keyof typeof MOB_BODIES;
 
 export const MOB_TYPES: MobType[] = [
   // Sunlit Shore (the crabs, Lv.1-5)
-  { n: 'Blue Crab', lvl: 1, hp: 90, w: 20, h: 12, tier: 'S', body: 'wide', spd: 92, dmg: 2.7, col: '#4a8ae8', drops: ['Blue Shell'] },
+  { n: 'Blue Crab', lvl: 1, hp: 90, w: 20, h: 12, tier: 'S', body: 'wide', spd: 92, dmg: 2.7, col: '#4a8ae8', drops: ['Crab Leg'] },
   { n: 'Hermit Crab', lvl: 3, hp: 150, w: 18, h: 12, tier: 'S', body: 'wide', spd: 40, dmg: 4.5, col: '#e8b48a', drops: ['Hermit Shell'] },
   { n: 'Enemy Crab', lvl: 5, hp: 125, w: 20, h: 12, tier: 'S', body: 'wide', spd: 70, dmg: 3.8, col: '#e8643c', drops: ['Crab Claw'] },
   // Whispering Woods (the snails, Lv.6-10)
@@ -402,7 +409,7 @@ export const MOB_TYPES: MobType[] = [
   // stay in the registry — stats, drops and art intact — but no area names them
   // (AREA_MOBS below), so they field nowhere until an area takes them (#1490).
   { n: 'Gull', lvl: 56, hp: 80, w: 18, h: 12, tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#f4f7fc', fly: true, drops: ['Gull Feather'] },
-  { n: 'Cool Gull', lvl: 58, hp: 110, w: 18, h: 12, tier: 'S', body: 'wide', spd: 95, dmg: 3.4, col: '#f4f7fc', fly: true, drops: ['Gull Feather'] },
+  { n: 'Cool Gull', lvl: 58, hp: 110, w: 18, h: 12, tier: 'S', body: 'wide', spd: 95, dmg: 3.4, col: '#f4f7fc', fly: true, drops: ['Tiny Shades'] },
   { n: 'Storm Gull', lvl: 60, hp: 150, w: 18, h: 12, tier: 'S', body: 'wide', spd: 105, dmg: 4.5, col: '#8a94a8', fly: true, drops: ['Storm Feather'] },
   // Void Garden
   { n: 'Void Blossom', lvl: 56, hp: 115, ...mobSize('Void Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 3.4, status: 'poison', col: '#8a4ad8', drops: ['Void Petal'] },
@@ -417,10 +424,11 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Windup Mouse', lvl: 61, hp: 80, ...mobSize('Windup Mouse'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8a8b8', drops: ['Tin Gear'], jump: true },
   { n: 'Teddy Bear', lvl: 63, hp: 115, ...mobSize('Teddy Bear'), tier: 'M', body: 'biped', spd: 55, dmg: 3.4, col: '#b87a4a', drops: ['Plush Stuffing'] },
   { n: 'Brick Golem', lvl: 65, hp: 150, ...mobSize('Brick Golem'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#e0402e', drops: ['Toy Brick'] },
-  // Haunted Mansion (plush dolls and a floating candelabra, Lv.66-70;
-  // #803, #1536), past the Old Keep. The Patchwork Doll, its strongest
-  // walker, is its boss
-  { n: 'Candelabra', lvl: 66, hp: 80, ...mobSize('Candelabra'), tier: 'M', body: 'biped', spd: 70, dmg: 2.4, col: '#c8a040', fly: true, drops: ['Candle Stub'] },
+  // Haunted Mansion (plush dolls, a lone candle and a candelabra, floating,
+  // Lv.66-70; #803, #1536, #1555), past the Old Keep. The Patchwork Doll, its
+  // strongest walker, is its boss
+  { n: 'Candle', lvl: 66, hp: 80, ...mobSize('Candle'), tier: 'S', body: 'biped', spd: 75, dmg: 2.4, col: '#d8443a', fly: true, drops: ['Burnt Wick'] },
+  { n: 'Candelabra', lvl: 67, hp: 80, ...mobSize('Candelabra'), tier: 'M', body: 'biped', spd: 70, dmg: 2.4, col: '#c8a040', fly: true, drops: ['Candle Stub'] },
   { n: 'Stitched Doll', lvl: 68, hp: 115, ...mobSize('Stitched Doll'), tier: 'M', body: 'mass', spd: 70, dmg: 3.4, col: '#7ab8d8', drops: ['Felt Eye'] },
   { n: 'Patchwork Doll', lvl: 70, hp: 150, ...mobSize('Patchwork Doll'), tier: 'M', body: 'mass', spd: 50, dmg: 4.5, col: '#b48ad8', drops: ['Cloth Patch'] },
   // The Marionette and the Jointed Puppet are shelved (#1536): the dolls took
@@ -479,7 +487,7 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Void Garden': ['Void Blossom', 'Thorn Blossom'],
   'Clockwork Spire': ['Windup Soldier', 'Clockwork Bird', 'Black Snail', 'Windup Captain'],
   'Toy Block Towers': ['Windup Mouse', 'Teddy Bear', 'Brick Golem'],
-  'Haunted Mansion': ['Candelabra', 'Stitched Doll', 'Patchwork Doll'],
+  'Haunted Mansion': ['Candle', 'Candelabra', 'Stitched Doll', 'Patchwork Doll'],
   'Mirror Lake': ['Reflection', 'Dark Reflection'],
   'Sky Reef': ['Reef Ray', 'Storm Ray'],
   'Old Keep': ['Armor Knight', 'Black Knight'],
@@ -532,8 +540,8 @@ export const INVASION = {
 /* ============================================================
    POWDERS AND SCROLLS (#821)
    The scrolling system's items. A trophy melts into the powder of its
-   mob's theme, and powders buy scrolls. Nothing hands them out yet: the
-   blacksmith (#1501) melts and sells, the upgrade screen (#1500) applies.
+   mob's theme, and powders buy scrolls. The blacksmith (#1501) melts and
+   sells, the upgrade screen (#1500) applies.
    ============================================================ */
 
 export const POWDERS: Powder[] = ['might', 'ward', 'grace'];
@@ -578,6 +586,16 @@ export const SCROLL_RECIPES: Record<ScrollLine, Powder[]> = {
 };
 export const SCROLL_LINES = Object.keys(SCROLL_RECIPES) as ScrollLine[];
 
+/** The blacksmith's rates (#1501). A trophy melts into 1 powder, plus 1 more
+ *  for every MELT_STEP levels of the mob that dropped it (Lv.1: 1, Lv.100: 11).
+ *  A scroll costs its tier's price in each powder its line's recipe names, so
+ *  a hybrid costs that much of both. Placeholders until tuned in play; the
+ *  dark tiers are not for sale. */
+export const SMITH = {
+  MELT_STEP: 10,
+  SCROLL_PRICE: { '100': 10, '60': 15, '10': 20 } as Partial<Record<ScrollTier, number>>,
+} as const;
+
 /** Each scroll tier's chance to succeed, and its gain relative to a 100%
  *  scroll's: the rarer the success, the bigger the gain. The gains are
  *  placeholders until the upgrade screen is tuned in play. The dark tiers
@@ -611,7 +629,7 @@ export const SCROLL_BONUS: Record<ScrollLine, number> = {
 export const FX_DUR: Record<Fx['type'], number> = {
   tracer: 0.14, levelUp: 1.1, jobUp: 1.6,
   'crystal-tide': 1.1, 'trefoil-tempest': 0.8, 'trefoil-tempest-air': 0.8, spin: SKILLS['cyclone-sweep'].use ?? P.USE_TIME,
-  muzzle: 0.18, hit: 0.24, crit: 0.28, rush: 0.4, swoosh: 0.2,
+  muzzle: 0.18, shotLaunch: 0.15, boltLaunch: 0.15, hit: 0.24, crit: 0.28, rush: 0.4, swoosh: 0.2,
   rain: 0.4, rainHit: 0.24, stunHit: 0.3, spirit: 0.3,
   skySwoosh: 0.2, diveHit: 0.24, crystalHit: 0.28, tempestHit: 0.24, skyHit: 0.24, spinHit: 0.24,
   emberHalo: 0.4, emberFan: 0.4, emberFlare: 0.3, burning: 0.5, climbRise: 0.3, diveWindup: 0.4, diveLand: 0.4,

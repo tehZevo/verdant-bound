@@ -11,7 +11,8 @@ import type { TrophyStack } from '../src/inventory';
 import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { confirmUi } from '../src/confirm';
 import { setKey } from '../src/input';
-import { addPotion, addPowder, addScroll, addTrophy, clearInventory, itemLabel, potionCount, powderCount, scrollCount, SLOTS, addFood, inventory } from '../src/inventory';
+import { addPotion, addPowder, addScroll, addTrophy, clearInventory, foodCount, itemLabel, potionCount, powderCount, scrollCount, SLOTS, addFood, inventory } from '../src/inventory';
+import { FOOD_PRICE } from '../src/pets';
 import { FADE_CYCLE, FADE_T, LIST_ROWS, compareLine, fadeAlpha, foodSlot, foodSlotCount, nameLines, potionSlot, potionSlotCount, shopBox, shopCompareBox, shopListTop, walletLine } from '../src/economydraw';
 import { miniRect } from '../src/minimap';
 import { BASE_H } from '../src/viewsize';
@@ -207,9 +208,26 @@ describe('drops land in evenly spaced slots (#1389)', () => {
     expect(o.y).toBe(surfaceYAt(tile, x0 + 40)); // rests on the slope's surface
   });
 
+  it('a kill at the map\'s edge still drops every pile onto the floor (#1725)', () => {
+    for (const edgeX of [8, game.floor.w - 8]) { // hard by either edge
+      const m = dummy(edgeX);
+      m.elite = true;
+      m.y -= 120; m.airTime = Infinity; // killed midair, as the report saw
+      vi.spyOn(Math, 'random').mockReturnValue(0.99); // coins only: the batch holds no other loot
+      killMob(m);
+      vi.restoreAllMocks();
+      step(Math.ceil(DROP_FLY_T / P.STEP) + 30); // the flight out of the enemy, the fall, and the settle
+      expect(drops.length).toBe(ELITE.COINS);
+      expect(drops.every((d) => d.landed)).toBe(true); // none falls out of the world
+      const xs = drops.map((d) => d.x).sort((a, b) => a - b);
+      xs.forEach((x, i) => expect(x).toBeCloseTo(xs[0] + i * 16, 6)); // the fan keeps its even spacing
+      drops.length = 0;
+    }
+  });
+
   it('which drop takes which slot is shuffled per kill (#1389)', () => {
     const dxs: number[] = [];
-    openDropSlots();
+    openDropSlots(game.floor.w / 2); // mid-floor: no edge pulls the fan, the raw slots show
     for (let i = 0; i < 3; i++) queueDrop((dx) => dxs.push(dx));
     vi.spyOn(Math, 'random').mockReturnValue(0);
     closeDropSlots();
@@ -220,7 +238,7 @@ describe('drops land in evenly spaced slots (#1389)', () => {
     const seen = new Set<string>();
     for (let k = 0; k < 30; k++) {
       const d: number[] = [];
-      openDropSlots();
+      openDropSlots(game.floor.w / 2);
       for (let i = 0; i < 3; i++) queueDrop((dx) => d.push(dx));
       closeDropSlots();
       seen.add(d.join(','));
@@ -389,7 +407,8 @@ describe('the potion slots', () => {
   });
 });
 
-/* The five tiers, each sized to the job band it is made for (#993, #992). */
+/* The five tiers (#993, #992) and the tier a player's level aims their
+   potions at (#1627). */
 describe('the potion tiers', () => {
   it('restore 100 / 300 / 1000 / 3000 / 10000', () => {
     expect(POTION_HEAL).toEqual({ tiny: 100, small: 300, medium: 1000, large: 3000, huge: 10000 });
@@ -405,17 +424,32 @@ describe('the potion tiers', () => {
     expect(potionPrice('mp', 'huge')).toBe(10000);
   });
 
-  it('the shop stocks one tier per band, the five bands covering the ladder', () => {
-    expect(potionStock(1)).toEqual(['tiny', 'small']);
-    expect(potionStock(10)).toEqual(['tiny', 'small']);
-    expect(potionStock(11)).toEqual(['small', 'tiny']);
-    expect(potionStock(30)).toEqual(['small', 'tiny']);
-    expect(potionStock(31)).toEqual(['medium', 'small']);
-    expect(potionStock(60)).toEqual(['medium', 'small']);
-    expect(potionStock(61)).toEqual(['large', 'medium']);
-    expect(potionStock(80)).toEqual(['large', 'medium']);
-    expect(potionStock(81)).toEqual(['huge', 'large']);
-    expect(potionStock(MAX_LEVEL)).toEqual(['huge', 'large']);
+  it('the shop stocks the tier aimed at half the player\'s expected pool, plus the one above (#1627)', () => {
+    // Lv.1 expects 100 HP / 50 MP: half lands nearest a Tiny, so Tiny and Small
+    expect(potionStock('hp', 1)).toEqual(['tiny', 'small']);
+    expect(potionStock('mp', 1)).toEqual(['tiny', 'small']);
+    // Lv.30 expects 612 HP / 406 MP (the job's flat +200 included): half lands
+    // nearest a Small, so Small and Medium
+    expect(potionStock('hp', 30)).toEqual(['small', 'medium']);
+    expect(potionStock('mp', 30)).toEqual(['small', 'medium']);
+    // Lv.60 expects 2179 HP / 1289 MP: half of the HP lands nearest a Medium,
+    // but half of the MP nearest a Small — the kinds aim apart (#1627)
+    expect(potionStock('hp', 60)).toEqual(['medium', 'large']);
+    expect(potionStock('mp', 60)).toEqual(['small', 'medium']);
+    // Lv.100 expects 12924 HP / 6662 MP: half lands nearest a Large
+    expect(potionStock('hp', MAX_LEVEL)).toEqual(['large', 'huge']);
+    expect(potionStock('mp', MAX_LEVEL)).toEqual(['large', 'huge']);
+  });
+
+  it('a kill leaves the potion tier aimed at the player\'s level, not the mob\'s (#1627)', () => {
+    release(); arena(30); // half of the expected 612 HP lands nearest a Small
+    const m = dummy(player.x + 40, 1);
+    gearDrops.length = 0;
+    vi.spyOn(Math, 'random').mockReturnValue(0.005); // every roll lands: the pool's first entry, an HP potion
+    killMob(m);
+    vi.restoreAllMocks();
+    expect(gearDrops.filter((d) => d.item.what === 'potion').map((d) => d.item))
+      .toEqual([{ what: 'potion', potion: 'hp', tier: 'small', count: 1 }]);
   });
 });
 
@@ -470,6 +504,22 @@ describe('the shop', () => {
     expect(bow.item?.lvl).toBe(mobLevel(game.floor.place));
   });
 
+  it('it stocks the pet food the keeper sells, at its price, Jollyville included (#1709)', () => {
+    const food = shopStock().find((r) => r.food)!;
+    expect(food.name).toBe('PET FOOD');
+    expect(food.price).toBe(FOOD_PRICE);
+    gotoPlace({ town: 'jollyville' }); // Santa's a regular shop too (#1580)
+    expect(shopStock().find((r) => r.food)?.price).toBe(FOOD_PRICE);
+  });
+
+  it('buying the pet food takes its price and fills the bag\'s food stack', () => {
+    clearInventory();
+    wallet.coins = FOOD_PRICE;
+    expect(buy(shopStock().find((r) => r.food)!)).toBe(true);
+    expect(wallet.coins).toBe(0);
+    expect(foodCount()).toBe(1);
+  });
+
   it('buying the bow takes its price and puts it on; the armor a coin short is refused', () => {
     clearGear();
     standAt(keeper());
@@ -501,13 +551,13 @@ describe('the shop', () => {
     expect(game.pause).toBeFalsy();
   });
 
-  it('a town stocks the potion tier made for its level, plus the one below', () => {
-    gotoPlace({ town: 'glimmerdeep' }); // the 51-60 band: Medium, with Small beneath it
+  it('the stock follows the player\'s level, not the town\'s (#1627)', () => {
+    gotoPlace({ town: 'glimmerdeep' }); // a 51-60 town
+    player.level = 5; // but a Lv.5 player is aimed at half of 122 HP: Tiny, with Small above
     const names = shopStock().map((r) => r.name);
-    expect(names).toContain('MEDIUM HP POTION');
-    expect(names).toContain('MEDIUM MP POTION');
+    expect(names).toContain('TINY HP POTION');
     expect(names).toContain('SMALL HP POTION');
-    expect(names).not.toContain('TINY HP POTION');
+    expect(names).not.toContain('MEDIUM HP POTION');
   });
 
   it('the sell list is your bag, priced on the item, not the shop\'s stock', () => {
@@ -672,12 +722,12 @@ describe('the shop', () => {
   it('mob loot sells as misc, at 2.5x the flat coin value its own mob drops', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.5);
     clearGear();
-    addTrophy('Blue Shell', 7); // the Blue Crab's loot, and it is Lv.1
+    addTrophy('Crab Leg', 7); // the Blue Crab's loot, and it is Lv.1
     standAt(keeper());
     tap('up');
     tap('right');
     const row = sellList()[0];
-    expect(row.name).toBe('Blue Shell');
+    expect(row.name).toBe('Crab Leg');
     expect(row.count).toBe(7);
     expect(row.price).toBe(Math.round(2.5 * coinBase(1)));
     expect(qtyMax(row)).toBe(7); // the quantity dialog picks 1..stack, like potions
@@ -699,8 +749,7 @@ describe('the shop', () => {
     tap('up');
     tap('right'); // over to the SELL side: the bow is your whole bag
     wallet.coins = 0;
-    tap('z'); // the quantity dialog opens; gear is a single item
-    tap('z'); // trading it asks first, as today
+    tap('z'); // the gear row asks first, with no x1 quantity dialog (#1718)
     expect(confirmUi.open).toBe(true);
     expect(confirmUi.title).toBe('SELL THIS GEAR? IT WOULD RAISE YOUR WATT');
     tap('z'); // yes
@@ -719,8 +768,7 @@ describe('the shop', () => {
     tap('up');
     tap('right');
     wallet.coins = 0;
-    tap('z'); // the quantity dialog opens; gear is a single item
-    tap('z'); // trading it asks first, as today
+    tap('z'); // the gear row asks first, with no x1 quantity dialog (#1718)
     expect(confirmUi.open).toBe(true);
     expect(confirmUi.title).toBe('SELL THIS GEAR? IT WOULD RAISE YOUR DEF');
     tap('down'); // flip to NO
@@ -730,7 +778,7 @@ describe('the shop', () => {
     expect(inventory).toHaveLength(1);
   });
 
-  it('spare gear sells without a dialog', () => {
+  it('spare gear asks too, in plain terms', () => {
     clearGear();
     inventory.push({ what: 'gear', gear: gearFor('weapon', 20) });
     gear.weapon = gearFor('weapon', 30); // what you wear beats it
@@ -738,8 +786,10 @@ describe('the shop', () => {
     tap('up');
     tap('right');
     wallet.coins = 0;
-    tap('z'); // the quantity dialog opens
-    tap('z'); // it sells straight through
+    tap('z'); // every gear sale asks first, spare gear included (#1718)
+    expect(confirmUi.open).toBe(true);
+    expect(confirmUi.title).toBe('SELL THIS GEAR?');
+    tap('z'); // yes
     expect(confirmUi.open).toBe(false);
     expect(wallet.coins).toBe(Math.round(gearPrice(20, 'weapon') / 2));
     expect(inventory).toHaveLength(0);
@@ -954,7 +1004,7 @@ describe('the shop', () => {
 
 describe('the sage', () => {
   /** The town's sage (Mossgate has the Windrunner sage, see #1305), in his
-   *  Library (#1480). */
+   *  Archive (#1480). */
   const coach = () => game.floor.npcs!.find((n) => n.kind === 'sage')!;
   const LIBRARY = { town: 'mossgate', room: 'library' } as const;
 

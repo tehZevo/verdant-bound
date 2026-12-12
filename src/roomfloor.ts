@@ -3,7 +3,8 @@ import { WORLD } from './config';
 import { GEN_H, groundSlab } from './floorframe';
 import { outside, placeName, sageJob, type Place, type Room } from './world';
 import { sageName } from './npcart';
-import type { Decor, DecorKind, Floor, Npc, Portal } from './types';
+import { ROOM_DECOR_SIZE, STANDABLE } from './roomart';
+import type { Decor, DecorKind, Floor, Npc, Platform, Portal, RoomDecorKind } from './types';
 
 /* ============================================================
    ROOMS (#1479, #1480)
@@ -14,15 +15,24 @@ import type { Decor, DecorKind, Floor, Npc, Portal } from './types';
    floorboards over the bare ground slab, its furniture standing
    on the floor in front.
    - the shop: an adventurer's general store, one design for every
-     town — shelves of potions, the counter, a weapon rack and an
-     armor stand; the shopkeeper stands at the counter;
+     town — shelves of potions, a stack of crates, the counter, a
+     weapon rack and an armor stand; the shopkeeper stands at the
+     counter. The counter, the crates and the shelves' tops are steps
+     you can climb (STANDABLE, #1698);
    - each sage's own, escalating with the job he gives: the Training
-     Hall (practice dummies, a target, a rack of plain bows, straw),
-     the Library (tall bookcases, a reading desk with maps, a case of
-     finer bows) and the Storm Sanctum (crystal lightning conduits, an
-     armillary sphere, the legendary bow on its plinth).
+     Hall (practice dummies with a haybale between them you can stand
+     on, a target, a rack of plain bows, straw),
+     the Archive (#1700: a mystical vault of tall bookcases, a reading
+     desk with an open tome, a case of finer bows, all three steps you
+     can climb) and the Storm Sanctum (crystal lightning conduits, an
+     armillary sphere, the legendary bow on its plinth);
+   - the stylist's salon (#1713): a vanity and its mirror, a salon chair,
+     a cart of hair dyes and a shelf of wig heads you can stand on.
    Talking to the person inside opens their window as it always has.
    ============================================================ */
+
+/** The name over a room's keeper, when it isn't a sage (who has his own). */
+const KEEPER_NAMES = { shop: 'SHOP', stylist: 'STYLIST' };
 
 /** A room is one screen wide. */
 export const ROOM_W = BASE_W;
@@ -38,15 +48,18 @@ const EXIT_X = 24;
  *  piece mirrored if `flip`), and who keeps it and where they stand. */
 interface RoomPlan {
   shell: DecorKind;
-  furniture: { kind: DecorKind; x: number; flip?: boolean }[];
-  keeper: { kind: 'shop' | 'sage'; x: number };
+  furniture: { kind: RoomDecorKind; x: number; flip?: boolean }[];
+  keeper: { kind: 'shop' | 'sage' | 'stylist'; x: number };
 }
 
 const ROOMS: Record<Room, RoomPlan> = {
   shop: {
     shell: 'shoproom',
-    furniture: [{ kind: 'shelves', x: 72 }, { kind: 'counter', x: 124 }, { kind: 'weaponrack', x: 196 }, { kind: 'armorstand', x: 224 }],
-    keeper: { kind: 'shop', x: 162 },
+    furniture: [
+      { kind: 'shelves', x: 60 }, { kind: 'cratestack', x: 92 }, { kind: 'counter', x: 132 },
+      { kind: 'weaponrack', x: 196 }, { kind: 'armorstand', x: 224 },
+    ],
+    keeper: { kind: 'shop', x: 172 },
   },
   hall: {
     shell: 'hallroom',
@@ -58,8 +71,9 @@ const ROOMS: Record<Room, RoomPlan> = {
   },
   library: {
     shell: 'libraryroom',
-    furniture: [{ kind: 'bookcase', x: 66 }, { kind: 'bookcase', x: 106, flip: true }, { kind: 'readingdesk', x: 192 }, { kind: 'bowcase', x: 226 }],
-    keeper: { kind: 'sage', x: 150 },
+    // a stair of steps (#1700): the desk, then the bow case, then the bookcases
+    furniture: [{ kind: 'bookcase', x: 100 }, { kind: 'bookcase', x: 140, flip: true }, { kind: 'bowcase', x: 174 }, { kind: 'readingdesk', x: 210 }],
+    keeper: { kind: 'sage', x: 60 },
   },
   sanctum: {
     shell: 'sanctumroom',
@@ -68,7 +82,24 @@ const ROOMS: Record<Room, RoomPlan> = {
     ],
     keeper: { kind: 'sage', x: 144 },
   },
+  salon: {
+    shell: 'salonroom',
+    furniture: [
+      { kind: 'vanity', x: 70 }, { kind: 'salonchair', x: 104 }, { kind: 'dyecart', x: 190 }, { kind: 'wigshelf', x: 222 },
+    ],
+    keeper: { kind: 'stylist', x: 150 },
+  },
 };
+
+/** The top of a piece of furniture you can stand on (see STANDABLE), as a
+ *  platform the piece's art draws: jump up onto it, or drop down through it
+ *  (its own block). None for a piece you can't. */
+function furnitureTop(kind: RoomDecorKind, x: number, ground: number, block: number): Platform[] {
+  const top = STANDABLE[kind];
+  if (!top) return [];
+  const h = ROOM_DECOR_SIZE[kind].h - top.y;
+  return [{ x: x - top.w / 2, y: ground - h, w: top.w, h, bare: true, block }];
+}
 
 /** A room's floor, in the town (or ward) `place` names. */
 export function roomFloor(place: Place & { town: string; room: Room }): Floor {
@@ -79,7 +110,7 @@ export function roomFloor(place: Place & { town: string; room: Room }): Floor {
   const back = outside(place);
   const exit: Portal = { x: EXIT_X, y: G, w: DOOR_W, h: 56, to: back, label: placeName(back), gate: true };
   const { kind, x } = plan.keeper;
-  const name = kind === 'sage' ? sageName(sageJob(place.town) ?? 2) : 'SHOP';
+  const name = kind === 'sage' ? sageName(sageJob(place.town) ?? 2) : KEEPER_NAMES[kind];
   const npcs: Npc[] = [{ x, y: G, kind, name }];
   const decor: Decor[] = [
     { x: ROOM_W / 2, y: GEN_H, kind: plan.shell },
@@ -87,7 +118,7 @@ export function roomFloor(place: Place & { town: string; room: Room }): Floor {
   ];
   return {
     place, town: true, w: ROOM_W, h: GEN_H, layout: place.room,
-    platforms: [ground], ladders: [], ropes: [], spawns: [], arrive: [ground],
+    platforms: [ground, ...plan.furniture.flatMap((f, i) => furnitureTop(f.kind, f.x, G, i + 1))], ladders: [], ropes: [], spawns: [], arrive: [ground],
     portal: exit, portals: [exit], npcs, decor,
   };
 }

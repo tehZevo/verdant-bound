@@ -9,7 +9,8 @@ import { confirmUi } from '../src/confirm';
 import { portalTint } from '../src/drawworld';
 import type { Portal } from '../src/types';
 
-const DRIFTWOOD = { town: 'driftwood' };
+/** A full town to stand on a warp pedestal in: a rest keeps none (#1640). */
+const SALTWICK = { town: 'saltwick' };
 const here = (): string => placeKey(game.floor.place);
 
 /** Stand on a portal, ready for the `Up` press. */
@@ -32,7 +33,7 @@ describe('the warp pedestal', () => {
   beforeEach(() => {
     release();
     closeWarp();
-    gotoPlace(DRIFTWOOD);
+    gotoPlace(SALTWICK);
     game.visited = ['driftwood', 'mossgate', 'saltwick'];
   });
 
@@ -48,13 +49,13 @@ describe('the warp pedestal', () => {
     tap('up');
     expect(warpUi.open).toBe(true);
     // the town you're standing in isn't on offer
-    expect(warpRows().map((r) => r.label)).toEqual(['Mossgate Village', 'Saltwick Port']);
-    expect(warpRows()[0].to).toEqual({ town: 'mossgate' });
+    expect(warpRows().map((r) => r.label)).toEqual(['Driftwood Rest', 'Mossgate Village']);
+    expect(warpRows()[0].to).toEqual({ town: 'driftwood' });
     expect(warpRows()[0].price).toBe(WARP_FEE);
   });
 
   it('a pedestal with nowhere to warp to is sealed: greyed out and Up does nothing', () => {
-    game.visited = ['driftwood']; // the town a run starts in: no other town to warp to
+    game.visited = ['saltwick']; // no town but this one reached: nowhere to warp to
     expect(portalTint(game.floor.portals.find((q) => q.warp)!)).toBe('grayscale(1) brightness(0.55)');
     atThePedestal();
     tap('up');
@@ -65,9 +66,8 @@ describe('the warp pedestal', () => {
     atThePedestal();
     tap('up');
     wallet.coins = 800;
-    tap('down'); // Saltwick Port
-    tap('z');
-    expect(here()).toBe('saltwick');
+    tap('z'); // Driftwood Rest, the first town on the list
+    expect(here()).toBe('driftwood');
     expect(wallet.coins).toBe(800 - WARP_FEE);
     expect(warpUi.open).toBe(false);
   });
@@ -76,7 +76,7 @@ describe('the warp pedestal', () => {
     atTheSummit();
     tap('up');
     expect(warpUi.open).toBe(false);
-    expect(here()).toBe('shore-1');
+    expect(here()).toBe('woods-1');
   });
 
   it('a town you can\'t afford says so and stays on the list', () => {
@@ -86,7 +86,7 @@ describe('the warp pedestal', () => {
     tap('z');
     expect(warpUi.open).toBe(true);
     expect(warpUi.note).toBe(`NEED ${WARP_FEE}G`);
-    expect(here()).toBe('driftwood');
+    expect(here()).toBe('saltwick');
     expect(wallet.coins).toBe(WARP_FEE - 1);
   });
 

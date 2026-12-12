@@ -75,7 +75,7 @@ export const ART_GEN: Record<string, () => Grid> = {
   ...Object.fromEntries(Object.keys(TROPHIES).map((n) => [`trophy/${n}`, () => trophyGrid(n)])),
   ...Object.fromEntries((['weapon', 'armor'] as const).flatMap((k) =>
     Object.keys(GEAR_ART[k]).map((n) => [`gear/${k}/${n}`, () => gearGrid(k, n)]))),
-  ...Object.fromEntries((['shop', 'santa', 'stylist', 'trainer', 'pets', ...SAGE_LOOKS, 'chairs'] as NpcLook[]).flatMap((k) =>
+  ...Object.fromEntries((['shop', 'santa', 'stylist', 'trainer', 'pets', ...SAGE_LOOKS, 'chairs', 'smith'] as NpcLook[]).flatMap((k) =>
     Array.from({ length: NPC_FRAMES }, (_, f) => [`npc/${k}/${f}`, () => npcGrid(k, f)]))),
   ...Object.fromEntries(CHAIR_LIST.map((k) => [`chair/${k}`, () => chairGrid(k)])),
   ...Object.fromEntries((['hp', 'mp'] as const).flatMap((k) => POTION_TIERS.map((t) => [`potion/${k}/${t}`, () => potionGrid(k, t)]))),

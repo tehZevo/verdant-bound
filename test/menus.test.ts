@@ -19,7 +19,7 @@ import { closeConfirm, confirmInput, confirmUi, openConfirm } from '../src/confi
 import { keysKey, keysUi } from '../src/keys';
 import { dev } from '../src/dev';
 import { rowBox, skillScreen, skillScreenKey, skillStatus, statLines, tabBox, tabLabel, tabSkills, type Rect } from '../src/skillscreen';
-import { apLeft, bagRows, cellRect, deltaText, gearStat, INFO, itemDelta, itemNumber, lastRow, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, PAGES, reqText, rowItem, skillsTap, stack, statRows } from '../src/pausemenu';
+import { apLeft, bagRows, cellRect, deltaText, gearStat, INFO, itemDelta, itemNumber, itemNumberColour, lastRow, menuApply, move, moveSlot, needText, openMenu as openItemMenu, openPause, PAGES, reqText, rowItem, skillsTap, stack, statRows } from '../src/pausemenu';
 import { equip, gearFor, wear, weaponWatt } from '../src/gear';
 import { addPotion, addTrophy, clearInventory } from '../src/inventory';
 import { helpUi, isList, linkable, topicLines, TOPICS } from '../src/linkhelp';
@@ -27,7 +27,7 @@ import { bannerMsg, game, player } from '../src/state';
 import type { SkillKey } from '../src/types';
 import { mobLevel, PATHS, START, TOWNS } from '../src/world';
 import { sageName } from '../src/npcart';
-import { fmtDps } from '../src/drawentities';
+import { fmtDps, fmtDpsPct } from '../src/drawentities';
 import { barIcons } from '../src/hud';
 import { sfx } from '../src/audio';
 import { shop, shopInput, SAGE_ITEMS, sellList, shopStock, trainer, trainerInput, wallet } from '../src/economy';
@@ -363,7 +363,9 @@ describe('HUD numbers', () => {
       ...PATHS.map((p) => `${p.name} 2`),
     ];
     // the HUD's gold, the portals' level line, the dummy's DPS meter
-    const rest = ['120G', 'LV.60+', fmtDps({ dps: 1234, len: 8.25 }), 'LAST 12.4K/S · 8.3S', 'BEST 1.2M/S · 99.9S'];
+    player.war = 100; // the % line's reference: 30 damage/s reads 30%/S, 1234 reads 1.2K%/S
+    const rest = ['120G', 'LV.60+', fmtDps({ dps: 1234, len: 8.25 }), 'LAST 12.4K/S · 8.3S', 'BEST 1.2M/S · 99.9S',
+      fmtDpsPct({ dps: 30, len: 1 }), fmtDpsPct({ dps: 1234, len: 8.25 })];
     for (const s of [...npcNames, `UP: ${npcNames[0]}`, ...labels, ...rest]) expect(tinyable(s), s).toBe(true);
   });
 });
@@ -1054,12 +1056,12 @@ describe('skills screen', () => {
 
   it('the Windrunner tab lists its actives first, then its passives', () => {
     // the 4th job's skills are on their own tab, not here
-    expect(tabSkills(2)).toEqual(['talon-dive', 'skyward-assault', 'ember-rain', 'aqua-barrier', 'haste']);
+    expect(tabSkills(2)).toEqual(['talon-dive', 'skyward-assault', 'ember-rain', 'aqua-barrier', 'haste', 'quick-toss']);
   });
 
   it('passives are spread evenly across the jobs, and hidden Kindling stays in the data', () => {
     const passives = JOBS.map((_, i) => tabSkills(i).filter((k) => SKILLS[k].passive).length);
-    expect(passives).toEqual([1, 3, 2, 3]);
+    expect(passives).toEqual([1, 3, 3, 3]);
     expect(SKILLS.kindling.hidden).toBe(true);
     expect(JOBS.flatMap((_, i) => tabSkills(i))).not.toContain('kindling');
   });
@@ -1466,6 +1468,27 @@ describe('the bag list', () => {
     expect(game.pause!.page).toBe('inventory');
   });
 
+  it('holding Right in the bag repeats along the row, and letting go stops it', () => {
+    arena(30);
+    clearInventory();
+    for (let i = 0; i < 12; i++) addTrophy(`Trophy ${i}`);
+    openPause('inventory');
+    tap('down'); // into the grid, on the first item
+    setKey('right', true);
+    const frames = Math.ceil((REPEAT_DELAY + 4 * REPEAT_RATE) / P.STEP) + 1;
+    let moves = 0;
+    for (let i = 0; i < frames; i++) {
+      const row = game.pause!.row;
+      step(1);
+      if (game.pause!.row !== row) moves++;
+    }
+    expect(moves).toBeGreaterThanOrEqual(2); // held, not tapped: it kept walking
+    setKey('right', false);
+    const row = game.pause!.row;
+    step(5);
+    expect(game.pause!.row).toBe(row); // letting go stops it
+  });
+
   it('the pane gives the row its number and the change against what you wear', () => {
     const worn = gearFor('weapon', 10), spare = gearFor('weapon', 20);
     equip(worn);
@@ -1483,6 +1506,14 @@ describe('the bag list', () => {
     const coat = gearFor('armor', 10);
     expect(itemNumber({ what: 'gear', gear: coat })).toBe('LV 10 ARMOR');
     expect(reqText(coat)).toBeNull();
+  });
+
+  it('the pane\'s LV line reads in the warning colour while the level is short', () => {
+    const spare = { what: 'gear' as const, gear: gearFor('weapon', 20) };
+    expect(itemNumberColour(spare)).toBe('#e88a7a'); // the pane's warning colour: Lv.10 is under Lv.20
+    player.level = 20;
+    expect(itemNumberColour(spare)).toBe('#eaf2ff'); // the normal line colour once the level is met
+    expect(itemNumberColour({ what: 'potion', potion: 'hp', tier: 'large', count: 1 })).toBe('#eaf2ff'); // only gear's LV line warns
   });
 
   it('a weapon lists the DEX and VIT it needs', () => {
@@ -1601,7 +1632,7 @@ describe('menu sounds (#1509)', () => {
     Object.assign(settings, DEFAULT_SETTINGS);
     shop.open = false; shop.selling = false; shop.sel = 0; shop.qty = 1; shop.qtyOpen = false;
     trainer.open = false; trainer.sel = 0;
-    petShop.open = false; petShop.sel = 0;
+    petShop.open = false; petShop.sel = 0; petShop.qty = 1; petShop.qtyOpen = false;
     chairShop.open = false; chairShop.sel = 0;
     board.open = false; board.sel = 0;
     warpUi.open = false;

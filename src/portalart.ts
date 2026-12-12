@@ -114,7 +114,7 @@ export const festivePortalGrid = (f = 0): Grid => {
 export const UP_W = 40, UP_H = 40;
 
 /** The rift's columns, left to right from RIFT_X: how far each column's white
- *  core sits from RIFT_Y and how tall it is (0: only the light-blue edge, where
+ *  core sits from RIFT_Y and how tall it is (0: only the pale green edge, where
  *  the tear thins to a hairline at its tips). */
 const RIFT_X = 5, RIFT_Y = 6;
 const RIFT: [number, number][] = [
@@ -130,7 +130,9 @@ const CRACKS: [number, number][][] = [
   [[30, 4], [31, 3]],
 ];
 
-const CORE = '#ffffff', EDGE = '#9fdcfa', GLOW = [79, 164, 228], RAY = [216, 244, 255];
+/** A white core in a pale sea-green edge and glow, its rays faintly green:
+ *  the ways up lean slightly green, apart from the blue pads (#1652). */
+const CORE = '#ffffff', EDGE = '#a4ecd8', GLOW = [84, 186, 196], RAY = [220, 250, 238];
 
 /** Set a pixel to a colour at an alpha 0..255, unless it's already brighter. */
 function light(g: Grid, x: number, y: number, rgb: number[], a: number): void {
@@ -170,7 +172,7 @@ function paintRays(g: Grid, f: number): void {
   }
 }
 
-/** The rift itself: a jagged white core in a light-blue edge, in a soft glow
+/** The rift itself: a jagged white core in a pale green edge, in a soft glow
  *  that breathes with the frames, a glint running along it. */
 function paintRift(g: Grid, f: number): void {
   const glow = 150 + Math.round(70 * Math.sin(2 * Math.PI * f / PORTAL_FRAMES));
