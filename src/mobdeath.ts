@@ -1,4 +1,4 @@
-import { box, candleTops, eye, OUT, oval, paintCandelabra, WAX, type Feats, type Look, type MobPaint, type PlanKind } from './mobart';
+import { box, candleTops, eye, OUT, oval, paintCandelabra, paintCandle, WAX, type Feats, type Look, type MobPaint, type PlanKind } from './mobart';
 
 /* ============================================================
    DRAWN DEATHS
@@ -482,7 +482,19 @@ function bloomDeath(_story: DeathStory, L: Look): DeathPainter {
   };
 }
 
-function candleDeath(L: Look): DeathPainter {
+/** A lone candle's death (#1555): its flame gutters out, leaving a curl of
+ *  smoke, its face goes dark, and it melts down into a puddle in its dish. */
+function loneCandleDeath(L: Look): DeathPainter {
+  return (p, t) => {
+    const wax = Math.round(4 * (1 - seg(t, 0.35, 0.9)));
+    paintCandle(p, L, t < 0.3 ? 0 : 1, beat(t), t < 0.15, 0, t < 0.2 ? 'shut' : 'dead', wax);
+    const s = seg(t, 0.15, 0.6); // smoke curling up from the wick
+    if (s > 0 && s < 1) for (let k = 0; k < 3; k++) p(r(3 + Math.sin(s * 7 + k) * 2), r(4 - s * 10 - k * 3), '#8a8aa0');
+  };
+}
+
+function candleDeath(L: Look, f: Feats): DeathPainter {
+  if (f.single) return loneCandleDeath(L);
   const { w, h } = L, tops = candleTops(w);
   return (p, t) => {
     // its flames gutter out one by one, each leaving a curl of smoke; then it
@@ -512,6 +524,6 @@ export function planDeath(kind: PlanKind, story: DeathStory, L: Look, f: Feats):
     case 'blob': return blobDeath(s, L, f);
     case 'biped': return bipedDeath(s, L, f);
     case 'bloom': return bloomDeath(s, L);
-    case 'candle': return candleDeath(L);
+    case 'candle': return candleDeath(L, f);
   }
 }
