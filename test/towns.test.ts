@@ -213,16 +213,33 @@ describe('every town', () => {
     t.rest = true;
     gotoPlace({ town: 'saltwick' });
     expect(game.floor.layout).toBe('rest');
-    expect(game.floor.npcs).toEqual([]); // the shopkeeper is indoors (#1479)
-    expect(game.floor.portals.some((p) => roomOf(p.to) === 'shop')).toBe(true);
+    expect(game.floor.npcs?.map((n) => n.kind)).toEqual(['shop']); // the shopkeeper out in the open (#1666)
+    expect(game.floor.portals.some((p) => roomOf(p.to) === 'shop')).toBe(false); // no shop building (#1666)
     t.rest = false;
   });
 
   it("a rest's shop building stands on the ground (#1479)", () => {
-    for (const t of TOWNS.filter((q) => q.rest && !q.gate)) { // the event town's Santa stands outdoors (#1580)
+    // the plain rests keep the shopkeeper out in the open instead (#1666);
+    // the event town's Santa stands outdoors (#1580)
+    for (const t of TOWNS.filter((q) => q.rest && q.wreck)) {
       gotoPlace({ town: t.id });
       const door = game.floor.portals.find((p) => roomOf(p.to) === 'shop');
       expect(door?.y, t.name).toBe(ground().y);
+    }
+  });
+
+  it('a plain rest keeps it simple: no training ground, its ways at the edges (#1666)', () => {
+    for (const t of TOWNS.filter((q) => q.rest && !q.gate && !q.wreck)) {
+      gotoPlace({ town: t.id });
+      const f = game.floor;
+      expect(f.dummy, t.name).toBeUndefined();
+      expect(f.npcs?.map((n) => n.kind), t.name).toEqual(['shop']); // the shopkeeper out in the open
+      expect(f.portals.some((p) => roomOf(p.to) === 'shop'), t.name).toBe(false); // no shop building
+      const [up] = ways(f).filter((p) => !p.down);
+      const [down] = ways(f).filter((p) => p.down);
+      expect(Math.min(...f.arrive!.map((p) => p.x)), t.name).toBe(TILE); // the dais hard by the left edge
+      expect(down.x, t.name).toBe(3 * TILE); // its way down on the dais
+      expect(WORLD.w - up.x - up.w / 2, t.name).toBe(TILE); // its way up hard by the right edge
     }
   });
 
@@ -788,7 +805,8 @@ describe('shop buildings (#1479)', () => {
   const shopDoor = (): Portal | undefined => game.floor.portals.find((p) => roomOf(p.to) === 'shop');
 
   it('every town keeps its shopkeeper indoors, behind a door in its square', () => {
-    for (const t of TOWNS.filter((q) => !q.gate)) { // but Santa, outdoors (#1580)
+    // but Santa, outdoors (#1580), and the plain rests' shopkeepers (#1666)
+    for (const t of TOWNS.filter((q) => !q.gate && !(q.rest && !q.wreck))) {
       const place = t.wards ? { town: t.id, ward: 'market' } : { town: t.id };
       gotoPlace(place);
       expect(game.floor.npcs?.some((n) => n.kind === 'shop'), t.name).toBe(false);

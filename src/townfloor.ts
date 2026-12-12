@@ -35,17 +35,22 @@ export const townPlanFor = (town: string, ward?: string): TownPlan =>
  *  - loft: the two decks, plus a loft over the west deck's right side holding the way down;
  *  - market: two stall decks either side, a bridge between them up top;
  *  - terrace: two terraces stepping up to the right, and a ledge off to the right;
- *  - rest: the ground and its shop building (see buildRest).
+ *  - rest: the ground and its shop building (see buildRest); a plain rest
+ *    keeps it simpler still — no training ground, its shopkeeper out in the
+ *    open and its ways at the edges (#1666).
  * Every shopkeeper keeps shop indoors (#1479): the plan stands the shop's
  * building where he stood, a blue portal in its doorway leading in to him
- * (see roomfloor.ts).
+ * (see roomfloor.ts). The event town's Santa (#1580) and every plain rest's
+ * shopkeeper (#1666) keep shop out in the open instead.
  * Every town but a rest has at least two decks just over the ground with its
  * people spread across them, at heights a tile apart. Every level has two or
  * three tiles of headroom under the next one up. Houses,
  * lamps, benches and the like (decor) are drawn behind; they never collide
  * (benches can be sat on: see benchAt in chairs.ts).
  */
-/** The town folk who stand outdoors (the rest keep buildings: see TownKit.shop, .sage, .salon). */
+/** The town folk who stand outdoors (the rest keep buildings: see TownKit.shop,
+ *  .sage, .salon — except the event town's Santa and a plain rest's
+ *  shopkeeper, #1580, #1666). */
 type OutdoorNpc = Exclude<Npc['kind'], 'shop' | 'sage' | 'stylist'>;
 
 /** The pieces a town plan is built from: the ground height `G`, tile size `T`,
@@ -67,6 +72,9 @@ interface TownKit {
   /** The shop building (#1479): its facade standing at (x, y), the blue
    *  portal in its doorway leading in to the shopkeeper. */
   shop: (x: number, y: number) => void;
+  /** The shopkeeper standing out in the open (a plain rest's shop, #1666):
+   *  no building; Up beside him opens the shop as it always has. */
+  shopkeeper: (x: number, y: number) => void;
   /** The stylist's salon (#1713): its facade at (x, y), its doorway leading
    *  in to the stylist. */
   salon: (x: number, y: number) => void;
@@ -79,6 +87,11 @@ interface TownKit {
   /** A friendly onlooker (Jollyville's Reindeeeers and Snowman, #1580): an
    *  enemy's idle animation standing in the square, not a real mob. */
   friend: (n: string, x: number, y: number) => void;
+  /** A plain rest (#1666): a rest that takes the simplest layout — no
+   *  training ground, the shopkeeper out in the open, the ways at the
+   *  edges. Not the event town (#1580) nor Driftwood, whose wreck beach
+   *  reshapes its map (#1304). */
+  plainRest: boolean;
 }
 
 /** Lay out one town plan's decks, climbs, NPCs and decor, returning where its
@@ -260,12 +273,15 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
  *  or chair merchant. The ways up stand on the ground below; the town's one
  *  way down stands on the dais, where a full town's warp would (#1310, #1547
  *  — the rest has no warp).
+ *  A plain rest keeps it simpler still (#1666): no training ground, the
+ *  shopkeeper out in the open where his building stood, the dais and its way
+ *  down hard by the left edge and the way up hard by the right.
  *  An event town is the exception (#1580): a full square, with its services
  *  on the ground — Santa's shop, the pets and chairs merchants — and its
  *  festive folk about: the tree hard by the west border, gifts, and the
  *  Reindeeeers and Snowman standing by as friends. */
-function buildRest(k: TownKit): { x: number; y: number } {
-  const { G, T, at, deco, shop, santa, npc, friend } = k;
+function buildRest(k: TownKit): { x: number; y: number; ups?: { x: number; y: number }[] } {
+  const { G, T, at, deco, shop, santa, npc, friend, shopkeeper } = k;
   // an event town's shopkeeper stands out in the open (#1580): no building.
   // The merchants are spread along the east half, the gifts stand by them,
   // and the Reindeeeers and Snowman keep the tree's side of the square.
@@ -273,6 +289,17 @@ function buildRest(k: TownKit): { x: number; y: number } {
     npc('pets', at(15), G); npc('chairs', at(18), G);
     deco('giftBig', at(16) + 8, G); deco('giftSmall', at(19), G);
     friend('Reindeeeer', at(6), G); friend('Reindeeeer', at(8), G); friend('Snowman', at(11), G); // the snowman beside the tree
+  } else if (k.plainRest) {
+    // A plain rest (#1666): the shopkeeper out in the open where his
+    // building stood; the dais takes the left edge (townFloor places it,
+    // with its way down), so the furniture keeps clear of it and of the
+    // way up at the right edge.
+    shopkeeper(at(11) + 4, G);
+    deco('lamp', at(6), G); deco('flowers', at(14) + 4, G); deco('bench', at(13) - 4, G);
+    // the way up stands hard by the right edge, a tile of ground left of
+    // it, mirroring the dais at the left edge; the portal is 40px wide
+    // (P in townFloor), so its centre sits a tile and a half in
+    return { x: at(16) + T / 2, y: G, ups: [{ x: WORLD.w - T - 20, y: G }] };
   } else {
     shop(at(11) + 4, G);
     deco('lamp', at(4), G); deco('flowers', at(14) + 4, G); deco('bench', at(16), G);
@@ -306,13 +333,20 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // set before anything is laid out, so the ground, the doors, the dais
   // scan and the dummy all read the narrower map.
   const plan = townPlanFor(town, ward), castle = plan.startsWith('castle-');
+  // A plain rest (#1666) takes the simplest layout of all: no training
+  // ground, the shopkeeper out in the open, the dais and its way down hard
+  // by the left edge and the way up hard by the right. Not the event town
+  // (its own square, #1580) nor Driftwood, whose wreck beach reshapes its
+  // map (#1304).
+  const plainRest = plan === 'rest' && !townById(town).gate && !townById(town).wreck;
   WORLD.w = plan === 'rest' ? REST_W : FLOOR_W;
   const COLS = WORLD.w / TILE;
   const ground = groundSlab(), G = ground.y, T = TILE;
   const P = (x: number, y: number, to: Place, label: string): Portal => ({ x, y, w: 40, h: 56, to, label });
   const main = !ward; // a castle town's other wards have no ways up or down
   // An event town has no training ground (#1580): its ground is all square.
-  const hasDummy = (!castle || plan === 'castle-gate') && !townById(town).gate;
+  // Neither does a plain rest (#1666): its ground is all shop.
+  const hasDummy = !plainRest && (!castle || plan === 'castle-gate') && !townById(town).gate;
   const platforms: Platform[] = [ground], ladders: Climbable[] = [], ropes: Climbable[] = [];
   let blockId = 0;
   const npcs: Npc[] = [], decor: Decor[] = [], friends: { n: string; x: number; y: number }[] = [];
@@ -357,6 +391,10 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   };
   const shop = (x: number, y: number): void => building('shop', x, y);
   const salon = (x: number, y: number): void => building('salon', x, y);
+  // A plain rest's shopkeeper stands out in the open (#1666): no building,
+  // no door — Up beside him opens the shop, as it did before #1479 moved
+  // the shopkeepers indoors.
+  const shopkeeper = (x: number, y: number): void => { npcs.push({ x, y, kind: 'shop', name: 'SHOP' }); };
   const santa = (x: number, y: number): boolean => {
     if (!townById(town).gate) return false;
     npcs.push({ x, y, kind: 'shop', name: 'SANTA', look: 'santa' });
@@ -382,10 +420,11 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   const dummyLadder: Climbable = { x: at(COLS - 1), y1: perchTop, y2: stepTop };
 
   // The plan's decks, climbs, NPCs and decor, and where its way down sits.
-  const downAt = buildPlan(plan, { G, T, level, at, ladder, rope, npc, deco, friend, gate, shaped, shop, salon, sage, santa });
+  const downAt = buildPlan(plan, { G, T, level, at, ladder, rope, npc, deco, friend, gate, shaped, shop, salon, sage, santa, shopkeeper, plainRest });
   // ways up, one per area that starts here, each labelled with where it leads
   // and the level of the enemies on the first floor: along the ground (see
-  // doorX), or where the plan puts them (a castle's gates hold its ground).
+  // doorX), or where the plan puts them (a castle's gates hold its ground;
+  // a plain rest puts its one way up hard by the right edge, #1666).
   // An area entered at a no-stop seam (`next`) is reached by climbing through the
   // area below it, not by a door of its own, so it gets no way up here.
   const ups: Portal[] = (main ? pathsFrom(town) : []).filter((p) => !p.next).map((p, i) => {
@@ -463,8 +502,10 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   };
   const WIDTH = 4;
   // An event town's dais stands hard by the west border instead — one tile in
-  // from the edge — and its tree takes the square's middle in its place (#1580).
-  const daisCol = townById(town).gate ? 1 : clearCol(WIDTH) ?? Math.floor(COLS / 2) - (WIDTH >> 1);
+  // from the edge — and its tree takes the square's middle in its place
+  // (#1580). A plain rest's dais takes the west border too, and its way
+  // down with it (#1666).
+  const daisCol = townById(town).gate || plainRest ? 1 : clearCol(WIDTH) ?? Math.floor(COLS / 2) - (WIDTH >> 1);
   // `plinth` is one tile tall, so its top is a single step up from the ground
   const daisTop = G - T, daisX = daisCol * T, warpX = daisX + (WIDTH * T) / 2;
   const hasDais = main || rest;
@@ -516,8 +557,8 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     for (const p of [...ups, ...gates, ...down, ...(pedestal ? [pedestal] : [])])
       if (n.y === p.y && Math.abs(n.x - p.x) < p.w / 2) n.x = p.x + p.w / 2;
   // the dummy stands on its own low ledge against the right wall (one per
-  // town: a castle town's other wards have none; an event town has no
-  // training ground at all, #1580 — see hasDummy above)
+  // town: a castle town's other wards have none; an event town and a plain
+  // rest have no training ground at all, #1580, #1666 — see hasDummy above)
   if (hasDummy) {
     // the perch profile is three tiles thick and its base is the bottom row's
     // top, so two tiles down for its walkable top to sit at `perchTop` (#1477)
