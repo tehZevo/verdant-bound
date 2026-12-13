@@ -17,7 +17,10 @@ import { critChance, damage } from '../src/combat';
 import { game, gotoPlace, player } from '../src/state';
 import { TOWNS } from '../src/world';
 import { townPlanFor } from '../src/townfloor';
-import { buyScrolls, melt, openSmith, smith, smithRows } from '../src/blacksmith';
+import { buyScrolls, melt, openSmith, smith, smithGear, smithRows, smithStock } from '../src/blacksmith';
+import { gearPrice, wallet } from '../src/economy';
+import { inventory } from '../src/inventory';
+import { mobLevel } from '../src/world';
 import { recalcStats, statTotal } from '../src/progress';
 import { hasStatus } from '../src/status';
 import { applyPicked, scrollStacks, upgradesTap, upgradesUi } from '../src/upgrades';
@@ -394,5 +397,60 @@ describe('the blacksmith', () => {
     tap('z');
     expect(trophyCount('Crab Claw')).toBe(2);
     expect(powderCount('might')).toBe(3);
+  });
+
+  describe('his gear (#1766)', () => {
+    beforeEach(() => {
+      gotoPlace({ town: 'mossgate' });
+      wallet.coins = 0;
+    });
+
+    it('he stocks three weapons, then three armour pieces', () => {
+      expect(smithStock().map((g) => g.kind)).toEqual(['weapon', 'weapon', 'weapon', 'armor', 'armor', 'armor']);
+    });
+
+    it('the middle weapon is the step for the town\'s level', () => {
+      expect(smithStock()[1]).toEqual(gearFor('weapon', mobLevel(game.floor.place)));
+    });
+
+    it('the weapons are the step below, that step, and the step above', () => {
+      const lvl = gearFor('weapon', mobLevel(game.floor.place)).lvl;
+      expect(smithStock().slice(0, 3).map((g) => g.lvl)).toEqual([lvl - 5, lvl, lvl + 5]);
+    });
+
+    it('at the bottom of the ladder the three slide up', () => {
+      expect(smithGear('weapon', 1).map((g) => g.lvl)).toEqual([1, 5, 10]);
+    });
+
+    it('at the top of the ladder the three slide down', () => {
+      expect(smithGear('armor', 100).map((g) => g.lvl)).toEqual([90, 95, 100]);
+    });
+
+    it('Right twice opens his GEAR tab', () => {
+      openSmith();
+      tap('right');
+      tap('right');
+      expect(smith.tab).toBe('gear');
+    });
+
+    it('Z on a piece buys it at the gear price, into the bag', () => {
+      const piece = smithStock()[0];
+      wallet.coins = gearPrice(piece.lvl, piece.kind);
+      openSmith();
+      smith.tab = 'gear';
+      tap('z');
+      expect(wallet.coins).toBe(0);
+      expect(inventory).toEqual([{ what: 'gear', gear: piece }]);
+    });
+
+    it('a piece you are a coin short of is refused, nothing spent', () => {
+      const piece = smithStock()[0];
+      wallet.coins = gearPrice(piece.lvl, piece.kind) - 1;
+      openSmith();
+      smith.tab = 'gear';
+      tap('z');
+      expect(wallet.coins).toBe(gearPrice(piece.lvl, piece.kind) - 1);
+      expect(inventory).toEqual([]);
+    });
   });
 });
