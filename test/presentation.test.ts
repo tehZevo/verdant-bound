@@ -37,6 +37,7 @@ import {
   STYLIST_ROWS, stylistTap } from '../src/stylist';
 import { clearUnlocks, isBasic, isUnlocked, offeredAt, TOWN_LOOKS, UNCOVER_PRICE, unlockExtras } from '../src/townlooks';
 import { outside, placeName, roomOf, START, TOWNS } from '../src/world';
+import { drawPortalLabel } from '../src/drawworld';
 import {
   achKey, achUi, bump, cleanRecord, clearAchievements, GOLD_OUTFIT, isDone, isWorn, openAchievements,
   record, runBonus, titleOf, toggleTitle, visitArea, wornTitle, wornTitleName } from '../src/achievements';
@@ -1380,5 +1381,43 @@ describe('the emote cooldown (#1719)', () => {
     tap('f2');
     expect(emotes.get(SELF)!.at).toBe(now);
     expect(emoteFor(SELF, now)).toBe('smile');
+  });
+});
+
+// Every world label reads on any art: a portal's name — and a way-up's level
+// line — ride one translucent backdrop, the old shadow gone (#1614).
+describe('world labels (#1614)', () => {
+  it('a portal label draws on one translucent backdrop covering every line', () => {
+    const c = ctx as unknown as Record<string, unknown>;
+    const realFill = c.fillRect;
+    const doc = globalThis.document as { createElement: (tag: string) => unknown };
+    const realCreate = doc.createElement;
+    const rects: { col: unknown; a: number; y: number; h: number }[] = [];
+    c.fillRect = (x: number, y: number, w: number, h: number): void => {
+      rects.push({ col: c.fillStyle, a: (c.globalAlpha as number) ?? 1, y, h });
+    };
+    // the portal's art bakes through canvas pixel APIs the headless stub lacks
+    doc.createElement = (tag: string): unknown =>
+      tag === 'canvas'
+        ? {
+          width: 0, height: 0,
+          getContext: () => ({
+            createImageData: (w: number, h: number): { data: Uint8ClampedArray; width: number; height: number } =>
+              ({ data: new Uint8ClampedArray(Math.max(4, w * h * 4)), width: w, height: h }),
+            putImageData: (): void => {}, drawImage: (): void => {},
+          }),
+        }
+        : realCreate(tag);
+    try {
+      drawPortalLabel({ x: 100, y: 120, w: 16, h: 24, to: START, label: 'MOSSGATE', lvl: 12 });
+    } finally {
+      c.fillRect = realFill;
+      doc.createElement = realCreate;
+    }
+    const backs = rects.filter((r) => r.a === 0.5 && r.col === '#000');
+    expect(backs.length).toBe(2); // one backdrop: the two overlapping boxes that cut its corners
+    const glyphs = rects.filter((r) => r.a === 1);
+    expect(Math.min(...glyphs.map((g) => g.y))).toBe(Math.min(...backs.map((b) => b.y)) + 1); // a pixel of padding above the first line...
+    expect(Math.max(...glyphs.map((g) => g.y + 1))).toBe(Math.max(...backs.map((b) => b.y + b.h)) - 1); // ...and below the last
   });
 });
