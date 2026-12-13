@@ -38,6 +38,7 @@ import type { DecorKind } from './types';
      pet/<kind>/<frame>       the pets (petart.ts)
      pet/<kind>/walk/<frame>  a ground pet's trot
      pet/<kind>/jump          a ground pet's leap
+     pet/<kind>/rest/<frame>  its rest, after a while idle (#1307)
      pet/<kind>/evo/...       its grown form (#1586), the same frames
      pethat/<n>               the pet keeper's hats (pethatart.ts)
      hat/<n>                  the hats (hatart.ts)
@@ -68,7 +69,7 @@ function paint(w: number, h: number, draw: (p: (x: number, y: number, col: strin
 
 /** Every piece of scenery's painter, by key. */
 /** A pet form's sheets (its base, or its grown form under evo/): the flap /
- *  idle frames, and a ground pet's trot and leap. */
+ *  idle frames, its rest, and a ground pet's trot and leap. */
 function petSheets(evo: boolean): [string, () => Grid][] {
   const at = (k: PetKind): string => (evo ? `pet/${k}/evo` : `pet/${k}`);
   const ground = PET_LIST.filter(isGround);
@@ -76,6 +77,7 @@ function petSheets(evo: boolean): [string, () => Grid][] {
     ...PET_LIST.flatMap((k) => Array.from({ length: PET_FRAMES }, (_, f): [string, () => Grid] => [`${at(k)}/${f}`, () => petGrid(k, f, 'idle', evo)])),
     ...ground.flatMap((k) => Array.from({ length: PET_WALK_FRAMES }, (_, f): [string, () => Grid] => [`${at(k)}/walk/${f}`, () => petGrid(k, f, 'trot', evo)])),
     ...ground.map((k): [string, () => Grid] => [`${at(k)}/jump`, () => petGrid(k, 0, 'jump', evo)]),
+    ...PET_LIST.flatMap((k) => Array.from({ length: PET_FRAMES }, (_, f): [string, () => Grid] => [`${at(k)}/rest/${f}`, () => petGrid(k, f, 'rest', evo)])),
   ];
 }
 

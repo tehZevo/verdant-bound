@@ -10,6 +10,24 @@ import type { PetArt, PetKind } from './petart';
 
 const OUT = '#0d1424';
 
+/** The grown goldfinch perched, its eye open ('k') or shut ('o'). */
+const goldfinchPerch = (eye: string): string[] => [
+  '..................',
+  '..................',
+  '..................',
+  '..................',
+  '..........odddo...',
+  '.........oddddyo..',
+  `........oyyyyy${eye}yo.`,
+  '.......oyyyyyyyybb',
+  '......odwwddyyyyo.',
+  '.....odwddddyyyYo.',
+  '....odwdddddyyYYo.',
+  '...oddddddYYYYYo..',
+  '..dd.d.ooooooo....',
+  '.dd.....b...b.....',
+];
+
 /* Goldfinch -> in full plumage: a black cap, black wings barred in white,
    and a long forked black tail. */
 const GOLDFINCH: PetArt = {
@@ -45,8 +63,29 @@ const GOLDFINCH: PetArt = {
     '.......ddoooooo...',
     '..................',
   ]],
-  hat: { idle: [[12, 3], [12, 3]] },
+  // perched on the ground, barred wings folded and its forked tail tipped down; it nods off
+  rest: [goldfinchPerch('k'), goldfinchPerch('o')],
+  perch: true,
+  hat: { idle: [[12, 3], [12, 3]], rest: [[12, 4], [12, 4]] },
 };
+
+/** The grown owl perched, its eyes' two rows open or shut. */
+const owlPerch = (upper: string, lower: string): string[] => [
+  '..................',
+  '....o........o....',
+  '....oBo....oBo....',
+  '....obBooooBbo....',
+  '...oBBBBBBBBBBo...',
+  '...oBffffBffffBo..',
+  `...of${upper}fo..`,
+  `...of${lower}fo..`,
+  '...oBfffnnnfffBo..',
+  '...owBbFBbBFbBwo..',
+  '...owWFbBFbBFWwo..',
+  '...owwBbBbBbBwwo..',
+  '....owwBBBBBwwo...',
+  '.....nnn....nnn...',
+];
 
 /* Swift Owl -> a great horned owl: tall ear tufts, a barred chest, a gold
    rim round each eye and broad banded wings. */
@@ -83,8 +122,29 @@ const OWL: PetArt = {
     '.....obBBBBBbo.....',
     '......oo....oo.....',
   ]],
-  hat: { idle: [[9, 4], [9, 4]] },
+  // perched on the ground, its banded wings folded at its sides; it nods off
+  rest: [owlPerch('gyyfffyyg', 'gykfnfkyg'), owlPerch('gfffffffg', 'bbbfnfbbb')],
+  perch: true,
+  hat: { idle: [[9, 4], [9, 4]], rest: [[9, 4], [9, 4]] },
 };
+
+/** The grown sprite dozing, the tip of its closed bud `tip`. */
+const spriteDoze = (tip: string): string[] => [
+  '..................',
+  '..................',
+  tip,
+  '........pPp.......',
+  '.......lLPLl......',
+  '.......ooooo......',
+  '.....oggggggo.....',
+  '.....oggggLgLo....',
+  '.ww..ogcgggcgo....',
+  'wWWw.oGggggggo....',
+  '.wWWwoGGgggGGo....',
+  '..wWWwoGGGGGo.....',
+  '...ww..ooooo......',
+  '..................',
+];
 
 /* Leaf Sprite -> a blossom sprite: a pink flower opened on its head over a
    ring of leaves, and a second pair of wings. */
@@ -121,8 +181,26 @@ const SPRITE: PetArt = {
     'wWWw...oGGGGGo....',
     '.ww.....ooooo.....',
   ]],
-  hat: { idle: [[10, 1], [10, 2]] },
+  // dozing: its flower closed to a bud, eyes shut, wings folded down
+  rest: [spriteDoze('.........p........'), spriteDoze('........p.........')],
+  restDim: true,
+  hat: { idle: [[10, 1], [10, 2]], rest: [[9, 2], [8, 2]] },
 };
+
+/** The grown puff dozing under its crown of stars (its top five rows). */
+const puffDoze = (stars: string[]): string[] => [
+  ...stars,
+  '....oppppppppppo....',
+  '...opppppppppppPo...',
+  '..oppppppppppppPPo..',
+  '..opppoopppoopppPo..',
+  '..oppccpppppccpPpo..',
+  '..oPpppppppppppPPo..',
+  '..oPPpppppppppPPPo..',
+  '...oPPPPPPPPPPPPo...',
+  '....oooooooooooo....',
+  '....................',
+];
 
 /* Star Puff -> a nova puff: a bigger cloud crowned with three stars, a
    blush, and twinkles circling it. */
@@ -161,7 +239,22 @@ const PUFF: PetArt = {
     '...oPPPPPPPPPPPPo...',
     '....oooooooooooo....',
   ]],
-  hat: { idle: [[9, 4], [9, 5]] },
+  // dozing: eyes shut, no twinkles, its side stars nodding down
+  rest: [puffDoze([
+    '.........s..........',
+    '...s....sSs.....s...',
+    '..sSs..ssSss...sSs..',
+    '...s.....s......s...',
+    '.....oooooooooo.....',
+  ]), puffDoze([
+    '.........s..........',
+    '........sSs.........',
+    '...s...ssSss.....s..',
+    '..sSs....s......sSs.',
+    '...s.oooooooooo..s..',
+  ])],
+  restDim: true,
+  hat: { idle: [[9, 4], [9, 5]], rest: [[9, 4], [9, 4]] },
 };
 
 /* Fox Kit -> a grown fox, a quarter bigger: a fuller cream ruff, a gold
@@ -222,6 +315,19 @@ const LEGS = {
   leap: ['...oRRo........oRRo...', '..oddo..........oddo..', '......................', '......................'],
 };
 const BLANK = '......................';
+/** The grown fox sitting, its eye open ('k') or shut ('R'). */
+const foxSit = (eye: string): string[] => [
+  BLANK,
+  ...FOX_HEAD.slice(0, 8).map((h, y) => '.'.repeat(12) + (y === 5 ? h.slice(0, 6) + eye + h.slice(7) : h)),
+  '..........oOOccccccco.',
+  '.........oOOOOcccccco.',
+  '........oOOOOOOccccco.',
+  '.......oOOOOOOOOcccco.',
+  '...oo.oOOOOOOROOcCcco.',
+  '.oyggooOOOOOROOoRRoRRo',
+  'oygccOOOOOOOROOoRdoRdo',
+  'occcOOOOOOOOOoodddoddd',
+];
 const FOX: PetArt = {
   pal: FOX_PAL,
   frames: [[BLANK, ...foxBody(0), ...LEGS.stand], [BLANK, ...foxBody(1), ...LEGS.stand]],
@@ -232,8 +338,10 @@ const FOX: PetArt = {
     [...foxBody(0), ...LEGS.pass],
   ],
   jump: [...foxBody(0), ...LEGS.leap],
+  // sitting up, its big brush laid along the ground behind it; it blinks, drowsy
+  rest: [foxSit('k'), foxSit('R')],
   // the top of its head, between the ears (a row higher while it rides high)
-  hat: { idle: [[16, 4], [16, 4]], trot: [[16, 4], [16, 3], [16, 4], [16, 3]], jump: [16, 3] },
+  hat: { idle: [[16, 4], [16, 4]], trot: [[16, 4], [16, 3], [16, 4], [16, 3]], jump: [16, 3], rest: [[16, 4], [16, 4]] },
 };
 
 /* White Snail -> a pearl snail: a bigger spiralled shell with a pearly
@@ -270,6 +378,16 @@ function pearlGlide(sway: number, ripple: number): string[] {
     '.ooooooooooooooo..',
   ];
 }
+/** Its rest: feelers tucked down out of sight, the eye open ('k') or shut ('o'). */
+function pearlRest(eye: string): string[] {
+  const head = PEARL_HEAD.map((r) => r.replace('k', eye));
+  return [
+    ...SNAIL_SHELL.map((r, y) => r + (y >= 4 ? head[y - 4] : '......')),
+    'oBBBBBBBBBBBBBBBo.',
+    'o' + 'bB'.repeat(7) + 'bo.',
+    '.ooooooooooooooo..',
+  ];
+}
 const SNAIL: PetArt = {
   pal: { o: '#5a5a72', W: '#f8f8fc', w: '#d0d2e0', p: '#c8b8f0', B: '#f0e8e0', b: '#c8bab0', k: OUT, c: '#f4b8c4', f: '#ff9ab0', G: '#7ed46a' },
   frames: [pearlGlide(0, 0), pearlGlide(-1, 0)],
@@ -287,9 +405,11 @@ const SNAIL: PetArt = {
     '..................',
     '..................',
   ],
+  // resting: feelers tucked down, a slow blink
+  rest: [pearlRest('k'), pearlRest('o')],
   walkFps: 5,
   // the hat rides on top of its shell, beside the sprig
-  hat: { idle: [[8, 3], [8, 3]], trot: [[8, 3], [8, 3], [8, 3], [8, 3]], jump: [8, 3] },
+  hat: { idle: [[8, 3], [8, 3]], trot: [[8, 3], [8, 3], [8, 3], [8, 3]], jump: [8, 3], rest: [[8, 3], [8, 3]] },
 };
 
 /** Every pet's grown form. */

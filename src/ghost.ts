@@ -29,8 +29,8 @@ export interface PetSample {
   y: number;
   /** Facing, +1 or -1. */
   f: number;
-  /** A ground pet trotting (1) or in the air (2); absent: it stands idle. */
-  m?: 1 | 2;
+  /** A ground pet trotting (1) or in the air (2), or any pet resting (3); absent: idle. */
+  m?: 1 | 2 | 3;
   /** The hat it wears (pet.hat); absent: none. */
   h?: number;
   /** 1 once it has grown into its evolved form (#1586); absent: its base form. */

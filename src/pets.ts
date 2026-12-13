@@ -5,7 +5,7 @@ import { drink, drops, fallDrop, flying, qtyArrows, wallet, type Coin } from './
 import { christmasOn } from './event';
 import { gearDrops, takeGear, takeable, type GearDrop } from './gear';
 import { sfx } from './audio';
-import { isGround, PET_LIST, type PetKind, type PetMotion } from './petart';
+import { isGround, perches, PET_LIST, petSize, type PetKind, type PetMotion } from './petart';
 import { PET_HAT_PRICE, PET_HATS } from './pethatart';
 import { STICK, surfaceBetween, surfaceYAt } from './physics';
 import { FX_DUR, TILE } from './config';
@@ -36,7 +36,10 @@ import type { Floor, Mob } from './types';
    your bag, and with none left it stops following until you have more.
    In towns it eats nothing. A pet also grows through your fights (#1586):
    each kill while it's out earns it XP, and at PET_STAGES it reaches a new
-   stage (the second one a grown, bigger form). The license, upgrades, hats,
+   stage (the second one a grown, bigger form). Left idle a minute, a pet
+   rests (#1307): the Fox Kit sits, the snail tucks in its feelers, a bird
+   lands to perch, a floater dozes in the air; it wakes as soon as it has
+   to move again. The license, upgrades, hats,
    food and every pet's XP are saved with your coins, and start over with a
    new run.
    ============================================================ */
@@ -111,6 +114,8 @@ export const PET = {
   HOP_T: 0.4, HOP_H: 14,
   /** ... how far forward it leaps when you're up in the air above it (px) */
   HOP_FWD: 16,
+  /** idle this long (s), it rests (#1307) */
+  REST_AFTER: 60,
 };
 
 /** A pet passes over loot when it comes within this many px of it: a flyer
@@ -159,6 +164,8 @@ export const pet = {
   /** a ground pet: its fall (when nothing is underfoot), its hop, and what it
    *  did this step (stood idle, trotted, or was in the air) */
   vy: 0, landed: true, hop: null as Hop | null, motion: 'idle' as PetMotion,
+  /** how long (s) it has kept still, with nothing to do: past REST_AFTER it rests */
+  still: 0,
   /** the customizations you've bought, shared by every pet (global, not per-pet) */
   customs: { ...DEFAULT_CUSTOMS } as PetCustoms,
   /** the upgrades you've paid for (only these can be switched on) */
@@ -233,10 +240,11 @@ export function petKill(m: Mob): void {
 export const petSample = (): PetSample | undefined =>
   pet.kind && petOut() ? { k: PET_LIST.indexOf(pet.kind), x: Math.round(pet.x), y: Math.round(pet.y), f: pet.face, ...motionSample(), ...(pet.hat ? { h: pet.hat } : {}), ...(petEvolved(pet.kind) ? { e: 1 } : {}) } : undefined;
 
-/** A ground pet's motion on the wire: absent while it stands idle. */
-function motionSample(): { m?: 1 | 2 } {
+/** A pet's motion on the wire: absent while it stands idle. */
+function motionSample(): { m?: 1 | 2 | 3 } {
   if (pet.motion === 'trot') return { m: 1 };
   if (pet.motion === 'jump') return { m: 2 };
+  if (pet.motion === 'rest') return { m: 3 };
   return {};
 }
 
@@ -261,7 +269,35 @@ export function updatePet(dt: number): void {
   if (pet.target && !stillThere(pet.target)) pet.target = null;
   pet.target ??= c.pickup && c.range ? findTarget() : null;
   move(dt);
+  settle(dt);
   if (c.pickup) passOver();
+}
+
+/** Has it been idle long enough to rest? */
+export const petResting = (): boolean => pet.still >= PET.REST_AFTER;
+
+/** Count how long it has kept still, and rest once that's long enough. A
+ *  ground pet is still while it stands; a flyer while it hovers by you as
+ *  you stand on the ground (a bird, only with ground under it to land on). */
+function settle(dt: number): void {
+  const still = !pet.target && (isGround(pet.kind as PetKind) ? pet.motion === 'idle' : hovering());
+  pet.still = still ? pet.still + dt : 0;
+  if (petResting()) pet.motion = 'rest';
+  else if (!isGround(pet.kind as PetKind)) pet.motion = 'idle';
+}
+
+/** A flyer keeping its place by you while you stand on the ground. */
+function hovering(): boolean {
+  if (!player.onGround || Math.abs(followX() - pet.x) >= 2) return false;
+  return !perches(pet.kind as PetKind) || perchY() !== null;
+}
+
+/** Where a resting bird sits: its middle, half its height above the ground
+ *  under it (near your feet), or null with no ground there. */
+function perchY(): number | null {
+  const ground = footing(pet.x, player.y + player.h);
+  if (ground === null || !pet.kind) return null;
+  return ground - petSize(pet.kind, petEvolved(pet.kind)).h / 2;
 }
 
 /** One step of moving: a ground pet walks; a flyer heads for what it seeks
@@ -336,12 +372,15 @@ function grab(t: Target): void {
 /** The nearest x within FOLLOW of you: where it is, while it's close enough. */
 const followX = (): number => Math.max(player.x - PET.FOLLOW, Math.min(player.x + PET.FOLLOW, pet.x));
 
-/** Keep within FOLLOW of you, low by your side (or appear behind you). */
+/** Keep within FOLLOW of you, low by your side (or appear behind you). A
+ *  resting bird settles onto the ground instead; a dozing floater bobs slower. */
 function home(snap: boolean, dt = 0): void {
-  const ty = player.y + player.h - PET.FLY_UP + Math.sin(pet.anim * 3) * 2;
+  const resting = petResting(), perch = resting && perches(pet.kind as PetKind) ? perchY() : null;
+  const ty = perch ?? player.y + player.h - PET.FLY_UP + Math.sin(pet.anim * (resting ? 1.5 : 3)) * 2;
   if (snap) { pet.x = player.x - player.face * PET.BACK; pet.y = ty; pet.face = player.face; return; }
   const tx = followX(), k = Math.min(1, 6 * dt);
   pet.x += (tx - pet.x) * k; pet.y += (ty - pet.y) * k;
+  if (resting) return; // it keeps facing the way it settled
   if (Math.abs(tx - pet.x) < 2) pet.face = player.face;
   else pet.face = tx > pet.x ? 1 : -1;
 }
@@ -370,6 +409,7 @@ function flashPet(): void {
 /** It appears with you: a flyer by your side, a ground pet behind your
  *  feet (dropping to whatever is under it). */
 function arrive(): void {
+  pet.still = 0;
   if (!isGround(pet.kind as PetKind)) { home(true); return; }
   pet.x = player.x - player.face * PET.BACK; pet.y = player.y + player.h; pet.face = player.face;
   pet.hop = null; pet.vy = 0; pet.motion = 'idle';
@@ -422,7 +462,7 @@ function walk(dt: number): void {
   if (!trot(goal, dt)) return;
   if (Math.abs(goal.y - pet.y) > STICK) { hopTo(goal); return; }
   if (pet.target) { pet.target = null; return; } // on it: passOver grabs it
-  pet.face = player.face;
+  if (!petResting()) pet.face = player.face; // resting, it keeps facing the way it sat
   if (youreAbove()) hopTo({ x: pet.x + pet.face * PET.HOP_FWD, y: pet.y }); // a leap forward, if there's ground there
 }
 
@@ -469,7 +509,7 @@ function fly(x: number, y: number, step: number): boolean {
 
 /** Call a pet you own to follow you (it appears at your shoulder). */
 function summon(kind: PetKind): void {
-  pet.kind = kind; pet.target = null; pet.hop = null; pet.motion = 'idle'; onFloor = null;
+  pet.kind = kind; pet.target = null; pet.hop = null; pet.motion = 'idle'; pet.still = 0; onFloor = null;
 }
 
 /** Buy a pet, yours for good (with the run's license it follows you at
