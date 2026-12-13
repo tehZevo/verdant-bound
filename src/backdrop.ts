@@ -95,9 +95,25 @@ const stars = (p: BgPaint, n: number, seed: number, cols: string[]): void =>
   scatter(n, seed, (x, y, r) => p(x, y, cols[Math.floor(r * cols.length)]));
 
 /** A mountain peak (or a volcano's cone): a triangle up from `base`, with a cap
- *  of `cap` over its top `capH` rows. */
-function peak(p: BgPaint, cx: number, base: number, h: number, col: string, cap: string, capH = 0): void {
-  for (let y = 0; y < h; y++) { const half = Math.round((y / h) * h * 0.9); p(cx - half, base - h + y, y < capH ? cap : col, half * 2 + 1, 1); }
+ *  of `cap` over its top `capH` rows. A `shade` paints its right face in shadow. */
+function peak(p: BgPaint, cx: number, base: number, h: number, col: string, cap: string, capH = 0, shade?: string): void {
+  for (let y = 0; y < h; y++) {
+    const half = Math.round((y / h) * h * 0.9), row = base - h + y;
+    p(cx - half, row, y < capH ? cap : col, half * 2 + 1, 1);
+    if (shade && y >= capH) p(cx + 1, row, shade, half, 1);
+  }
+}
+/** A jagged crag: a peak whose flanks step out in uneven ledges every few
+ *  rows, lit on the left and shaded on the right, with a ragged snow cap. */
+function crag(p: BgPaint, cx: number, base: number, h: number, col: string, shade: string, cap: string, seed: number): void {
+  for (let y = 0; y < h; y++) {
+    const ledge = Math.floor(y / 4), grow = Math.min(1, y / 8); // the tip stays a point
+    const l = Math.round(y * 0.7 + hash(ledge, seed, 11) * 5 * grow);
+    const r = Math.round(y * 0.9 + hash(ledge, seed, 12) * 5 * grow);
+    const snow = y < h * 0.2 + hash(ledge, seed, 13) * 3, row = base - h + y;
+    p(cx - l, row, snow ? cap : col, l + 1, 1);
+    p(cx + 1, row, snow ? cap : shade, r, 1);
+  }
 }
 /** A castle tower the full height of the tile: crenels every so often and a few lit windows. */
 function tower(p: BgPaint, x: number, w: number, col: string, lit: string, seed: number): void {
@@ -233,8 +249,14 @@ export const BACKDROPS: Record<string, Backdrop> = {
     particles: { kind: 'fireflies', cols: ['#d8f070', '#a8d040'], n: 10 },
   },
   'Craggy Mountains': {
-    far: NONE,
-    mid: NONE,
+    // far: pale distant peaks, snow on their tips; mid: darker jagged crags of
+    // the area's grey rock, nearer, with a dusting of snow on each summit
+    far: (p) => scatter(5, 220, (x, y, r) => { const h = 40 + Math.round(r * 36); peak(p, x, y, h, '#9aaac040', '#eef4fa58', Math.round(h * 0.25), '#7a8ca438'); }),
+    mid: (p) => scatter(4, 221, (x, y, r, i) => {
+      const h = 30 + Math.round(r * 24);
+      crag(p, x + Math.round(h * 0.6), y, Math.round(h * 0.6), '#5e626c70', '#464a5470', '#dce8f478', i + 40); // a lower shoulder
+      crag(p, x, y, h, '#5e626c70', '#464a5470', '#dce8f478', i + 30);
+    }),
     particles: { kind: 'snow', cols: ['#ffffff', '#e4eef8'], n: 22 },
   },
   'Jollyville': {
