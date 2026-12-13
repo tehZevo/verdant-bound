@@ -550,6 +550,11 @@ describe('the stylist', () => {
         expect(wallet.coins).toBe(0);
       });
 
+      it('the hatless option reads per body: hers UNCOVERED, his NO HAT (#1788)', () => {
+        expect(rowValue({ ...DEFAULT_LOOK, body: 0, hat: 0 }, 'hat').label).toBe('UNCOVERED');
+        expect(rowValue(HIS, 'hat').label).toBe('NO');
+      });
+
       describe('she starts in the scarf; going uncovered costs her 1M once (#1510)', () => {
         /** Her look, wearing the scarf, at the stylist with this much gold, uncovering. */
         function uncover(coins: number): void {

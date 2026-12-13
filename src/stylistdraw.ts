@@ -6,7 +6,7 @@ import { gear } from './gear';
 import { game } from './state';
 import { blinking } from './emotes';
 import { SELF } from './chat';
-import { BODY_NAMES, EYES, HAIR_COLS, HAT_NAMES, OUTFITS, SKINS, STYLE_NAMES, type Look } from './look';
+import { BODY_NAMES, EYES, HAIR_COLS, hatName, OUTFITS, SKINS, STYLE_NAMES, type Look } from './look';
 import { isBasic } from './townlooks';
 import { rowKey, shownLook, ST_ARROW_L, ST_ARROW_R, ST_H, ST_ROW, ST_ROWS_W, ST_STAR_X, ST_TOP, ST_VALUE_X, ST_W, styleCost, stylist, stylistBox, stylistRows } from './stylist';
 
@@ -16,7 +16,7 @@ const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2';
 export function rowValue(l: Look, k: keyof Look): { label: string; col?: string } {
   if (k === 'body') return { label: BODY_NAMES[l.body] };
   if (k === 'style') return { label: STYLE_NAMES[l.body][l.style] };
-  if (k === 'hat') return { label: HAT_NAMES[l.hat].split(' ')[0] }; // STRAW HAT -> STRAW: the row is narrow
+  if (k === 'hat') return { label: hatName(l.hat, l.body).split(' ')[0] }; // STRAW HAT -> STRAW: the row is narrow
   const cols = { hair: HAIR_COLS[l.hair], skin: SKINS[l.skin], eyes: EYES[l.eyes], outfit: OUTFITS[l.outfit] };
   const col = cols[k][0];
   return { label: `${l[k] + 1}`, col };
