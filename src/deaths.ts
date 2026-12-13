@@ -83,6 +83,7 @@ export const DEATHS: Record<string, DeathRecipe> = {
   'Jointed Puppet': R('crumble', 'rock', ['#a87a4a', '#d8a878'], 6),
   'Stitched Doll': R('flop', 'dust', ['#f0dcb0', '#7ab8d8'], 6),
   'Patchwork Doll': R('flop', 'dust', ['#f4e0c0', '#b48ad8'], 7),
+  'Grandfather Clock': R('crumble', 'gear', ['#e0b040', '#a87048'], 8),
   'Meteor Golem': R('crumble', 'ember', ['#ff8040', '#ffd060', '#5a4a40'], 8),
   'Void Blossom': R('wither', 'petal', ['#b060e0', '#e0a0ff'], 5),
   'Cinder Hound': R('legsup', 'ember', ['#ff6a2a', '#ffc060', '#3a2a24'], 8),

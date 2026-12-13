@@ -72,6 +72,7 @@ export const MOB_SOUNDS: Record<string, MobVoice> = {
   'Jointed Puppet': { f: 180, d: 0.09, t: 'square', s: 120, m: 'stone' },
   'Stitched Doll': { f: 480, d: 0.07, t: 'triangle', s: 340, m: 'soft' },
   'Patchwork Doll': { f: 200, d: 0.1, t: 'triangle', s: 130, m: 'soft' },
+  'Grandfather Clock': { f: 140, d: 0.12, t: 'triangle', s: 95, m: 'metal' },
   'Clockwork Bird': { f: 820, d: 0.04, t: 'square', s: 640, m: 'metal' },
   'Dream Moth': { f: 900, d: 0.06, t: 'sine', s: 1100, m: 'wing' },
   'Shadow Fox': { f: 320, d: 0.07, t: 'sawtooth', s: 200, m: 'soft' },
