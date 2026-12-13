@@ -10,6 +10,7 @@ import { areaOf, isPathEnd } from './world';
 import { warpRows } from './warp';
 import { mobExp, passiveBonus } from './progress';
 import { gearDef, wornScroll } from './gear';
+import { petBoostMult } from './pets';
 import { feedMsg } from './feed';
 import { bubbleUp, evasion, missChance, MISS_CAP } from './combat';
 import { sfx } from './audio';
@@ -243,9 +244,10 @@ export function hurtPlayer(dmg: number, fromX?: number, attackerLvl = 0, def = t
     player.vy = capAdd(player.vy, -P.HIT_HOP);
     player.onGround = false;
   }
-  // armor takes its flat DEF off the hit, then the Aqua Barrier (while it's up) a share of the rest
+  // armor takes its flat DEF (raised by the pet boost, #1708) off the hit,
+  // then the Aqua Barrier (while it's up) a share of the rest
   const bubble = bubbleUp() ? passiveBonus('aqua-barrier') : 0;
-  dmg = Math.max(1, Math.round((dmg - (def ? gearDef() : 0)) * (1 - bubble)));
+  dmg = Math.max(1, Math.round((dmg - (def ? gearDef() * petBoostMult() : 0)) * (1 - bubble)));
   player.hp = Math.max(0, player.hp - dmg);
   player.combatT = P.COMBAT_TIME;
   player.invuln = HIT_IFRAMES;

@@ -19,7 +19,7 @@ import type { DamageOpts, DmgNum, Mob, ShotSprite, StatusKind } from './types';
 import { closeLinks } from './links';
 import { carried } from './mobai';
 import { showHurtbox } from './hitboxes';
-import { petKill } from './pets';
+import { petBoostMult, petKill } from './pets';
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 
@@ -48,9 +48,9 @@ export const twinEchoMult = (): number => passiveBonus('twin-echoes') > 0 ? 0.6 
 export const baseAttack = (): number => game.player.war;
 
 /** (2) Modifiers: multiplicative buffs stacked on base attack — passives
- *  (Twin Echoes). Crit (which Fervor feeds), variance and the
- *  airborne bonus are per-hit and applied in damage(), not here. */
-export const damageModifiers = (): number => passiveDmg() * twinEchoMult();
+ *  (Twin Echoes) and the pet boost (#1708). Crit (which Fervor feeds),
+ *  variance and the airborne bonus are per-hit and applied in damage(), not here. */
+export const damageModifiers = (): number => passiveDmg() * twinEchoMult() * petBoostMult();
 
 /** (3) Applied damage, before the target's defense: base attack × modifiers ×
  *  the attack skill's own multiplier (mult, e.g. Double Shot's 120%). */

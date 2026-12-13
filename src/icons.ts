@@ -2,7 +2,7 @@ import type { SkillKey, StatusKind } from './types';
 import type { IconGlyph } from './iconpal';
 import { ACTIVE_GLYPHS } from './iconactive';
 import { PASSIVE_GLYPHS } from './iconpassive';
-import { STATUS_GLYPHS } from './iconstatus';
+import { PET_BOOST_GLYPHS, STATUS_GLYPHS } from './iconstatus';
 
 /* ============================================================
    SKILL ICONS
@@ -80,4 +80,10 @@ const statusBaked: Partial<Record<StatusKind, HTMLCanvasElement>> = {};
 /** A status effect's icon, on the skills' frame (baked on first use). */
 export function statusIcon(k: StatusKind): HTMLCanvasElement {
   return (statusBaked[k] ??= bake(STATUS_GLYPHS[k]));
+}
+
+const petBoostBaked: Partial<Record<1 | 2, HTMLCanvasElement>> = {};
+/** The pet boost's icon at its level (#1708), on the skills' frame. */
+export function petBoostIcon(lv: 1 | 2): HTMLCanvasElement {
+  return (petBoostBaked[lv] ??= bake(PET_BOOST_GLYPHS[lv]));
 }
