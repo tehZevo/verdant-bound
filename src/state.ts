@@ -270,7 +270,7 @@ function startInvasion(): void {
   const n = Math.max(INVASION.FLOOD_MIN, Math.round(floorBudget() * INVASION.FLOOD_FRAC));
   for (let i = 0; i < n; i++) spawnInvader(mobs);
   bannerMsg('AN INVASION!', `${area.toUpperCase()} ELITES - ${INVASION.DROP_MULT}x LOOT`);
-  feedMsg(`Elites of ${area} flood the floor!`);
+  feedMsg(`${area} elites invade!`);
 }
 
 /** The invasion clock, on the fixed step: while no invasion runs, a random
@@ -281,7 +281,7 @@ export function tickInvasion(dt: number): void {
   if (inv) {
     if ((inv.t -= dt) > 0) return;
     game.invasion = null;
-    feedMsg(`${inv.area} elites fall back - the waves are normal again.`);
+    feedMsg('The invasion ends.');
     rollInvasion();
     return;
   }
