@@ -716,9 +716,9 @@ describe('the gulls, shelved with no area at all (#1126, #1465, #1490)', () => {
   });
 });
 
-describe('Haunted Mansion (#803, #1536, #1555)', () => {
-  it('fields a lone candle, the candelabra and its two plush dolls', () => {
-    expect(areaMobs('Haunted Mansion').map((m) => m.n)).toEqual(['Candle', 'Candelabra', 'Stitched Doll', 'Patchwork Doll']);
+describe('Haunted Mansion (#803, #1536, #1555, #1787)', () => {
+  it('fields a lone candle, the candelabra, its two plush dolls and the grandfather clock', () => {
+    expect(areaMobs('Haunted Mansion').map((m) => m.n)).toEqual(['Candle', 'Candelabra', 'Stitched Doll', 'Grandfather Clock', 'Patchwork Doll']);
   });
 
   it('is guarded by a giant patchwork doll', () => {
@@ -747,6 +747,28 @@ describe('Haunted Mansion (#803, #1536, #1555)', () => {
 
   it('the patchwork doll stands at Lv.70', () => {
     expect(MOB_BY_NAME['Patchwork Doll'].lvl).toBe(70);
+  });
+
+  it('the grandfather clock stands at Lv.69', () => {
+    expect(MOB_BY_NAME['Grandfather Clock'].lvl).toBe(69);
+  });
+
+  it('the grandfather clock is taller than the dolls', () => {
+    expect(MOB_BY_NAME['Grandfather Clock'].h).toBeGreaterThan(MOB_BY_NAME['Patchwork Doll'].h);
+  });
+
+  it('the grandfather clock is the mansion\'s slowest walker', () => {
+    const others = areaMobs('Haunted Mansion').filter((m) => m.n !== 'Grandfather Clock');
+    expect(MOB_BY_NAME['Grandfather Clock'].spd).toBeLessThan(Math.min(...others.map((m) => m.spd)));
+  });
+
+  it('the grandfather clock hits as hard as the mansion\'s hardest', () => {
+    const hardest = Math.max(...areaMobs('Haunted Mansion').map((m) => m.dmg));
+    expect(MOB_BY_NAME['Grandfather Clock'].dmg).toBe(hardest);
+  });
+
+  it('the grandfather clock drops an Old Pendulum', () => {
+    expect(MOB_BY_NAME['Grandfather Clock'].drops).toEqual(['Old Pendulum']);
   });
 
   it('shelves the marionette, still in the registry', () => {

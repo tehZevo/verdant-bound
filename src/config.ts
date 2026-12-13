@@ -426,11 +426,13 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Teddy Bear', lvl: 63, hp: 115, ...mobSize('Teddy Bear'), tier: 'M', body: 'biped', spd: 55, dmg: 3.4, col: '#b87a4a', drops: ['Plush Stuffing'] },
   { n: 'Brick Golem', lvl: 65, hp: 150, ...mobSize('Brick Golem'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#e0402e', drops: ['Toy Brick'] },
   // Haunted Mansion (plush dolls, a lone candle and a candelabra, floating,
-  // Lv.66-70; #803, #1536, #1555), past the Old Keep. The Patchwork Doll, its
+  // and a lumbering grandfather clock, Lv.66-70; #803, #1536, #1555, #1787),
+  // past the Old Keep. The Patchwork Doll, its
   // strongest walker, is its boss
   { n: 'Candle', lvl: 66, hp: 80, ...mobSize('Candle'), tier: 'S', body: 'biped', spd: 75, dmg: 2.4, col: '#d8443a', fly: true, drops: ['Burnt Wick'] },
   { n: 'Candelabra', lvl: 67, hp: 80, ...mobSize('Candelabra'), tier: 'M', body: 'biped', spd: 70, dmg: 2.4, col: '#c8a040', fly: true, drops: ['Candle Stub'] },
   { n: 'Stitched Doll', lvl: 68, hp: 115, ...mobSize('Stitched Doll'), tier: 'M', body: 'mass', spd: 70, dmg: 3.4, col: '#7ab8d8', drops: ['Felt Eye'] },
+  { n: 'Grandfather Clock', lvl: 69, hp: 150, ...mobSize('Grandfather Clock'), tier: 'M', dh: 8, body: 'biped', spd: 35, dmg: 4.5, col: '#7a4a2a', drops: ['Old Pendulum'] },
   { n: 'Patchwork Doll', lvl: 70, hp: 150, ...mobSize('Patchwork Doll'), tier: 'M', body: 'mass', spd: 50, dmg: 4.5, col: '#b48ad8', drops: ['Cloth Patch'] },
   // The Marionette and the Jointed Puppet are shelved (#1536): the dolls took
   // their places in the mansion. They stay in the registry — stats, drops and
@@ -488,7 +490,7 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Void Garden': ['Void Blossom', 'Thorn Blossom'],
   'Clockwork Spire': ['Windup Soldier', 'Clockwork Bird', 'Black Snail', 'Windup Captain'],
   'Toy Block Towers': ['Windup Mouse', 'Teddy Bear', 'Brick Golem'],
-  'Haunted Mansion': ['Candle', 'Candelabra', 'Stitched Doll', 'Patchwork Doll'],
+  'Haunted Mansion': ['Candle', 'Candelabra', 'Stitched Doll', 'Grandfather Clock', 'Patchwork Doll'],
   'Mirror Lake': ['Reflection', 'Dark Reflection'],
   'Sky Reef': ['Reef Ray', 'Storm Ray'],
   'Old Keep': ['Armor Knight', 'Black Knight'],

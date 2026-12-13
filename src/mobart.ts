@@ -14,7 +14,7 @@
    ============================================================ */
 
 import { VARIANT_ART } from './variantart';
-import { bat, bee, bird, blossom, doll, fox, frog, golem, horned, manta, moth, mouse, otter, rabbit, shroom, snowman, teddy, type Pose } from './mobcritters';
+import { bat, bee, bird, blossom, doll, fox, frog, golem, grandfatherClock, horned, manta, moth, mouse, otter, rabbit, shroom, snowman, teddy, type Pose } from './mobcritters';
 
 export type MobPaint = (x: number, y: number, col: string, w?: number, h?: number) => void;
 
@@ -522,6 +522,8 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   // its plush dolls (#1536), which took the puppets' places
   'Stitched Doll': { look: L(28, 24, '#7ab8d8', '#4a7a9a', '#f0dcb0', '#2a4a5a', '#e89aa8'), plan: species('biped', { plush: true }, doll) },
   'Patchwork Doll': { look: L(28, 24, '#b48ad8', '#7a5a9a', '#f4e0c0', '#3a2a4a', '#8ac87a'), plan: species('biped', { plush: true }, doll) },
+  // its heavy walker (#1787): a walnut grandfather clock, ghost-eyed
+  'Grandfather Clock': { look: L(22, 32, '#7a4a2a', '#4a2a18', '#a87048', '#7af0d0', '#e0b040'), plan: species('biped', { arms: true }, grandfatherClock) },
   'Bog Slime': { look: L(15, 12, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true }) },
   Toadstool: { look: L(22, 24, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true }) },
   'Quartz Golem': { look: L(26, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: golemPlan({ crystal: true }) },

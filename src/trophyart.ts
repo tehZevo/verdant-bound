@@ -261,6 +261,18 @@ const FELT_EYE = [ // a doll's white felt eye, ringed in thread, a loose stitch 
   '.....oco..',
   '......oco.',
 ];
+const OLD_PENDULUM = [ // a clock's brass pendulum, its rod worn, its bob catching the light
+  '....ooo...',
+  '....oyo...',
+  '....oyo...',
+  '....oYo...',
+  '....oyo...',
+  '...ooyoo..',
+  '..oywyyYo.',
+  '..oyyyyYo.',
+  '..oYyyYYo.',
+  '...ooooo..',
+];
 const CLOTH_PATCH = [ // a square of cloth, its edge stitched round
   '..........',
   'oooooooooo',
@@ -705,6 +717,7 @@ export const TROPHIES: Record<string, Trophy> = {
   'Wooden Joint': { col: '#a87a4a', rows: JOINT },
   'Felt Eye': { col: '#2a4a5a', rows: FELT_EYE },
   'Cloth Patch': { col: '#b48ad8', rows: CLOTH_PATCH },
+  'Old Pendulum': { col: '#7a4a2a', rows: OLD_PENDULUM },
   'Mirror Shard': { col: '#a8c8e8', rows: MIRROR },
   'Shadow Shard': { col: '#3a4a6a', rows: MIRROR },
   'Ray Fin': { col: '#5ad8c8', rows: FIN },

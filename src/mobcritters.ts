@@ -670,3 +670,60 @@ export function golem(q: MobPaint, s: Pose, L: Look, f: Feats): void {
     q(4, ty + 6, L.a, 1, 2);
   }
 }
+
+/* ---------------- the grandfather clock (#1787) ---------------- */
+
+const DIAL = '#f0e6c8', GLASS = '#2a1e2a', ROD = '#a07830';
+
+/** A grandfather clock come to life, the Haunted Mansion's heavy walker: a
+ *  tall walnut case on two stubby feet, its hood crowned with an arch and
+ *  its brass-ringed dial for a face, two ghostly eyes glowing in it under
+ *  hands set like scowling brows. Through the glass of its trunk a brass
+ *  pendulum swings; its arms are the clock's chains, each ending in a heavy
+ *  brass weight. Colours: c the case, d its shade (and the far arm), l its
+ *  highlight, e the eye glow, a the brass.
+ *  It stomps, a foot up in turn, its weights swinging against them and its
+ *  pendulum keeping time. Idle it glances back, blinks, and its pendulum
+ *  slows. Hurt: knocked back, weights flung up, eyes shut, the pendulum
+ *  knocked to the side. */
+export function grandfatherClock(q: MobPaint, s: Pose, L: Look): void {
+  const stride = s.walk >= 0 ? [0, 1, 0, -1][s.walk] : 0, back = s.hurt ? -1 : 0, x0 = 4 + back;
+  const glance = s.idle === 1 ? -1 : 0;
+  // the feet: stubby blocks, the stepping one a pixel up
+  q(x0 + 1, 28 - (stride > 0 ? 1 : 0), L.d, 4, 3);
+  q(x0 + 9, 28 - (stride < 0 ? 1 : 0), L.d, 4, 3);
+  // the far arm: a chain down to its weight (flung up when hurt)
+  const weight = (x: number, y: number, col: string, shade: string): void => {
+    q(x + 1, y - 7, shade, 1, 7); // the chain
+    q(x, y, col, 3, 4); q(x, y + 3, shade, 3, 1); // the weight, its base in shade
+  };
+  if (s.hurt) weight(1, 4, L.d, OUT); else weight(1, 16 - stride, L.d, OUT);
+  // the case: plinth, trunk and hood, lit from the top left, shade down its back
+  q(x0, 23, L.c, 14, 5); q(x0, 27, L.d, 14, 1); q(x0, 23, L.l, 14, 1); // the plinth
+  q(x0 + 2, 12, L.c, 10, 11); q(x0 + 2, 12, L.d, 1, 11); // the trunk
+  q(x0 + 1, 3, L.c, 12, 9); q(x0 + 1, 3, L.d, 1, 9); q(x0, 11, L.d, 14, 1); // the hood, a ledge under it
+  q(x0, 2, L.l, 14, 1); q(x0 + 4, 1, L.c, 6, 1); q(x0 + 5, 1, L.l, 3, 1); // the cornice and its crown
+  // the glass of the trunk, and the pendulum swinging in it
+  q(x0 + 3, 13, GLASS, 8, 9);
+  const swing = s.hurt ? 3 : s.walk >= 0 ? [-2, 0, 2, 0][s.walk] : [-1, 0, 1, 0][Math.max(0, s.idle)];
+  const px = x0 + 6;
+  for (let i = 0; i < 5; i++) q(px + Math.round((swing * i) / 5), 13 + i, ROD);
+  q(Math.max(x0 + 3, Math.min(x0 + 8, px - 1 + swing)), 18, L.a, 3, 3);
+  // the dial: a brass ring, a pale face, two ghostly eyes under scowling hands
+  ellRing(q, x0 + 2, 3, 10, 8, L.a, DIAL);
+  const ey = 7 + (s.hurt ? 1 : 0);
+  for (const ex of [x0 + 4 + glance, x0 + 8 + glance]) {
+    if (s.hurt || s.idle === 2) q(ex, ey, OUT, 2, 1);
+    else { q(ex, ey, L.e, 2, 1); q(ex + (ex < x0 + 6 + glance ? 1 : 0), ey + 1, L.e); } // narrowed under the brows
+  }
+  q(x0 + 4 + glance, 5, OUT, 2, 1); q(x0 + 5 + glance, 6, OUT); // the hands, set like brows
+  q(x0 + 8 + glance, 5, OUT, 2, 1); q(x0 + 8 + glance, 6, OUT);
+  // the near arm and its weight
+  if (s.hurt) weight(17 + back, 4, L.a, L.d); else weight(17, 16 + stride, L.a, L.d);
+}
+
+/** An oval in `ring`, filled inside with `fill` a pixel in. */
+function ellRing(q: MobPaint, x0: number, y0: number, w: number, h: number, ring: string, fill: string): void {
+  ell(q, x0, y0, w, h, ring);
+  ell(q, x0 + 1, y0 + 1, w - 2, h - 2, fill);
+}
