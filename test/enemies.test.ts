@@ -625,7 +625,7 @@ describe('the shelved Canopy Climb slimes (#714)', () => {
 });
 
 describe('the leapers (#1178)', () => {
-  const LEAPERS = ['Brown Hare', 'Slime', 'Bog Slime', 'Goooat', 'Raaaam', 'Ghost Fox', 'Cinder Hound',
+  const LEAPERS = ['Brown Hare', 'Slime', 'Bog Slime', 'Goooat', 'Sheep', 'Raaaam', 'Ghost Fox', 'Cinder Hound',
     'Magma Hound', 'Frost Wolf', 'Windup Mouse', 'Otter'];
 
   it('jump', () => {
@@ -811,6 +811,10 @@ describe('size tiers (#1292)', () => {
 
   it('Goooat and Raaaam stand 20px tall, about 15% under the standard size (#1528)', () => {
     expect(['Goooat', 'Raaaam'].map((n) => drawnSize(n).h)).toEqual([20, 20]);
+  });
+
+  it('the Sheep stands as tall as the goats (#1773)', () => {
+    expect(drawnSize('Sheep').h).toBe(20);
   });
 
   it('the Woods snails read their level by height: green, then garden, then red (#1524)', () => {

@@ -379,6 +379,7 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Poison Frog', lvl: 25, hp: 80, ...mobSize('Poison Frog'), tier: 'S', body: 'wide', spd: 85, dmg: 2.4, status: 'poison', col: '#3a6ae0', drops: ['Poison Gland'], jump: true },
   // Craggy Mountains (the goats, Lv.26-30)
   { n: 'Goooat', lvl: 26, hp: 115, ...mobSize('Goooat'), tier: 'M', dh: -4, body: 'wide', spd: 75, dmg: 3.4, col: '#e8e4dc', drops: ['Goooat Horn'], jump: true },
+  { n: 'Sheep', lvl: 28, hp: 120, ...mobSize('Sheep'), tier: 'M', dh: -4, body: 'wide', spd: 72, dmg: 3.6, col: '#f4f0e8', drops: ['Wooool'], jump: true },
   { n: 'Raaaam', lvl: 30, hp: 125, ...mobSize('Raaaam'), tier: 'M', dh: -4, body: 'wide', spd: 68, dmg: 3.8, col: '#8a8478', drops: ['Raaaam Horn'], jump: true },
   // Parked for Phase 2 (#1023): the themes the straight 1-60 does not field
   { n: 'Slime', lvl: 26, hp: 115, ...mobSize('Slime'), tier: 'S', body: 'round', spd: 50, dmg: 3.4, status: 'poison', col: '#7ac04a', drops: ['Slime Goo'], jump: true },
@@ -477,7 +478,7 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Canopy Climb': ['Canopy Slime', 'Vine Slime'],
   'Heartwood Hollow': ['Sap Slime', 'Borer Beetle', 'Glowmoth'],
   'Misty Riverbank': ['Frog', 'Otter', 'Poison Frog'],
-  'Craggy Mountains': ['Goooat', 'Raaaam'],
+  'Craggy Mountains': ['Goooat', 'Sheep', 'Raaaam'],
   'Murky Swamp': ['Slime', 'Bog Slime'],
   'Mushroom Grotto': ['Mushling', 'Spore Puff', 'Toadstool'],
   'Sunken Ruins': ['Ruin Guardian', 'Ruin Sentinel'],

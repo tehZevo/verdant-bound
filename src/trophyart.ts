@@ -447,6 +447,18 @@ const PELT = [
   '.olo..odo.',
   '.oo....oo.',
 ];
+const FLEECE = [ // a puff of wool, curled
+  '..........',
+  '...oo.oo..',
+  '..ollolco.',
+  '.olwlcclco',
+  'olllcdlcco',
+  'olcdclccdo',
+  'olccclcddo',
+  '.odccddddo',
+  '..oddoddo.',
+  '...oo.oo..',
+];
 const FUR = [ // a shaggy tuft
   '..o..o....',
   '.olo.lo.o.',
@@ -655,6 +667,7 @@ export const TROPHIES: Record<string, Trophy> = {
   'Poison Gland': { col: '#3a6ae0', rows: GLAND },
   'Goooat Horn': { col: '#e8e4dc', rows: GOAT_HORN },
   'Raaaam Horn': { col: '#8a8478', rows: RAM_HORN },
+  Wooool: { col: '#f4f0e8', rows: FLEECE },
   'Slime Goo': { col: '#7ac04a', rows: GOO },
   'Bog Goo': { col: '#7a5a8a', rows: GOO },
   'Canopy Gel': { col: '#6ae08a', rows: GOO },

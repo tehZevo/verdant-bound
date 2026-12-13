@@ -134,7 +134,9 @@ export function otter(q: MobPaint, s: Pose, L: Look): void {
  *  deeper chest, a raised rump, four legs growing out from under it (the hind
  *  ones bent at the hock), a thick neck up to a long head. A goat has ridged
  *  horns swept back, a beard and a flicked-up tail; a ram (`wool`) a fleece
- *  scalloped along its back and a horn curled round its ear. Walking, the
+ *  scalloped along its back and a horn curled round its ear; a sheep (`sheep`)
+ *  a thick white fleece, a dark hornless face with a tuft on top and a droopy
+ *  ear. Walking, the
  *  diagonal pairs stride together, swinging from the hip so a leg never parts
  *  from the body. */
 export function horned(feat: Feats) {
@@ -142,7 +144,7 @@ export function horned(feat: Feats) {
     // a reindeer's antlers need headroom: it stands lower in a taller box
     const deer = !!feat.antlers, oy = deer ? 3 : 0;
     const q: MobPaint = (x, y, col, gw, gh) => q0(x, y + oy, col, gw, gh);
-    const { w } = L, h = L.h - oy, wool = !!feat.wool;
+    const { w } = L, h = L.h - oy, sheep = !!feat.sheep, wool = !!feat.wool || sheep;
     const up = s.air ? 2 : s.walk === 1 || s.walk === 3 ? 1 : 0;
     const sniff = s.idle === 1 || s.idle === 2 ? 2 : 0, flick = s.idle === 3 ? 1 : 0;
     const fur = wool ? L.l : L.c, by = 8 - up, chest = w - 15, light = wool ? '#ffffff' : L.l;
@@ -155,7 +157,11 @@ export function horned(feat: Feats) {
     ell(q, chest, by - 1, 8, 8, fur);
     q(4, by, light, 5, 1); q(9, by + 1, light, w - 26, 1); // the light along its rump and back
     q(2, by + 2, L.d, 1, 3); q(6, by + 6, L.d, w - 20, 1); // the shade behind its haunch and under its belly
-    if (wool) for (let x = 4; x < w - 9; x += 3) { q(x, by - 2, fur, 2, 1); q(x + 1, by + 7, fur); } // the fleece's curls
+    if (sheep) { // a fleece puffed up all round, with a few shaded curls
+      for (let x = 3; x < w - 8; x += 4) { ell(q, x, by - 3, 4, 3, fur); q(x + 1, by - 3, light, 2, 1); }
+      for (let x = 4; x < w - 10; x += 3) q(x, by + 7, fur, 2, 1);
+      for (let x = 6; x < w - 12; x += 5) q(x, by + 3, L.a, 2, 1);
+    } else if (wool) for (let x = 4; x < w - 9; x += 3) { q(x, by - 2, fur, 2, 1); q(x + 1, by + 7, fur); } // the fleece's curls
     else if (deer) { q(1, by - flick, '#f0e8dc', 2, 2); q(5, by + 5, '#d8c0a0', w - 22, 1); } // a white scut, and a pale belly
     else { q(1, by - 1 - flick, L.c, 2, 2); q(1, by - 2 - flick, L.d); } // a goat's tail, flicked up
     // the neck and head
@@ -172,7 +178,10 @@ export function horned(feat: Feats) {
       else { q(hx + 2, hy + 2, L.e, 2, 2); q(hx + 2, hy + 2, '#ffffff'); }
       q(hx + 5, hy + 4, L.d, 2, 1); // the mouth
     }
-    if (wool) { // a horn curled round the ear: back, down, forward
+    if (sheep) { // a woolly tuft on top, and an ear drooping out the side
+      q(hx, hy - 1, fur, 4, 2); q(hx + 1, hy - 2, fur, 2, 1); q(hx + 1, hy - 1, light);
+      q(hx - 3, hy + 2, L.d, 3, 2); // the ear covers the swept-back one
+    } else if (wool) { // a horn curled round the ear: back, down, forward
       q(hx, hy - 1, L.a, 3, 1); q(hx - 2, hy, L.a, 3, 1); q(hx - 3, hy + 1, L.a, 1, 3); q(hx - 2, hy + 4, L.a, 2, 1);
       q(hx - 1, hy, OUT); // the ridge on the curl
     } else if (deer) { // branching antlers, a red nose, and a bell on its collar
