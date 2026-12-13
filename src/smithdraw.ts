@@ -4,11 +4,11 @@ import { tinyText, tinyWidth } from './tinyfont';
 import { drawItemIcon } from './itemicons';
 import { drawQty, walletLine } from './economydraw';
 import { gearPrice, itemDesc, wallet } from './economy';
-import { POWDERS, SCROLL_TIERS } from './config';
+import { POWDERS, SCROLL_BONUS, SCROLL_TIERS } from './config';
 import { powderCount, scrollCount, trophyCount } from './inventory';
 import { meltPowder, meltYield, scrollCost, scrollsAffordable, smith, smithRows, type SmithRow, type SmithTab } from './blacksmith';
 import { clamp } from './util';
-import type { Powder } from './types';
+import type { Powder, ScrollLine, ScrollTier } from './types';
 
 /* The blacksmith's window (#1501): drawing only; see blacksmith.ts. */
 
@@ -28,12 +28,35 @@ function powderTag(powder: Powder, n: number, x: number, y: number, col: string)
   return x + 14 + tinyWidth(String(n));
 }
 
-/** The caption under the list: what the picked row trades. */
-function caption(row: SmithRow | undefined): string {
+/** How each scroll line's stat amount reads in the caption: the unit it is
+ *  shown in, and whether its SCROLL_BONUS is a share of 100 (printed as a
+ *  percentage) rather than flat points. */
+const SCROLL_UNIT: Record<ScrollLine, { unit: string; share?: true }> = {
+  attack: { unit: 'WATT' },
+  defense: { unit: 'DEF', share: true },
+  stats: { unit: 'DEX/VIT/WIS' },
+  lifesteal: { unit: 'LIFESTEAL', share: true },
+  crit: { unit: 'CRIT', share: true },
+  evasion: { unit: 'EVASION', share: true },
+  status: { unit: 'STATUS', share: true },
+};
+
+/** One scroll's stat amount in the line's own unit: `+5% DEF`,
+ *  `+2 DEX/VIT/WIS`, `+5 WATT`. The attack line's WATT is a base the piece's
+ *  level then scales (gear.wornBonus), so its caption says so. */
+function scrollBonus(line: ScrollLine, tier: ScrollTier): string {
+  const { unit, share } = SCROLL_UNIT[line];
+  const n = Math.round(SCROLL_BONUS[line] * SCROLL_TIERS[tier].gain * (share ? 100 : 1));
+  return `+${n}${share ? '%' : ''} ${unit}${line === 'attack' ? ' (SCALES W/ LV)' : ''}`;
+}
+
+/** The caption under the list: what the picked row trades — a scroll row its
+ *  success chance and the stat one grants (#1765). */
+export function caption(row: SmithRow | undefined): string {
   if (!row) return smith.tab === 'melt' ? 'NO TROPHIES TO MELT' : '';
   if (row.type === 'melt') return `EACH MELTS INTO ${meltYield(row.mob)} ${meltPowder(row.mob).toUpperCase()} POWDER`;
   if (row.type === 'gear') return `${itemDesc({ what: 'gear', gear: row.item })} - LV.${row.item.lvl}`;
-  return `${Math.round(SCROLL_TIERS[row.tier].success * 100)}% TO SUCCEED`;
+  return `${Math.round(SCROLL_TIERS[row.tier].success * 100)}% TO SUCCEED · ${scrollBonus(row.line, row.tier)}`;
 }
 
 /** The blacksmith's window (screen space): the powders you carry up top (your
