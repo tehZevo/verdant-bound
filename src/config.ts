@@ -591,6 +591,18 @@ export const SCROLL_LINES = Object.keys(SCROLL_RECIPES) as ScrollLine[];
  *  A scroll costs its tier's price in each powder its line's recipe names, so
  *  a hybrid costs that much of both. Placeholders until tuned in play; the
  *  dark tiers are not for sale. */
+/** Treasure chests on hunting floors (#1767): the chance a visit finds one,
+ *  the s of play after a chest before that floor can hold another, how many
+ *  pieces it spills (inclusive), and the odds of each kind of piece and of
+ *  each scroll tier. */
+export const CHEST = {
+  CHANCE: 0.1,
+  COOLDOWN: 600,
+  PILE: [2, 4],
+  KIND_ODDS: { gear: 0.4, scroll: 0.3, misc: 0.3 },
+  SCROLL_ODDS: { '100': 0.6, '60': 0.3, '10': 0.1 } as Partial<Record<ScrollTier, number>>,
+} as const;
+
 export const SMITH = {
   MELT_STEP: 10,
   SCROLL_PRICE: { '100': 10, '60': 15, '10': 20 } as Partial<Record<ScrollTier, number>>,

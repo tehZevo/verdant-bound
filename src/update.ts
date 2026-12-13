@@ -28,6 +28,7 @@ import { updateStatus } from './status';
 import { linkable, linkHeld, tickLinks } from './links';
 import { windowInput } from './windows';
 import { openConfirm } from './confirm';
+import { openChest } from './chests';
 import { updateMobs } from './mobai';
 import { movePlayer } from './move';
 
@@ -182,6 +183,7 @@ function usePortal(): boolean {
   const feet = player.y + player.h;
   const p = game.floor.portals.find((q) => player.onGround && Math.abs(player.x - q.x) < q.w / 2 + 10 && feet >= q.y - 4 && feet <= q.y + 8);
   if (talk()) return true; // (before the portals: NPCs and portals never overlap)
+  if (openChest()) return false; // (a chest stands on a platform top, never on a portal)
   if (!p || !pressed('up')) return false;
   if (!portalOpen(p)) return false;
   // A town's warp pedestal is the one portal that lists the towns you've

@@ -32,8 +32,8 @@ export interface ScrollStack { what: 'scroll'; line: ScrollLine; tier: ScrollTie
 export type Item = GearSlot | PotionStack | TrophyStack | FoodStack | PowderStack | ScrollStack;
 
 /** What lies on the floor waiting to be picked up (see gear.ts): a mob's three
- *  rolls — its trophy, a piece of gear, a potion. */
-export type FloorItem = GearSlot | PotionStack | TrophyStack;
+ *  rolls — its trophy, a piece of gear, a potion — and a chest's scrolls (#1767). */
+export type FloorItem = GearSlot | PotionStack | TrophyStack | ScrollStack;
 
 /** What the shopkeeper buys back: gear, potions, a mob's misc loot, and pet food. */
 export type Sellable = GearSlot | PotionStack | TrophyStack | FoodStack;
@@ -240,6 +240,7 @@ export function takeScroll(line: ScrollLine, tier: ScrollTier): boolean {
 export function lootColour(item: FloorItem): string {
   if (item.what === 'trophy') return '#7fc97f';
   if (item.what === 'potion') return item.potion === 'hp' ? '#e0707a' : '#7a9ce0';
+  if (item.what === 'scroll') return '#e8dcb0';
   return item.gear.kind === 'weapon' ? '#c9a26a' : '#8ea3c2';
 }
 

@@ -2,7 +2,7 @@ import { GEAR_POOL, INVASION, P, POTION_POOL, SCROLL_BONUS, SCROLL_TIERS } from 
 import { MAX_LEVEL, recalcStats, statTotal } from './progress';
 import { COIN_LIFE, coinOnce, fallDrop, flight, potionTier, queueDrop, wallet, type DropFlight } from './economy';
 import { christmasOn, SNOWFLAKE, SNOW_RATE } from './event';
-import { addGear, addPotion, addTrophy, CARRY_MAX, clearInventory, invFull, inventory, itemLabel, potionCount, type FloorItem } from './inventory';
+import { addGear, addPotion, addScroll, addTrophy, CARRY_MAX, clearInventory, invFull, inventory, itemLabel, potionCount, scrollCount, type FloorItem } from './inventory';
 import { game, player } from './state';
 import { FEED_ITEM, feedMsg } from './feed';
 import { pressed } from './input';
@@ -183,7 +183,8 @@ export const liftable = (item: GearItem): boolean => levelOk(item) && shortOf(it
 /** True when picking this up would succeed: a stack always has room for one
  *  more, a piece of gear needs a free slot. */
 export const takeable = (item: FloorItem): boolean =>
-  item.what === 'trophy' || item.what === 'potion' && potionCount(item.potion, item.tier) < CARRY_MAX || !invFull();
+  item.what === 'trophy' || item.what === 'potion' && potionCount(item.potion, item.tier) < CARRY_MAX
+  || item.what === 'scroll' && scrollCount(item.line, item.tier) < CARRY_MAX || !invFull();
 
 /** Put a piece of gear in the inventory grid. False when it is full. */
 export function equip(item: GearItem): boolean {
@@ -265,16 +266,20 @@ function pick<T extends { rarity?: number }>(pool: T[], rate: number): T | null 
   return Math.random() < rate / (e.rarity ?? 1) ? e : null;
 }
 
+/** Drop one piece from (x, y), its feet: it arcs out to its slot in the open
+ *  batch (#1439), or lands square with none open. A kill's loot and a
+ *  chest's pile (#1767) both leave this way. */
+export function dropItem(item: FloorItem, x: number, y: number): void {
+  queueDrop((dx) => {
+    gearDrops.push({ item, x, y, vy: 0, landed: false, t: COIN_LIFE, fly: flight(x, y, x + dx, y) });
+  });
+}
+
 /** Roll the mob's three rates and drop what lands: one pile per piece, all
  *  three can land on the same kill. Gear is sized off the mob (#1572). */
 export function dropGear(m: Mob): void {
   const t = dropTable(m), y = m.y + m.h - GEAR_LIFT;
-  const drop = (item: FloorItem): void => {
-    queueDrop((dx) => {
-      // it leaves the enemy and arcs out to its slot (#1439)
-      gearDrops.push({ item, x: m.x, y, vy: 0, landed: false, t: COIN_LIFE, fly: flight(m.x, y, m.x + dx, y) });
-    });
-  };
+  const drop = (item: FloorItem): void => dropItem(item, m.x, y);
   // Each trophy on the mob's list rolls on its own, at the game's trophy rate.
   for (const trophy of m.type.drops ?? ['Trophy'])
     if (Math.random() < t.trophy) drop({ what: 'trophy', trophy, count: 1 });
@@ -317,6 +322,7 @@ export function takeGear(d: GearDrop, byPet = false): boolean {
   if (!takeable(d.item)) return false;
   if (d.item.what === 'gear') equip(d.item.gear);
   else if (d.item.what === 'potion') addPotion(d.item.potion, d.item.count, d.item.tier);
+  else if (d.item.what === 'scroll') addScroll(d.item.line, d.item.tier, d.item.count);
   else if (d.item.trophy === SNOWFLAKE) wallet.snow += d.item.count; // currency: to the wallet, not the bag
   else addTrophy(d.item.trophy, d.item.count);
   gearDrops.splice(gearDrops.indexOf(d), 1);
