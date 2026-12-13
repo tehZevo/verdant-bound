@@ -8,6 +8,7 @@ import { spawnBoss } from './boss';
 import { visitArea } from './achievements';
 import { discover } from './discovery';
 import { sfx } from './audio';
+import { rollChest } from './chests';
 import type {
   Banner, DmgNum, Fx, Mob, PauseMenu, Platform, MobType, Player, Shot, SkillKey, Spawn,
 } from './types';
@@ -352,6 +353,7 @@ export function gotoPlace(place: Place, from?: Place): void {
   spawnStart();
   spawnBoss();
   spawnDummy();
+  rollChest();
   // Drop the player onto the arrival platform (near the centre of its top: a
   // climb floor's safe platform, a town's dais, #1547, #1662), or with none (a
   // castle's other wards) onto the ground slab at its left end (#1530). Either

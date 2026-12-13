@@ -16,6 +16,7 @@ import { PET_HATS, petHatGrid } from './pethatart';
 import { BAKED_ART } from './baked';
 import { panelGrid } from './hudart';
 import { miscGrid } from './miscart';
+import { chestGrid } from './chestart';
 import { petBowlGrid, petFoodGrid } from './petfoodart';
 import { TROPHIES, trophyGrid } from './trophyart';
 import { GEAR_ART, gearGrid } from './gearart';
@@ -70,6 +71,8 @@ export const ART_GEN: Record<string, () => Grid> = {
   'npc/board': boardGrid,
   'hud/panel': panelGrid,
   'misc/bag': miscGrid,
+  'chest/closed': () => chestGrid(false),
+  'chest/open': () => chestGrid(true),
   'misc/petfood': petFoodGrid,
   'misc/petbowl': petBowlGrid,
   ...Object.fromEntries(Object.keys(TROPHIES).map((n) => [`trophy/${n}`, () => trophyGrid(n)])),

@@ -7,7 +7,7 @@ import { drawDecorGlow, drawDecorLive, drawTopsLive, floorLayers } from './floor
 import { quakes } from './boss';
 import { DAY_NIGHT_ON, drawDayNight } from './daynight';
 import { drawHUD } from './hud';
-import { drawCoins, drawGearDrops, drawNpcLabels, drawNpcs } from './economydraw';
+import { drawChest, drawCoins, drawGearDrops, drawNpcLabels, drawNpcs } from './economydraw';
 import { drawPet } from './petdraw';
 import { settings } from './settings';
 import { drawBackground, drawPortal, drawPortalLabel, tileset } from './drawworld';
@@ -40,6 +40,7 @@ export function render(): void {
   drawDecorLive(ctx, t); // ...and the town decor that moves
   drawTopsLive(ctx, ts, t, cam.x, cam.y, cam.x + game.view.w, cam.y + game.view.h); // ...and swaying plants
   game.floor.portals.forEach(drawPortal);
+  drawChest();
   drawNpcs();
   drawFriends(); // the town's friendly onlookers stand with its people (#1580)
   corpses.forEach(drawCorpse);

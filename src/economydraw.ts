@@ -16,6 +16,7 @@ import { board, boardRows, isDone, QUEST_MAX, questProgress, questTarget, quests
 import type { Npc } from './types';
 import { art } from './artsheets';
 import { benchHere, chair } from './chairs';
+import { chest, chestNear } from './chests';
 import { DECOR_SIZE } from './towndecor';
 import { npcFace, npcFrame, sageFor, sageName, type NpcLook } from './npcart';
 import { advanceLabel, hereSage } from './sage';
@@ -92,6 +93,19 @@ export function drawGearDrops(): void {
     const tx = c.byPet ? pet.x : player.x, ty = c.byPet ? pet.y : player.y + player.h / 2;
     crate(Math.round(c.x + (tx - c.x) * e), Math.round(c.y + (ty - c.y) * e), c.item);
   }
+}
+
+/** The floor's treasure chest (#1767), shut or open, standing on its spot;
+ *  beside a shut one, the key that opens it. */
+export function drawChest(): void {
+  if (!chest) return;
+  const img = art(chest.open ? 'chest/open' : 'chest/closed');
+  const x = Math.round(chest.x), y = Math.round(chest.y);
+  ctx.drawImage(img, x - Math.floor(img.width / 2), y - img.height);
+  if (!chestNear()) return;
+  labelShadow(ctx);
+  text(ctx, `${keyName('up')}: OPEN`, x, y - img.height - 8, 1, GOLD, 'center');
+  labelShadow(ctx, false);
 }
 
 export function drawNpcs(): void {
