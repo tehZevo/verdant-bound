@@ -334,7 +334,7 @@ export function drawGhosts(): void {
     const pet = roster.pets.get(id);
     if (pet) {
       const at = g.pet ?? pet;
-      drawPetKind(PET_LIST[pet.k] ?? 'goldfinch', at.x, at.y, now / 1000, pet.f, PET_MOTIONS[pet.m ?? 0], pet.h ?? 0);
+      drawPetKind(PET_LIST[pet.k] ?? 'goldfinch', at.x, at.y, now / 1000, pet.f, PET_MOTIONS[pet.m ?? 0], pet.h ?? 0, pet.e === 1);
     }
     // their level-up and job-up pillars ride along with them
     for (const f of game.fx) if (f.ghost === id) { f.x = g.x; f.y = g.y + 24; }

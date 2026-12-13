@@ -1,12 +1,16 @@
 import { fillRect, newGrid, type Grid } from './grid';
+import { PET_EVO } from './petevoart';
 
 /* ============================================================
    PET ART
    The pets the pet keeper sells, each its own little creature facing
    right: the flyers have two frames of flapping / floating, the ground
    pet two idle frames, a trot and a leap. And the keeper herself. Character grids: a palette key per pixel, '.' clear.
+   Each also has a grown form it evolves into (#1586, petevoart.ts),
+   bigger and more detailed, with the same frames.
    Baked to PNG with the rest of the scenery (artsheets.ts:
-   pet/<kind>/<frame>, pet/<kind>/walk/<frame>, pet/<kind>/jump, npc/pets/<frame>).
+   pet/<kind>/<frame>, pet/<kind>/walk/<frame>, pet/<kind>/jump, the grown
+   form's under pet/<kind>/evo/, npc/pets/<frame>).
    ============================================================ */
 
 export type PetKind = 'goldfinch' | 'owl' | 'sprite' | 'puff' | 'fox' | 'snail';
@@ -15,9 +19,9 @@ export const PET_FRAMES = 2;
 /** Frames of a ground pet's trot. */
 export const PET_WALK_FRAMES = 4;
 
-const OUT = '#0d1424';
+export const OUT = '#0d1424';
 
-interface PetArt {
+export interface PetArt {
   pal: Record<string, string>;
   /** the flap / float, or a ground pet's idle */
   frames: string[][];
@@ -324,12 +328,15 @@ export const PET_LIST = Object.keys(PET_ART) as PetKind[];
 /** Does this pet walk on the ground (rather than fly)? */
 export const isGround = (kind: PetKind): boolean => !!PET_ART[kind].walk;
 
+/** A pet's art: its base form, or the grown form it evolves into. */
+const artOf = (kind: PetKind, evo: boolean): PetArt => (evo ? PET_EVO[kind] : PET_ART[kind]);
+
 /** How fast a ground pet's trot frames turn over (frames/s). */
-export const petWalkFps = (kind: PetKind): number => PET_ART[kind].walkFps ?? 10;
+export const petWalkFps = (kind: PetKind, evo = false): number => artOf(kind, evo).walkFps ?? 10;
 
 /** The rows of a pet's frame in a motion (a flyer only has its flap). */
-function petFrame(kind: PetKind, frame: number, motion: PetMotion): string[] {
-  const { frames, walk, jump } = PET_ART[kind];
+function petFrame(kind: PetKind, frame: number, motion: PetMotion, evo: boolean): string[] {
+  const { frames, walk, jump } = artOf(kind, evo);
   if (motion === 'trot' && walk) return walk[frame % PET_WALK_FRAMES];
   if (motion === 'jump' && jump) return jump;
   return frames[frame % PET_FRAMES];
@@ -337,18 +344,18 @@ function petFrame(kind: PetKind, frame: number, motion: PetMotion): string[] {
 
 /** Where a hat sits on a pet's frame (facing right): the middle of the hat's
  *  bottom row goes on this pixel, the top middle of the pet's head. */
-export function petHatSpot(kind: PetKind, frame: number, motion: PetMotion = 'idle'): Spot {
-  const { hat } = PET_ART[kind];
+export function petHatSpot(kind: PetKind, frame: number, motion: PetMotion = 'idle', evo = false): Spot {
+  const { hat } = artOf(kind, evo);
   if (motion === 'trot' && hat.trot) return hat.trot[frame % PET_WALK_FRAMES];
   if (motion === 'jump' && hat.jump) return hat.jump;
   return hat.idle[frame % PET_FRAMES];
 }
 
 /** A pet's frame as pixels: its flap / idle, its trot, or its leap. */
-export function petGrid(kind: PetKind, frame: number, motion: PetMotion = 'idle'): Grid {
-  const { pal } = PET_ART[kind];
-  const all = petRows(kind);
-  const rows = petFrame(kind, frame, motion);
+export function petGrid(kind: PetKind, frame: number, motion: PetMotion = 'idle', evo = false): Grid {
+  const { pal } = artOf(kind, evo);
+  const all = petRows(kind, evo);
+  const rows = petFrame(kind, frame, motion, evo);
   // every frame the same size (the widest, the tallest), so the pet doesn't jitter
   const g = newGrid(Math.max(...all.flat().map((r) => r.length)), Math.max(...all.map((f) => f.length)));
   rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) fillRect(g, x, y, 1, 1, pal[ch]); }));
@@ -356,8 +363,8 @@ export function petGrid(kind: PetKind, frame: number, motion: PetMotion = 'idle'
 }
 
 /** Every pet's rows (for checks: sizes, palettes). */
-export function petRows(kind: PetKind): string[][] {
-  const { frames, walk, jump } = PET_ART[kind];
+export function petRows(kind: PetKind, evo = false): string[][] {
+  const { frames, walk, jump } = artOf(kind, evo);
   return [...frames, ...(walk ?? []), ...(jump ? [jump] : [])];
 }
-export const petPal = (kind: PetKind): Record<string, string> => PET_ART[kind].pal;
+export const petPal = (kind: PetKind, evo = false): Record<string, string> => artOf(kind, evo).pal;

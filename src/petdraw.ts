@@ -7,7 +7,7 @@ import { drawQty } from './economydraw';
 import { isGround, PET_WALK_FRAMES, petHatSpot, petWalkFps, type PetMotion } from './petart';
 import { PET_HAT_PRICE, PET_HATS } from './pethatart';
 import { foodCount } from './inventory';
-import { CUSTOM_PRICE, FOOD_PRICE, LICENSE_PRICE, PET_SHOP_ROWS, pet, PET_KINDS, petOut, petCustoms, petShop, petShopRows, petShopScroll, type PetKind, type ShopRow } from './pets';
+import { CUSTOM_PRICE, FOOD_PRICE, LICENSE_PRICE, nextStageXp, PET_SHOP_ROWS, pet, PET_KINDS, petEvolved, petOut, petCustoms, petShop, petShopRows, petShopScroll, petStage, petXp, type PetKind, type ShopRow } from './pets';
 
 /* The pet following you, and the pet keeper's window (drawing only; see pets.ts). */
 
@@ -16,49 +16,50 @@ const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', POOR = '#e07a8a', MINE 
 /** The pet's frame for this moment: a flyer's two frames flap (or bob) in
  *  turn; a ground pet trots (at its own frame rate) while it moves, holds its leap in the air, and
  *  sways its tail, slower, at rest. */
-function petFrameAt(kind: PetKind, t: number, motion: PetMotion): { motion: PetMotion; frame: number } {
+function petFrameAt(kind: PetKind, t: number, motion: PetMotion, evo: boolean): { motion: PetMotion; frame: number } {
   if (!isGround(kind)) return { motion: 'idle', frame: Math.floor(t * 8) % 2 };
-  if (motion === 'trot') return { motion, frame: Math.floor(t * petWalkFps(kind)) % PET_WALK_FRAMES };
+  if (motion === 'trot') return { motion, frame: Math.floor(t * petWalkFps(kind, evo)) % PET_WALK_FRAMES };
   if (motion === 'jump') return { motion, frame: 0 };
   return { motion: 'idle', frame: Math.floor(t * 2) % 2 };
 }
 
-/** The sheet key of a pet's frame. */
-function petKey(kind: PetKind, motion: PetMotion, frame: number): string {
-  if (motion === 'trot') return `pet/${kind}/walk/${frame}`;
-  if (motion === 'jump') return `pet/${kind}/jump`;
-  return `pet/${kind}/${frame}`;
+/** The sheet key of a pet's frame (its grown form's under evo/). */
+function petKey(kind: PetKind, motion: PetMotion, frame: number, evo: boolean): string {
+  const at = evo ? `pet/${kind}/evo` : `pet/${kind}`;
+  if (motion === 'trot') return `${at}/walk/${frame}`;
+  if (motion === 'jump') return `${at}/jump`;
+  return `${at}/${frame}`;
 }
 
-/** The pet's sprite for this moment (see petFrameAt). */
-export function petSprite(kind: PetKind, t: number, flip = false, motion: PetMotion = 'idle'): HTMLCanvasElement {
-  const f = petFrameAt(kind, t, motion);
-  return art(petKey(kind, f.motion, f.frame), flip);
+/** The pet's sprite for this moment (see petFrameAt), in its base or grown form. */
+export function petSprite(kind: PetKind, t: number, flip = false, motion: PetMotion = 'idle', evo = false): HTMLCanvasElement {
+  const f = petFrameAt(kind, t, motion, evo);
+  return art(petKey(kind, f.motion, f.frame, evo), flip);
 }
 
 /** The pet following you, centred on where it flies, facing its way. */
 export function drawPet(): void {
   if (!pet.kind || !petOut()) return;
-  drawPetKind(pet.kind, pet.x, pet.y, pet.anim, pet.face, pet.motion, pet.hat);
+  drawPetKind(pet.kind, pet.x, pet.y, pet.anim, pet.face, pet.motion, pet.hat, petEvolved(pet.kind));
 }
 
 /** Draw a pet of `kind` at a spot: ours, or another player's as the network
  *  tells us it moved (its flap runs off the local clock, so it needn't be sent).
  *  A flyer is centred on the spot; a ground pet stands on it. */
-export function drawPetKind(kind: PetKind, x: number, y: number, t = game.time, face = 1, motion: PetMotion = 'idle', hat = 0): void {
-  const s = petSprite(kind, t, face < 0, motion);
+export function drawPetKind(kind: PetKind, x: number, y: number, t = game.time, face = 1, motion: PetMotion = 'idle', hat = 0, evo = false): void {
+  const s = petSprite(kind, t, face < 0, motion, evo);
   const top = isGround(kind) ? y - s.height : y - s.height / 2;
   const sx = Math.round(x - s.width / 2), sy = Math.round(top);
   ctx.drawImage(s, sx, sy);
-  if (PET_HATS[hat - 1]) drawPetHat(kind, t, motion, face, hat, sx, sy, s.width); // 0 (or a bad one off the wire): none
+  if (PET_HATS[hat - 1]) drawPetHat(kind, t, motion, evo, face, hat, sx, sy, s.width); // 0 (or a bad one off the wire): none
 }
 
 /** A pet's hat, on its head spot for this frame (so it rides the bob and the
  *  trot), mirrored with the pet when it faces left. `sx`/`sy` is the pet
  *  sprite's top-left, `sw` its width. */
-function drawPetHat(kind: PetKind, t: number, motion: PetMotion, face: number, hat: number, sx: number, sy: number, sw: number): void {
+function drawPetHat(kind: PetKind, t: number, motion: PetMotion, evo: boolean, face: number, hat: number, sx: number, sy: number, sw: number): void {
   const h = art(`pethat/${hat}`, face < 0);
-  const f = petFrameAt(kind, t, motion), [ax, ay] = petHatSpot(kind, f.frame, f.motion);
+  const f = petFrameAt(kind, t, motion, evo), [ax, ay] = petHatSpot(kind, f.frame, f.motion, evo);
   const left = ax - (h.width >> 1); // in the pet's frame, facing right
   const x = face < 0 ? sw - left - h.width : left;
   ctx.drawImage(h, sx + x, sy + ay - h.height + 1);
@@ -70,6 +71,12 @@ function status(kind: PetKind): [string, string] {
   if (pet.owned.includes(kind)) return [pet.licensed ? 'OWNED' : 'NO LICENSE', DIM];
   const price = PET_KINDS[kind].price;
   return [`${price}G`, wallet.coins >= price ? GOLD : POOR];
+}
+
+/** An owned pet's growth this run (#1586): its stage, and its XP toward the next. */
+function growth(kind: PetKind): string {
+  const next = nextStageXp(kind);
+  return `STAGE ${petStage(kind)}  ${next === null ? `${petXp(kind)} XP` : `${petXp(kind)}/${next} XP`}`;
 }
 
 /** The line under the list: what the highlighted row is / does. */
@@ -113,11 +120,15 @@ export function drawPetShop(): void {
       else tinyText(ctx, `${LICENSE_PRICE}G`, bx + bw - 9, y + 6, wallet.coins >= LICENSE_PRICE ? GOLD : POOR, 'right');
     } else if (r.type === 'pet') {
       // the selected pet flaps; the rest hold still
-      const s = petSprite(r.kind, sel ? now : 0);
+      // in the form it has grown into
+      const s = petSprite(r.kind, sel ? now : 0, false, 'idle', petEvolved(r.kind));
       ctx.drawImage(s, Math.round(bx + 16 - s.width / 2), Math.round(y + (ROW - 2 - s.height) / 2));
-      tinyText(ctx, PET_KINDS[r.kind].name, bx + 30, y + 6, HI, 'left');
+      // an owned pet's stage and XP sit on a second line, under its name and status
+      const owned = pet.owned.includes(r.kind), ty = owned ? y + 2 : y + 6;
       const [label, col] = status(r.kind);
-      tinyText(ctx, label, bx + bw - 9, y + 6, col, 'right');
+      tinyText(ctx, PET_KINDS[r.kind].name, bx + 30, ty, HI, 'left');
+      tinyText(ctx, label, bx + bw - 9, ty, col, 'right');
+      if (owned) tinyText(ctx, growth(r.kind), bx + 30, y + 9, DIM, 'left');
     } else if (r.type === 'food') {
       const s = art('misc/petfood');
       ctx.drawImage(s, Math.round(bx + 16 - s.width / 2), Math.round(y + (ROW - 2 - s.height) / 2));

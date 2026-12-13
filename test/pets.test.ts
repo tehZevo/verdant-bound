@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { arena, ground, memoryStorage, settle, step } from './helpers';
+import { arena, dummy, ground, memoryStorage, settle, step } from './helpers';
 import { P, TILE } from '../src/config';
 import { COIN_LIFE, drops, flying, itemSellPrice, wallet } from '../src/economy';
 import { CARRY_T, carrying, equip, gearDrops, gearFor } from '../src/gear';
 import { SLOTS, addFood, foodCount, inventory } from '../src/inventory';
-import { buyFood, buyLicense, chooseHat, choosePet, clearPets, FOOD_PRICE, forgetPets, LICENSE_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, PET_CUSTOMS, petShop, petShopInput, petShopRows, RANGE_RADIUS, toggleCustom } from '../src/pets';
+import { buyFood, buyLicense, chooseHat, choosePet, clearPets, FOOD_PRICE, nextStageXp, PET_STAGES, PET_XP, petEvolved, petStage, petXp, forgetPets, LICENSE_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, PET_CUSTOMS, petShop, petShopInput, petShopRows, RANGE_RADIUS, toggleCustom } from '../src/pets';
 import { clearPressed, setKey } from '../src/input';
 import { feed } from '../src/feed';
-import { isGround, PET_LIST, petHatSpot, petWalkFps } from '../src/petart';
+import { isGround, PET_LIST, petGrid, petHatSpot, petWalkFps } from '../src/petart';
+import { killMob } from '../src/combat';
 import { PET_HAT_PRICE } from '../src/pethatart';
 import { apply, clearSave, snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
@@ -535,6 +536,113 @@ describe('pets in the save', () => {
     wallet.coins = PET_KINDS.fox.price;
     choosePet('fox');
     expect(JSON.parse(localStorage.getItem('archer-game:pets-owned') ?? 'null')).toEqual(['owl', 'puff', 'fox']);
+  });
+});
+
+describe('pet evolution: the pet out grows through your kills, over the run', () => {
+  beforeEach(() => {
+    pet.owned = ['owl', 'fox'];
+    choosePet('owl');
+  });
+
+  /** Kill an enemy beside you: a plain one, an elite or a boss. */
+  function kill(kind: 'mob' | 'elite' | 'boss' = 'mob'): void {
+    const m = dummy(player.x + 20, 1);
+    if (kind === 'elite') m.elite = true;
+    if (kind === 'boss') m.boss = true;
+    killMob(m);
+  }
+
+  it('a plain kill earns the pet out 1 XP', () => {
+    kill();
+    expect(petXp('owl')).toBe(PET_XP.mob);
+  });
+
+  it('an elite earns it 5 XP', () => {
+    kill('elite');
+    expect(petXp('owl')).toBe(PET_XP.elite);
+  });
+
+  it('a boss earns it 25 XP', () => {
+    kill('boss');
+    expect(petXp('owl')).toBe(PET_XP.boss);
+  });
+
+  it('a pet sent home earns nothing, and keeps the XP it had', () => {
+    pet.xp.fox = 30;
+    kill();
+    expect(petXp('fox')).toBe(30);
+  });
+
+  it('with no pet out, a kill earns no pet anything', () => {
+    choosePet('owl'); // sent home
+    kill();
+    expect(petXp('owl')).toBe(0);
+  });
+
+  it('a pet starts at stage 0, needing 100 XP', () => {
+    expect(petStage('owl')).toBe(0);
+    expect(nextStageXp('owl')).toBe(100);
+  });
+
+  it('the stages come at 100, 200 and 400 XP', () => {
+    expect(PET_STAGES).toEqual([100, 200, 400]);
+  });
+
+  it('at 200 XP it reaches stage 2 and grows into its evolved form', () => {
+    pet.xp.owl = 200;
+    expect(petStage('owl')).toBe(2);
+    expect(petEvolved('owl')).toBe(true);
+  });
+
+  it('below 200 XP it keeps its base form', () => {
+    pet.xp.owl = 199;
+    expect(petEvolved('owl')).toBe(false);
+  });
+
+  it('after the last stage there is no next one', () => {
+    pet.xp.owl = 400;
+    expect(petStage('owl')).toBe(3);
+    expect(nextStageXp('owl')).toBe(null);
+  });
+
+  it('reaching a stage says so in the feed', () => {
+    pet.xp.owl = 99;
+    kill();
+    expect(feed.at(-1)?.text).toBe('SWIFT OWL REACHED STAGE 1');
+  });
+
+  it('the room sees the evolved form', () => {
+    pet.xp.owl = 200;
+    expect(petSample()?.e).toBe(1);
+  });
+
+  it('the room sees the base form before then', () => {
+    expect(petSample()?.e).toBe(undefined);
+  });
+
+  it('every pet\'s XP survives a save and load', () => {
+    pet.xp = { owl: 150, fox: 20 };
+    const snap = snapshot();
+    clearPets();
+    apply(snap);
+    expect(pet.xp).toEqual({ owl: 150, fox: 20 });
+  });
+
+  it('a new run starts every pet over at its base form', () => {
+    pet.xp.owl = 250;
+    clearPets();
+    expect(petEvolved('owl')).toBe(false);
+  });
+
+  it('every pet\'s grown form is taller than its base', () => {
+    const taller = PET_LIST.filter((k) => petGrid(k, 0, 'idle', true).h > petGrid(k, 0).h);
+    expect(taller).toEqual(PET_LIST);
+  });
+
+  it('every pet\'s grown form is at most twice its base\'s width', () => {
+    const fits = PET_LIST.filter((k) => petGrid(k, 0, 'idle', true).w <= 2 * petGrid(k, 0).w);
+    expect(fits).toEqual(PET_LIST);
   });
 });
 

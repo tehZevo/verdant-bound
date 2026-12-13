@@ -62,6 +62,8 @@ export interface SaveData {
   petHat?: number;
   /** s left of the food the pet last ate. */
   petFed?: number;
+  /** Each owned pet's XP this run (absent: none yet). */
+  petXp?: Partial<Record<PetKind, number>>;
   /** The chairs you own (absent in older saves: the single `chair`). */
   chairs?: ChairKind[];
   /** The chair you carry (absent: none). */
@@ -95,7 +97,7 @@ export function snapshot(): SaveData {
     coins: wallet.coins,
     snow: wallet.snow,
     quests: quests.map((q) => ({ ...q })),
-    petLicense: pet.licensed, petKind: pet.kind, petCustoms: pet.customs, petBought: [...pet.bought], petHats: [...pet.hats], petHat: pet.hat, petFed: pet.fed,
+    petLicense: pet.licensed, petKind: pet.kind, petCustoms: pet.customs, petBought: [...pet.bought], petHats: [...pet.hats], petHat: pet.hat, petFed: pet.fed, petXp: { ...pet.xp },
     chairs: [...chair.owned],
     chair: chair.kind,
     gear: { weapon: gear.weapon, armor: gear.armor },
@@ -251,7 +253,7 @@ export function apply(d: unknown): Place | null {
   wallet.coins = int(s.coins, 0, 1e9, 0);
   wallet.snow = int(s.snow, 0, 1e9, 0);
   loadQuests(s.quests);
-  loadPets(s.petLicense, s.petKind, s.petCustoms, s.petBought, s.petHats, s.petHat, s.petFed);
+  loadPets(s.petLicense, s.petKind, s.petCustoms, s.petBought, s.petHats, s.petHat, s.petFed, s.petXp);
   loadChair(s.chairs ?? (s.chair ? [s.chair] : []), s.chair);
   loadCheer(s.cheer);
   gear.weapon = cleanGear(s.gear?.weapon, 'weapon');

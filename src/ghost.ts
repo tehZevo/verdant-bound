@@ -33,6 +33,8 @@ export interface PetSample {
   m?: 1 | 2;
   /** The hat it wears (pet.hat); absent: none. */
   h?: number;
+  /** 1 once it has grown into its evolved form (#1586); absent: its base form. */
+  e?: 1;
 }
 
 /** The wire format: compact so a packet stays tiny even with several samples. */
