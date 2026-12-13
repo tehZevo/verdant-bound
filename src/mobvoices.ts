@@ -33,6 +33,7 @@ export const MOB_SOUNDS: Record<string, MobVoice> = {
   'Frog': { f: 240, d: 0.08, t: 'sine', s: 420, m: 'soft' },
   'Otter': { f: 340, d: 0.07, t: 'triangle', s: 240, m: 'soft' },
   'Goooat': { f: 400, d: 0.08, t: 'sawtooth', s: 260, m: 'soft' },
+  'Sheep': { f: 440, d: 0.09, t: 'sawtooth', s: 300, m: 'soft' },
   'Slime': { f: 200, d: 0.1, t: 'sine', s: 120, m: 'goo' },
   'Canopy Slime': { f: 230, d: 0.1, t: 'sine', s: 140, m: 'goo' },
   'Vine Slime': { f: 190, d: 0.11, t: 'sine', s: 110, m: 'goo' },

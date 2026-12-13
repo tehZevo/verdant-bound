@@ -51,6 +51,7 @@ export const DEATHS: Record<string, DeathRecipe> = {
   Frog: R('splat', 'drop', ['#60c050', '#a0f090'], 6),
   Otter: R('legsup', 'drop', ['#6ac8ff', '#c8ecff'], 5),
   Goooat: R('slump', 'rock', ['#9a9488', '#d0ccc0'], 4),
+  Sheep: R('legsup', 'feather', ['#f4f0e8', '#ffffff'], 6),
   Hawk: R('flutter', 'feather', ['#8a5a30', '#d8b080'], 8),
   Bat: R('flutter', 'smoke', ['#4a3a5a', '#7a6a8a'], 4),
   'Rock Crawler': R('crack', 'rock', ['#7a6a5a', '#b0a090'], 5),
