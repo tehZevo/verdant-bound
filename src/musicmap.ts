@@ -18,8 +18,8 @@ export const TITLE_TRACK: TrackName = 'skyward';
 export const TOWN_TRACK: TrackName = 'town';
 /** An area floor with no entry of its own. */
 export const AREA_TRACK: TrackName = 'skyward';
-/** Every boss floor while its boss stands (none yet: see #656). */
-export const BOSS_TRACK: TrackName | null = null;
+/** Every boss floor while its boss stands. */
+export const BOSS_TRACK: TrackName = 'storm-talon';
 
 /** Town ids and path ids to their own tracks. */
 export const PLACE_TRACKS: Readonly<Record<string, TrackName>> = {};
@@ -28,7 +28,7 @@ export const PLACE_TRACKS: Readonly<Record<string, TrackName>> = {};
 export function trackFor(at: { place: Place; title: boolean; boss: boolean }): TrackName {
   if (at.title) return TITLE_TRACK;
   const { place } = at;
-  if (at.boss && BOSS_TRACK && isPathEnd(place)) return BOSS_TRACK;
+  if (at.boss && isPathEnd(place)) return BOSS_TRACK;
   if (isTown(place)) return PLACE_TRACKS[place.town] ?? TOWN_TRACK;
   return PLACE_TRACKS[place.path] ?? AREA_TRACK;
 }
