@@ -2,7 +2,8 @@ import { ctx } from './canvas';
 import { game } from './state';
 import { tinyText, tinyWidth } from './tinyfont';
 import { drawItemIcon } from './itemicons';
-import { drawQty } from './economydraw';
+import { drawQty, walletLine } from './economydraw';
+import { gearPrice, itemDesc, wallet } from './economy';
 import { POWDERS, SCROLL_TIERS } from './config';
 import { powderCount, scrollCount, trophyCount } from './inventory';
 import { meltPowder, meltYield, scrollCost, scrollsAffordable, smith, smithRows, type SmithRow, type SmithTab } from './blacksmith';
@@ -14,7 +15,7 @@ import type { Powder } from './types';
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', POOR = '#e07a8a', FOOT = '#5d708f';
 /** Each powder's name colour: its icon's body. */
 const POWDER_COL: Record<Powder, string> = { might: '#ff7a5e', ward: '#7aa8ff', grace: '#f2c84a' };
-const TABS: { tab: SmithTab; label: string }[] = [{ tab: 'melt', label: 'MELT' }, { tab: 'scrolls', label: 'SCROLLS' }];
+const TABS: { tab: SmithTab; label: string }[] = [{ tab: 'melt', label: 'MELT' }, { tab: 'scrolls', label: 'SCROLLS' }, { tab: 'gear', label: 'GEAR' }];
 const SHOWN = 7, ROW_H = 14, HEAD = 30, FOOT_H = 24, BW = 220;
 
 /** The list's top row: scrolling once the cursor passes the middle, as the shop's does. */
@@ -31,13 +32,15 @@ function powderTag(powder: Powder, n: number, x: number, y: number, col: string)
 function caption(row: SmithRow | undefined): string {
   if (!row) return smith.tab === 'melt' ? 'NO TROPHIES TO MELT' : '';
   if (row.type === 'melt') return `EACH MELTS INTO ${meltYield(row.mob)} ${meltPowder(row.mob).toUpperCase()} POWDER`;
+  if (row.type === 'gear') return `${itemDesc({ what: 'gear', gear: row.item })} - LV.${row.item.lvl}`;
   return `${Math.round(SCROLL_TIERS[row.tier].success * 100)}% TO SUCCEED`;
 }
 
-/** The blacksmith's window (screen space): the powders you carry up top, the
- *  MELT / SCROLLS tab bar, then the tab's list. A melt row shows the trophy,
- *  how many you carry and the powder one melts into; a scroll row the scroll,
- *  how many you carry and its price in powder. */
+/** The blacksmith's window (screen space): the powders you carry up top (your
+ *  gold on the GEAR tab), the MELT / SCROLLS / GEAR tab bar, then the tab's
+ *  list. A melt row shows the trophy, how many you carry and the powder one
+ *  melts into; a scroll row the scroll, how many you carry and its price in
+ *  powder; a gear row the piece, its level and its price in gold. */
 export function drawSmith(): void {
   const { w, h } = game.view;
   ctx.fillStyle = '#050a14c8'; ctx.fillRect(0, 0, w, h);
@@ -46,9 +49,13 @@ export function drawSmith(): void {
   ctx.fillStyle = '#101a2e'; ctx.fillRect(bx, by, BW, bh);
   ctx.strokeStyle = GOLD; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, BW - 1, bh - 1);
   tinyText(ctx, 'BLACKSMITH', bx + 8, by + 5, GOLD, 'left');
-  // the powders you carry, right-aligned along the title's row
-  let px = bx + BW - 6 - POWDERS.reduce((sum, p) => sum + 14 + tinyWidth(String(powderCount(p))), 0);
-  for (const p of POWDERS) px = powderTag(p, powderCount(p), px, by + 5, HI);
+  // what the tab spends, right-aligned along the title's row: your gold for
+  // gear, else the powders you carry
+  if (smith.tab === 'gear') tinyText(ctx, walletLine(), bx + BW - 6, by + 5, GOLD, 'right');
+  else {
+    let px = bx + BW - 6 - POWDERS.reduce((sum, p) => sum + 14 + tinyWidth(String(powderCount(p))), 0);
+    for (const p of POWDERS) px = powderTag(p, powderCount(p), px, by + 5, HI);
+  }
 
   // the tab bar, the one showing underlined
   let tx = bx + 8;
@@ -69,6 +76,12 @@ export function drawSmith(): void {
       tinyText(ctx, `x${trophyCount(r.trophy)}`, bx + 120, y + 1, DIM, 'left');
       const powder = meltPowder(r.mob), gain = meltYield(r.mob);
       powderTag(powder, gain, bx + BW - 22 - tinyWidth(String(gain)), y, POWDER_COL[powder]);
+    } else if (r.type === 'gear') {
+      drawItemIcon(ctx, { what: 'gear', gear: r.item }, bx + 6, y - 3);
+      tinyText(ctx, r.item.name, bx + 20, y + 1, HI, 'left');
+      tinyText(ctx, `LV.${r.item.lvl}`, bx + 120, y + 1, DIM, 'left');
+      const price = gearPrice(r.item.lvl, r.item.kind);
+      tinyText(ctx, `${price}G`, bx + BW - 9, y + 1, wallet.coins >= price ? GOLD : POOR, 'right');
     } else {
       drawItemIcon(ctx, { what: 'scroll', line: r.line, tier: r.tier, count: 1 }, bx + 6, y - 3);
       tinyText(ctx, `${r.line} ${r.tier}%`, bx + 20, y + 1, HI, 'left'); // the icon says it's a scroll

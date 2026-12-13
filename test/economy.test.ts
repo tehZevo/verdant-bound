@@ -19,6 +19,7 @@ import { BASE_H } from '../src/viewsize';
 import { ICON } from '../src/icons';
 import { GEAR_ART } from '../src/gearart';
 import { apply, clearSave, load, save, snapshot } from '../src/save';
+import { xmas } from '../src/event';
 import { game, gotoPlace, player } from '../src/state';
 import { mobLevel, isPathEnd, START } from '../src/world';
 import { surfaceYAt } from '../src/physics';
@@ -496,12 +497,8 @@ describe('the shop', () => {
     expect(wallet.mp).toBe(0);
   });
 
-  it('it also sells a weapon and an armor piece for this town\'s level', () => {
-    const stock = shopStock();
-    const bow = stock.find((r) => r.kind === 'weapon')!, armor = stock.find((r) => r.kind === 'armor')!;
-    expect(bow.item).toBeTruthy();
-    expect(armor.item).toBeTruthy();
-    expect(bow.item?.lvl).toBe(mobLevel(game.floor.place));
+  it('it sells no gear: that is the blacksmith\'s trade (#1766)', () => {
+    expect(shopStock().some((r) => r.item)).toBe(false);
   });
 
   it('it stocks the pet food the keeper sells, at its price, Jollyville included (#1709)', () => {
@@ -518,29 +515,6 @@ describe('the shop', () => {
     expect(buy(shopStock().find((r) => r.food)!)).toBe(true);
     expect(wallet.coins).toBe(0);
     expect(foodCount()).toBe(1);
-  });
-
-  it('buying the bow takes its price and puts it on; the armor a coin short is refused', () => {
-    clearGear();
-    standAt(keeper());
-    tap('up');
-    const stock = shopStock();
-    const bow = stock.find((r) => r.kind === 'weapon')!, armor = stock.find((r) => r.kind === 'armor')!;
-
-    wallet.coins = bow.price;
-    shop.sel = stock.indexOf(bow);
-    tap('z');
-    tap('z'); // the quantity dialog confirms the single piece
-    expect(wallet.coins).toBe(0);
-    // it goes into the inventory, not straight onto your back
-    expect(inventory).toEqual([{ what: 'gear', gear: bow.item }]);
-
-    wallet.coins = armor.price - 1;
-    shop.sel = stock.indexOf(armor);
-    tap('z');
-    tap('z'); // the count cannot pass what the wallet covers; the trade is refused
-    expect(wallet.coins).toBe(armor.price - 1);
-    expect(gear.armor?.name).toBe('Linen Tabard'); // refused: the starting tabard stays on
   });
 
   it('Esc closes the shop, not opening the pause menu', () => {
@@ -601,22 +575,22 @@ describe('the shop', () => {
     expect(shopListTop()).toBe(SLOTS - LIST_ROWS); // the last row ends at the bottom
   });
 
-  it('a gear row compares against the piece you wear; a potion row compares nothing (#1327)', () => {
-    clearGear();
+  it('a potion row compares nothing (#1327)', () => {
     standAt(keeper());
     tap('up');
-    const stock = shopStock();
-    shop.sel = stock.findIndex((r) => r.kind === 'hp');
+    shop.sel = shopStock().findIndex((r) => r.kind === 'hp');
     expect(shopCompare()).toBeNull(); // a potion has no stat to weigh
-    shop.sel = stock.findIndex((r) => r.kind === 'weapon');
-    const cmp = shopCompare()!;
-    expect(cmp.kind).toBe('weapon');
-    expect(cmp.equipped?.name).toBe('Repeaters'); // what clearGear left worn
-    expect(cmp.offered).toEqual(stock.find((r) => r.kind === 'weapon')!.item);
-    // a bare slot compares against nothing: the panel falls back to the bare value
+  });
+
+  it('a bag piece for a bare slot compares against nothing (#1327)', () => {
+    clearGear();
     gear.armor = null;
-    shop.sel = stock.findIndex((r) => r.kind === 'armor');
-    expect(shopCompare()!.equipped).toBeNull();
+    equip(gearFor('armor', 20)); // into the bag
+    standAt(keeper());
+    tap('up');
+    tap('right'); // the sell side
+    shop.sel = sellList().findIndex((r) => r.kind === 'armor');
+    expect(shopCompare()!.equipped).toBeNull(); // the panel falls back to the bare value
     clearGear();
   });
 
@@ -946,21 +920,24 @@ describe('the shop', () => {
       expect(shop.qty).toBe(1);
     });
 
-    it('a gear row stays at 1 and buys the single piece', () => {
+    it('a gear row stays at 1 and buys the single piece (Santa\'s Candy Canes)', () => {
       clearGear();
+      xmas.force = true;
+      gotoPlace({ town: 'jollyville' });
       const stock = shopStock();
-      const bow = stock.find((r) => r.kind === 'weapon')!;
-      wallet.coins = bow.price;
+      const canes = stock.find((r) => r.kind === 'weapon')!;
+      wallet.snow = canes.price;
       standAt(keeper());
       tap('up');
-      shop.sel = stock.indexOf(bow);
+      shop.sel = stock.indexOf(canes);
       tap('z');
       tap('up');
       tap('down');
       expect(shop.qty).toBe(1); // gear never moves off one
       tap('z');
-      expect(wallet.coins).toBe(0);
-      expect(inventory).toEqual([{ what: 'gear', gear: bow.item }]);
+      expect(wallet.snow).toBe(0);
+      expect(inventory).toEqual([{ what: 'gear', gear: canes.item }]);
+      xmas.force = null;
     });
 
     it('Right and Left step the count by ten, wrapping at both ends', () => {

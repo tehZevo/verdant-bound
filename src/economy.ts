@@ -16,13 +16,12 @@ import { openChairShop } from './chairs';
 import { openSmith } from './blacksmith';
 import { openConfirm } from './confirm';
 import { hereSage, visitSage } from './sage';
-import { equip, gear, gearFor, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
+import { equip, gear, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
 import { addFood, addPotion, clearInventory, foodCount, inventory, potionCount, setPotions, useOne } from './inventory';
 import { FEED_GAIN, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
 import type { PotionKind, PotionStack, Sellable } from './inventory';
 import { POTION_TIERS, type PotionTier } from './potionart';
-import { mobLevel } from './world';
 import { MOB_TYPES } from './config';
 import type { MobType } from './types';
 import { jobForLevel, recalcStats, SP_PER_LEVEL, statsForLevel, STAT_KEYS } from './progress';
@@ -488,11 +487,9 @@ export function sellList(): ShopRow[] {
 export const shopRows = (): ShopRow[] => (shop.selling ? sellList() : shopStock());
 
 /** The shopkeeper's stock: the potion tiers aimed at the player's own level,
- *  plus a weapon and an armor piece built for this town's level, and the pet
- *  food the keeper also sells (#1709, #1627). */
+ *  and the pet food the keeper also sells (#1709, #1627). Gear is the
+ *  blacksmith's trade (#1766), bar Santa's event piece. */
 export function shopStock(): ShopRow[] {
-  const lvl = mobLevel(game.floor.place);
-  const bow = gearFor('weapon', lvl), plate = gearFor('armor', lvl);
   // Santa (#1580) keeps a regular shop, but the only gear he sells is the event's
   const santa = isTown(game.floor.place) && !!townById(game.floor.place.town).gate;
   const canes: GearItem = { ...CANDY_CANES };
@@ -516,14 +513,7 @@ export function shopStock(): ShopRow[] {
       desc: 'A JOLLY HAT FOR FESTIVE HEADS' },
     food,
   ];
-  return [
-    ...pots,
-    { kind: 'weapon', name: bow.name, key: '', price: gearPrice(bow.lvl, 'weapon'), item: bow,
-      desc: `${itemDesc({ what: 'gear', gear: bow })} - LV.${bow.lvl}` },
-    { kind: 'armor', name: plate.name, key: '', price: gearPrice(plate.lvl, 'armor'), item: plate,
-      desc: `${itemDesc({ what: 'gear', gear: plate })} - LV.${plate.lvl}` },
-    food,
-  ];
+  return [...pots, food];
 }
 
 /* ---------------- the sage (respec) ----------------
