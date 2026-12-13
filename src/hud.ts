@@ -1,7 +1,7 @@
 import { meter } from './fps';
 import { CHEER, cheerLeftMs, minutes } from './cheer';
 import { shop, trainer } from './economy';
-import { petShop } from './pets';
+import { petBoostLevel, petShop } from './pets';
 import { chairShop } from './chairs';
 import { smith } from './blacksmith';
 import { drawSmith } from './smithdraw';
@@ -25,7 +25,7 @@ import { menu } from './menu';
 import { drawMenu } from './menudraw';
 import { drawMinimap } from './minimapdraw';
 import { boost, waveRate } from './boost';
-import { ICON, shadeIcon, skillIcon, statusIcon } from './icons';
+import { ICON, petBoostIcon, shadeIcon, skillIcon, statusIcon } from './icons';
 import { activeSkill, blitzChargeT, expBar, isLearned } from './progress';
 import { dev, DEV_ROWS, devStops } from './dev';
 import { bossAlive } from './boss';
@@ -283,12 +283,15 @@ function fervorBuff(x: number, y: number): number {
 const BUFF_GAP = 3;
 
 /** The buffs row, top left under the info lines: Fervor while you carry
- *  stacks, the Aqua Barrier while it's up, then each status effect on you.
+ *  stacks, the Aqua Barrier while it's up, the pet boost while your pet is
+ *  out (#1708), then each status effect on you.
  *  Each icon shows only while it's active; a status darkens from the top as
  *  it runs out, like a cooldown filling up. */
 function drawBuffs(x: number, y: number): void {
   if (player.fervor > 0) x = fervorBuff(x, y);
   if (bubbleUp()) { ctx.drawImage(skillIcon('aqua-barrier'), x, y); x += ICON + BUFF_GAP; }
+  const boost = petBoostLevel(); // it lasts while the pet is out: no timer to shade
+  if (boost) { ctx.drawImage(petBoostIcon(boost), x, y); x += ICON + BUFF_GAP; }
   for (const e of player.effects) {
     ctx.drawImage(statusIcon(e.kind), x, y);
     shadeIcon(ctx, x, y, 1 - e.t / STATUS[e.kind].dur);

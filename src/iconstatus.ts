@@ -1,6 +1,21 @@
 import type { StatusKind } from './types';
 import { GLINT, hue, type IconGlyph } from './iconpal';
 
+/** The pet boost's paw print (#1708), one hue per level: Lv 1 orange, Lv 2 purple. */
+const paw = (m: 'orange' | 'purple'): IconGlyph => ({ pal: { ...hue(m, '12345'), ...GLINT }, rows: [
+  '..........',
+  '..43..43..',
+  '..32..32..',
+  '43......43',
+  '32.w443.32',
+  '..w44332..',
+  '.w4433332.',
+  '.44333322.',
+  '.43322222.',
+  '..222222..',
+] });
+export const PET_BOOST_GLYPHS: Record<1 | 2, IconGlyph> = { 1: paw('orange'), 2: paw('purple') };
+
 /** Glyphs for the status effects on you, shown in the HUD's buffs row like a
  *  skill's buff. 10x10, lit from the top left, on the skill icons' frame
  *  (see icons.ts). */

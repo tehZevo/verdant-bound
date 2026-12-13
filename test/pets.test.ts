@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, dummy, ground, memoryStorage, settle, step } from './helpers';
 import { P, TILE } from '../src/config';
 import { COIN_LIFE, drops, flying, itemSellPrice, wallet } from '../src/economy';
-import { CARRY_T, carrying, equip, gearDrops, gearFor } from '../src/gear';
+import { CARRY_T, carrying, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
 import { SLOTS, addFood, foodCount, inventory } from '../src/inventory';
-import { buyFood, buyLicense, chooseHat, choosePet, clearPets, FOOD_PRICE, nextStageXp, PET_STAGES, PET_XP, petEvolved, petStage, petXp, forgetPets, LICENSE_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, PET_CUSTOMS, petShop, petShopInput, petShopRows, RANGE_RADIUS, toggleCustom } from '../src/pets';
+import { buyFood, buyLicense, petBoostLevel, petBoostMult, chooseHat, choosePet, clearPets, FOOD_PRICE, nextStageXp, PET_STAGES, PET_XP, petEvolved, petStage, petXp, forgetPets, LICENSE_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, PET_CUSTOMS, petShop, petShopInput, petShopRows, RANGE_RADIUS, toggleCustom } from '../src/pets';
 import { clearPressed, setKey } from '../src/input';
 import { feed } from '../src/feed';
 import { isGround, PET_LIST, petGrid, petHatSpot, petWalkFps } from '../src/petart';
-import { killMob } from '../src/combat';
+import { damageModifiers, killMob } from '../src/combat';
+import { hurtPlayer } from '../src/boss';
 import { PET_HAT_PRICE } from '../src/pethatart';
 import { apply, clearSave, snapshot } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
@@ -643,6 +644,79 @@ describe('pet evolution: the pet out grows through your kills, over the run', ()
   it('every pet\'s grown form is at most twice its base\'s width', () => {
     const fits = PET_LIST.filter((k) => petGrid(k, 0, 'idle', true).w <= 2 * petGrid(k, 0).w);
     expect(fits).toEqual(PET_LIST);
+  });
+});
+
+describe('the pet boost: +10% attack and defense from stage 1, +20% from stage 3, while the pet is out', () => {
+  beforeEach(() => {
+    pet.owned = ['owl'];
+    choosePet('owl');
+  });
+  afterEach(() => { gear.armor = null; });
+
+  /** The HP a 100-damage hit takes off you through your armour. */
+  function hitTaken(): number {
+    player.hp = player.hpMax;
+    player.invuln = 0;
+    hurtPlayer(100, undefined, player.level, true, false); // your own level: no miss roll
+    return player.hpMax - player.hp;
+  }
+
+  it('a pet below its first stage gives no boost', () => {
+    expect(petBoostLevel()).toBe(0);
+  });
+
+  it('at stage 1 it is Lv 1', () => {
+    pet.xp.owl = PET_STAGES[0];
+    expect(petBoostLevel()).toBe(1);
+  });
+
+  it('at stage 2 it is still Lv 1 (that stage only changes the pet\'s look)', () => {
+    pet.xp.owl = PET_STAGES[1];
+    expect(petBoostLevel()).toBe(1);
+  });
+
+  it('at stage 3 it is Lv 2', () => {
+    pet.xp.owl = PET_STAGES[2];
+    expect(petBoostLevel()).toBe(2);
+  });
+
+  it('Lv 1 raises your attack by 10%', () => {
+    const before = damageModifiers();
+    pet.xp.owl = PET_STAGES[0];
+    expect(damageModifiers() / before).toBeCloseTo(1.1);
+  });
+
+  it('Lv 2 raises your attack by 20%', () => {
+    const before = damageModifiers();
+    pet.xp.owl = PET_STAGES[2];
+    expect(damageModifiers() / before).toBeCloseTo(1.2);
+  });
+
+  it('Lv 2 raises your armour\'s DEF by 20% against a hit', () => {
+    gear.armor = gearFor('armor', 35);
+    const plain = hitTaken(); // 100 less the DEF
+    pet.xp.owl = PET_STAGES[2];
+    expect(hitTaken()).toBe(plain - Math.round(gearDef() * 0.2));
+  });
+
+  it('sending the pet home ends the boost', () => {
+    pet.xp.owl = PET_STAGES[0];
+    choosePet('owl'); // home
+    expect(petBoostMult()).toBe(1);
+  });
+
+  it('calling it back restores the boost', () => {
+    pet.xp.owl = PET_STAGES[0];
+    choosePet('owl');
+    choosePet('owl');
+    expect(petBoostLevel()).toBe(1);
+  });
+
+  it('a pet out of food (gone home) gives no boost', () => {
+    pet.xp.owl = PET_STAGES[0];
+    pet.hungry = true;
+    expect(petBoostLevel()).toBe(0);
   });
 });
 

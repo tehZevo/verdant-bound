@@ -193,6 +193,28 @@ export const petEvolved = (kind: PetKind): boolean => petStage(kind) >= EVO_STAG
 /** The XP its next stage needs (null: it has reached the last). */
 export const nextStageXp = (kind: PetKind): number | null => PET_STAGES[petStage(kind)] ?? null;
 
+/** The pet boost (#1708): extra attack and defense while the pet is out, at
+ *  Lv 1 from its first stage and Lv 2 from its third. */
+export const PET_BOOST = { 1: 0.1, 2: 0.2 } as const;
+/** The stages the boost's two levels come at. */
+const BOOST_STAGES = { 1: 1, 2: 3 } as const;
+
+/** The pet boost's level right now: 0 without a pet out (sent home, or out
+ *  of food), else by the stage the one out has reached. */
+export function petBoostLevel(): 0 | 1 | 2 {
+  if (!pet.kind || !petOut()) return 0;
+  const stage = petStage(pet.kind);
+  if (stage >= BOOST_STAGES[2]) return 2;
+  if (stage >= BOOST_STAGES[1]) return 1;
+  return 0;
+}
+
+/** The multiplier the pet boost puts on your attack and your defense. */
+export function petBoostMult(): number {
+  const lv = petBoostLevel();
+  return lv ? 1 + PET_BOOST[lv] : 1;
+}
+
 /** A kill of yours: the pet out with you earns its XP (an elite or a boss
  *  more than a plain enemy), saying so in the feed when it reaches a stage.
  *  On reaching its grown form it changes in a flash. */
