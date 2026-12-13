@@ -7,7 +7,7 @@ import { sfx } from './audio';
 import { openStylist } from './stylist';
 import { openBoard } from './quests';
 import { isTown, lastTown, outside, placeName, townById } from './world';
-import { EVENT_GEAR, SNOW_HAT_PRICE, SNOW_PRICES } from './event';
+import { EVENT_GEAR, GIFT_PRICE, giftScroll, SNOW_HAT_PRICE, SNOW_PRICES } from './event';
 import { EVENT_HAT } from './hatart';
 import { myLook, setMyLook } from './look';
 import { isUnlocked, unlockHat } from './townlooks';
@@ -17,8 +17,8 @@ import { openSmith } from './blacksmith';
 import { openConfirm } from './confirm';
 import { hereSage, visitSage } from './sage';
 import { equip, gear, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
-import { addFood, addPotion, clearInventory, foodCount, inventory, potionCount, setPotions, useOne } from './inventory';
-import { FEED_GAIN, feedMsg } from './feed';
+import { addFood, addPotion, addScroll, clearInventory, foodCount, inventory, potionCount, scrollLabel, setPotions, useOne } from './inventory';
+import { FEED_GAIN, FEED_ITEM, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
 import type { PotionKind, PotionStack, Sellable } from './inventory';
 import { POTION_TIERS, type PotionTier } from './potionart';
@@ -413,6 +413,8 @@ export interface ShopRow {
   hat?: number;
   /** A pet-food row: the keeper's food, stocked here too (#1709). */
   food?: boolean;
+  /** Santa's jolly gift box (#1783): it opens on purchase into a random scroll. */
+  gift?: boolean;
 }
 
 /** A stock row for one tier of one kind of potion: the tier is required. */
@@ -513,6 +515,9 @@ export function shopStock(): ShopRow[] {
     // the jolly hat (#1677): bought in snowflakes, worn from then on, all year
     { kind: 'misc', name: 'JOLLY HAT', key: '', price: SNOW_HAT_PRICE, snow: true, hat: EVENT_HAT, count: 1,
       desc: 'A JOLLY HAT FOR FESTIVE HEADS' },
+    // the jolly gift box (#1783): opened on the spot into a random scroll
+    { kind: 'misc', name: 'JOLLY GIFT BOX', key: '', price: GIFT_PRICE, snow: true, gift: true,
+      desc: 'OPENS INTO A RANDOM SCROLL' },
     food,
   ];
   return [...pots, food];
@@ -583,6 +588,15 @@ export function buy(row: ShopRow): boolean {
     setMyLook({ ...myLook(), hat: row.hat });
     unlockHat(row.hat);
     sfx.coin();
+    return true;
+  }
+  // the jolly gift box (#1783): it opens at once, its scroll going straight
+  // into your scroll stacks; with no room for it, nothing is paid
+  if (row.gift) {
+    const { line, tier } = giftScroll();
+    if (!addScroll(line, tier)) return false;
+    wallet.snow -= row.price;
+    feedMsg(`+${scrollLabel(line, tier)}`, { col: FEED_ITEM });
     return true;
   }
   // pet food (#1709): into the bag's food stack, the same trade the keeper makes
@@ -729,7 +743,7 @@ export function qtyMax(row: ShopRow): number {
     return item?.what === 'potion' || item?.what === 'food' || item?.what === 'trophy'
       ? Math.min(99, row.count ?? 1) : 1;
   }
-  return Math.min(99, Math.floor(wallet.coins / row.price));
+  return Math.min(99, Math.floor((row.snow ? wallet.snow : wallet.coins) / row.price));
 }
 
 /** Z on a row opens its quantity dialog (#1516): the two-digit count starts

@@ -18,6 +18,7 @@ import { panelGrid } from './hudart';
 import { miscGrid } from './miscart';
 import { chestGrid } from './chestart';
 import { petBowlGrid, petFoodGrid } from './petfoodart';
+import { giftGrid } from './giftart';
 import { TROPHIES, trophyGrid } from './trophyart';
 import { GEAR_ART, gearGrid } from './gearart';
 import type { DecorKind } from './types';
@@ -47,6 +48,7 @@ import type { DecorKind } from './types';
      scroll/<line>/<tier>     the scrolls' icons (scrollart.ts)
      misc/bag                 the generic misc loot icon (miscart.ts)
      misc/petfood             the pet food icon (petfoodart.ts)
+     misc/gift                Santa's jolly gift box (giftart.ts)
      misc/petbowl             the food bowl at the pet keeper's stall
      trophy/<name>            each mob drop's own icon (trophyart.ts)
      gear/<kind>/<name>       each gear tier's own icon (gearart.ts)
@@ -87,6 +89,7 @@ export const ART_GEN: Record<string, () => Grid> = {
   'chest/closed': () => chestGrid(false),
   'chest/open': () => chestGrid(true),
   'misc/petfood': petFoodGrid,
+  'misc/gift': giftGrid,
   'misc/petbowl': petBowlGrid,
   ...Object.fromEntries(Object.keys(TROPHIES).map((n) => [`trophy/${n}`, () => trophyGrid(n)])),
   ...Object.fromEntries((['weapon', 'armor'] as const).flatMap((k) =>

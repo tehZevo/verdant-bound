@@ -4,7 +4,8 @@
    the year. While it runs:
    - a portal in Mossgate Village leads to Jollyville, a small festive stop
      whose Santa keeps a regular shop that also sells the event's weapons
-     (the Jolly Repeaters and the Candy Canes, #1782) and a jolly hat (#1677);
+     (the Jolly Repeaters and the Candy Canes, #1782), a jolly hat (#1677)
+     and a jolly gift box that opens into a random scroll (#1783);
    - every enemy drops a snowflake one time in three, the event's currency
      (the weapons and the hat are priced in them); run-scoped like gold;
    - three enemies wear a festive look (XMAS_LOOKS): the same enemy
@@ -12,6 +13,9 @@
      its Christmas stand-in.
    Open the page with ?xmas=1 (or ?xmas=0) to force it on (or off).
    ============================================================ */
+
+import { SCROLL_LINES, SCROLL_TIER_LIST, SCROLL_TIERS } from './config';
+import type { ScrollLine, ScrollTier } from './types';
 
 const forced = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('xmas') : null;
 
@@ -31,6 +35,19 @@ export const SNOW_RATE = 1 / 3;
 /** The jolly hat's price, in snowflakes (#1677): Santa's shop sells it beside
  *  the event's weapons, and once bought it is worn for nothing all year. */
 export const SNOW_HAT_PRICE = 100;
+
+/** The jolly gift box (#1783), in snowflakes: Santa's shop sells it, and it
+ *  opens on the spot into one random scroll. */
+export const GIFT_PRICE = 20;
+/** The scroll tiers a gift box can hold: the ones the blacksmith sells (not the dark ones). */
+export const GIFT_TIERS = SCROLL_TIER_LIST.filter((t) => !SCROLL_TIERS[t].dark);
+
+/** What a gift box opens into: any scroll line, at any of its tiers, all
+ *  equally likely. */
+export function giftScroll(): { line: ScrollLine; tier: ScrollTier } {
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)];
+  return { line: pick(SCROLL_LINES), tier: pick(GIFT_TIERS) };
+}
 
 /** A piece of event gear: off the ladder, kept by name in a save. */
 export interface EventGear { kind: 'weapon' | 'armor'; name: string; lvl: number; watt: number }
