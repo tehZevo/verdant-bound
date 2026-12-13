@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, dummy, memoryStorage, step, tap } from './helpers';
-import { christmasOn, mobLook, SNOWFLAKE, SNOW_PRICE, xmas } from '../src/event';
+import { christmasOn, mobLook, SNOWFLAKE, SNOW_PRICES, xmas } from '../src/event';
 import { buy, resetWallet, shop, shopStock, wallet } from '../src/economy';
-import { gear, gearDrops, takeGear } from '../src/gear';
+import { gear, gearDrops, gearFor, takeGear, weaponWatt, type GearItem } from '../src/gear';
 import { inventory } from '../src/inventory';
 import { killMob } from '../src/combat';
 import { clearSave, load, save } from '../src/save';
@@ -190,59 +190,73 @@ describe('the Christmas event (#1580)', () => {
     });
     const gearRows = () => shopStock().filter((r) => r.item);
     const canes = () => shopStock().find((r) => r.name === 'Candy Canes')!;
+    const jolly = () => shopStock().find((r) => r.name === 'Jolly Repeaters')!;
+    const CANES_PRICE = SNOW_PRICES['Candy Canes'];
 
     it('still sells potions', () => {
       expect(shopStock().some((r) => r.kind === 'hp')).toBe(true);
     });
 
-    it('sells one piece of gear', () => {
-      expect(gearRows().length).toBe(1);
+    it('sells the two event weapons, the Jolly Repeaters first (#1782)', () => {
+      expect(gearRows().map((r) => r.name)).toEqual(['Jolly Repeaters', 'Candy Canes']);
     });
 
-    it('that piece is the Candy Canes', () => {
-      expect(gearRows()[0].name).toBe('Candy Canes');
+    it('the Jolly Repeaters are a Lv.60 weapon', () => {
+      expect(jolly().item?.lvl).toBe(60);
     });
 
-    it('the Candy Canes are a Lv.60 weapon', () => {
-      expect(canes().item?.lvl).toBe(60);
+    it('the Jolly Repeaters cost 50 snowflakes', () => {
+      expect(jolly().price).toBe(50);
+    });
+
+    it('the Candy Canes are a Lv.30 weapon (#1782)', () => {
+      expect(canes().item?.lvl).toBe(30);
     });
 
     it('the Candy Canes cost snowflakes', () => {
       expect(canes().snow).toBe(true);
     });
 
-    it('the Candy Canes cost 50 of them', () => {
-      expect(canes().price).toBe(50); // #1677: cut from 100
+    it('the Candy Canes cost 30 of them (#1782)', () => {
+      expect(canes().price).toBe(30);
+    });
+
+    it('the Candy Canes carry 2 watt over the Lv.30 Needleworks', () => {
+      expect(weaponWatt(canes().item as GearItem)).toBeCloseTo(weaponWatt(gearFor('weapon', 30)) + 2, 9);
+    });
+
+    it('the Jolly Repeaters carry 2 watt over the Lv.60 Auroras', () => {
+      expect(weaponWatt(jolly().item as GearItem)).toBeCloseTo(weaponWatt(gearFor('weapon', 60)) + 2, 9);
     });
 
     it('you can\'t buy them short of snowflakes', () => {
-      wallet.snow = SNOW_PRICE - 1;
+      wallet.snow = CANES_PRICE - 1;
       wallet.coins = 1e6;
       expect(buy(canes())).toBe(false);
     });
 
     it('buying them takes the snowflakes', () => {
-      wallet.snow = SNOW_PRICE + 5;
+      wallet.snow = CANES_PRICE + 5;
       buy(canes());
       expect(wallet.snow).toBe(5);
     });
 
     it('buying them leaves the coins alone', () => {
-      wallet.snow = SNOW_PRICE;
+      wallet.snow = CANES_PRICE;
       wallet.coins = 300;
       buy(canes());
       expect(wallet.coins).toBe(300);
     });
 
     it('bought, they go in the bag', () => {
-      wallet.snow = SNOW_PRICE;
+      wallet.snow = CANES_PRICE;
       buy(canes());
       expect(inventory.some((i) => i.what === 'gear' && i.gear.name === 'Candy Canes')).toBe(true);
     });
 
     it('a regular shop still sells its own tier', () => {
       gotoPlace({ town: 'mossgate' });
-      expect(shopStock().some((r) => r.name === 'Candy Canes')).toBe(false);
+      expect(shopStock().some((r) => r.snow && r.item)).toBe(false);
     });
   });
 
@@ -309,11 +323,30 @@ describe('the Christmas event (#1580)', () => {
     });
 
     it('keeps the Candy Canes you wear by name', () => {
-      gear.weapon = { kind: 'weapon', name: 'Candy Canes', lvl: 60 };
+      gear.weapon = { kind: 'weapon', name: 'Candy Canes', lvl: 30, watt: 2 };
       save();
       gear.weapon = null;
       load();
       expect(gear.weapon?.name).toBe('Candy Canes');
+    });
+
+    it('keeps an event weapon\'s watt bonus', () => {
+      gear.weapon = { kind: 'weapon', name: 'Jolly Repeaters', lvl: 60, watt: 2 };
+      save();
+      gear.weapon = null;
+      load();
+      expect(gear.weapon?.watt).toBe(2);
+    });
+
+    it('a v12 save\'s Lv.60 Candy Canes load as the Jolly Repeaters (#1782)', () => {
+      save();
+      const old = JSON.parse(localStorage.getItem('archer-game:save')!);
+      old.v = 12;
+      old.gear.weapon = { kind: 'weapon', name: 'Candy Canes', lvl: 60 };
+      localStorage.setItem('archer-game:save', JSON.stringify(old));
+      gear.weapon = null;
+      load();
+      expect(gear.weapon?.name).toBe('Jolly Repeaters');
     });
   });
 

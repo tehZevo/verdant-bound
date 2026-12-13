@@ -4,7 +4,7 @@
    shape (layered.ts, level and 45°) in the tier's own colours, plus a
    few accent pixels that echo its icon (gearart.ts) - a brass crank, a
    gold inlay, thorns, leaves, a spark. Keyed by the weapon's name
-   (gear.ts GEAR_LADDER, plus the Christmas Candy Canes).
+   (gear.ts GEAR_LADDER, plus the Christmas Candy Canes and Jolly Repeaters).
 
    Letters: k stock, K its shadow, q its outline; g the prod, z its dark
    edge; x the string. Marks paint single pixels over the sprite, in
@@ -116,11 +116,18 @@ export const HELD_XBOW: Record<string, HeldTier> = {
     level: [[5, 4, 'd'], [6, 4, 'a'], [7, 4, 'd'], [8, 4, 'a'], [9, 4, 'd'], [10, 4, 'a']],
     d45: [[5, 5, 'a'], [6, 6, 'd'], [7, 7, 'a'], [8, 8, 'd']],
   },
-  // Lv.60, the Christmas event's (#1580): a striped candy cane
+  // Lv.30, the Christmas event's (#1580, #1782): a striped candy cane
   'Candy Canes': {
     pal: pal('#f2cfc8', '#d8a8a0', '#6a1a20', '#e02a34', '#901820', { x: '#ffffff', a: '#e02a34' }),
     level: [[6, 4, 'a'], [8, 4, 'a'], [10, 4, 'a'], [5, 5, 'a'], [7, 5, 'a'], [9, 5, 'a']],
     d45: [[5, 5, 'a'], [7, 7, 'a'], [4, 5, 'a'], [6, 7, 'a']],
+  },
+  // Lv.60, the Christmas event's (#1782): a repeater wound in Christmas
+  // lights, red, gold and green bulbs on a dark wire along the stock
+  'Jolly Repeaters': {
+    pal: pal('#c8944a', '#8a5f2a', '#3a2414', '#c8ccd8', '#6a7084', { v: '#1e4a2a', r: '#ff4a4a', y: '#ffd84a', e: '#5aff7a' }),
+    level: [[2, 4, 'r'], [3, 5, 'v'], [4, 5, 'v'], [5, 4, 'y'], [6, 5, 'v'], [7, 5, 'v'], [8, 4, 'e'], [9, 5, 'v'], [10, 5, 'v'], [11, 4, 'r']],
+    d45: [[2, 2, 'r'], [2, 3, 'v'], [3, 4, 'v'], [4, 4, 'y'], [4, 5, 'v'], [5, 6, 'v'], [6, 6, 'e'], [6, 7, 'v'], [7, 8, 'r']],
   },
   // Lv.65: dusk-blue wood, a dawn-warm prod with the sun at its heart
   'Horizons': {

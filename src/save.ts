@@ -1,6 +1,6 @@
 import { cheer, loadCheer } from './cheer';
 import { resetWallet, START_POTIONS, wallet } from './economy';
-import { EVENT_GEAR } from './event';
+import { EVENT_GEAR, JOLLY_REPEATERS } from './event';
 import { cleanPlace, lastTown, START, START_TOWN, type Place } from './world';
 import { loadQuests, quests } from './quests';
 import type { Quest } from './quests';
@@ -26,7 +26,7 @@ import type { ScrollLine, ScrollTier, SkillKey } from './types';
    ============================================================ */
 
 const KEY = 'archer-game:save';
-const VERSION = 12; // 6: the bag is a 30-slot grid; 7: SPI and LUK merge into WIS; 8: potions are one of four tiers; 9: the 1-60 is six ten-level paths; 10: the 1-60 is twelve five-level areas; 11: gear carries its applied scrolls (#1500); 12: the stats and status scroll lines split, the 10% tier is 30% (#1776)
+const VERSION = 13; // 6: the bag is a 30-slot grid; 7: SPI and LUK merge into WIS; 8: potions are one of four tiers; 9: the 1-60 is six ten-level paths; 10: the 1-60 is twelve five-level areas; 11: gear carries its applied scrolls (#1500); 12: the stats and status scroll lines split, the 10% tier is 30% (#1776); 13: the Lv.60 Candy Canes are the Jolly Repeaters (#1782)
 export const SAVE_EVERY = 5; // s between autosaves
 
 export interface SaveData {
@@ -175,6 +175,15 @@ function renameScrolls(d: SaveData): void {
   }
 }
 
+/** v13 (#1782) moved the Candy Canes down to Lv.30 and made the Jolly
+ *  Repeaters the Lv.60 event weapon: Candy Canes bought as the Lv.60 pair
+ *  become the Jolly Repeaters, scrolls and all, worn or in the bag. */
+function renameCanes(d: SaveData): void {
+  const fix = (g: GearItem | null | undefined): void => { if (g?.name === 'Candy Canes') g.name = JOLLY_REPEATERS.name; };
+  fix(d.gear?.weapon);
+  for (const i of d.inv ?? []) if (i?.what === 'gear') fix(i.gear);
+}
+
 /** Bring a save written by an older VERSION up to the current shape, so a
  *  format change keeps your run instead of resetting it. Each bump adds a
  *  case here; the fields every version shares (level, exp, ranks) pass
@@ -209,6 +218,7 @@ export function migrate(d: SaveData): SaveData {
   if (v < 7 && d.stats && d.stats.wis === undefined)
     d.stats.wis = Math.max(d.stats.spi ?? 0, d.stats.luk ?? 0);
   if (v < 12) renameScrolls(d);
+  if (v < 13) renameCanes(d);
   d.v = VERSION;
   return d;
 }
