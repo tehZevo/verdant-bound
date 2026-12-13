@@ -17,7 +17,7 @@ import type { Npc } from './types';
 import { art } from './artsheets';
 import { benchHere, chair } from './chairs';
 import { DECOR_SIZE } from './towndecor';
-import { npcFrame, sageFor, sageName } from './npcart';
+import { npcFace, npcFrame, sageFor, sageName, type NpcLook } from './npcart';
 import { advanceLabel, hereSage } from './sage';
 import { clamp } from './util';
 
@@ -107,11 +107,17 @@ export function drawNpcs(): void {
 }
 
 /** Town NPCs' bodies (see npcart.ts): idling, and waving at you when you can
- *  talk to them; the quest board just stands there. Their names are a pass of
- *  their own over the rigging (see drawNpcLabels, #1526). */
+ *  talk to them, each facing their own way (#1762); the quest board just
+ *  stands there. Their names are a pass of their own over the rigging (see
+ *  drawNpcLabels, #1526). */
 function drawNpc(n: Npc, near: boolean): void {
   const sprite = npcSprite(n, near);
-  ctx.drawImage(sprite, Math.round(n.x - sprite.width / 2), Math.round(n.y - sprite.height + 1));
+  const face = n.kind === 'board' ? 1 : npcFace(npcLook(n));
+  ctx.save();
+  ctx.translate(Math.round(n.x), Math.round(n.y) + 1);
+  ctx.scale(face, 1);
+  ctx.drawImage(sprite, -sprite.width / 2, -sprite.height);
+  ctx.restore();
   if (n.kind === 'pets') drawBowl(n);
 }
 
@@ -145,9 +151,13 @@ export function nameLines(name: string): string[] {
 /** A town NPC's sprite: idling, or waving when you can talk to them; the
  *  quest board just stands there. */
 function npcSprite(n: Npc, near: boolean): ReturnType<typeof art> {
-  const look = n.look ?? (n.kind === 'sage' ? sageFor(hereSage()!) : n.kind);
   return n.kind === 'board' ? art('npc/board')
-    : art(`npc/${look}/${npcFrame(game.time, near, (n.x * 0.37) % 4)}`); // the world's clock (#1615)
+    : art(`npc/${npcLook(n)}/${npcFrame(game.time, near, (n.x * 0.37) % 4)}`); // the world's clock (#1615)
+}
+
+/** A town NPC's look: its own, else its kind's (a sage's by the job on offer). */
+function npcLook(n: Npc): NpcLook {
+  return n.look ?? (n.kind === 'sage' ? sageFor(hereSage()!) : n.kind as Exclude<Npc['kind'], 'sage' | 'board'>);
 }
 
 /** The pet keeper's food bowl (#1130), on the ground by their left foot (the
