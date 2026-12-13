@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arena, BEE, climb, dummy, ground, release, step } from './helpers';
 import { BAR_SHOW, damage, DYING_MAX, killMob, NUM_GAP, STUN_MIN } from '../src/combat';
-import { AREA_MOB_CAP, AREA_MOBS, ELITE, MOB_BODIES, MOB_BY_NAME, MOB_TIERS, MOB_TYPES, NIGHT_TABLES, P } from '../src/config';
+import { AREA_MOB_CAP, AREA_MOBS, ELITE, MOB_ATK, MOB_BODIES, MOB_BY_NAME, MOB_TIERS, MOB_TYPES, NIGHT_TABLES, P } from '../src/config';
+import { mobShots, sporeClouds } from '../src/mobattack';
+import { hasStatus } from '../src/status';
 import { drops } from '../src/economy';
 import { DRAWN, hasMobArt, paintsIdle, paintsJump } from '../src/mobart';
 import { areaMobs, floorMobs } from '../src/floor';
@@ -862,5 +864,146 @@ describe('size tiers (#1292)', () => {
     for (const t of MOB_TYPES) {
       expect(t.tier, t.n).toBeDefined();
     }
+  });
+});
+
+describe('real attacks (#889)', () => {
+  /** An enemy of kind `name`, chasing you from `dx` px away, fully faded in. */
+  function attacker(name: string, dx: number): Mob {
+    arena(1, 200);
+    spawnMob({ x: player.x + dx, y: ground().y, types: [name] } as never, MOB_BY_NAME[name]);
+    const m = game.mobs[game.mobs.length - 1];
+    m.fadeIn = 0;
+    m.aggro = true;
+    m.hp = 1e6;
+    m.hpMax = 1e6;
+    player.invuln = 0; // the arena makes you untouchable; these tests want you hit
+    return m;
+  }
+  /** Run the game for `seconds`. */
+  const wait = (seconds: number): void => step(Math.ceil(seconds / P.STEP));
+  /** Its wind-up is over this step: the strike comes next. */
+  function aboutToStrike(m: Mob): void {
+    m.atk = { beat: 0, t: P.STEP / 2 };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    game.mobs.length = 0;
+    mobShots.length = 0;
+    sporeClouds.length = 0;
+  });
+
+  it('the roster: eight enemies have a real attack', () => {
+    const named = MOB_TYPES.filter((t) => t.attack).map((t) => t.n).sort();
+    expect(named).toEqual(['Bee', 'Crystal Golem', 'Goooat', 'Poison Frog', 'Raaaam', 'Ruin Guardian', 'Toadstool', 'Windup Soldier']);
+  });
+
+  it('every enemy with an attack has its wind-up, strike and recovery frames', () => {
+    const missing = MOB_TYPES.filter((t) => t.attack && mobAnim(t.n)?.attack?.length !== 3).map((t) => t.n);
+    expect(missing).toEqual([]);
+  });
+
+  it('a chasing Bee in reach winds up first', () => {
+    const m = attacker('Bee', 60);
+    step(1);
+    expect(m.atk?.beat).toBe(0);
+  });
+
+  it('an enemy without an attack just chases', () => {
+    const m = attacker('Rabbit', 30);
+    step(1);
+    expect(m.atk).toBeUndefined();
+  });
+
+  it('after its wind-up, the Bee\'s sting flies off toward you', () => {
+    const m = attacker('Bee', 60);
+    step(1);
+    wait(MOB_ATK.sting.wind);
+    expect(mobShots.length).toBe(1);
+    expect(Math.sign(mobShots[0].vx)).toBe(Math.sign(player.x - m.x));
+  });
+
+  it('the sting hurts you when it reaches you', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99); // no miss
+    attacker('Bee', 60);
+    const hp = player.hp;
+    wait(MOB_ATK.sting.wind + 0.5);
+    expect(player.hp).toBeLessThan(hp);
+  });
+
+  it('moving out of its way dodges the sting', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const m = attacker('Bee', 60);
+    aboutToStrike(m);
+    step(1);
+    const hp = player.hp;
+    player.x -= 400; // well out of its line
+    wait(1.5);
+    expect(player.hp).toBe(hp);
+    expect(mobShots.length).toBe(0);
+  });
+
+  it('a hit during the wind-up breaks the attack off', () => {
+    const m = attacker('Bee', 60);
+    step(1);
+    m.hurt = 0.3;
+    step(1);
+    expect(m.atk).toBeUndefined();
+    expect(m.atkWait).toBeGreaterThan(0);
+  });
+
+  it('after an attack it waits out its cooldown before the next', () => {
+    const m = attacker('Ruin Guardian', 30);
+    step(1);
+    const def = MOB_ATK.slam;
+    wait(def.wind + def.strike + def.recover + 0.05);
+    expect(m.atk).toBeUndefined();
+    expect(m.atkWait).toBeGreaterThan(def.cd - 0.2);
+  });
+
+  it('a slam hits you standing on the ground beside it', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const m = attacker('Ruin Guardian', 30);
+    aboutToStrike(m);
+    const hp = player.hp;
+    step(1);
+    expect(player.hp).toBeLessThan(hp);
+  });
+
+  it('jumping over a slam dodges it', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const m = attacker('Ruin Guardian', 30);
+    aboutToStrike(m);
+    player.onGround = false;
+    player.y -= 3 * 16;
+    player.vy = -200;
+    const hp = player.hp;
+    step(1);
+    expect(player.hp).toBe(hp);
+  });
+
+  it('a Goooat\'s butt drives it forward at you', () => {
+    const m = attacker('Goooat', 70);
+    aboutToStrike(m);
+    step(1);
+    expect(m.vx).toBeCloseTo(-m.spd * MOB_ATK.butt.speed!, 6);
+  });
+
+  it('a Toadstool\'s spores linger round it and poison you while you stand in them', () => {
+    const m = attacker('Toadstool', 20);
+    aboutToStrike(m);
+    step(2);
+    expect(sporeClouds.length).toBe(1);
+    expect(hasStatus(player, 'poison')).toBe(true);
+  });
+
+  it('the spore cloud fades away after a while', () => {
+    const m = attacker('Toadstool', 20);
+    aboutToStrike(m);
+    step(1);
+    m.atkWait = 99; // no second cloud
+    wait(MOB_ATK.spores.life! + 0.1);
+    expect(sporeClouds.length).toBe(0);
   });
 });

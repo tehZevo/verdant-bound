@@ -65,7 +65,8 @@ export interface BossState {
 }
 
 /** Shockwaves on the ground (drawn by render; they fade over QUAKE_T). */
-export const quakes: { x: number; y: number; t: number }[] = [];
+/** ...a boss's reaches BOSS.QUAKE_R either side; an enemy's slam, its own `r` (#889). */
+export const quakes: { x: number; y: number; t: number; r?: number }[] = [];
 export const QUAKE_T = 0.45;
 
 /** The enemy an area's boss is based on: its strongest walker (fliers if

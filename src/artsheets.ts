@@ -18,6 +18,7 @@ import { panelGrid } from './hudart';
 import { miscGrid } from './miscart';
 import { chestGrid } from './chestart';
 import { petBowlGrid, petFoodGrid } from './petfoodart';
+import { SPIT_FRAMES, SPORE_FRAMES, spitGrid, sporesGrid, stingGrid } from './mobshotart';
 import { giftGrid } from './giftart';
 import { TROPHIES, trophyGrid } from './trophyart';
 import { GEAR_ART, gearGrid } from './gearart';
@@ -49,6 +50,9 @@ import type { DecorKind } from './types';
      scroll/<line>/<tier>     the scrolls' icons (scrollart.ts)
      misc/bag                 the generic misc loot icon (miscart.ts)
      misc/petfood             the pet food icon (petfoodart.ts)
+     mobshot/sting            the Bee's sting in flight (mobshotart.ts, #889)
+     mobshot/spit/<frame>     the Poison Frog's glob of spit
+     mobshot/spores/<frame>   a puff of the Toadstool's spore cloud
      misc/gift                Santa's jolly gift box (giftart.ts)
      misc/petbowl             the food bowl at the pet keeper's stall
      trophy/<name>            each mob drop's own icon (trophyart.ts)
@@ -91,6 +95,9 @@ export const ART_GEN: Record<string, () => Grid> = {
   'chest/closed': () => chestGrid(false),
   'chest/open': () => chestGrid(true),
   'misc/petfood': petFoodGrid,
+  'mobshot/sting': stingGrid,
+  ...Object.fromEntries(Array.from({ length: SPIT_FRAMES }, (_, f) => [`mobshot/spit/${f}`, () => spitGrid(f)])),
+  ...Object.fromEntries(Array.from({ length: SPORE_FRAMES }, (_, f) => [`mobshot/spores/${f}`, () => sporesGrid(f)])),
   'misc/gift': giftGrid,
   'misc/petbowl': petBowlGrid,
   ...Object.fromEntries(Object.keys(TROPHIES).map((n) => [`trophy/${n}`, () => trophyGrid(n)])),

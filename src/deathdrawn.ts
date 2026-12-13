@@ -180,7 +180,7 @@ function hermitDeath(L: Look): DeathPainter {
 function dollDeath(L: Look): DeathPainter {
   return (p, t) => {
     const hurt = t < 0.2, limp = t < 0.2 ? 0 : seg(t, 0.2, 0.55);
-    ringed(p, L.w, L.h, (q) => doll(q, { walk: -1, hurt, idle: -1, air: false }, L, limp));
+    ringed(p, L.w, L.h, (q) => doll(q, { walk: -1, hurt, idle: -1, air: false, atk: -1 }, L, limp));
   };
 }
 

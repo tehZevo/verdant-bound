@@ -30,6 +30,7 @@ import { windowInput } from './windows';
 import { openConfirm } from './confirm';
 import { openChest } from './chests';
 import { updateMobs } from './mobai';
+import { updateMobAttacks } from './mobattack';
 import { movePlayer } from './move';
 
 /**
@@ -206,6 +207,7 @@ function warp(p: Portal): void {
 /** Everything else on the floor, after the player has moved. */
 function tickWorld(dt: number): void {
   updateMobs(dt);
+  updateMobAttacks(dt);
   updateQuakes(dt);
   updateEconomy(dt); // coin piles fall and fade; X picks up, A/S drink
   updateCorpses(dt); // enemies dying their own ways

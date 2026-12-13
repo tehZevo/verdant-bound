@@ -1,7 +1,7 @@
 import { mobSize } from './mobart';
 import type { GearKind } from './gear';
 import type { PotionKind } from './inventory';
-import type { Fx, LootRates, MobType, Powder, ScrollLine, ScrollTier, SkillDef, SkillKey } from './types';
+import type { Fx, LootRates, MobAttack, MobType, Powder, ScrollLine, ScrollTier, SkillDef, SkillKey } from './types';
 
 /* ============================================================
    MOVEMENT ENGINE
@@ -357,7 +357,7 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Red Snail', lvl: 10, hp: 115, w: 15, h: 13, tier: 'S', dh: 1, body: 'round', spd: 44, dmg: 3.4, col: '#f07a5a', drops: ['Red Shell'] },
   // Sunny Meadows (the rabbit and bee, Lv.11-15)
   { n: 'Rabbit', lvl: 11, hp: 150, ...mobSize('Rabbit'), tier: 'S', body: 'round', spd: 95, dmg: 4.5, col: '#f4eee4', drops: ['Rabbit\'s Foot'], jump: true },
-  { n: 'Bee', lvl: 13, hp: 80, ...mobSize('Bee'), tier: 'S', body: 'wide', spd: 100, dmg: 2.4, col: '#f0c030', fly: true, drops: ['Bee Stinger'] },
+  { n: 'Bee', lvl: 13, hp: 80, ...mobSize('Bee'), tier: 'S', body: 'wide', spd: 100, dmg: 2.4, col: '#f0c030', fly: true, drops: ['Bee Stinger'], attack: 'sting' },
   { n: 'Brown Hare', lvl: 15, hp: 115, ...mobSize('Brown Hare'), tier: 'S', body: 'round', spd: 115, dmg: 3.4, col: '#a8784a', drops: ['Hare\'s Foot'], jump: true },
   // Echoing Caves (the crawlers and the bat, Lv.16-20)
   { n: 'Rock Crawler', lvl: 16, hp: 115, ...mobSize('Rock Crawler'), tier: 'S', body: 'wide', spd: 45, dmg: 3.4, col: '#6a6878', drops: ['Rock Shard'] },
@@ -376,20 +376,20 @@ export const MOB_TYPES: MobType[] = [
   // Misty Riverbank (the frogs and otter, Lv.21-25)
   { n: 'Frog', lvl: 21, hp: 115, ...mobSize('Frog'), tier: 'S', body: 'wide', spd: 80, dmg: 3.4, col: '#5aa84a', drops: ['Frog Leg'], jump: true },
   { n: 'Otter', lvl: 23, hp: 150, ...mobSize('Otter'), tier: 'S', body: 'wide', spd: 85, dmg: 4.5, col: '#8a5a34', drops: ['Otter Pelt'], jump: true },
-  { n: 'Poison Frog', lvl: 25, hp: 80, ...mobSize('Poison Frog'), tier: 'S', body: 'wide', spd: 85, dmg: 2.4, status: 'poison', col: '#3a6ae0', drops: ['Poison Gland'], jump: true },
+  { n: 'Poison Frog', lvl: 25, hp: 80, ...mobSize('Poison Frog'), tier: 'S', body: 'wide', spd: 85, dmg: 2.4, status: 'poison', col: '#3a6ae0', drops: ['Poison Gland'], jump: true, attack: 'spit' },
   // Craggy Mountains (the goats, Lv.26-30)
-  { n: 'Goooat', lvl: 26, hp: 115, ...mobSize('Goooat'), tier: 'M', dh: -4, body: 'wide', spd: 75, dmg: 3.4, col: '#e8e4dc', drops: ['Goooat Horn'], jump: true },
+  { n: 'Goooat', lvl: 26, hp: 115, ...mobSize('Goooat'), tier: 'M', dh: -4, body: 'wide', spd: 75, dmg: 3.4, col: '#e8e4dc', drops: ['Goooat Horn'], jump: true, attack: 'butt' },
   { n: 'Sheep', lvl: 28, hp: 120, ...mobSize('Sheep'), tier: 'M', dh: -4, body: 'wide', spd: 72, dmg: 3.6, col: '#f4f0e8', drops: ['Wooool'], jump: true },
-  { n: 'Raaaam', lvl: 30, hp: 125, ...mobSize('Raaaam'), tier: 'M', dh: -4, body: 'wide', spd: 68, dmg: 3.8, col: '#8a8478', drops: ['Raaaam Horn'], jump: true },
+  { n: 'Raaaam', lvl: 30, hp: 125, ...mobSize('Raaaam'), tier: 'M', dh: -4, body: 'wide', spd: 68, dmg: 3.8, col: '#8a8478', drops: ['Raaaam Horn'], jump: true, attack: 'butt' },
   // Parked for Phase 2 (#1023): the themes the straight 1-60 does not field
   { n: 'Slime', lvl: 26, hp: 115, ...mobSize('Slime'), tier: 'S', body: 'round', spd: 50, dmg: 3.4, status: 'poison', col: '#7ac04a', drops: ['Slime Goo'], jump: true },
   { n: 'Bog Slime', lvl: 30, hp: 150, ...mobSize('Bog Slime'), tier: 'S', body: 'round', spd: 42, dmg: 4.5, status: 'poison', col: '#7a5a8a', drops: ['Bog Goo'], jump: true },
   // Mushroom Grotto (the mushrooms, Lv.31-35)
   { n: 'Mushling', lvl: 31, hp: 115, ...mobSize('Mushling'), tier: 'S', body: 'round', spd: 55, dmg: 3.4, col: '#b4508a', drops: ['Mushroom Cap'] },
   { n: 'Spore Puff', lvl: 33, hp: 80, ...mobSize('Spore Puff'), tier: 'S', body: 'round', spd: 60, dmg: 2.4, status: 'poison', col: '#c8a8f0', fly: true, drops: ['Spore Dust'] },
-  { n: 'Toadstool', lvl: 35, hp: 150, ...mobSize('Toadstool'), tier: 'M', body: 'round', spd: 45, dmg: 4.5, status: 'poison', col: '#d83a3a', drops: ['Toadstool Cap'] },
+  { n: 'Toadstool', lvl: 35, hp: 150, ...mobSize('Toadstool'), tier: 'M', body: 'round', spd: 45, dmg: 4.5, status: 'poison', col: '#d83a3a', drops: ['Toadstool Cap'], attack: 'spores' },
   // Sunken Ruins (the ruins, Lv.36-40)
-  { n: 'Ruin Guardian', lvl: 36, hp: 125, ...mobSize('Ruin Guardian'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#5a7a7a', drops: ['Ruin Brick'] },
+  { n: 'Ruin Guardian', lvl: 36, hp: 125, ...mobSize('Ruin Guardian'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#5a7a7a', drops: ['Ruin Brick'], attack: 'slam' },
   { n: 'Ruin Sentinel', lvl: 40, hp: 150, ...mobSize('Ruin Sentinel'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#8a7a4a', drops: ['Sentinel Sigil'] },
   // The Hawk is shelved (#1647): Craggy Mountains was its only area and it is
   // the area's only flying mob. It stays in the registry — stats, drops and art
@@ -400,7 +400,7 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Dream Moth', lvl: 41, hp: 80, ...mobSize('Dream Moth'), tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#c8b0e8', fly: true, drops: ['Dream Dust'] },
   { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), tier: 'S', body: 'wide', spd: 125, dmg: 3.4, col: '#d8e4f0', drops: ['Spectral Pelt'], jump: true },
   // Crystal Caverns (the golems, Lv.46-50)
-  { n: 'Crystal Golem', lvl: 46, hp: 150, ...mobSize('Crystal Golem'), tier: 'M', body: 'golem', spd: 40, dmg: 4.5, status: 'chill', col: '#7a6ac8', drops: ['Crystal Shard'] },
+  { n: 'Crystal Golem', lvl: 46, hp: 150, ...mobSize('Crystal Golem'), tier: 'M', body: 'golem', spd: 40, dmg: 4.5, status: 'chill', col: '#7a6ac8', drops: ['Crystal Shard'], attack: 'slam' },
   { n: 'Quartz Golem', lvl: 50, hp: 115, ...mobSize('Quartz Golem'), tier: 'M', body: 'golem', spd: 50, dmg: 3.4, col: '#e8dce8', drops: ['Quartz Chunk'] },
   // Tide Pools (the jellies, Lv.51-55)
   { n: 'Jellyfish', lvl: 51, hp: 125, ...mobSize('Jellyfish'), tier: 'S', body: 'round', spd: 50, dmg: 3.8, col: '#e8a0d8', fly: true, drops: ['Jelly Stinger'] },
@@ -416,7 +416,7 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Void Blossom', lvl: 56, hp: 115, ...mobSize('Void Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 3.4, status: 'poison', col: '#8a4ad8', drops: ['Void Petal'] },
   { n: 'Thorn Blossom', lvl: 60, hp: 150, ...mobSize('Thorn Blossom'), tier: 'M', body: 'round', spd: 30, dmg: 4.5, col: '#d83a5a', drops: ['Thorn Branch'] },
   // Clockwork Spire (the clockwork, Lv.56-60)
-  { n: 'Windup Soldier', lvl: 56, hp: 115, ...mobSize('Windup Soldier'), tier: 'M', body: 'biped', spd: 70, dmg: 3.4, col: '#a83a3a', drops: ['Clockwork Cog'] },
+  { n: 'Windup Soldier', lvl: 56, hp: 115, ...mobSize('Windup Soldier'), tier: 'M', body: 'biped', spd: 70, dmg: 3.4, col: '#a83a3a', drops: ['Clockwork Cog'], attack: 'jab' },
   { n: 'Clockwork Bird', lvl: 58, hp: 80, ...mobSize('Clockwork Bird'), tier: 'S', body: 'bird', spd: 115, dmg: 2.4, col: '#a8803a', fly: true, drops: ['Windup Key'] },
   { n: 'Black Snail', lvl: 59, hp: 125, w: 15, h: 12, tier: 'S', body: 'round', spd: 40, dmg: 3.8, col: '#3a3a4e', drops: ['Black Shell'] },
   { n: 'Windup Captain', lvl: 60, hp: 150, ...mobSize('Windup Captain'), tier: 'M', body: 'biped', spd: 62, dmg: 4.5, status: 'burn', col: '#3a5aa8', drops: ['Brass Cog'] },
@@ -522,6 +522,34 @@ export const NIGHT_TABLES: Record<string, string[]> = {};
  *  its last hit; DPS divides by at least MIN_T s, so the first hit doesn't read
  *  as infinite; only combos of BEST_MIN s or more can set the BEST. */
 export const DUMMY_DPS = { GAP: 2, MIN_T: 1, BEST_MIN: 3 } as const;
+/** One kind of real attack (#889, mobattack.ts). It starts once the enemy is
+ *  chasing you and you are within `reach` px (side to side) of it, then runs
+ *  three beats: `wind` s of wind-up (the telegraph: it stops, shudders and
+ *  draws back), `strike` s of the strike, `recover` s of recovery; then `cd`
+ *  s before it can start again. `dmg` multiplies its touch damage. */
+export interface MobAttackDef {
+  reach: number; wind: number; strike: number; recover: number; cd: number; dmg: number;
+  /** a shot's speed (px/s), or a lunge's (a multiple of its walk speed) */
+  speed?: number;
+  /** a slam's reach either side along the ground, or a spore cloud's radius (px) */
+  r?: number;
+  /** how long a spore cloud lingers (s) */
+  life?: number;
+}
+export const MOB_ATK: Record<MobAttack, MobAttackDef> = {
+  /** the Bee: a sting shot at you, flying straight */
+  sting: { reach: 112, wind: 0.5, strike: 0.15, recover: 0.45, cd: 2.6, dmg: 1, speed: 140 },
+  /** the Poison Frog: a glob of spit along the ground, poisoning what it hits */
+  spit: { reach: 96, wind: 0.5, strike: 0.15, recover: 0.45, cd: 2.8, dmg: 1, speed: 120 },
+  /** the Toadstool: a cloud of spores puffed round it, poisoning whoever stands in it */
+  spores: { reach: 48, wind: 0.6, strike: 0.2, recover: 0.6, cd: 5, dmg: 0, r: 24, life: 3.5 },
+  /** the Goooat and Raaaam: rear back, then a short headlong charge */
+  butt: { reach: 72, wind: 0.6, strike: 0.35, recover: 0.5, cd: 3, dmg: 1.5, speed: 3 },
+  /** the Ruin Guardian and Crystal Golem: fists overhead, then down on the ground either side */
+  slam: { reach: 36, wind: 0.7, strike: 0.15, recover: 0.6, cd: 3.2, dmg: 1.5, r: 30 },
+  /** the Windup Soldier: it crouches, winding, then springs forward in a jab */
+  jab: { reach: 48, wind: 0.45, strike: 0.2, recover: 0.4, cd: 2.4, dmg: 1.4, speed: 3 },
+};
 export const ELITE = { CHANCE: 1 / 25, SCALE: 1, SPD: 1.2, HP: 5, DMG: 1.5, EXP: 5, COINS: 5 } as const; // rarer, tougher, quicker, richer: 1/25, the same size, 20% faster, 5x HP, 1.5x damage, 5x EXP, 5 piles (#1022)
 
 /* ---------------- invasions (#1578) ----------------

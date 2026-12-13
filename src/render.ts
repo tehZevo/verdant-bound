@@ -5,6 +5,7 @@ import { applySmoothing, ctx, present, surfaceSmooth } from './canvas';
 import { cameraPixel, game, playerNudgeX } from './state';
 import { drawDecorGlow, drawDecorLive, drawTopsLive, floorLayers } from './floorlayer';
 import { quakes } from './boss';
+import { mobShots, sporeClouds } from './mobattack';
 import { DAY_NIGHT_ON, drawDayNight } from './daynight';
 import { drawHUD } from './hud';
 import { drawChest, drawCoins, drawGearDrops, drawNpcLabels, drawNpcs } from './economydraw';
@@ -14,7 +15,7 @@ import { drawBackground, drawPortal, drawPortalLabel, tileset } from './drawworl
 import { dev } from './dev';
 import { drawBoxes } from './hitboxes';
 import { drawCorpse, drawDummyDps, drawFriends, drawGhosts, drawMob, drawMobBar, drawPlayer, drawPlayerDeath } from './drawentities';
-import { drawDmg, drawFx, drawQuake, drawShot, UNDER_FX } from './drawfx';
+import { drawDmg, drawFx, drawMobShot, drawQuake, drawShot, drawSporeCloud, UNDER_FX } from './drawfx';
 
 export function resize(): void {
   applySmoothing(settings.smoothing); // sizes the canvas to the level (see canvas.ts)
@@ -51,6 +52,8 @@ export function render(): void {
   game.floor.portals.forEach(drawPortalLabel); // over the foreground, so it reads
   game.mobs.forEach(drawMob); // in front of the platforms and rigging, like the archer: tile art never hides an enemy
   quakes.forEach(drawQuake);
+  sporeClouds.forEach(drawSporeCloud);
+  mobShots.forEach(drawMobShot);
   game.shots.forEach(drawShot);
   drawGhosts();
   ctx.save();

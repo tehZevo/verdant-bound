@@ -9,6 +9,7 @@ import { visitArea } from './achievements';
 import { discover } from './discovery';
 import { sfx } from './audio';
 import { rollChest } from './chests';
+import { clearMobAttacks } from './mobattack';
 import type {
   Banner, DmgNum, Fx, Mob, PauseMenu, Platform, MobType, Player, Shot, SkillKey, Spawn,
 } from './types';
@@ -345,6 +346,7 @@ export function gotoPlace(place: Place, from?: Place): void {
   game.fx.length = 0;
   game.timers.length = 0;
   game.dmgNums.length = 0;
+  clearMobAttacks();
   game.waveT = 0;
   // an invasion is this floor's: leaving ends it; entering a map sets the next
   // roll afresh, grace period and all (#1612)

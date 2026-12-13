@@ -40,6 +40,12 @@ export const IDLE_PLANS: readonly PlanKind[] = ['quad', 'bug', 'hopper', 'biped'
 /** The jump frame's index (rising and falling alike), and the plans that paint one. */
 export const JUMP = IDLE + IDLE_FRAMES;
 export const JUMP_PLANS: readonly PlanKind[] = ['hopper', 'quad'];
+/** The first attack frame's index, and how many: the wind-up, the strike and
+ *  the recovery (#889). Painted for every enemy, baked only for those with an
+ *  attack (MobType.attack). */
+export const ATK = JUMP + 1, ATK_FRAMES = 3;
+/** Which beat of its attack frame f0 is (0-2), or -1 if it isn't an attack frame. */
+const atkBeat = (f0: number): number => (f0 >= ATK ? f0 - ATK : -1);
 /** Does this enemy's sheet carry idle frames, and a jump frame? Its plan
  *  decides, or a bouncing blob (it hops like a hopper). */
 export const paintsIdle = (name: string): boolean => IDLE_PLANS.includes(MOB_ART[name].plan.kind) || !!MOB_ART[name].plan.feat.bounce;
@@ -247,16 +253,21 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
   // hurt: legs braced apart, head knocked back, arms flung up. Walking:
   // together, one stride, together, the other stride. Idle, feet together:
   // it glances back, blinks, then sinks a pixel on the out-breath.
-  const hurt = f0 === HURT, idle = idleBeat(f0), f = hurt || idle >= 0 ? 0 : [0, 1, 0, -1][f0];
-  const glance = idle === 1 ? -1 : 0, shut = idle === 2, sink = idle === 3 ? 1 : 0;
+  // Its attack (#889), by its kit: a cap puffs out spores (squashed down,
+  // then flung up); arms slam (raised overhead, then down at the ground); a
+  // key-wound soldier jabs (crouched, winding, then a fist thrown forward).
+  const hurt = f0 === HURT, atk = atkBeat(f0), idle = atk >= 0 ? -1 : idleBeat(f0), f = hurt || idle >= 0 || atk >= 0 ? 0 : [0, 1, 0, -1][f0];
+  const glance = idle === 1 ? -1 : 0, shut = idle === 2 || (atk === 0 && !!feat.cap);
+  const sink = idle === 3 ? 1 : atk === 0 ? 2 : atk > 0 ? 1 : 0;
   const { w, h } = L, legH = 4, tx = Math.floor(w * 0.2), tw = w - tx * 2, ty = Math.floor(h * 0.35) + sink;
   const spread = hurt ? 1 : 0;
   box(p, tx + 1 + f - spread, h - legH - 1, 3, legH + 1, L.d); box(p, tx + tw - 4 - f + spread, h - legH - 1, 3, legH + 1, L.d);
   if (feat.cap) {
     box(p, tx + 1, ty, tw - 2, h - legH - ty, L.l);
-    const cy = (hurt ? 1 : 0) + sink;
+    const cy = (hurt ? 1 : 0) + (atk === 1 ? 0 : sink);
     oval(p, 0, cy, w, ty + 3 - cy, L.c); p(3, 2 + sink, L.a, 2, 2); p(w - 7, 1 + spread + sink, L.a, 2, 2); p(Math.floor(w / 2), 3 + sink, L.a, 2, 1);
-    if (idle >= 0) { lookEye(p, tx + tw - 6 + glance, ty + 4, L, shut, 2); lookEye(p, tx + 3 + glance, ty + 4, L, shut, 2); }
+    if (atk === 1) for (const [sx, sy] of [[1, ty + 4], [w - 3, ty + 3], [2, ty + 7], [w - 2, ty + 7]]) p(sx, sy, L.l, 2, 2); // spores puffing from under its cap
+    if (idle >= 0 || shut) { lookEye(p, tx + tw - 6 + glance, ty + 4, L, shut, 2); lookEye(p, tx + 3 + glance, ty + 4, L, shut, 2); }
     else { eye(p, tx + tw - 6, ty + 4, L, hurt, 2); eye(p, tx + 3, ty + 4, L, hurt, 2); }
     if (hurt) p(tx + Math.floor(tw / 2) - 1, ty + 7, OUT, 2, 2);
     return;
@@ -266,6 +277,8 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
   p(tx + 1, h - legH - 3, L.d, tw - 2, 1); p(tx + Math.floor(tw / 2), h - legH - 3, L.a); // a belt and its buckle
   if (feat.arms) {
     if (hurt) { box(p, tx - 3, ty - 3, 3, 6, L.d); box(p, tx + tw, ty - 3, 3, 6, L.d); }
+    else if (atk === 0) { box(p, tx - 2, Math.max(0, ty - 8), 3, 8, L.d); box(p, tx + tw - 1, Math.max(0, ty - 8), 3, 8, L.d); } // raised overhead
+    else if (atk === 1) { box(p, tx - 3, h - legH - 4, 3, 6, L.d); box(p, tx + tw, h - legH - 4, 3, 6, L.d); } // down on the ground
     else { box(p, tx - 3, ty + 2 + f, 3, 6, L.d); box(p, tx + tw, ty + 2 - f + 1, 3, 6, L.d); }
   }
   const hw = Math.min(tw, 8), hx = tx + Math.floor((tw - hw) / 2) + 1 - spread;
@@ -274,7 +287,12 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
   else if (shut) p(hx + hw - 3, ty - 4 + (feat.helm ? 0 : 1), OUT, 2, 1);
   else p(hx + hw - 3 + glance, ty - 4, L.e, 2, feat.helm ? 1 : 2);
   if (feat.helm) { p(hx + 1, ty - 7, L.a, hw - 2, 1); p(hx + Math.floor(hw / 2) - 1, Math.max(0, ty - 8), L.a, 2, 1); } // its rim, and the crest's knob (if the box has room)
-  if (feat.key) { p(tx - 2, ty + 3, L.a, 2, 1); box(p, Math.max(0, tx - 4), ty + 1 + f, 3, 5, L.a); } // its key, over its arm in a narrow box
+  if (feat.key) {
+    // its key, over its arm in a narrow box (turned flat as it winds up for a jab)
+    if (atk === 0) { p(tx - 2, ty + 3, L.a, 2, 1); box(p, Math.max(0, tx - 4), ty + 2, 4, 3, L.a); }
+    else { p(tx - 2, ty + 3, L.a, 2, 1); box(p, Math.max(0, tx - 4), ty + 1 + f, 3, 5, L.a); }
+    if (atk === 1 && !feat.arms) { box(p, tx + tw - 1, ty + 3, w - tx - tw + 1, 4, L.d); p(w - 3, ty + 4, L.a, 2, 2); } // the jab: a fist thrown forward
+  }
   if (feat.crystal) { p(hx + 1, ty - 8, L.a, 2, 2); p(hx + hw - 3, ty - 8, L.a, 2, 2); p(tx + tw - 3, ty + 2, L.a, 2, 3); }
   if (feat.rocky) { p(tx + 3, ty + 3, L.d, 2, 1); p(tx + tw - 4, ty + 6, L.d, 2, 1); p(tx + 2, ty + 8, L.a, 2, 1); }
   if (feat.ears) { box(p, hx - 1, ty - 8, 3, 3, L.c); box(p, hx + hw - 2, ty - 8, 3, 3, L.c); p(hx, ty - 7, L.a); p(hx + hw - 1, ty - 7, L.a); }
@@ -410,7 +428,7 @@ const taper: Plan = plan('candle', { single: true }, (p, f0, L) => {
  *  outline round the whole silhouette (the empty pixels touching it, 4-way).
  *  It still names a body plan, which picks its idle, jump and death. */
 const species = (kind: PlanKind, feat: Feats, paint: (q: MobPaint, s: Pose, L: Look) => void): Plan => plan(kind, feat, (p, f0, L) => {
-  const s: Pose = { walk: f0 < FRAMES ? f0 : -1, hurt: f0 === HURT, idle: idleBeat(f0), air: f0 === JUMP };
+  const s: Pose = { walk: f0 < FRAMES ? f0 : -1, hurt: f0 === HURT, idle: f0 < ATK ? idleBeat(f0) : -1, air: f0 === JUMP, atk: atkBeat(f0) };
   ringed(p, L.w, L.h, (q) => paint(q, s, L));
 });
 /** A bird (#1519): a flier painted side on (mobcritters.ts bird), its beak
