@@ -7,7 +7,7 @@ import { SLOTS, addFood, foodCount, inventory } from '../src/inventory';
 import { buyFood, buyLicense, petBoostLevel, petBoostMult, chooseHat, choosePet, clearPets, FOOD_PRICE, nextStageXp, PET_STAGES, PET_XP, petEvolved, petStage, petXp, forgetPets, LICENSE_PRICE, FOOD_SECS, pet, PET, PET_KINDS, petCustoms, petOut, petSample, PET_CUSTOMS, petShop, petShopInput, petShopRows, RANGE_RADIUS, toggleCustom } from '../src/pets';
 import { clearPressed, setKey } from '../src/input';
 import { feed } from '../src/feed';
-import { isGround, PET_LIST, petGrid, petHatSpot, petWalkFps } from '../src/petart';
+import { isGround, PET_LIST, petGrid, petHatSpot, petSize, petWalkFps } from '../src/petart';
 import { damageModifiers, killMob } from '../src/combat';
 import { hurtPlayer } from '../src/boss';
 import { PET_HAT_PRICE } from '../src/pethatart';
@@ -272,6 +272,57 @@ describe('following you', () => {
     player.onGround = false;
     step(1);
     expect(gap()).toBeGreaterThan(PET.WARP);
+  });
+});
+
+describe('resting', () => {
+  beforeEach(() => {
+    pet.owned = ['goldfinch', 'sprite', 'fox'];
+  });
+
+  /** Call a pet, let it settle by you, then let it sit idle for `seconds` more,
+   *  skipping ahead to just before a minute of it. */
+  function idleFor(kind: 'goldfinch' | 'sprite' | 'fox', seconds: number): void {
+    choosePet(kind);
+    wait(1);
+    pet.still = PET.REST_AFTER - 1;
+    wait(seconds);
+  }
+
+  it('a pet idle for less than a minute is not resting yet', () => {
+    idleFor('fox', 0.5);
+    expect(pet.motion).toBe('idle');
+  });
+
+  it('the Fox Kit rests once it has been idle for a minute', () => {
+    idleFor('fox', 1.5);
+    expect(pet.motion).toBe('rest');
+  });
+
+  it('a resting pet wakes as soon as it has to move', () => {
+    idleFor('fox', 1.5);
+    shift(4 * TILE);
+    step(1);
+    expect(pet.motion).toBe('trot');
+  });
+
+  it('a bird lands to rest: it stands on the ground', () => {
+    idleFor('goldfinch', 2);
+    const bottom = pet.y + petSize('goldfinch').h / 2;
+    expect(pet.motion).toBe('rest');
+    expect(bottom).toBeCloseTo(ground().y, 0);
+  });
+
+  it('a floater dozes in the air, without landing', () => {
+    idleFor('sprite', 2);
+    const bottom = pet.y + petSize('sprite').h / 2;
+    expect(pet.motion).toBe('rest');
+    expect(bottom).toBeLessThan(ground().y - 1);
+  });
+
+  it('the room is told it is resting', () => {
+    idleFor('fox', 1.5);
+    expect(petSample()?.m).toBe(3);
   });
 });
 

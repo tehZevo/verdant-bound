@@ -13,10 +13,14 @@ import { CUSTOM_PRICE, FOOD_PRICE, LICENSE_PRICE, nextStageXp, PET_SHOP_ROWS, pe
 
 const GOLD = '#ffd166', HI = '#eaf2ff', DIM = '#8ea3c2', POOR = '#e07a8a', MINE = '#9be89b';
 
+/** How fast a resting pet's two frames turn over (frames/s): a drowsy blink. */
+const REST_FPS = 0.75;
+
 /** The pet's frame for this moment: a flyer's two frames flap (or bob) in
  *  turn; a ground pet trots (at its own frame rate) while it moves, holds its leap in the air, and
- *  sways its tail, slower, at rest. */
+ *  sways its tail, slower, standing. Any pet resting turns its rest over slowest. */
 function petFrameAt(kind: PetKind, t: number, motion: PetMotion, evo: boolean): { motion: PetMotion; frame: number } {
+  if (motion === 'rest') return { motion, frame: Math.floor(t * REST_FPS) % 2 };
   if (!isGround(kind)) return { motion: 'idle', frame: Math.floor(t * 8) % 2 };
   if (motion === 'trot') return { motion, frame: Math.floor(t * petWalkFps(kind, evo)) % PET_WALK_FRAMES };
   if (motion === 'jump') return { motion, frame: 0 };
@@ -28,6 +32,7 @@ function petKey(kind: PetKind, motion: PetMotion, frame: number, evo: boolean): 
   const at = evo ? `pet/${kind}/evo` : `pet/${kind}`;
   if (motion === 'trot') return `${at}/walk/${frame}`;
   if (motion === 'jump') return `${at}/jump`;
+  if (motion === 'rest') return `${at}/rest/${frame}`;
   return `${at}/${frame}`;
 }
 
