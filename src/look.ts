@@ -97,6 +97,10 @@ export const hatFits = (i: number, body: number): boolean => i === 0 || (HATS[i 
 /** Hat names, by look.hat (0: uncovered, no hat). */
 export const HAT_NAMES = ['UNCOVERED', ...HATS.map((h) => h.name)];
 
+/** The name of hat `h` for a body of `body`: slot 0 reads per body — she goes
+ *  UNCOVERED, he is simply NO HAT (#1788). */
+export const hatName = (h: number, body: number): string => (h === 0 && body === 1 ? 'NO HAT' : HAT_NAMES[h]);
+
 /** The scarf (look.hat): every new archer of hers starts in it (#1510). */
 export const SCARF_HAT = HATS.findIndex((h) => h.name === 'SCARF') + 1;
 
