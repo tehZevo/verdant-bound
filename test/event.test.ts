@@ -8,7 +8,8 @@ import { killMob } from '../src/combat';
 import { clearSave, load, save } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
 import { mobAnim } from '../src/sprites';
-import { floorOverlaps } from '../src/overlap';
+import { decorBox, floorOverlaps, overlaps, portalBox } from '../src/overlap';
+import { DECOR_SIZE } from '../src/towndecor';
 import { cleanPlace, mobLevel, placeKey } from '../src/world';
 import { warpRows } from '../src/warp';
 import { EVENT_HAT, HATS } from '../src/hatart';
@@ -62,6 +63,15 @@ describe('the Christmas event (#1580)', () => {
       xmas.force = true;
       gotoPlace({ town: 'mossgate' });
       expect(floorOverlaps(game.floor)).toEqual([]);
+    });
+
+    it('stands clear of every building and piece of town decor, the smithy included (#1778)', () => {
+      xmas.force = true;
+      gotoPlace({ town: 'mossgate' });
+      const touching = game.floor.decor!
+        .filter((d) => overlaps(portalBox(jollyPortal()!), decorBox({ ...d, ...DECOR_SIZE[d.kind] })))
+        .map((d) => d.kind);
+      expect(touching).toEqual([]);
     });
 
     it('is gone the rest of the year', () => {

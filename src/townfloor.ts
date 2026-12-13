@@ -5,7 +5,7 @@ import { eventTowns, pathsFrom, pathsInto, placeName, ROOM_NAMES, SAGE_ROOMS, sa
 import { DOOR_W } from './roomfloor';
 import type { Rng } from './rng';
 import { makeShape } from './floorshape';
-import { climbBox, npcBox, overlaps, portalBox } from './overlap';
+import { climbBox, decorBox, npcBox, overlaps, portalBox } from './overlap';
 import { BACK_DECOR, DECOR_SIZE } from './towndecor';
 import { GEN_H, groundSlab } from './floorframe';
 import type { Climbable, Decor, DecorKind, Floor, Npc, Platform, Portal } from './types';
@@ -449,7 +449,9 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   });
   // while an event runs, its town's portal stands along the ground after the
   // ways up (#1580): a blue pad, like a ward's gate
-  // (or the nearest spot left of there that is clear of everyone and everything)
+  // (or the nearest spot left of there that is clear of everyone and
+  // everything, buildings and benches included: #1778, it once parked
+  // against the smithy; in Mossgate it stands under the west deck)
   if (main && christmasOn()) {
     for (const t of eventTowns(town)) {
       const to: Place = { town: t.id };
@@ -457,7 +459,8 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
       const clear = (q: Portal): boolean =>
         !npcs.some((n) => overlaps(portalBox(q), npcBox(n)))
         && ![...ladders, ...ropes, dummyLadder].some((c) => overlaps(portalBox(q), climbBox(c)))
-        && ![...ups, ...gates].some((o) => overlaps(portalBox(q), portalBox(o)));
+        && ![...ups, ...gates].some((o) => overlaps(portalBox(q), portalBox(o)))
+        && !decor.some((d) => overlaps(portalBox(q), decorBox({ ...d, ...DECOR_SIZE[d.kind] })));
       let x = doorX(ups.length);
       while (x > T && !clear(at(x))) x -= 4;
       ups.push(at(x));

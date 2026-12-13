@@ -24,6 +24,10 @@ export const portalBox = (p: Pick<Portal, 'x' | 'y' | 'w' | 'h'>): Box =>
 export const npcBox = (n: Pick<Npc, 'x' | 'y'>): Box =>
   ({ x0: n.x - NPC_W / 2, x1: n.x + NPC_W / 2, y0: n.y - NPC_H, y1: n.y });
 
+/** A piece of town decor: its canvas, centred on x, its bottom edge on y. */
+export const decorBox = (d: { x: number; y: number; w: number; h: number }): Box =>
+  ({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: d.y - d.h, y1: d.y });
+
 /** A rope or ladder: a tile wide, from its top to its foot. */
 export const climbBox = (c: Climbable): Box =>
   ({ x0: c.x - TILE / 2, x1: c.x + TILE / 2, y0: c.y1, y1: c.y2 });
