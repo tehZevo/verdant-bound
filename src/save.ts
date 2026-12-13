@@ -13,7 +13,7 @@ import type { GearItem, GearKind } from './gear';import { runBonus } from './ach
 import { LEGACY_KEYS, POWDERS, SCROLL_LINES, SCROLL_TIER_LIST, SKILLS } from './config';
 import { game, player } from './state';
 import { expToNext, jobOf, MAX_LEVEL, recalcStats, STAT_KEYS, upgradesOf } from './progress';
-import type { SkillKey } from './types';
+import type { ScrollLine, ScrollTier, SkillKey } from './types';
 
 /* ============================================================
    SAVE / LOAD
@@ -26,7 +26,7 @@ import type { SkillKey } from './types';
    ============================================================ */
 
 const KEY = 'archer-game:save';
-const VERSION = 11; // 6: the bag is a 30-slot grid; 7: SPI and LUK merge into WIS; 8: potions are one of four tiers; 9: the 1-60 is six ten-level paths; 10: the 1-60 is twelve five-level areas; 11: gear carries its applied scrolls (#1500)
+const VERSION = 12; // 6: the bag is a 30-slot grid; 7: SPI and LUK merge into WIS; 8: potions are one of four tiers; 9: the 1-60 is six ten-level paths; 10: the 1-60 is twelve five-level areas; 11: gear carries its applied scrolls (#1500); 12: the stats and status scroll lines split, the 10% tier is 30% (#1776)
 export const SAVE_EVERY = 5; // s between autosaves
 
 export interface SaveData {
@@ -155,6 +155,26 @@ const int = (v: unknown, lo: number, hi: number, dflt: number): number => {
 };
 
 
+/** v12 (#1776) split the all-stats line into DEX/VIT/WIS and the status line
+ *  into burn/poison/chill, and made the 10% tier 30%. An old stats scroll
+ *  becomes a DEX one, an old status scroll a burn one, and a 10% scroll a 30%
+ *  one, in the bag and on every piece of gear. */
+const OLD_LINES: Record<string, ScrollLine> = { stats: 'dex', status: 'burn' };
+const OLD_TIERS: Record<string, ScrollTier> = { '10': '30' };
+function renameScrolls(d: SaveData): void {
+  const fix = (s: { line: ScrollLine; tier: ScrollTier }): void => {
+    s.line = OLD_LINES[s.line] ?? s.line;
+    s.tier = OLD_TIERS[s.tier] ?? s.tier;
+  };
+  const fixGear = (g: GearItem | null | undefined): void => g?.scrolls?.forEach(fix);
+  fixGear(d.gear?.weapon);
+  fixGear(d.gear?.armor);
+  for (const i of d.inv ?? []) {
+    if (i?.what === 'scroll') fix(i);
+    if (i?.what === 'gear') fixGear(i.gear);
+  }
+}
+
 /** Bring a save written by an older VERSION up to the current shape, so a
  *  format change keeps your run instead of resetting it. Each bump adds a
  *  case here; the fields every version shares (level, exp, ranks) pass
@@ -188,6 +208,7 @@ export function migrate(d: SaveData): SaveData {
   // v7 merges SPI and LUK into one WIS; an old save keeps its better investment
   if (v < 7 && d.stats && d.stats.wis === undefined)
     d.stats.wis = Math.max(d.stats.spi ?? 0, d.stats.luk ?? 0);
+  if (v < 12) renameScrolls(d);
   d.v = VERSION;
   return d;
 }

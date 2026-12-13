@@ -10,7 +10,7 @@ import { dropCoins, openDropSlots, closeDropSlots } from './economy';
 import { game, gainExp, gotoPlace, later, player } from './state';
 import { FEED_GAIN, feedMsg } from './feed';
 import { lastTown } from './world';
-import { fervorMax, gearStats, isLearned, passiveBonus } from './progress';
+import { fervorMax, gearStat, isLearned, passiveBonus } from './progress';
 import { BOSS, bossDown } from './boss';
 import { addCorpse } from './deaths';
 import { questKill } from './quests';
@@ -27,7 +27,7 @@ export const bubbleUp = (): boolean => isLearned('aqua-barrier') && game.player.
 /** Base 15% crit, raised 2% a point by WIS and 1% a stack by Fervor. */
 export const CRIT_PER_POINT = 0.02;
 const rawCrit = (stacks = game.player.fervor): number =>
-  0.15 + (game.player.stats.wis + gearStats()) * CRIT_PER_POINT + stacks * P.FERVOR_CRIT + wornScroll('crit');
+  0.15 + (game.player.stats.wis + gearStat('wis')) * CRIT_PER_POINT + stacks * P.FERVOR_CRIT + wornScroll('crit');
 export const critChance = (stacks?: number): number => Math.min(1, rawCrit(stacks));
 /** Crit chance past 100%: every 1% over turns into 1% more crit damage. */
 export const critOverflow = (stacks?: number): number => Math.max(0, rawCrit(stacks) - 1);
@@ -200,11 +200,10 @@ function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): boole
   // lifesteal scrolls heal you for a share of the damage you land (#1500)
   const ls = wornScroll('lifesteal');
   if (ls > 0) game.player.hp = Math.min(game.player.hpMax, game.player.hp + dmg * ls);
-  // a status scroll's proc: the hit may carry one of the elements at random
-  const proc = wornScroll('status');
-  if (proc > 0 && Math.random() < proc) {
-    const kinds = Object.keys(STATUS) as StatusKind[];
-    applyStatus(target, kinds[Math.floor(Math.random() * kinds.length)]);
+  // each status scroll line (#1776) is its own chance for the hit to carry that element
+  for (const kind of Object.keys(STATUS) as StatusKind[]) {
+    const proc = wornScroll(kind);
+    if (proc > 0 && Math.random() < proc) applyStatus(target, kind);
   }
   target.hp -= dmg;
   target.hitFlash = 0.14;

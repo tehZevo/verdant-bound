@@ -121,7 +121,7 @@ const stackOfTrophy = (name: string): TrophyStack | undefined =>
 /** How many of this trophy you carry. */
 export const trophyCount = (name: string): number => stackOfTrophy(name)?.count ?? 0;
 
-/** Take one trophy off its stack (the last takes the slot): melted at the
+/** Take one trophy off its stack (the last takes the slot): crushed at the
  *  blacksmith. False when you carry none. */
 export function takeTrophy(name: string): boolean {
   const stack = stackOfTrophy(name);
@@ -176,7 +176,7 @@ export function takeFood(): boolean {
 }
 
 /* Powders and scrolls (#821): stacks like the trophies, one slot per powder
-   and one per line and tier of scroll. The blacksmith (#1501) melts
+   and one per line and tier of scroll. The blacksmith (#1501) crushes
    trophies into powders and sells scrolls for them. */
 
 /** Add `n` to the stack `find` picks out, opening it with `open` when the bag
@@ -259,10 +259,14 @@ export const itemLabel = (i: Item): string =>
 
 const cap = (w: string): string => w[0].toUpperCase() + w.slice(1);
 
+/** The stat lines, named in capitals like the stats they raise. */
+const STAT_LINES: ScrollLine[] = ['dex', 'vit', 'wis'];
+
 /** A scroll's name: its line, then its chance (a dark one says so). */
 export function scrollLabel(line: ScrollLine, tier: ScrollTier): string {
   const dark = tier.startsWith('dark');
-  return `${dark ? 'Dark ' : ''}${cap(line)} Scroll ${dark ? tier.slice(4) : tier}%`;
+  const name = STAT_LINES.includes(line) ? line.toUpperCase() : cap(line);
+  return `${dark ? 'Dark ' : ''}${name} Scroll ${dark ? tier.slice(4) : tier}%`;
 }
 
 /** Drop the grid's contents (a new run). */

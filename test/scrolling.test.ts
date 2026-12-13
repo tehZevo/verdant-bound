@@ -1,7 +1,7 @@
 // Scrolls (#1500): the slots a piece holds, what applying one does to it,
 // how each line's bonus rides into combat, how they survive a save, and the
 // Esc menu's UPGRADE page that spends them; and the blacksmith (#1501) who
-// melts trophies into powder and sells the scrolls.
+// crushes trophies into powder and sells the scrolls.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, dummy, memoryStorage, step, tap } from './helpers';
 import { SCROLL_BONUS, SMITH } from '../src/config';
@@ -17,7 +17,7 @@ import { critChance, damage } from '../src/combat';
 import { game, gotoPlace, player } from '../src/state';
 import { TOWNS } from '../src/world';
 import { townPlanFor } from '../src/townfloor';
-import { buyScrolls, melt, openSmith, smith, smithGear, smithRows, smithStock } from '../src/blacksmith';
+import { buyScrolls, crush, openSmith, scrollCost, smith, smithGear, smithRows, smithStock } from '../src/blacksmith';
 import { gearPrice, wallet } from '../src/economy';
 import { inventory } from '../src/inventory';
 import { mobLevel } from '../src/world';
@@ -79,13 +79,13 @@ describe('applying a scroll', () => {
   });
 
   it('a risky scroll can burn away: the slot is spent, the bonus is not', () => {
-    rollsAre(0.5); // the 10% tier fails
+    rollsAre(0.5); // the 30% tier fails
     arena(10);
     clearGear();
     const w = gearFor('weapon', 10);
     gear.weapon = w;
-    expect(applyScroll(w, 'attack', '10')).toBe(false);
-    expect(w.scrolls).toEqual([{ line: 'attack', tier: '10', ok: false }]);
+    expect(applyScroll(w, 'attack', '30')).toBe(false);
+    expect(w.scrolls).toEqual([{ line: 'attack', tier: '30', ok: false }]);
     expect(wornBonus(w, 'attack')).toBe(0);
     // the burned scroll still spent its one slot: a sure scroll cannot go on
     expect(applyScroll(w, 'crit', '100')).toBe(false);
@@ -130,15 +130,21 @@ describe('scroll bonuses in combat', () => {
     expect(gearDef()).toBeCloseTo(before * (1 + SCROLL_BONUS.defense), 9);
   });
 
-  it('stat scrolls add to every stat, counting like AP points', () => {
+  it('a stat scroll adds to its own stat only, counting like AP points', () => {
     arena(10);
     clearGear();
+    expect(statTotal('vit')).toBe(10);
+    applyScroll(gear.weapon!, 'vit', '100');
+    expect(statTotal('vit')).toBe(10 + SCROLL_BONUS.vit);
     expect(statTotal('dex')).toBe(10);
-    applyScroll(gear.weapon!, 'stats', '100');
-    expect(statTotal('dex')).toBe(10 + SCROLL_BONUS.stats);
-    expect(statTotal('vit')).toBe(10 + SCROLL_BONUS.stats);
-    expect(statTotal('wis')).toBe(10 + SCROLL_BONUS.stats);
-    expect(player.dex).toBe(10 + SCROLL_BONUS.stats); // the live stat follows
+    expect(statTotal('wis')).toBe(10);
+  });
+
+  it('a DEX scroll raises the live DEX', () => {
+    arena(10);
+    clearGear();
+    applyScroll(gear.weapon!, 'dex', '100');
+    expect(player.dex).toBe(10 + SCROLL_BONUS.dex);
   });
 
   it('evasion scrolls add to the roll that decides whether a hit misses you', () => {
@@ -167,15 +173,26 @@ describe('scroll bonuses in combat', () => {
     expect(player.hp).toBeCloseTo(1 + dealt * SCROLL_BONUS.lifesteal, 9);
   });
 
-  it('a status scroll\'s hit may carry one of the elements at random', () => {
+  it('a status scroll\'s hit may carry its own element', () => {
     arena(10);
     clearGear();
     const m = dummy(140);
-    applyScroll(gear.armor!, 'status', '100');
-    rollsAre(0.04); // the 5% proc fires, and the first element is drawn
+    applyScroll(gear.armor!, 'chill', '100');
+    rollsAre(0.04); // the 5% proc fires
     damage(m, 1);
     step(1);
-    expect(hasStatus(m, 'poison')).toBe(true);
+    expect(hasStatus(m, 'chill')).toBe(true);
+  });
+
+  it('a status scroll never carries another element', () => {
+    arena(10);
+    clearGear();
+    const m = dummy(140);
+    applyScroll(gear.armor!, 'chill', '100');
+    rollsAre(0.04);
+    damage(m, 1);
+    step(1);
+    expect(hasStatus(m, 'burn')).toBe(false);
   });
 });
 
@@ -184,13 +201,13 @@ describe('scrolls in the bag', () => {
     arena(10);
     clearInventory();
     addScroll('attack', '100', 2);
-    addScroll('crit', '10', 1);
+    addScroll('crit', '30', 1);
     expect(scrollCount('attack', '100')).toBe(2);
     expect(takeScroll('attack', '100')).toBe(true);
     expect(scrollCount('attack', '100')).toBe(1);
     expect(takeScroll('crit', '60')).toBe(false); // no such stack
-    takeScroll('crit', '10');
-    expect(scrollCount('crit', '10')).toBe(0);
+    takeScroll('crit', '30');
+    expect(scrollCount('crit', '30')).toBe(0);
     expect(scrollStacks().map((s) => s.line)).toEqual(['attack']); // the spent slot is gone
   });
 });
@@ -240,6 +257,20 @@ describe('scrolls in the save', () => {
     apply(t);
     expect(gear.weapon?.scrolls).toBeUndefined();
   });
+
+  it('a v11 save\'s old stats scroll on gear loads as a DEX scroll (#1776)', () => {
+    const s = { ...snapshot(), v: 11 };
+    s.gear = { weapon: { kind: 'weapon', name: 'Repeaters', lvl: 1, scrolls: [{ line: 'stats' as ScrollLine, tier: '100', ok: true }] }, armor: null };
+    apply(s);
+    expect(gear.weapon?.scrolls).toEqual([{ line: 'dex', tier: '100', ok: true }]);
+  });
+
+  it('a v11 save\'s old 10% status scroll in the bag loads as a 30% burn scroll (#1776)', () => {
+    const s = { ...snapshot(), v: 11 };
+    s.inv = [{ what: 'scroll', line: 'status' as ScrollLine, tier: '10' as ScrollTier, count: 3 }];
+    apply(s);
+    expect(scrollCount('burn', '30')).toBe(3);
+  });
 });
 
 describe('the upgrade screen', () => {
@@ -250,8 +281,8 @@ describe('the upgrade screen', () => {
     clearInventory();
     addScroll('attack', '100', 2);
     addPotion('hp', 1, 'tiny'); // other kinds of loot are not scrolls
-    addScroll('crit', '10', 1);
-    expect(scrollStacks().map((s) => `${s.line}/${s.tier} x${s.count}`)).toEqual(['attack/100 x2', 'crit/10 x1']);
+    addScroll('crit', '30', 1);
+    expect(scrollStacks().map((s) => `${s.line}/${s.tier} x${s.count}`)).toEqual(['attack/100 x2', 'crit/30 x1']);
   });
 
   it('Z spends the picked scroll on the picked piece', () => {
@@ -345,35 +376,50 @@ describe('the blacksmith', () => {
     expect(smith.open).toBe(true);
   });
 
-  it('a trophy melts into its mob theme\'s powder, and the trophy is spent', () => {
+  it('a trophy crushes into its mob theme\'s powder, and the trophy is spent', () => {
     addTrophy('Crab Claw', 2); // the Enemy Crab's: orange, so Might
-    expect(melt('Crab Claw', 1)).toBe(1);
+    expect(crush('Crab Claw', 1)).toBe(1);
     expect(trophyCount('Crab Claw')).toBe(1);
     expect(powderCount('might')).toBe(1);
   });
 
-  it('a higher-level mob\'s trophy melts into more powder', () => {
+  it('a Lv.60-and-under trophy crushes into 1 powder', () => {
     addTrophy('Raaaam Horn'); // the Lv.30 Raaaam's: grey, so Grace
-    melt('Raaaam Horn', 1);
-    expect(powderCount('grace')).toBe(4);
+    crush('Raaaam Horn', 1);
+    expect(powderCount('grace')).toBe(1);
   });
 
-  it('melting stops at a full powder stack, keeping the trophies it could not melt', () => {
+  it('a Lv.61-and-up trophy crushes into 2 powder', () => {
+    addTrophy('Toy Brick'); // the Lv.65 Brick Golem's: red, so Might
+    crush('Toy Brick', 1);
+    expect(powderCount('might')).toBe(2);
+  });
+
+  it('crushing stops at a full powder stack, keeping the trophies it could not crush', () => {
     addPowder('might', 98);
     addTrophy('Crab Claw', 5);
-    expect(melt('Crab Claw', 5)).toBe(1);
+    expect(crush('Crab Claw', 5)).toBe(1);
     expect(powderCount('might')).toBe(99);
     expect(trophyCount('Crab Claw')).toBe(4);
   });
 
-  it('a hybrid scroll costs its tier\'s price in each of its powders', () => {
-    const price = SMITH.SCROLL_PRICE['60']!;
-    addPowder('might', price);
-    addPowder('grace', price + 1);
+  it('a pure scroll costs its tier\'s whole price in its one powder', () => {
+    addPowder('might', 21);
+    buyScrolls('attack', '60', 1);
+    expect(powderCount('might')).toBe(1); // 20 spent
+  });
+
+  it('a hybrid scroll costs half its tier\'s price in each of its two powders', () => {
+    addPowder('might', 11);
+    addPowder('grace', 11);
     expect(buyScrolls('crit', '60', 1)).toBe(1);
-    expect(scrollCount('crit', '60')).toBe(1);
-    expect(powderCount('might')).toBe(0);
-    expect(powderCount('grace')).toBe(1);
+    expect(powderCount('might')).toBe(1); // 10 spent
+    expect(powderCount('grace')).toBe(1); // 10 spent
+  });
+
+  it('no scroll costs all three powders', () => {
+    const colours = smithRows('scrolls').map((r) => (r.type === 'scroll' ? scrollCost(r.line, r.tier).length : 0));
+    expect(Math.max(...colours)).toBe(2);
   });
 
   it('a scroll your powder cannot cover is not sold, and nothing is spent', () => {
@@ -391,13 +437,13 @@ describe('the blacksmith', () => {
 
   it('the caption under a scroll row shows its chance and the stat one grants, and fits the window (#1765)', () => {
     expect(caption({ type: 'scroll', line: 'defense', tier: '100' })).toBe('100% TO SUCCEED · +5% DEF');
-    expect(caption({ type: 'scroll', line: 'stats', tier: '10' })).toBe('10% TO SUCCEED · +10 DEX/VIT/WIS');
+    expect(caption({ type: 'scroll', line: 'wis', tier: '30' })).toBe('30% TO SUCCEED · +6 WIS');
     expect(caption({ type: 'scroll', line: 'attack', tier: '60' })).toBe('60% TO SUCCEED · +10 WATT (SCALES W/ LV)');
     // the window is 220px wide and the caption is centred in it: none may overflow
     for (const r of smithRows('scrolls')) expect(tinyWidth(caption(r)), caption(r)).toBeLessThanOrEqual(220);
   });
 
-  it('in his window, Z on a trophy asks how many, and Z again melts that many', () => {
+  it('in his window, Z on a trophy asks how many, and Z again crushes that many', () => {
     addTrophy('Crab Claw', 5);
     openSmith();
     tap('z');
