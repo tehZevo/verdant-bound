@@ -10,7 +10,7 @@ import {
   applyScroll, clearGear, equip, gear, gearCurve, gearDef, gearFor, scrollSlots, wear, weaponWatt, wornBonus,
 } from '../src/gear';
 import {
-  addPotion, addPowder, addScroll, addTrophy, clearInventory, powderCount, scrollCount, takeScroll, trophyCount,
+  addPotion, addPowder, addScroll, addTrophy, clearInventory, powderCount, scrollCount, SLOTS, takeScroll, trophyCount,
 } from '../src/inventory';
 import { apply, clearSave, load, save, snapshot } from '../src/save';
 import { critChance, damage } from '../src/combat';
@@ -395,8 +395,17 @@ describe('the blacksmith', () => {
     expect(powderCount('might')).toBe(2);
   });
 
-  it('crushing stops at a full powder stack, keeping the trophies it could not crush', () => {
+  it('crushing carries past a full powder stack into a new one', () => {
     addPowder('might', 98);
+    addTrophy('Crab Claw', 5);
+    expect(crush('Crab Claw', 5)).toBe(5);
+    expect(powderCount('might')).toBe(103); // the first stack fills, the rest opens another (#1777)
+    expect(trophyCount('Crab Claw')).toBe(0);
+  });
+
+  it('crushing stops when the bag is full, keeping the trophies it could not crush', () => {
+    addPowder('might', 98);
+    for (let i = 0; i < SLOTS - 2; i++) equip(gearFor('weapon', 5));
     addTrophy('Crab Claw', 5);
     expect(crush('Crab Claw', 5)).toBe(1);
     expect(powderCount('might')).toBe(99);

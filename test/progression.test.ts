@@ -468,15 +468,16 @@ describe('equipment', () => {
       expect(gearDrops).toHaveLength(0);
     });
 
-    it('two of the same trophy share one slot, up to 99', () => {
+    it('two of the same trophy share one slot until it is full, then another opens', () => {
       addTrophy('Blue Shell', 3);
       addTrophy('Blue Shell', 2);
       expect(inventory).toHaveLength(1); // one slot for the stack
       expect(trophyCount('Blue Shell')).toBe(5);
       addTrophy('Blue Shell', 95);
-      expect(trophyCount('Blue Shell')).toBe(99); // CARRY_MAX
+      expect(trophyCount('Blue Shell')).toBe(100); // the stack fills to 99, the rest opens another (#1777)
+      expect(inventory).toHaveLength(2);
       addTrophy('Green Shell');
-      expect(inventory).toHaveLength(2); // a different trophy takes its own slot
+      expect(inventory).toHaveLength(3); // a different trophy takes its own slot
     });
 
     it('gear left lying is gone once you leave the floor', () => {
