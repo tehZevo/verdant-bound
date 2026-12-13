@@ -526,35 +526,6 @@ function archiveWindow(p: DecorPaint, x: number, moon: boolean, f: number): void
   p(x - 3, bottom, STONE, w + 6, 2); p(x - 3, bottom, '#c8c4cc', w + 6, 1); p(x - 2, bottom + 2, STONE_DK, w + 4, 1); // the sill
 }
 
-/** The Archive's seal: a great circle of glowing runes over the sage, an
- *  eight-pointed star in it and an eye at its heart, its glow breathing frame by frame. */
-function archiveSeal(p: DecorPaint, cx: number, cy: number, f: number): void {
-  const bright = [RUNE, RUNE_LT, RUNE_LT, RUNE][f], dim = f === 1 || f === 2 ? RUNE : RUNE_DK;
-  for (let a = 0; a < 120; a++) {
-    const t = (a / 120) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
-    p(cx + Math.round(c * 19), cy + Math.round(s * 19), (a + f * 3) % 6 ? VAULT_LT : RUNE_DK); // the halo
-    p(cx + Math.round(c * 17), cy + Math.round(s * 17), bright);
-    p(cx + Math.round(c * 11), cy + Math.round(s * 11), dim);
-  }
-  // the runes between the rings, a different mark at each of twelve points
-  for (let i = 0; i < 12; i++) {
-    const t = (i / 12) * Math.PI * 2 + 0.26, rx = cx + Math.round(Math.cos(t) * 14), ry = cy + Math.round(Math.sin(t) * 14);
-    const mark = i % 3;
-    if (mark === 0) p(rx, ry - 1, bright, 1, 3);
-    else if (mark === 1) { p(rx - 1, ry, bright, 3, 1); p(rx, ry - 1, dim); }
-    else { p(rx - 1, ry - 1, dim); p(rx + 1, ry + 1, dim); p(rx, ry, bright); }
-  }
-  // the eight-pointed star, each point joined to the third along
-  const pts = Array.from({ length: 8 }, (_, i) => {
-    const t = -Math.PI / 2 + (i / 8) * Math.PI * 2;
-    return [cx + Math.round(Math.cos(t) * 11), cy + Math.round(Math.sin(t) * 11)];
-  });
-  for (let i = 0; i < 8; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 3) % 8]; pixelLine(p, x0, y0, x1, y1, dim); }
-  // the eye
-  p(cx - 3, cy, bright, 7, 1); p(cx - 2, cy - 1, bright, 5, 1); p(cx - 2, cy + 1, bright, 5, 1);
-  p(cx - 1, cy - 1, VAULT_DK, 3, 3); p(cx, cy, f % 2 ? '#ffffff' : RUNE_LT);
-}
-
 /** A candle floating in the air, bobbing a pixel on its own beat, its flame
  *  flickering. (x, y) is the flame. */
 function floatingCandle(p: DecorPaint, x: number, y: number, phase: number, f: number): void {
@@ -577,8 +548,7 @@ function flyingBook(p: DecorPaint, x: number, y: number, col: string, phase: num
 
 /** The Archive (#1700): a night-blue vault painted with gold constellations
  *  over walnut panelling inlaid with a band of glowing runes; tall pointed
- *  windows onto a moonlit sky, their light falling in cool shafts; a great
- *  seal of runes over the sage; candles floating in the air, a book or two
+ *  windows onto a moonlit sky, their light falling in cool shafts; candles floating in the air, a book or two
  *  flying open overhead, motes of light drifting, and a floor inlaid with
  *  gold stars. Mystical. */
 const paintArchiveRoom: Decor = (p, _c, f) => {
@@ -596,6 +566,7 @@ const paintArchiveRoom: Decor = (p, _c, f) => {
     [[86, 44], [94, 50], [104, 46], [110, 54], [120, 51]],
     [[132, 56], [138, 46], [148, 50], [156, 42]],
     [[196, 92], [206, 86], [222, 90]],
+    [[44, 34], [52, 28], [62, 32], [70, 24], [76, 38]],
   ];
   CONSTELLATIONS.forEach((c, ci) => {
     for (let i = 1; i < c.length; i++) pixelLine(p, c[i - 1][0], c[i - 1][1], c[i][0], c[i][1], mix(GOLD_DK, VAULT, 0.45));
@@ -617,7 +588,6 @@ const paintArchiveRoom: Decor = (p, _c, f) => {
     else { p(x, wy + 3, lit, 3, 1); p(x + 1, wy + 2, lit); }
   }
   for (const [i, x] of ARCHIVE_WINDOWS.entries()) archiveWindow(p, x, i === 0, f);
-  archiveSeal(p, 60, 42, f);
   for (const [x, y, ph] of ARCHIVE_CANDLES) floatingCandle(p, x, y, ph, f);
   flyingBook(p, 114, 36, '#5a2e66', 0, f);
   flyingBook(p, 24, 76, '#24447a', 2, f);
