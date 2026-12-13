@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, dummy, memoryStorage, step, tap } from './helpers';
-import { christmasOn, mobLook, SNOWFLAKE, SNOW_PRICES, xmas } from '../src/event';
-import { buy, resetWallet, shop, shopStock, wallet } from '../src/economy';
+import { christmasOn, GIFT_PRICE, GIFT_TIERS, giftScroll, mobLook, SNOWFLAKE, SNOW_PRICES, xmas } from '../src/event';
+import { buy, qtyMax, resetWallet, shop, shopStock, wallet } from '../src/economy';
 import { gear, gearDrops, gearFor, takeGear, weaponWatt, type GearItem } from '../src/gear';
-import { inventory } from '../src/inventory';
+import { inventory, scrollCount } from '../src/inventory';
+import { SCROLL_LINES } from '../src/config';
 import { killMob } from '../src/combat';
 import { clearSave, load, save } from '../src/save';
 import { game, gotoPlace, player } from '../src/state';
@@ -257,6 +258,85 @@ describe('the Christmas event (#1580)', () => {
     it('a regular shop still sells its own tier', () => {
       gotoPlace({ town: 'mossgate' });
       expect(shopStock().some((r) => r.snow && r.item)).toBe(false);
+    });
+  });
+
+  describe("Santa's jolly gift box (#1783)", () => {
+    beforeEach(() => {
+      xmas.force = true;
+      gotoPlace({ town: 'jollyville' });
+      resetWallet();
+      inventory.length = 0;
+    });
+    afterEach(() => { vi.restoreAllMocks(); inventory.length = 0; });
+    const box = () => shopStock().find((r) => r.gift)!;
+    const scrolls = () => inventory.filter((i) => i.what === 'scroll');
+
+    it('Santa sells it', () => {
+      expect(box().name).toBe('JOLLY GIFT BOX');
+    });
+
+    it('it costs 20 snowflakes', () => {
+      expect(box().price).toBe(20);
+    });
+
+    it('it is priced in snowflakes', () => {
+      expect(box().snow).toBe(true);
+    });
+
+    it('a regular shop does not sell it', () => {
+      gotoPlace({ town: 'mossgate' });
+      expect(shopStock().some((r) => r.gift)).toBe(false);
+    });
+
+    it('buying one takes the snowflakes', () => {
+      wallet.snow = GIFT_PRICE + 3;
+      buy(box());
+      expect(wallet.snow).toBe(3);
+    });
+
+    it('you can\'t buy one short of snowflakes', () => {
+      wallet.snow = GIFT_PRICE - 1;
+      expect(buy(box())).toBe(false);
+    });
+
+    it('it opens at once into one scroll in your bag', () => {
+      wallet.snow = GIFT_PRICE;
+      buy(box());
+      expect(scrolls().map((i) => i.count)).toEqual([1]);
+    });
+
+    it('no gift box is held in the bag', () => {
+      wallet.snow = GIFT_PRICE;
+      buy(box());
+      expect(inventory.length).toBe(1);
+    });
+
+    it('how many you can buy is capped by your snowflakes, not your coins', () => {
+      wallet.snow = GIFT_PRICE * 3;
+      wallet.coins = 1e6;
+      expect(qtyMax(box())).toBe(3);
+    });
+
+    it('the scroll tiers it holds are the blacksmith\'s, never a dark one', () => {
+      expect(new Set(GIFT_TIERS)).toEqual(new Set(['100', '60', '30']));
+    });
+
+    it('the lowest roll gives the first line at the first tier', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      expect(giftScroll()).toEqual({ line: SCROLL_LINES[0], tier: GIFT_TIERS[0] });
+    });
+
+    it('the highest roll gives the last line at the last tier', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0.9999);
+      expect(giftScroll()).toEqual({ line: SCROLL_LINES[SCROLL_LINES.length - 1], tier: GIFT_TIERS[GIFT_TIERS.length - 1] });
+    });
+
+    it('the scroll it opened into is the one you get', () => {
+      vi.spyOn(Math, 'random').mockReturnValue(0);
+      wallet.snow = GIFT_PRICE;
+      buy(box());
+      expect(scrollCount(SCROLL_LINES[0], GIFT_TIERS[0])).toBe(1);
     });
   });
 

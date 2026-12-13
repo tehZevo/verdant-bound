@@ -247,6 +247,7 @@
     "chest/closed": {"file":"art/chest-closed.png","w":16,"h":11,"frames":1,"x":0,"y":0},
     "chest/open": {"file":"art/chest-open.png","w":16,"h":13,"frames":1,"x":0,"y":0},
     "misc/petfood": {"file":"art/misc-petfood.png","w":12,"h":12,"frames":1,"x":0,"y":0},
+    "misc/gift": {"file":"art/misc-gift.png","w":10,"h":10,"frames":1,"x":0,"y":0},
     "misc/petbowl": {"file":"art/misc-petbowl.png","w":12,"h":8,"frames":1,"x":0,"y":0},
     "trophy/Blue Shell": {"file":"art/trophy-blue-shell.png","w":12,"h":12,"frames":1,"x":0,"y":0},
     "trophy/Snowflake": {"file":"art/trophy-snowflake.png","w":12,"h":12,"frames":1,"x":0,"y":0},

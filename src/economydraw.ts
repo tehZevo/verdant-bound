@@ -394,12 +394,13 @@ export function drawShop(): void {
     // the item's own bare icon leads the row, as the bag's rows wear it
     const item = rowItem(r);
     if (item) drawItemIcon(ctx, item, bx + 6, y - 3);
+    if (r.gift) ctx.drawImage(art('misc/gift'), bx + 7, y - 2); // the gift box opens as it's bought: not an item (#1783)
     const name = buying && r.key ? `${r.name} - ${keyName(r.key)}` : r.name;
     // an owned hat's row greys out: it is yours already, not for sale (#1726)
     const owned = hatOwned(r);
-    tinyText(ctx, name, bx + (item ? 20 : 9), y + 1, owned ? DIM : HI, 'left');
-    // a hat is worn, not stacked: no count beside it (#1677)
-    if (r.hat === undefined) tinyText(ctx, `x${r.count ?? stockCount(r)}`, bx + 140, y + 1, DIM, 'left');
+    tinyText(ctx, name, bx + (item || r.gift ? 20 : 9), y + 1, owned ? DIM : HI, 'left');
+    // a hat is worn and a gift box opened, not stacked: no count beside them (#1677, #1783)
+    if (r.hat === undefined && !r.gift) tinyText(ctx, `x${r.count ?? stockCount(r)}`, bx + 140, y + 1, DIM, 'left');
     // the jolly hat you own reads WORN while you wear it, else OWNED, not a price (#1677, #1726)
     const worn = r.hat !== undefined && myLook().hat === r.hat;
     tinyText(ctx, owned ? (worn ? 'WORN' : 'OWNED') : r.snow ? `${r.price} SNOW` : `${r.price}G`, bx + bw - 9, y + 1,
