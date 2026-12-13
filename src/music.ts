@@ -1,6 +1,7 @@
 import index from '../assets/music/music.json';
 import { loadGroup } from './loading';
 import skyward from '../assets/music/skyward.opus';
+import stormTalon from '../assets/music/storm-talon.opus';
 import town from '../assets/music/town.opus';
 import { audioContext } from './synth';
 import { settings, VOLUME_MAX } from './settings';
@@ -16,7 +17,7 @@ import { settings, VOLUME_MAX } from './settings';
 
 export type TrackName = keyof typeof index.tracks;
 
-const URLS: Record<TrackName, string> = { skyward, town };
+const URLS: Record<TrackName, string> = { skyward, 'storm-talon': stormTalon, town };
 
 /** Seconds to fade out the old track, and to fade the new one in. */
 export const FADE_OUT = 0.8, FADE_IN = 1.2;

@@ -5,7 +5,7 @@ import { player } from '../src/state';
 import { HIT_DIST, HIT_FLOOR, spatial } from '../src/audio';
 import index from '../assets/music/music.json';
 import { sourceHash } from '../scripts/soundfonts';
-import { AREA_TRACK, PLACE_TRACKS, TITLE_TRACK, TOWN_TRACK, trackFor } from '../src/musicmap';
+import { AREA_TRACK, BOSS_TRACK, PLACE_TRACKS, TITLE_TRACK, TOWN_TRACK, trackFor } from '../src/musicmap';
 import { isTownId, pathById } from '../src/world';
 
 // Music is only re-rendered by hand (npm run bake:music -- <track>), so the
@@ -28,11 +28,12 @@ describe('music by place', () => {
     ['the title screen', { place: { town: 'saltwick' }, title: true, boss: false }, TITLE_TRACK],
     ['a town with no track of its own', TOWN, TOWN_TRACK],
     ['an area floor with no track of its own', FLOOR, AREA_TRACK],
-    // a boss floor with no boss track yet falls back while the boss stands
-    ['a boss floor with no boss track yet', { place: { path: 'shore', floor: 2 }, title: false, boss: true }, AREA_TRACK],
+    ['a boss floor while its boss stands', { place: { path: 'shore', floor: 2 }, title: false, boss: true }, BOSS_TRACK],
+    // once the boss falls, the floor's own track takes over
+    ['a boss floor once its boss is defeated', { place: { path: 'shore', floor: 2 }, title: false, boss: false }, AREA_TRACK],
   ];
 
-  it('falls back to the theme, the town track, or the area track', () => {
+  it('plays the theme, the town track, the area track, or the boss track', () => {
     for (const [what, place, track] of PLAYS) expect(trackFor(place)).toBe(track);
   });
 
