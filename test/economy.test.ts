@@ -1208,7 +1208,7 @@ describe('powders and scrolls', () => {
     vi.unstubAllGlobals();
   });
 
-  it('every mob\'s trophy melts into a powder', () => {
+  it('every mob\'s trophy crushes into a powder', () => {
     const missing = MOB_TYPES.filter((m) => !MOB_POWDER[m.n]).map((m) => m.n);
     expect(missing).toEqual([]);
   });
@@ -1227,21 +1227,26 @@ describe('powders and scrolls', () => {
     expect(MOB_POWDER['Rabbit']).toBe('grace'); // pale
   });
 
-  it('a pure line costs one powder, a hybrid two, the status line all three', () => {
+  it('a pure line costs one powder and a hybrid two', () => {
     expect(SCROLL_RECIPES.attack).toEqual(['might']);
     expect(SCROLL_RECIPES.lifesteal).toEqual(['might', 'ward']);
-    expect(SCROLL_RECIPES.status).toEqual(['might', 'ward', 'grace']);
+  });
+
+  it('each stat scroll is a hybrid of its own two powders (#1776)', () => {
+    expect(SCROLL_RECIPES.dex).toEqual(['might', 'grace']);
+    expect(SCROLL_RECIPES.vit).toEqual(['might', 'ward']);
+    expect(SCROLL_RECIPES.wis).toEqual(['ward', 'grace']);
   });
 
   it('stack one slot per powder, and one per line and tier of scroll', () => {
     addPowder('might', 3);
     addPowder('might', 2);
     addScroll('attack', '60');
-    addScroll('attack', '10');
+    addScroll('attack', '30');
     expect(inventory).toHaveLength(3);
     expect(powderCount('might')).toBe(5);
     expect(scrollCount('attack', '60')).toBe(1);
-    expect(scrollCount('attack', '10')).toBe(1);
+    expect(scrollCount('attack', '30')).toBe(1);
   });
 
   it('are named by powder, and by line and chance', () => {

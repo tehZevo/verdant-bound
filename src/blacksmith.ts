@@ -15,10 +15,10 @@ import type { MobType, Powder, ScrollLine, ScrollTier } from './types';
 /* ============================================================
    THE BLACKSMITH (#1501)
    A town NPC who runs the scrolling system's exchange (specs/scrolling):
-   he melts your trophies into the powder of their mob's theme (more
-   powder from higher-level mobs), sells scrolls for powder, each
-   line costing the powders its recipe names, and sells the town's gear
-   for gold (#1766). His window has three tabs, MELT (the trophies you
+   he crushes your trophies into the powder of their mob's theme (more
+   powder from Lv.61+ mobs), sells scrolls for powder, each line costing
+   the powders its recipe names, and sells the town's gear for gold
+   (#1766). His window has three tabs, CRUSH (the trophies you
    carry), SCROLLS (every line at each tier he sells) and GEAR (three
    weapons and three armour pieces); Left/Right flip them, Up/Down pick
    a row, Z opens the how-many dialog the shop uses (a piece of gear is
@@ -26,50 +26,53 @@ import type { MobType, Powder, ScrollLine, ScrollTier } from './types';
    ============================================================ */
 
 /** The tiers the blacksmith sells, surest first: the dark tiers are not sold. */
-export const SMITH_TIERS: ScrollTier[] = ['100', '60', '10'];
+export const SMITH_TIERS: ScrollTier[] = ['100', '60', '30'];
 
-/** One row of his window: a trophy stack to melt, a scroll or a piece of gear to buy. */
+/** One row of his window: a trophy stack to crush, a scroll or a piece of gear to buy. */
 export type SmithRow =
-  | { type: 'melt'; trophy: string; mob: MobType }
+  | { type: 'crush'; trophy: string; mob: MobType }
   | { type: 'scroll'; line: ScrollLine; tier: ScrollTier }
   | { type: 'gear'; item: GearItem };
 
-export type SmithTab = 'melt' | 'scrolls' | 'gear';
+export type SmithTab = 'crush' | 'scrolls' | 'gear';
 /** His tabs, in the order Left/Right walk them. */
-export const SMITH_TABS: SmithTab[] = ['melt', 'scrolls', 'gear'];
+export const SMITH_TABS: SmithTab[] = ['crush', 'scrolls', 'gear'];
 
-export const smith = { open: false, tab: 'melt' as SmithTab, sel: 0, qty: 1, qtyOpen: false };
+export const smith = { open: false, tab: 'crush' as SmithTab, sel: 0, qty: 1, qtyOpen: false };
 
 export function openSmith(): void {
-  smith.open = true; smith.tab = 'melt'; smith.sel = 0; smith.qty = 1; smith.qtyOpen = false;
+  smith.open = true; smith.tab = 'crush'; smith.sel = 0; smith.qty = 1; smith.qtyOpen = false;
 }
 
-/** How much powder one of this mob's trophies melts into. */
-export const meltYield = (mob: MobType): number => 1 + Math.floor(mob.lvl / SMITH.MELT_STEP);
+/** How much powder one of this mob's trophies crushes into: a flat amount,
+ *  higher from Lv.61 up. */
+export const crushYield = (mob: MobType): number => (mob.lvl >= SMITH.CRUSH_HIGH_LVL ? SMITH.CRUSH_HIGH : SMITH.CRUSH_LOW);
 
-/** The powder this mob's trophy melts into. */
-export const meltPowder = (mob: MobType): Powder => MOB_POWDER[mob.n];
+/** The powder this mob's trophy crushes into. */
+export const crushPowder = (mob: MobType): Powder => MOB_POWDER[mob.n];
 
-/** Melt up to `n` of a trophy into its powder, one at a time, stopping when
- *  the trophies run out or the powder's stack is full. Returns how many melted. */
-export function melt(trophy: string, n: number): number {
+/** Crush up to `n` of a trophy into its powder, one at a time, stopping when
+ *  the trophies run out or the powder's stack is full. Returns how many were crushed. */
+export function crush(trophy: string, n: number): number {
   const mob = mobForMisc(trophy);
   if (!mob) return 0;
-  const powder = meltPowder(mob), gain = meltYield(mob);
-  let melted = 0;
-  while (melted < n && trophyCount(trophy) > 0 && powderFits(powder, gain)) {
+  const powder = crushPowder(mob), gain = crushYield(mob);
+  let crushed = 0;
+  while (crushed < n && trophyCount(trophy) > 0 && powderFits(powder, gain)) {
     takeTrophy(trophy);
     addPowder(powder, gain);
-    melted++;
+    crushed++;
   }
-  if (melted) sfx.coin();
-  return melted;
+  if (crushed) sfx.coin();
+  return crushed;
 }
 
-/** What one scroll costs: its tier's price in each powder its line names. */
+/** What one scroll costs: its tier's price, split evenly across the powders
+ *  its line names (a hybrid pays half in each). */
 export function scrollCost(line: ScrollLine, tier: ScrollTier): { powder: Powder; n: number }[] {
-  const n = SMITH.SCROLL_PRICE[tier] ?? Infinity; // (never: only SMITH_TIERS are sold)
-  return SCROLL_RECIPES[line].map((powder) => ({ powder, n }));
+  const recipe = SCROLL_RECIPES[line];
+  const n = (SMITH.SCROLL_PRICE[tier] ?? Infinity) / recipe.length; // (never Infinity: only SMITH_TIERS are sold)
+  return recipe.map((powder) => ({ powder, n }));
 }
 
 /** How many of a scroll your powders cover. */
@@ -120,14 +123,14 @@ export function buySmithGear(item: GearItem): boolean {
   return true;
 }
 
-/** The rows of the tab showing: the meltable trophies you carry, in bag
+/** The rows of the tab showing: the crushable trophies you carry, in bag
  *  order, or every scroll he sells, line by line, surest tier first. */
 export function smithRows(tab: SmithTab = smith.tab): SmithRow[] {
   if (tab === 'gear') return smithStock().map((item): SmithRow => ({ type: 'gear', item }));
   if (tab === 'scrolls') return SCROLL_LINES.flatMap((line) => SMITH_TIERS.map((tier): SmithRow => ({ type: 'scroll', line, tier })));
   return inventory.flatMap((i): SmithRow[] => {
     const mob = i.what === 'trophy' ? mobForMisc(i.trophy) : undefined;
-    return i.what === 'trophy' && mob ? [{ type: 'melt', trophy: i.trophy, mob }] : [];
+    return i.what === 'trophy' && mob ? [{ type: 'crush', trophy: i.trophy, mob }] : [];
   });
 }
 
@@ -135,7 +138,7 @@ export function smithRows(tab: SmithTab = smith.tab): SmithRow[] {
  *  scrolls your powder covers. At most 99. (A gear row has no dialog: one.) */
 export function smithQtyMax(row: SmithRow): number {
   if (row.type === 'gear') return 1;
-  const n = row.type === 'melt' ? trophyCount(row.trophy) : scrollsAffordable(row.line, row.tier);
+  const n = row.type === 'crush' ? trophyCount(row.trophy) : scrollsAffordable(row.line, row.tier);
   return Math.min(99, n);
 }
 
@@ -156,7 +159,7 @@ function smithQtyInput(row: SmithRow | undefined, dt: number): void {
     smith.qtyOpen = false;
     if (!row) return;
     sfx.confirm();
-    if (row.type === 'melt') melt(row.trophy, smith.qty);
+    if (row.type === 'crush') crush(row.trophy, smith.qty);
     else if (row.type === 'scroll') buyScrolls(row.line, row.tier, smith.qty);
     return;
   }

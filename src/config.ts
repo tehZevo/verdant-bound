@@ -540,8 +540,8 @@ export const INVASION = {
 
 /* ============================================================
    POWDERS AND SCROLLS (#821)
-   The scrolling system's items. A trophy melts into the powder of its
-   mob's theme, and powders buy scrolls. The blacksmith (#1501) melts and
+   The scrolling system's items. A trophy crushes into the powder of its
+   mob's theme, and powders buy scrolls. The blacksmith (#1501) crushes and
    sells, the upgrade screen (#1500) applies.
    ============================================================ */
 
@@ -557,7 +557,7 @@ function hsl(hex: string): { h: number; s: number; l: number } {
   return { h: h * 60, s, l };
 }
 
-/** The powder a mob's trophy melts into (specs/scrolling). Its hits decide
+/** The powder a mob's trophy crushes into (specs/scrolling). Its hits decide
  *  first: a mob that burns gives Might, one that chills gives Ward. Otherwise
  *  its colour does: red and orange give Might; blue, purple and dark greys give
  *  Ward; yellow, green, brown and pale greys give Grace. */
@@ -574,24 +574,23 @@ export function mobPowder(m: MobType): Powder {
 /** Every mob's powder, by mob name. */
 export const MOB_POWDER: Record<string, Powder> = Object.fromEntries(MOB_TYPES.map((m) => [m.n, mobPowder(m)]));
 
-/** The powders each scroll line costs: singles are the pure lines, pairs the
- *  hybrids, all three the exotic enchant. */
+/** The powders each scroll line costs (#1776): singles are the pure lines,
+ *  pairs the hybrids; no line costs all three. */
 export const SCROLL_RECIPES: Record<ScrollLine, Powder[]> = {
   attack: ['might'],
   defense: ['ward'],
-  stats: ['grace'],
+  dex: ['might', 'grace'],
+  vit: ['might', 'ward'],
+  wis: ['ward', 'grace'],
   lifesteal: ['might', 'ward'],
   crit: ['might', 'grace'],
   evasion: ['ward', 'grace'],
-  status: ['might', 'ward', 'grace'],
+  burn: ['might', 'grace'],
+  poison: ['ward', 'grace'],
+  chill: ['might', 'ward'],
 };
 export const SCROLL_LINES = Object.keys(SCROLL_RECIPES) as ScrollLine[];
 
-/** The blacksmith's rates (#1501). A trophy melts into 1 powder, plus 1 more
- *  for every MELT_STEP levels of the mob that dropped it (Lv.1: 1, Lv.100: 11).
- *  A scroll costs its tier's price in each powder its line's recipe names, so
- *  a hybrid costs that much of both. Placeholders until tuned in play; the
- *  dark tiers are not for sale. */
 /** Treasure chests on hunting floors (#1767): the chance a visit finds one,
  *  the s of play after a chest before that floor can hold another, how many
  *  pieces it spills (inclusive), and the odds of each kind of piece and of
@@ -601,12 +600,19 @@ export const CHEST = {
   COOLDOWN: 600,
   PILE: [2, 4],
   KIND_ODDS: { gear: 0.4, scroll: 0.3, misc: 0.3 },
-  SCROLL_ODDS: { '100': 0.6, '60': 0.3, '10': 0.1 } as Partial<Record<ScrollTier, number>>,
+  SCROLL_ODDS: { '100': 0.6, '60': 0.3, '30': 0.1 } as Partial<Record<ScrollTier, number>>,
 } as const;
 
+/** The blacksmith's rates (#1501, #1776). A trophy crushes into CRUSH_LOW
+ *  powder, or CRUSH_HIGH from a mob of Lv.CRUSH_HIGH_LVL and up. A scroll
+ *  costs its tier's price in powder, split evenly across the colours its
+ *  line's recipe names: a pure line pays it all in one colour, a hybrid half
+ *  in each. The dark tiers are not for sale. */
 export const SMITH = {
-  MELT_STEP: 10,
-  SCROLL_PRICE: { '100': 10, '60': 15, '10': 20 } as Partial<Record<ScrollTier, number>>,
+  CRUSH_HIGH_LVL: 61,
+  CRUSH_LOW: 1,
+  CRUSH_HIGH: 2,
+  SCROLL_PRICE: { '100': 10, '60': 20, '30': 10 } as Partial<Record<ScrollTier, number>>,
 } as const;
 
 /** Each scroll tier's chance to succeed, and its gain relative to a 100%
@@ -616,7 +622,7 @@ export const SMITH = {
 export const SCROLL_TIERS: Record<ScrollTier, { success: number; gain: number; dark?: true }> = {
   '100': { success: 1, gain: 1 },
   '60': { success: 0.6, gain: 2 },
-  '10': { success: 0.1, gain: 5 },
+  '30': { success: 0.3, gain: 3 },
   dark70: { success: 0.7, gain: 2, dark: true },
   dark30: { success: 0.3, gain: 5, dark: true },
 };
@@ -626,16 +632,20 @@ export const SCROLL_TIER_LIST = Object.keys(SCROLL_TIERS) as ScrollTier[];
  *  tier's gain multiplies it (#1500). Placeholders until the upgrade screen is
  *  tuned in play. The attack line rides the gear curve (see gear.gearCurve) so
  *  its flat points keep pace with the watt curve; the rest are flat. Defense
- *  is a share of the armour's DEF; lifesteal, crit, evasion and status are
- *  shares or chances; stats are flat points to DEX, VIT and WIS each. */
+ *  is a share of the armour's DEF; lifesteal, crit, evasion and the status
+ *  lines (burn, poison, chill) are shares or chances; dex, vit and wis are flat points to their stat. */
 export const SCROLL_BONUS: Record<ScrollLine, number> = {
   attack: 5,
   defense: 0.05,
-  stats: 2,
+  dex: 2,
+  vit: 2,
+  wis: 2,
   lifesteal: 0.03,
   crit: 0.02,
   evasion: 0.03,
-  status: 0.05,
+  burn: 0.05,
+  poison: 0.05,
+  chill: 0.05,
 };
 
 /** Animation length of each effect; an effect's lifetime t must not exceed it. */
