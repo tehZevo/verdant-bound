@@ -71,9 +71,10 @@ const ROOMS: Record<Room, RoomPlan> = {
   },
   library: {
     shell: 'libraryroom',
-    // a stair of steps (#1700): the desk, then the bow case, then the bookcases
-    furniture: [{ kind: 'bookcase', x: 100 }, { kind: 'bookcase', x: 140, flip: true }, { kind: 'bowcase', x: 174 }, { kind: 'readingdesk', x: 210 }],
-    keeper: { kind: 'sage', x: 60 },
+    // a stair of steps (#1700): the desk, then the bow case, then the bookcases;
+    // it stands left of centre so the sage has the right of the room (#1779)
+    furniture: [{ kind: 'bookcase', x: 64 }, { kind: 'bookcase', x: 104, flip: true }, { kind: 'bowcase', x: 138 }, { kind: 'readingdesk', x: 174 }],
+    keeper: { kind: 'sage', x: 214 },
   },
   sanctum: {
     shell: 'sanctumroom',
