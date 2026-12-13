@@ -21,6 +21,8 @@ import { buyScrolls, melt, openSmith, smith, smithGear, smithRows, smithStock } 
 import { gearPrice, wallet } from '../src/economy';
 import { inventory } from '../src/inventory';
 import { mobLevel } from '../src/world';
+import { caption } from '../src/smithdraw';
+import { tinyWidth } from '../src/tinyfont';
 import { recalcStats, statTotal } from '../src/progress';
 import { hasStatus } from '../src/status';
 import { applyPicked, scrollStacks, upgradesTap, upgradesUi } from '../src/upgrades';
@@ -385,6 +387,14 @@ describe('the blacksmith', () => {
     const tiers = smithRows('scrolls').map((r) => (r.type === 'scroll' ? r.tier : ''));
     expect(tiers).not.toContain('dark70');
     expect(tiers).not.toContain('dark30');
+  });
+
+  it('the caption under a scroll row shows its chance and the stat one grants, and fits the window (#1765)', () => {
+    expect(caption({ type: 'scroll', line: 'defense', tier: '100' })).toBe('100% TO SUCCEED · +5% DEF');
+    expect(caption({ type: 'scroll', line: 'stats', tier: '10' })).toBe('10% TO SUCCEED · +10 DEX/VIT/WIS');
+    expect(caption({ type: 'scroll', line: 'attack', tier: '60' })).toBe('60% TO SUCCEED · +10 WATT (SCALES W/ LV)');
+    // the window is 220px wide and the caption is centred in it: none may overflow
+    for (const r of smithRows('scrolls')) expect(tinyWidth(caption(r)), caption(r)).toBeLessThanOrEqual(220);
   });
 
   it('in his window, Z on a trophy asks how many, and Z again melts that many', () => {
