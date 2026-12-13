@@ -54,7 +54,7 @@ export const devTag = (): string => (dev.on ? '-dev' : '');
 
 /** What `\` fills the wallet with: enough to buy a shop dry while testing. */
 export const DEV_GOLD = 1_000_000;
-/** Snowflakes the max-out hands you, enough for the Candy Canes many times over (#1580). */
+/** Snowflakes the max-out hands you, enough for the event weapons many times over (#1580). */
 export const DEV_SNOW = 1000;
 
 /** Max the player out for testing: level 100 (with its job and a stack of

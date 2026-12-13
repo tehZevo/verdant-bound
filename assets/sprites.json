@@ -330,6 +330,7 @@
     "gear/weapon/Starfalls": {"file":"art/gear-weapon-starfalls.png","w":12,"h":12,"frames":1,"x":0,"y":0},
     "gear/weapon/Auroras": {"file":"art/gear-weapon-auroras.png","w":12,"h":12,"frames":1,"x":0,"y":0},
     "gear/weapon/Candy Canes": {"file":"art/gear-weapon-candy-canes.png","w":12,"h":12,"frames":1,"x":0,"y":0},
+    "gear/weapon/Jolly Repeaters": {"file":"art/gear-weapon-jolly-repeaters.png","w":12,"h":12,"frames":1,"x":0,"y":0},
     "gear/weapon/Horizons": {"file":"art/gear-weapon-horizons.png","w":12,"h":12,"frames":1,"x":0,"y":0},
     "gear/weapon/Brambles": {"file":"art/gear-weapon-brambles.png","w":12,"h":12,"frames":1,"x":0,"y":0},
     "gear/weapon/Zeniths": {"file":"art/gear-weapon-zeniths.png","w":12,"h":12,"frames":1,"x":0,"y":0},

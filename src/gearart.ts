@@ -204,7 +204,7 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
       '..ooMmo...',
       '....oo....',
     ], [[6, 1, 'k'], [6, 2, 'a'], [6, 3, 'k'], [5, 4, 'a'], [5, 5, 'k'], [4, 6, 'a'], [4, 7, 'k'], [3, 8, 'a']]),
-    // Lv.60, the Christmas event's (#1580): a candy cane of a crossbow,
+    // Lv.30, the Christmas event's (#1580, #1782): a candy cane of a crossbow,
     // striped stock to tip, its upper limb curled over into the cane's crook.
     'Candy Canes': tier({ w: '#f2cfc8', r: '#e02a34' }, [
       '.ooo...oo.',
@@ -218,6 +218,21 @@ export const GEAR_ART: Record<GearKind, Record<string, GearTier>> = {
       '..oowro...',
       '....oo....',
     ]),
+    // Lv.60, the Christmas event's (#1782): a plain repeater wound in a
+    // string of Christmas lights, red, gold and green bulbs on a dark wire
+    // (the Festive Snail's string).
+    'Jolly Repeaters': tier({ s: '#c8944a', S: '#8a5f2a', m: '#c8ccd8', M: '#7a8094', v: '#1e4a2a', r: '#ff4a4a', y: '#ffd84a', e: '#5aff7a' }, [
+      '.......oo.',
+      '......osSo',
+      '......osSo',
+      '.o...osSo.',
+      'omo.osSo..',
+      'oMmosSo...',
+      '.oMsSo....',
+      '.osMmo....',
+      '..ooMmo...',
+      '....oo....',
+    ], [[7, 1, 'r'], [8, 2, 'v'], [7, 3, 'v'], [6, 3, 'y'], [6, 4, 'v'], [5, 5, 'v'], [4, 5, 'e'], [4, 6, 'v'], [3, 7, 'v'], [2, 7, 'r'], [1, 4, 'y']]),
     // Lv.65: dusk-blue stock and a dawn-warm prod; the sun clears the horizon.
     'Horizons': tier({ s: '#3a4a8a', S: '#26306a', m: '#ffc890', M: '#e07a4a', a: '#ffe8a0', h: '#f0a050' }, [
       '.......oo.',

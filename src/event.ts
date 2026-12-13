@@ -3,10 +3,10 @@
    On for the whole of December (the player's local clock), off the rest of
    the year. While it runs:
    - a portal in Mossgate Village leads to Jollyville, a small festive stop
-     whose Santa keeps a regular shop that also sells the Candy Canes and a
-     jolly hat (#1677);
+     whose Santa keeps a regular shop that also sells the event's weapons
+     (the Jolly Repeaters and the Candy Canes, #1782) and a jolly hat (#1677);
    - every enemy drops a snowflake one time in three, the event's currency
-     (the Candy Canes cost SNOW_PRICE of them); run-scoped like gold;
+     (the weapons and the hat are priced in them); run-scoped like gold;
    - three enemies wear a festive look (XMAS_LOOKS): the same enemy
      underneath (level, stats, behaviour, drops, quests), drawn and named as
      its Christmas stand-in.
@@ -28,17 +28,22 @@ export const XMAS_TOWN = 'jollyville', XMAS_GATE = 'mossgate';
 export const SNOWFLAKE = 'Snowflake';
 /** One kill in this many drops a snowflake while the event runs. */
 export const SNOW_RATE = 1 / 3;
-/** The Candy Canes' price, in snowflakes (#1677: cut from 100 to 50). */
-export const SNOW_PRICE = 50;
 /** The jolly hat's price, in snowflakes (#1677): Santa's shop sells it beside
- *  the Candy Canes, and once bought it is worn for nothing all year. */
+ *  the event's weapons, and once bought it is worn for nothing all year. */
 export const SNOW_HAT_PRICE = 100;
 
-/** The event's weapon (#1580): a Lv.60 pair, the Auroras' equal, sold only by
- *  Jollyville's Santa for SNOW_PRICE snowflakes. */
-export const CANDY_CANES = { kind: 'weapon', name: 'Candy Canes', lvl: 60 } as const;
-/** Pieces off the ladder that a save keeps by name (see save.ts cleanGear). */
-export const EVENT_GEAR: readonly { kind: 'weapon' | 'armor'; name: string; lvl: number }[] = [CANDY_CANES];
+/** A piece of event gear: off the ladder, kept by name in a save. */
+export interface EventGear { kind: 'weapon' | 'armor'; name: string; lvl: number; watt: number }
+
+/** The event's weapons (#1580, #1782), sold only by Jollyville's Santa, each
+ *  2 watt over the ladder's crossbow of its level. */
+export const JOLLY_REPEATERS: EventGear = { kind: 'weapon', name: 'Jolly Repeaters', lvl: 60, watt: 2 };
+export const CANDY_CANES: EventGear = { kind: 'weapon', name: 'Candy Canes', lvl: 30, watt: 2 };
+/** What each event weapon costs, in snowflakes, by name (#1782). */
+export const SNOW_PRICES: Readonly<Record<string, number>> = { 'Jolly Repeaters': 50, 'Candy Canes': 30 };
+/** Pieces off the ladder that a save keeps by name (see save.ts cleanGear),
+ *  in the order Santa stocks them. */
+export const EVENT_GEAR: readonly EventGear[] = [JOLLY_REPEATERS, CANDY_CANES];
 
 /** The Christmas stand-ins, by the enemy they stand in for. */
 export const XMAS_LOOKS: Readonly<Record<string, string>> = {

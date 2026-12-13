@@ -920,7 +920,7 @@ describe('the shop', () => {
       expect(shop.qty).toBe(1);
     });
 
-    it('a gear row stays at 1 and buys the single piece (Santa\'s Candy Canes)', () => {
+    it('a gear row stays at 1 and buys the single piece (Santa\'s event weapons)', () => {
       clearGear();
       xmas.force = true;
       gotoPlace({ town: 'jollyville' });

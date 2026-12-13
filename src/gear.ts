@@ -38,6 +38,8 @@ export interface GearItem {
   name: string;
   /** Its step on the ladder; everything about it scales off this. */
   lvl: number;
+  /** Watt over the ladder's for its level: an event weapon's bonus (#1782). */
+  watt?: number;
   /** The scrolls applied to it, in the order they went on (#1500); a piece
    *  holds at most `scrollSlots` of them, spent ones included. */
   scrolls?: AppliedScroll[];
@@ -95,8 +97,9 @@ export const gearCurve = (lvl: number): number =>
   (P.WATT_MAX / P.WATT_BASE) ** ((lvl - 1) / (MAX_LEVEL - 1));
 
 /** A weapon's watt: its attack stat, 10 at Lv.1 scaling exponentially to 100 at
- *  Lv.100. The whole base attack is this × DEX (see combat.baseAttack). */
-export const weaponWatt = (i: GearItem): number => P.WATT_BASE * gearCurve(i.lvl);
+ *  Lv.100, plus an event weapon's own bonus (#1782). The whole base attack is
+ *  this × DEX (see combat.baseAttack). */
+export const weaponWatt = (i: GearItem): number => P.WATT_BASE * gearCurve(i.lvl) + (i.watt ?? 0);
 
 /** An armour piece's DEF: the flat amount of damage it takes off a hit. It
  *  scales exponentially with the level it's made for — 4 at Lv.1, 1200 at

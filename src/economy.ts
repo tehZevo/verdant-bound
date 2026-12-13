@@ -7,7 +7,7 @@ import { sfx } from './audio';
 import { openStylist } from './stylist';
 import { openBoard } from './quests';
 import { isTown, lastTown, outside, placeName, townById } from './world';
-import { CANDY_CANES, SNOW_HAT_PRICE, SNOW_PRICE } from './event';
+import { EVENT_GEAR, SNOW_HAT_PRICE, SNOW_PRICES } from './event';
 import { EVENT_HAT } from './hatart';
 import { myLook, setMyLook } from './look';
 import { isUnlocked, unlockHat } from './townlooks';
@@ -407,7 +407,7 @@ export interface ShopRow {
   slot?: number;
   /** Sell rows: how many you carry (a potion stack; gear is one). */
   count?: number;
-  /** Priced in snowflakes instead of coins (Santa's Candy Canes, #1580). */
+  /** Priced in snowflakes instead of coins (Santa's event weapons, #1580). */
   snow?: boolean;
   /** A hat row: the player hat it buys and puts on (Santa's jolly hat, #1677). */
   hat?: number;
@@ -492,7 +492,6 @@ export const shopRows = (): ShopRow[] => (shop.selling ? sellList() : shopStock(
 export function shopStock(): ShopRow[] {
   // Santa (#1580) keeps a regular shop, but the only gear he sells is the event's
   const santa = isTown(game.floor.place) && !!townById(game.floor.place.town).gate;
-  const canes: GearItem = { ...CANDY_CANES };
   const pots = (['hp', 'mp'] as const).flatMap<PotionStock>((potion) =>
     potionStock(potion, player.level).map((tier) => ({
       kind: potion, tier,
@@ -506,8 +505,11 @@ export function shopStock(): ShopRow[] {
     desc: itemDesc({ what: 'food', count: 1 }) };
   if (santa) return [
     ...pots,
-    { kind: 'weapon', name: canes.name, key: '', price: SNOW_PRICE, snow: true, item: canes,
-      desc: `${itemDesc({ what: 'gear', gear: canes })} - LV.${canes.lvl}` },
+    ...EVENT_GEAR.map((piece): ShopRow => {
+      const item: GearItem = { ...piece };
+      return { kind: piece.kind, name: item.name, key: '', price: SNOW_PRICES[item.name], snow: true, item,
+        desc: `${itemDesc({ what: 'gear', gear: item })} - LV.${item.lvl}` };
+    }),
     // the jolly hat (#1677): bought in snowflakes, worn from then on, all year
     { kind: 'misc', name: 'JOLLY HAT', key: '', price: SNOW_HAT_PRICE, snow: true, hat: EVENT_HAT, count: 1,
       desc: 'A JOLLY HAT FOR FESTIVE HEADS' },
