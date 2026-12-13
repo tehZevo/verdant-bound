@@ -11,7 +11,7 @@ import { powderGrid } from './powderart';
 import { scrollGrid } from './scrollart';
 import { POWDERS, SCROLL_LINES, SCROLL_TIER_LIST } from './config';
 import { HATS, hatGrid } from './hatart';
-import { isGround, PET_FRAMES, PET_LIST, PET_WALK_FRAMES, petGrid } from './petart';
+import { isGround, PET_FRAMES, PET_LIST, PET_WALK_FRAMES, petGrid, type PetKind } from './petart';
 import { PET_HATS, petHatGrid } from './pethatart';
 import { BAKED_ART } from './baked';
 import { panelGrid } from './hudart';
@@ -37,6 +37,7 @@ import type { DecorKind } from './types';
      pet/<kind>/<frame>       the pets (petart.ts)
      pet/<kind>/walk/<frame>  a ground pet's trot
      pet/<kind>/jump          a ground pet's leap
+     pet/<kind>/evo/...       its grown form (#1586), the same frames
      pethat/<n>               the pet keeper's hats (pethatart.ts)
      hat/<n>                  the hats (hatart.ts)
      hat/<n>/back             the hats seen from behind, for those that have a back view
@@ -64,6 +65,18 @@ function paint(w: number, h: number, draw: (p: (x: number, y: number, col: strin
 }
 
 /** Every piece of scenery's painter, by key. */
+/** A pet form's sheets (its base, or its grown form under evo/): the flap /
+ *  idle frames, and a ground pet's trot and leap. */
+function petSheets(evo: boolean): [string, () => Grid][] {
+  const at = (k: PetKind): string => (evo ? `pet/${k}/evo` : `pet/${k}`);
+  const ground = PET_LIST.filter(isGround);
+  return [
+    ...PET_LIST.flatMap((k) => Array.from({ length: PET_FRAMES }, (_, f): [string, () => Grid] => [`${at(k)}/${f}`, () => petGrid(k, f, 'idle', evo)])),
+    ...ground.flatMap((k) => Array.from({ length: PET_WALK_FRAMES }, (_, f): [string, () => Grid] => [`${at(k)}/walk/${f}`, () => petGrid(k, f, 'trot', evo)])),
+    ...ground.map((k): [string, () => Grid] => [`${at(k)}/jump`, () => petGrid(k, 0, 'jump', evo)]),
+  ];
+}
+
 export const ART_GEN: Record<string, () => Grid> = {
   ...Object.fromEntries(Array.from({ length: PORTAL_FRAMES }, (_, f) => [`portal/${f}`, () => portalGrid(f)])),
   ...Object.fromEntries(Array.from({ length: PORTAL_FRAMES }, (_, f) => [`portal-up/${f}`, () => upPortalGrid(f)])),
@@ -86,11 +99,7 @@ export const ART_GEN: Record<string, () => Grid> = {
   ...Object.fromEntries(SCROLL_LINES.flatMap((l) => SCROLL_TIER_LIST.map((t) => [`scroll/${l}/${t}`, () => scrollGrid(l, t)]))),
   ...Object.fromEntries(HATS.map((_, i) => [`hat/${i + 1}`, () => hatGrid(i + 1)])),
   ...Object.fromEntries(HATS.flatMap((h, i) => (h.back ? [[`hat/${i + 1}/back`, () => hatGrid(i + 1, true)]] : []))),
-  ...Object.fromEntries(PET_LIST.flatMap((k) =>
-    Array.from({ length: PET_FRAMES }, (_, f) => [`pet/${k}/${f}`, () => petGrid(k, f)]))),
-  ...Object.fromEntries(PET_LIST.filter(isGround).flatMap((k) =>
-    Array.from({ length: PET_WALK_FRAMES }, (_, f) => [`pet/${k}/walk/${f}`, () => petGrid(k, f, 'trot')]))),
-  ...Object.fromEntries(PET_LIST.filter(isGround).map((k) => [`pet/${k}/jump`, () => petGrid(k, 0, 'jump')])),
+  ...Object.fromEntries([...petSheets(false), ...petSheets(true)]),
   ...Object.fromEntries(PET_HATS.map((_, i) => [`pethat/${i + 1}`, () => petHatGrid(i + 1)])),
   ...Object.fromEntries(Object.entries(PROPS).flatMap(([area, ps]) =>
     ps.map((p, i) => [`prop/${area}/${i}`, () => paint(propSize(area, i).w, propSize(area, i).h, p)]))),

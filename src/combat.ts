@@ -19,6 +19,7 @@ import type { DamageOpts, DmgNum, Mob, ShotSprite, StatusKind } from './types';
 import { closeLinks } from './links';
 import { carried } from './mobai';
 import { showHurtbox } from './hitboxes';
+import { petKill } from './pets';
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 
@@ -285,6 +286,7 @@ export function killMob(m: Mob): void {
   if (m.boss) bossDown(m, dropCoins);
   closeDropSlots();
   questKill(m.name);
+  petKill(m); // the pet out with you grows through your fights (#1586)
 }
 
 /**

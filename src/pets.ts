@@ -13,7 +13,7 @@ import { addFood, foodCount, takeFood } from './inventory';
 import { feedMsg } from './feed';
 import { isTown } from './world';
 import type { PetSample } from './ghost';
-import type { Floor } from './types';
+import type { Floor, Mob } from './types';
 
 /* ============================================================
    PETS
@@ -34,8 +34,11 @@ import type { Floor } from './types';
    upgrades: whichever pet is out wears the one you pick), and pet food
    (#1130): out of town the pet eats one every minute from the stack in
    your bag, and with none left it stops following until you have more.
-   In towns it eats nothing. The license, upgrades, hats and food are saved
-   with your coins, and start over with a new run.
+   In towns it eats nothing. A pet also grows through your fights (#1586):
+   each kill while it's out earns it XP, and at PET_STAGES it reaches a new
+   stage (the second one a grown, bigger form). The license, upgrades, hats,
+   food and every pet's XP are saved with your coins, and start over with a
+   new run.
    ============================================================ */
 
 export type { PetKind };
@@ -116,6 +119,14 @@ export const PASS_RADIUS = 14;
 /** With RANGE, it seeks out loot lying within four tiles of your feet. */
 export const RANGE_RADIUS = 64;
 
+/** The XP a kill earns the pet that is out (#1586): real fights, not
+ *  farming weak ones, are what grow it. */
+export const PET_XP = { mob: 1, elite: 5, boss: 25 };
+/** The XP each stage is reached at; the second stage is its grown form. */
+export const PET_STAGES = [100, 200, 400];
+/** The stage a pet takes on its grown form at. */
+export const EVO_STAGE = 2;
+
 type Target = { kind: 'coin'; c: Coin } | { kind: 'gear'; d: GearDrop };
 
 /** A ground pet's leap from where it stood to a spot on another platform. */
@@ -158,6 +169,8 @@ export const pet = {
   /** s left of the food it last ate, and whether it ran out (and stopped following) */
   fed: 0,
   hungry: false,
+  /** each owned pet's XP this run, earned only while it was the one out (absent: none) */
+  xp: {} as Partial<Record<PetKind, number>>,
 };
 
 let onFloor: Floor | null = null;
@@ -168,10 +181,35 @@ export const activePet = (): PetDef | null => (pet.kind ? PET_KINDS[pet.kind] : 
 /** Is a pet out with you right now (one is called, and it isn't out of food)? */
 export const petOut = (): boolean => pet.kind !== null && !pet.hungry;
 
+/** A pet's XP this run. */
+export const petXp = (kind: PetKind): number => pet.xp[kind] ?? 0;
+
+/** The stage a pet has reached this run (0 until its first, up to PET_STAGES.length). */
+export const petStage = (kind: PetKind): number => PET_STAGES.filter((need) => petXp(kind) >= need).length;
+
+/** Has it grown into its evolved form? */
+export const petEvolved = (kind: PetKind): boolean => petStage(kind) >= EVO_STAGE;
+
+/** The XP its next stage needs (null: it has reached the last). */
+export const nextStageXp = (kind: PetKind): number | null => PET_STAGES[petStage(kind)] ?? null;
+
+/** A kill of yours: the pet out with you earns its XP (an elite or a boss
+ *  more than a plain enemy), saying so in the feed when it reaches a stage.
+ *  On reaching its grown form it changes in a flash. */
+export function petKill(m: Mob): void {
+  if (!pet.kind || !petOut()) return;
+  const kind = pet.kind, before = petStage(kind);
+  pet.xp[kind] = petXp(kind) + (m.boss ? PET_XP.boss : m.elite ? PET_XP.elite : PET_XP.mob);
+  const stage = petStage(kind);
+  if (stage === before) return;
+  feedMsg(`${PET_KINDS[kind].name} REACHED STAGE ${stage}`);
+  if (before < EVO_STAGE && stage >= EVO_STAGE) flashPet();
+}
+
 /** What the room needs to draw our pet: its kind (as an index, so the packet
  *  stays small) and where it is. Undefined when you have none out. */
 export const petSample = (): PetSample | undefined =>
-  pet.kind && petOut() ? { k: PET_LIST.indexOf(pet.kind), x: Math.round(pet.x), y: Math.round(pet.y), f: pet.face, ...motionSample(), ...(pet.hat ? { h: pet.hat } : {}) } : undefined;
+  pet.kind && petOut() ? { k: PET_LIST.indexOf(pet.kind), x: Math.round(pet.x), y: Math.round(pet.y), f: pet.face, ...motionSample(), ...(pet.hat ? { h: pet.hat } : {}), ...(petEvolved(pet.kind) ? { e: 1 } : {}) } : undefined;
 
 /** A ground pet's motion on the wire: absent while it stands idle. */
 function motionSample(): { m?: 1 | 2 } {
@@ -295,14 +333,16 @@ function tooFar(): boolean {
 
 /** Vanish and reappear behind you, a blue circle opening at each end. */
 function warp(): void {
-  const flash = (): void => {
-    const mid = isGround(pet.kind as PetKind) ? pet.y - 6 : pet.y;
-    game.fx.push({ type: 'petWarp', x: pet.x, y: mid, t: FX_DUR.petWarp });
-  };
-  flash();
+  flashPet();
   pet.target = null;
   arrive();
-  flash();
+  flashPet();
+}
+
+/** A blue circle opening where the pet is. */
+function flashPet(): void {
+  const mid = isGround(pet.kind as PetKind) ? pet.y - 6 : pet.y;
+  game.fx.push({ type: 'petWarp', x: pet.x, y: mid, t: FX_DUR.petWarp });
 }
 
 /** It appears with you: a flyer by your side, a ground pet behind your
@@ -431,11 +471,12 @@ export function buyLicense(): boolean {
   return true;
 }
 
-/** A fresh run: the license, upgrades, hats and food start over, and every
- *  pet goes home. The pets you own stay yours. */
+/** A fresh run: the license, upgrades, hats, food and every pet's XP start
+ *  over (each back in its base form), and every pet goes home. The pets you
+ *  own stay yours. */
 export function clearPets(): void {
   pet.licensed = false; pet.kind = null; pet.target = null; pet.hop = null; pet.motion = 'idle'; pet.customs = { ...DEFAULT_CUSTOMS }; pet.bought = [];
-  pet.hats = []; pet.hat = 0; pet.fed = 0; pet.hungry = false;
+  pet.hats = []; pet.hat = 0; pet.fed = 0; pet.hungry = false; pet.xp = {};
 }
 
 /** Forget the pets you own as well (tests). */
@@ -446,9 +487,13 @@ export function forgetPets(): void {
 }
 
 /** Restore the run's pet state, dropping anything that isn't valid. */
-export function loadPets(licensed: unknown, kind: unknown, customs: unknown, bought?: unknown, hats?: unknown, hat?: unknown, fed?: unknown): void {
+export function loadPets(licensed: unknown, kind: unknown, customs: unknown, bought?: unknown, hats?: unknown, hat?: unknown, fed?: unknown, xp?: unknown): void {
   clearPets();
   pet.licensed = licensed === true;
+  if (xp && typeof xp === 'object') for (const k of PET_LIST) {
+    const v = (xp as Record<string, unknown>)[k];
+    if (typeof v === 'number' && v > 0) pet.xp[k] = Math.floor(v);
+  }
   if (typeof fed === 'number' && fed > 0) pet.fed = Math.min(FOOD_SECS, fed);
   if (Array.isArray(hats)) for (const n of hats) {
     if (isPetHat(n) && !pet.hats.includes(n)) pet.hats.push(n);
