@@ -2,7 +2,7 @@ import { GEAR_POOL, INVASION, P, POTION_POOL, SCROLL_BONUS, SCROLL_TIERS } from 
 import { MAX_LEVEL, recalcStats, statTotal } from './progress';
 import { COIN_LIFE, coinOnce, fallDrop, flight, potionTier, queueDrop, wallet, type DropFlight } from './economy';
 import { christmasOn, SNOWFLAKE, SNOW_RATE } from './event';
-import { addGear, addPotion, addScroll, addTrophy, CARRY_MAX, clearInventory, invFull, inventory, itemLabel, potionCount, scrollCount, type FloorItem } from './inventory';
+import { addGear, addPotion, addScroll, addTrophy, CARRY_MAX, clearInventory, invFull, inventory, isScroll, itemLabel, potionCount, stackRoom, type FloorItem, type TrophyStack } from './inventory';
 import { game, player } from './state';
 import { FEED_ITEM, feedMsg } from './feed';
 import { pressed } from './input';
@@ -180,11 +180,13 @@ export const levelOk = (item: GearItem): boolean => player.level >= item.lvl;
 /** True when your level and your DEX and VIT are all enough to put `item` on. */
 export const liftable = (item: GearItem): boolean => levelOk(item) && shortOf(item).length === 0;
 
-/** True when picking this up would succeed: a stack always has room for one
- *  more, a piece of gear needs a free slot. */
+/** True when picking this up would succeed: the bag holds room for one more
+ *  of the stackable kind (#1777), and a piece of gear needs a free slot. */
 export const takeable = (item: FloorItem): boolean =>
-  item.what === 'trophy' || item.what === 'potion' && potionCount(item.potion, item.tier) < CARRY_MAX
-  || item.what === 'scroll' && scrollCount(item.line, item.tier) < CARRY_MAX || !invFull();
+  item.what === 'trophy' ? stackRoom((i): i is TrophyStack => i.what === 'trophy' && i.trophy === item.trophy) > 0
+  : item.what === 'potion' ? potionCount(item.potion, item.tier) < CARRY_MAX
+  : item.what === 'scroll' ? stackRoom(isScroll(item.line, item.tier)) > 0
+  : !invFull();
 
 /** Put a piece of gear in the inventory grid. False when it is full. */
 export function equip(item: GearItem): boolean {

@@ -585,7 +585,7 @@ export function buy(row: ShopRow): boolean {
   }
   // pet food (#1709): into the bag's food stack, the same trade the keeper makes
   if (row.food) {
-    if (!addFood()) return false; // the stack is full
+    if (!addFood()) return false; // the bag is full
     wallet.coins -= row.price;
     return true;
   }

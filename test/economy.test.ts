@@ -8,7 +8,7 @@ import {
   buy, closeDropSlots, COIN_LIFE, coinBase, coinValue, drops, DROP_FLY_T, DROP_FLY_APEX, fallDrop, FLY_T, flight, flying, gearPrice, NPC_R, openDropSlots, POTION_HEAL, potionPrice, potionStock, qtyMax, queueDrop,
   RESPEC_PRICE, SAGE_ITEMS, sellList, shop, shopCompare, shopStock, POTION_CD, potionTap, potionSweep, START_POTIONS, trainer, wallet } from '../src/economy';
 import type { TrophyStack } from '../src/inventory';
-import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor } from '../src/gear';
+import { baseWatt, clearGear, equip, gear, gearDef, gearDrops, gearFor, takeable } from '../src/gear';
 import { confirmUi } from '../src/confirm';
 import { setKey } from '../src/input';
 import { addPotion, addPowder, addScroll, addTrophy, clearInventory, foodCount, itemLabel, potionCount, powderCount, scrollCount, SLOTS, addFood, inventory } from '../src/inventory';
@@ -1179,6 +1179,29 @@ describe('the inventory', () => {
     for (let i = 0; i < SLOTS - 1; i++) expect(equip(gearFor('weapon', 1))).toBe(true);
     expect(equip(gearFor('weapon', 2))).toBe(true); // the 30th slot
     expect(equip(gearFor('weapon', 3))).toBe(false);
+  });
+
+  it('a stackable kind past 99 opens another slot, and the count sums across them (#1777)', () => {
+    addFood(99);
+    addFood(2);
+    expect(foodCount()).toBe(101);
+    expect(inventory).toHaveLength(2); // the overflow takes its own slot
+    addPowder('might', 99);
+    addPowder('might', 5);
+    expect(powderCount('might')).toBe(104);
+    expect(inventory).toHaveLength(4);
+    addScroll('attack', '60', 99);
+    addScroll('attack', '60', 3);
+    expect(scrollCount('attack', '60')).toBe(102);
+    expect(inventory).toHaveLength(6);
+  });
+
+  it('the overflow with nowhere to go stays on the floor (#1777)', () => {
+    for (let i = 0; i < SLOTS; i++) equip(gearFor('weapon', 5)); // the bag is full
+    expect(takeable({ what: 'trophy', trophy: 'Blue Shell', count: 1 })).toBe(false);
+    clearInventory();
+    addTrophy('Blue Shell', 99); // a full stack, but free slots to open more
+    expect(takeable({ what: 'trophy', trophy: 'Blue Shell', count: 1 })).toBe(true);
   });
 });
 

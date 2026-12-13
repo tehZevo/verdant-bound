@@ -7,7 +7,7 @@ import { game } from './state';
 import { mobLevel } from './world';
 import { clamp } from './util';
 import {
-  addPowder, addScroll, CARRY_MAX, invFull, inventory, powderCount, powderFits, scrollCount, takePowder, takeTrophy,
+  addPowder, addScroll, inventory, isScroll, powderCount, powderFits, stackRoom, takePowder, takeTrophy,
   trophyCount,
 } from './inventory';
 import type { MobType, Powder, ScrollLine, ScrollTier } from './types';
@@ -78,7 +78,7 @@ export const scrollsAffordable = (line: ScrollLine, tier: ScrollTier): number =>
 
 /** Whether one more of a scroll fits in the bag. */
 const scrollFits = (line: ScrollLine, tier: ScrollTier): boolean =>
-  scrollCount(line, tier) < CARRY_MAX && (scrollCount(line, tier) > 0 || !invFull());
+  stackRoom(isScroll(line, tier)) > 0;
 
 /** Buy up to `n` of a scroll, powder only leaving for what arrives. Returns
  *  how many were bought. */

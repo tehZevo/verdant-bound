@@ -6,13 +6,15 @@ import type { Powder, ScrollLine, ScrollTier } from './types';
    INVENTORY
    Thirty slots, one item each, shown as a cell grid on the Esc
    menu's INVENTORY tab. A piece of gear takes a slot on its own;
-   a stack of potions is a single slot carrying a count, so thirty
-   slots means thirty kinds of thing, not thirty individual potions.
+   a stackable kind fills one slot up to CARRY_MAX and opens another
+   for the overflow (#1777), so thirty slots means thirty stacks,
+   not thirty individual items.
    The equipped weapon and armour live outside the grid (see gear.ts).
    ============================================================ */
 
 export const SLOTS = 30;
-/** Potions of one kind a stack holds. */
+/** One stack's worth of a stackable kind: past it the overflow opens
+ *  another slot (#1777). */
 export const CARRY_MAX = 99;
 
 export type PotionKind = 'hp' | 'mp';
@@ -44,6 +46,40 @@ export const inventory: Item[] = [];
 
 /** True when there is no room for one more item. */
 export const invFull = (): boolean => inventory.length >= SLOTS;
+
+/** Any inventory slot that carries a count — everything but a piece of gear. */
+export type Stack = Exclude<Item, GearSlot>;
+
+/** How many of one stackable kind you carry, across every slot holding it. */
+const stackedCount = <S extends Stack>(find: (i: Item) => i is S): number =>
+  inventory.reduce((n, i) => n + (find(i) ? i.count : 0), 0);
+
+/** How many more of one stackable kind the bag would hold: the room between
+ *  the stacks you carry and the free slots that could open more (#1777). */
+export const stackRoom = (matches: (i: Item) => i is Stack): number => {
+  const held = inventory.filter(matches);
+  return (held.length + SLOTS - inventory.length) * CARRY_MAX - held.reduce((n, s) => n + s.count, 0);
+};
+
+/** Add `n` to the stacks of one stackable kind, opening new slots for the
+ *  overflow: an existing stack fills to CARRY_MAX before the next is touched,
+ *  and each new stack takes its own slot (#1777). False when none fits. */
+function fillStacks<S extends Stack>(find: (i: Item) => i is S, open: () => S, n: number): boolean {
+  let left = n;
+  for (const stack of inventory.filter(find)) {
+    const take = Math.min(left, CARRY_MAX - stack.count);
+    stack.count += take;
+    left -= take;
+  }
+  while (left > 0 && !invFull()) {
+    const stack = open();
+    inventory.push(stack);
+    const take = Math.min(left, CARRY_MAX);
+    stack.count += take;
+    left -= take;
+  }
+  return left < n;
+}
 
 /** Put a piece of gear in the grid. False when it is full. */
 export function addGear(item: GearItem): boolean {
@@ -111,15 +147,17 @@ export function takePotion(kind: PotionKind, tier: PotionTier): boolean {
 }
 
 /* Trophies: every mob in the roster leaves its own (see #750). They stack the
-   way potions do, one slot per kind, so a bag full of Rabbit's Feet costs one
-   slot and a full one is 99 of them. */
+   way the other stackables do: one slot per kind until it is full, then
+   another (#1777). */
+
+/** The guard for a named trophy's stacks. */
+const isTrophy = (name: string) => (i: Item): i is TrophyStack => i.what === 'trophy' && i.trophy === name;
 
 /** The slot holding this trophy, if you carry any. */
-const stackOfTrophy = (name: string): TrophyStack | undefined =>
-  inventory.find((i): i is TrophyStack => i.what === 'trophy' && i.trophy === name);
+const stackOfTrophy = (name: string): TrophyStack | undefined => inventory.find(isTrophy(name));
 
-/** How many of this trophy you carry. */
-export const trophyCount = (name: string): number => stackOfTrophy(name)?.count ?? 0;
+/** How many of this trophy you carry, across every slot holding it. */
+export const trophyCount = (name: string): number => stackedCount(isTrophy(name));
 
 /** Take one trophy off its stack (the last takes the slot): melted at the
  *  blacksmith. False when you carry none. */
@@ -130,41 +168,29 @@ export function takeTrophy(name: string): boolean {
   return true;
 }
 
-/** Add `n` of a mob's trophy to its stack, opening a slot for it when the bag
- *  holds none. The stack fills to CARRY_MAX and the rest is left on the floor;
- *  False when nothing fits. */
+/** Add `n` of a mob's trophy to its stacks, opening a slot when the bag holds
+ *  none; each stack fills to CARRY_MAX and the rest opens another (#1777),
+ *  left on the floor when the bag is full. False when none fits. */
 export function addTrophy(name: string, n = 1): boolean {
-  let stack = stackOfTrophy(name);
-  if (!stack) {
-    if (invFull()) return false;
-    inventory.push((stack = { what: 'trophy', trophy: name, count: 0 }));
-  }
-  const room = CARRY_MAX - stack.count;
-  if (room <= 0) return false;
-  stack.count += Math.min(n, room);
-  return true;
+  return fillStacks(isTrophy(name), () => ({ what: 'trophy', trophy: name, count: 0 }), n);
 }
 
-/* Pet food (#1130): one stack, bought at the pet keeper, eaten one at a time
-   by the pet you have out (see pets.ts). */
+/* Pet food (#1130): stacks like the other stackables, bought at the pet
+   keeper, eaten one at a time by the pet you have out (see pets.ts). */
+
+/** The guard for the food stacks. */
+const isFood = (i: Item): i is FoodStack => i.what === 'food';
 
 /** The slot holding your pet food, if you carry any. */
-const foodStack = (): FoodStack | undefined => inventory.find((i): i is FoodStack => i.what === 'food');
+const foodStack = (): FoodStack | undefined => inventory.find(isFood);
 
-/** How much pet food you carry. */
-export const foodCount = (): number => foodStack()?.count ?? 0;
+/** How much pet food you carry, across every slot holding it. */
+export const foodCount = (): number => stackedCount(isFood);
 
-/** Add `n` pet food to its stack, opening a slot when you carry none. False
- *  when the bag is full or the stack would pass CARRY_MAX. */
+/** Add `n` pet food to its stacks, opening slots when you carry none; each
+ *  fills to CARRY_MAX and the rest opens another (#1777). False when none fits. */
 export function addFood(n = 1): boolean {
-  let stack = foodStack();
-  if (!stack) {
-    if (invFull()) return false;
-    inventory.push((stack = { what: 'food', count: 0 }));
-  }
-  if (stack.count + n > CARRY_MAX) return false;
-  stack.count += n;
-  return true;
+  return fillStacks(isFood, () => ({ what: 'food', count: 0 }), n);
 }
 
 /** Eat one pet food off the stack (the last takes the slot). False when you have none. */
@@ -175,57 +201,48 @@ export function takeFood(): boolean {
   return true;
 }
 
-/* Powders and scrolls (#821): stacks like the trophies, one slot per powder
-   and one per line and tier of scroll. The blacksmith (#1501) melts
-   trophies into powders and sells scrolls for them. */
-
-/** Add `n` to the stack `find` picks out, opening it with `open` when the bag
- *  holds none. The stack fills to CARRY_MAX and the rest is left out; false
- *  when nothing fits. */
-function addToStack<S extends PowderStack | ScrollStack>(find: (i: Item) => i is S, open: () => S, n: number): boolean {
-  let stack = inventory.find(find);
-  if (!stack) {
-    if (invFull()) return false;
-    inventory.push((stack = open()));
-  }
-  const room = CARRY_MAX - stack.count;
-  if (room <= 0) return false;
-  stack.count += Math.min(n, room);
-  return true;
-}
+/* Powders and scrolls (#821): stacks like the trophies, one per powder and
+   one per line and tier of scroll, opening further slots past CARRY_MAX
+   (#1777). The blacksmith (#1501) melts trophies into powders and sells
+   scrolls for them. */
 
 const isPowder = (kind: Powder) => (i: Item): i is PowderStack => i.what === 'powder' && i.powder === kind;
-const isScroll = (line: ScrollLine, tier: ScrollTier) => (i: Item): i is ScrollStack =>
+export const isScroll = (line: ScrollLine, tier: ScrollTier) => (i: Item): i is ScrollStack =>
   i.what === 'scroll' && i.line === line && i.tier === tier;
 
-/** How much of a powder you carry. */
-export const powderCount = (kind: Powder): number => inventory.find(isPowder(kind))?.count ?? 0;
+/** How much of a powder you carry, across every slot holding it. */
+export const powderCount = (kind: Powder): number => stackedCount(isPowder(kind));
 
-/** Add `n` of a powder to its stack. */
+/** Add `n` of a powder to its stacks, opening slots for the overflow (#1777). */
 export const addPowder = (kind: Powder, n = 1): boolean =>
-  addToStack(isPowder(kind), () => ({ what: 'powder', powder: kind, count: 0 }), n);
+  fillStacks(isPowder(kind), () => ({ what: 'powder', powder: kind, count: 0 }), n);
 
-/** Whether `n` more of a powder fit whole: its stack stays within CARRY_MAX,
- *  and a powder you carry none of has a free slot to open. */
-export const powderFits = (kind: Powder, n: number): boolean =>
-  powderCount(kind) + n <= CARRY_MAX && (powderCount(kind) > 0 || !invFull());
+/** Whether `n` more of a powder fit whole: the bag holds the room for them,
+ *  in the stacks you carry or in slots that could open more (#1777). */
+export const powderFits = (kind: Powder, n: number): boolean => stackRoom(isPowder(kind)) >= n;
 
-/** Take `n` of a powder off its stack (the last takes the slot): spent at the
- *  blacksmith. False, taking nothing, when you carry fewer. */
+/** Take `n` of a powder off its stacks (the last takes the slots): spent at
+ *  the blacksmith. False, taking nothing, when you carry fewer. */
 export function takePowder(kind: Powder, n: number): boolean {
-  const stack = inventory.find(isPowder(kind));
-  if (!stack || stack.count < n) return false;
-  stack.count -= n;
-  prune(stack);
+  if (powderCount(kind) < n) return false;
+  let left = n;
+  for (const stack of inventory.filter(isPowder(kind))) {
+    const take = Math.min(stack.count, left);
+    stack.count -= take;
+    left -= take;
+    prune(stack);
+    if (left <= 0) break;
+  }
   return true;
 }
 
-/** How many scrolls of one line and tier you carry. */
-export const scrollCount = (line: ScrollLine, tier: ScrollTier): number => inventory.find(isScroll(line, tier))?.count ?? 0;
+/** How many scrolls of one line and tier you carry, across every slot. */
+export const scrollCount = (line: ScrollLine, tier: ScrollTier): number => stackedCount(isScroll(line, tier));
 
-/** Add `n` scrolls of one line and tier to their stack. */
+/** Add `n` scrolls of one line and tier to their stacks, opening slots for
+ *  the overflow (#1777). */
 export const addScroll = (line: ScrollLine, tier: ScrollTier, n = 1): boolean =>
-  addToStack(isScroll(line, tier), () => ({ what: 'scroll', line, tier, count: 0 }), n);
+  fillStacks(isScroll(line, tier), () => ({ what: 'scroll', line, tier, count: 0 }), n);
 
 /** Take one scroll off its stack (the last takes the slot): spent on a piece
  *  of gear, every path goes through here. False when you carry none. */
