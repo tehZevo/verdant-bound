@@ -14,7 +14,7 @@ import { packStrip } from '../src/grid';
 import { decodePng } from '../scripts/png';
 import { bakeDeathSheet } from '../src/deathsheet';
 import { deathOf } from '../src/deaths';
-import { lunge, mobAnim, MOB_GEN, recoil } from '../src/sprites';
+import { lunge, mobAnim, MOB_GEN, recoil, sheetFrames } from '../src/sprites';
 import { slug } from '../scripts/slug';
 import { game, player, gainExp, gotoPlace, spawnMob } from '../src/state';
 import { ground } from './helpers';
@@ -239,9 +239,9 @@ check('town portal leads on to the next area', placeKey(game.floor.place) === 's
   check('every effect has a generator', Object.keys(BAKED_FX).every((n) => FX_GEN[n]));
   const staleMobs = Object.entries(BAKED_MOBS).filter(([name, s]) => {
     const a = MOB_GEN[name]?.();
-    if (!a || a.hurt.w !== s.w || a.hurt.h !== s.h || a.frames.length !== s.frames || a.fps !== s.fps || a.idle.length !== (s.idle ?? 0) || !!a.jump !== !!s.jump) return true;
+    if (!a || a.hurt.w !== s.w || a.hurt.h !== s.h || a.frames.length !== s.frames || a.fps !== s.fps || a.idle.length !== (s.idle ?? 0) || !!a.jump !== !!s.jump || (a.attack?.length ?? 0) !== (s.attack ?? 0)) return true;
     const png = decodePng(readFileSync(`assets/mobs/${slug(name)}.png`));
-    return Buffer.compare(Buffer.from(png.px), Buffer.from(packStrip([...a.frames, a.hurt, ...a.idle, ...(a.jump ? [a.jump] : [])].map((f) => f.g)).px)) !== 0;
+    return Buffer.compare(Buffer.from(png.px), Buffer.from(packStrip(sheetFrames(a).map((f) => f.g)).px)) !== 0;
   }).map(([n]) => n);
   check(`every baked enemy sheet matches its painter${staleMobs.length ? ' (stale: ' + staleMobs.join(', ') + ')' : ''}`, staleMobs.length === 0);
   const staleDeaths = Object.entries(BAKED_DEATHS).filter(([name, s]) => {

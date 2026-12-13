@@ -7,18 +7,53 @@ import { BOSS, QUAKE_T } from './boss';
 import { outlinedText } from './font';
 import { bubbleable, bubbleText, dmgLabel, DMG_H } from './dmgfont';
 import { gridCanvas } from './grid';
+import { art } from './artsheets';
+import { game } from './state';
+import { SPIT_FRAMES, SPORE_FRAMES } from './mobshotart';
+import type { MobShot, SporeCloud } from './mobattack';
 import type { DmgNum, Fx, Shot } from './types';
 
 /* Effects over the action: arrows, skill effects, damage numbers, boss quakes. */
 
 /** A slam's shockwave: dust kicked up along the ground, spreading and fading. */
-export function drawQuake(q: { x: number; y: number; t: number }): void {
-  const u = 1 - q.t / QUAKE_T, r = BOSS.QUAKE_R * (0.3 + 0.7 * u);
+export function drawQuake(q: { x: number; y: number; t: number; r?: number }): void {
+  const u = 1 - q.t / QUAKE_T, r = (q.r ?? BOSS.QUAKE_R) * (0.3 + 0.7 * u);
   ctx.fillStyle = `rgba(230, 210, 170, ${(1 - u) * 0.9})`;
   for (let i = -6; i <= 6; i++) {
     const x = q.x + (i / 6) * r, hgt = Math.round((1 - Math.abs(i) / 7) * 8 * (1 - u) + 2);
     ctx.fillRect(Math.round(x) - 2, Math.round(q.y) - hgt, 4, hgt);
   }
+}
+
+/** An enemy's sting or spit in flight (#889): the sting turned along its
+ *  flight, the spit wobbling, facing the way it flies. */
+export function drawMobShot(s: MobShot): void {
+  const img = s.kind === 'sting' ? art('mobshot/sting') : art(`mobshot/spit/${Math.floor(game.time * 8) % SPIT_FRAMES}`);
+  ctx.save();
+  ctx.translate(Math.round(s.x), Math.round(s.y));
+  if (s.kind === 'sting') ctx.rotate(Math.atan2(s.vy, s.vx));
+  else if (s.vx < 0) ctx.scale(-1, 1);
+  ctx.drawImage(img, -Math.round(img.width / 2), -Math.round(img.height / 2));
+  ctx.restore();
+}
+
+/** How long a spore cloud takes to puff out, and to fade away (s). */
+const SPORE_IN = 0.2, SPORE_OUT = 0.6;
+/** Where a cloud's puffs sit over its dome: [angle up from its right, share of its radius]. */
+const PUFFS: [number, number][] = [[0.15, 0.75], [0.8, 0.7], [1.57, 0.55], [2.35, 0.7], [3, 0.75], [1.2, 0.2], [2, 0.25]];
+
+/** A Toadstool's spore cloud (#889): puffs of spores heaped over its dome,
+ *  drifting, swelling in and fading out. */
+export function drawSporeCloud(c: SporeCloud): void {
+  ctx.save();
+  ctx.globalAlpha = clamp((c.life - c.t) / SPORE_IN, 0, 1) * clamp(c.t / SPORE_OUT, 0, 1);
+  PUFFS.forEach(([a, k], i) => {
+    const img = art(`mobshot/spores/${(Math.floor(game.time * 3) + i) % SPORE_FRAMES}`);
+    const bob = Math.round(Math.sin(game.time * 2 + i) * 1.5);
+    const x = c.x + Math.cos(a) * c.r * k, y = c.y - Math.sin(a) * c.r * k - img.height / 2 + bob;
+    ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2));
+  });
+  ctx.restore();
 }
 
 export function drawShot(s: Shot): void {

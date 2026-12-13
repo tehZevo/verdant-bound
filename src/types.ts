@@ -6,6 +6,10 @@ export type SkillKey = 'quick-shot' | 'double-shot' | 'feather-step' | 'acrobati
   | 'twin-echoes' | 'fervor' | 'haste' | 'nimble' | 'aqua-barrier' | 'kindling' | 'gale-stream'
   | 'eye-of-the-storm' | 'overdraw' | 'wind-arrows' | 'quick-toss';
 
+/** The real attacks a few enemies make (#889, see mobattack.ts): a ranged
+ *  sting or spit, a lingering spore cloud, or a telegraphed butt, slam or jab. */
+export type MobAttack = 'sting' | 'spit' | 'spores' | 'butt' | 'slam' | 'jab';
+
 /** A status effect (see status.ts). */
 export type StatusKind = 'poison' | 'burn' | 'chill';
 /** The three powders a trophy crushes into (#821): one per mob theme. */
@@ -192,6 +196,9 @@ export interface MobType {
   /** The element this kind's touch inflicts on you (see status.ts). Roughly a
    *  third of the roster has one; the rest hit for plain damage. */
   status?: StatusKind;
+  /** Its real attack (#889, MOB_ATK in config.ts), on top of the touch that
+   *  every enemy deals; absent: it only fights by walking into you. */
+  attack?: MobAttack;
   /** The trophies this kind carries, e.g. ['Green Shell'] (see #750 and #953).
    *  Each one rolls on its own at the game's trophy rate. */
   drops?: string[];
@@ -291,6 +298,12 @@ export interface Mob {
   effects?: Status[];
   /** Set on an area's boss: what it's doing (see boss.ts). */
   boss?: BossState;
+  /** Its real attack under way (#889, see mobattack.ts): the beat it is on
+   *  (0 the wind-up, 1 the strike, 2 the recovery), the seconds left of it,
+   *  and whether the strike has already landed. */
+  atk?: { beat: 0 | 1 | 2; t: number; landed?: boolean };
+  /** Seconds until it can start its real attack again. */
+  atkWait?: number;
 }
 
 /** A DPS reading: damage per second over a combo `len` s long. */

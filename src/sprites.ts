@@ -3,7 +3,8 @@
 // scripts/bake.ts), and turned into canvases when first drawn.
 
 import { loadGroup, loadImage } from './loading';
-import { FRAMES, HURT, IDLE, IDLE_FRAMES, JUMP, MOB_ART, mobSize, paintMob, paintsIdle, paintsJump } from './mobart';
+import { ATK, ATK_FRAMES, FRAMES, HURT, IDLE, IDLE_FRAMES, JUMP, MOB_ART, mobSize, paintMob, paintsIdle, paintsJump } from './mobart';
+import { MOB_TYPES } from './config';
 import { VARIANT_ART } from './variantart';
 import { canvasGrid, fillRect, gridCanvas, newGrid, type Grid } from './grid';
 import { BAKED_MOBS } from './baked';
@@ -195,7 +196,11 @@ function hogHurt(): Sprite {
  *  idle loop (IDLE_FPS) for standing still (empty if it has none yet, so
  *  it holds the stride it stopped on), and, for a jumper, the one frame it
  *  shows in the air, rising or falling. */
-export interface MobAnim { frames: Sprite[]; fps: number; hurt: Sprite; idle: Sprite[]; jump?: Sprite }
+/** An enemy's frames: its walk/flap cycle, hurt pose, idle (if any), jump
+ *  (if any), and its attack's wind-up, strike and recovery (if it has one, #889). */
+export interface MobAnim { frames: Sprite[]; fps: number; hurt: Sprite; idle: Sprite[]; jump?: Sprite; attack?: Sprite[] }
+/** Every frame on an enemy's sheet, in the order the sheet holds them. */
+export const sheetFrames = (a: MobAnim): Sprite[] => [...a.frames, a.hurt, ...a.idle, ...(a.jump ? [a.jump] : []), ...(a.attack ?? [])];
 const anim = (draw: (f: number) => Sprite, n: number, fps: number, hurt: () => Sprite, idle?: (i: number) => Sprite, jump?: () => Sprite): MobAnim => ({
   frames: Array.from({ length: n }, (_, f) => draw(f)), fps, hurt: hurt(),
   idle: idle ? Array.from({ length: IDLE_FRAMES }, (_, i) => idle(i)) : [], ...(jump ? { jump: jump() } : {}),
@@ -221,7 +226,7 @@ export function shade(src: Sprite): Sprite {
 const shadedAnims = new WeakMap<MobAnim, MobAnim>();
 const shaded = (a: MobAnim): MobAnim => {
   let s = shadedAnims.get(a);
-  if (!s) shadedAnims.set(a, (s = { frames: a.frames.map(shade), fps: a.fps, hurt: shade(a.hurt), idle: a.idle.map(shade), ...(a.jump ? { jump: shade(a.jump) } : {}) }));
+  if (!s) shadedAnims.set(a, (s = { frames: a.frames.map(shade), fps: a.fps, hurt: shade(a.hurt), idle: a.idle.map(shade), ...(a.jump ? { jump: shade(a.jump) } : {}), ...(a.attack ? { attack: a.attack.map(shade) } : {}) }));
   return s;
 };
 
@@ -365,12 +370,17 @@ const gullSprite = (f: number): Sprite => grid(gullRows(f), GULL_PAL);
 /** Hurt: wings flung up, eye shut, beak gaping. */
 const gullHurt = (): Sprite => grid(marked(gullRows(0), [[11, 4, 'k'], [12, 4, 'k'], [14, 4, 'Y'], [15, 4, 'Y'], [16, 4, 'o'], [14, 5, 'k'], [15, 5, 'k'], [14, 6, 'Y'], [15, 6, 'Y'], [16, 6, 'o']]), GULL_PAL);
 
-/** An enemy from mobart.ts, baked into its FRAMES-step cycle and its hurt pose. */
+/** Does this enemy have a real attack, and so attack frames on its sheet (#889)? */
+const attacks = (name: string): boolean => MOB_TYPES.some((t) => t.n === name && t.attack);
+
+/** An enemy from mobart.ts, baked into its FRAMES-step cycle and its hurt pose
+ *  (and its idle, jump and attack frames, if it has them). */
 const artMob = (name: string, fps: number): MobAnim => {
   const { w, h } = mobSize(name);
   const bake = (f: number): Sprite => { const s = make(w, h); paintMob(name, f, (x, y, col, gw = 1, gh = 1) => px(s, x, y, col, gw, gh)); return s; };
-  return anim(bake, FRAMES, fps, () => bake(HURT), paintsIdle(name) ? (i) => bake(IDLE + i) : undefined,
+  const a = anim(bake, FRAMES, fps, () => bake(HURT), paintsIdle(name) ? (i) => bake(IDLE + i) : undefined,
     paintsJump(name) ? () => bake(JUMP) : undefined);
+  return attacks(name) ? { ...a, attack: Array.from({ length: ATK_FRAMES }, (_, i) => bake(ATK + i)) } : a;
 };
 
 /* ---------------- enemy sheets ----------------
@@ -406,7 +416,9 @@ export function loadMobSheets(): void {
     const cut = (f: number): Sprite => new Sprite(s.w, s.h, canvasGrid(img, s.w, s.h, f * s.w));
     const idle = Array.from({ length: s.idle ?? 0 }, (_, i) => cut(s.frames + 1 + i));
     const jump = s.jump ? { jump: cut(s.frames + 1 + idle.length) } : {};
-    loaded.set(name, { frames: Array.from({ length: s.frames }, (_, f) => cut(f)), fps: s.fps, hurt: cut(s.frames), idle, ...jump });
+    const at = s.frames + 1 + idle.length + (s.jump ? 1 : 0);
+    const attack = s.attack ? { attack: Array.from({ length: s.attack }, (_, i) => cut(at + i)) } : {};
+    loaded.set(name, { frames: Array.from({ length: s.frames }, (_, f) => cut(f)), fps: s.fps, hurt: cut(s.frames), idle, ...jump, ...attack });
   })));
 }
 

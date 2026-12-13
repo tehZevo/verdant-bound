@@ -8,6 +8,7 @@ import { bossMove, hurtPlayer } from './boss';
 import { INFLICT, maybeInflict, mobDotHit, mobStatus, slowFactor, updateStatus } from './status';
 import { clamp } from './util';
 import { chaseDir } from './chase';
+import { breakAttack, coolAttack, startAttack, stepAttack } from './mobattack';
 import type { Mob, Platform } from './types';
 
 /** How opaque a just-spawned enemy draws: 0 → 1 over SPAWN_FADE seconds,
@@ -52,6 +53,8 @@ export function updateMobs(dt: number): void {
     if (idling(m)) m.idleT += dt;
     else { m.anim += dt * ANIM_RATE; m.idleT = 0; }
     if (m.boss) { m.stun = 0; m.airTime = 0; } // bosses shrug off stuns and launches
+    coolAttack(m, dt);
+    if (m.stun > 0 || m.airTime > 0 || (m.hurt ?? 0) > 0 || m.knock) breakAttack(m); // a hit breaks off its attack
     if (m.stun > 0) { m.stun -= dt; m.vx *= 0.8; }
     else if (m.airTime > 0) m.vx *= 0.9; // airborne: it stays up until it lands
     else if ((m.hurt ?? 0) > 0 && !m.boss) m.vx *= 0.7; // hitstun: flinch in place (bosses only flash)
@@ -70,7 +73,8 @@ export function updateMobs(dt: number): void {
   }
 }
 
-/** A free enemy decides how to move: a boss its own way, else chase or patrol. */
+/** A free enemy decides how to move: a boss its own way; else, chasing you,
+ *  its attack once you're in its reach (mobattack.ts), or a run at you; else patrol. */
 function think(m: Mob, dt: number): void {
   const [lo, hi] = mobBounds(m);
   // mobs only chase the player after being attacked, and only while the
@@ -79,6 +83,7 @@ function think(m: Mob, dt: number): void {
   const reachable = player.x >= lo - 8 && player.x <= hi + 8;
   const near = Math.abs(player.x - m.x) < 260 && Math.abs((m.y + m.h) - (player.y + player.h)) < 90;
   if (m.boss) bossMove(m, dt, lo, hi);
+  else if (m.atk || (m.aggro && reachable && near && startAttack(m))) stepAttack(m, dt);
   else if (m.aggro && reachable && near) chase(m, dt, lo, hi);
   else patrol(m, dt, lo, hi);
 }

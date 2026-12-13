@@ -11,8 +11,9 @@
 import { eye, OUT, type Feats, type Look, type MobPaint } from './mobart';
 
 /** Which frame a painter is drawing: a walk/flap beat (0-3), the hurt pose,
- *  an idle beat (0-3), or the jump. Exactly one is set. */
-export interface Pose { walk: number; hurt: boolean; idle: number; air: boolean }
+ *  an idle beat (0-3), the jump, or an attack beat (0-2: wind-up, strike,
+ *  recovery, #889). Exactly one is set. */
+export interface Pose { walk: number; hurt: boolean; idle: number; air: boolean; atk: number }
 
 /** A filled oval, no outline. */
 function ell(q: MobPaint, x0: number, y0: number, w: number, h: number, col: string): void {
@@ -70,6 +71,7 @@ export function rabbit(q: MobPaint, s: Pose, L: Look): void {
  *  spots. */
 export function frog(feat: Feats) {
   return (q: MobPaint, s: Pose, L: Look): void => {
+    // its spit (#889): the throat swells into a sac, then the mouth gapes, then it settles
     const { w } = L, hx = w - 9, puff = s.idle === 1 || s.idle === 2 ? 1 : 0;
     // body top and bottom per beat: crouched, pushing, stretched, landing; at rest otherwise
     const beat = s.hurt || s.air ? -1 : s.walk;
@@ -92,8 +94,10 @@ export function frog(feat: Feats) {
     else if (s.idle === 2) q(hx + 3, ey + 2, OUT, 2, 1);
     else { q(hx + 3, ey + 1, L.e, 2, 2); q(hx + 3, ey + 1, '#ffffff'); }
     if (s.hurt) q(hx + 4, top + 2, MOUTH, 3, 2);
+    else if (s.atk === 1) { q(hx + 3, top + 1, OUT, 5, 1); q(hx + 4, top + 2, MOUTH, 4, 2); } // gaping
     else q(hx + 3, top + 2, OUT, 5, 1); // the mouth
-    q(hx + 2, top + 3 + puff, L.l, 4, 1 + puff); // the throat
+    if (s.atk === 0) ell(q, hx + 1, top + 2, 6, 5, L.l); // the throat, swollen
+    else q(hx + 2, top + 3 + puff, L.l, 4, 1 + puff); // the throat
     // the front legs: planted, reaching forward mid-hop, or braced out front on landing
     if (beat === 1) { q(hx + 5, bot, L.d, 2, 1); q(hx + 6, bot + 1, L.d, 2, 10 - bot); }
     else if (beat === 2) { q(hx + 4, bot, L.d, 3, 1); q(hx + 6, bot + 1, L.d, 2, 1); }
@@ -142,15 +146,18 @@ export function otter(q: MobPaint, s: Pose, L: Look): void {
 export function horned(feat: Feats) {
   return (q0: MobPaint, s: Pose, L: Look): void => {
     // a reindeer's antlers need headroom: it stands lower in a taller box
-    const deer = !!feat.antlers, oy = deer ? 3 : 0;
-    const q: MobPaint = (x, y, col, gw, gh) => q0(x, y + oy, col, gw, gh);
+    // its butt (#889): it rears back, head down and horns forward, then
+    // drives ahead on a stride, then lifts its head again
+    const deer = !!feat.antlers, oy = deer ? 3 : 0, ox = s.atk === 0 ? -1 : s.atk === 1 ? 1 : 0;
+    const q: MobPaint = (x, y, col, gw, gh) => q0(x + ox, y + oy, col, gw, gh);
     const { w } = L, h = L.h - oy, sheep = !!feat.sheep, wool = !!feat.wool || sheep;
     const up = s.air ? 2 : s.walk === 1 || s.walk === 3 ? 1 : 0;
-    const sniff = s.idle === 1 || s.idle === 2 ? 2 : 0, flick = s.idle === 3 ? 1 : 0;
+    const sniff = s.idle === 1 || s.idle === 2 ? 2 : s.atk === 0 ? 3 : s.atk === 1 ? 2 : s.atk === 2 ? 1 : 0, flick = s.idle === 3 ? 1 : 0;
     const fur = wool ? L.l : L.c, by = 8 - up, chest = w - 15, light = wool ? '#ffffff' : L.l;
     // legs: [x, hind, near]; far ones first and in shade, so the near ones overlap them
     const legs: [number, boolean, boolean][] = [[8, true, false], [chest + 2, false, false], [5, true, true], [chest + 4, false, true]];
-    for (const [x, hind, near] of legs) leg(q, s, L, x, by + 4, h, hind, near);
+    const stance: Pose = s.atk === 0 ? { ...s, walk: 2 } : s.atk === 1 ? { ...s, walk: 0 } : s; // braced back, then striding in
+    for (const [x, hind, near] of legs) leg(q, stance, L, x, by + 4, h, hind, near);
     // the body: barrel, raised rump, deep chest
     ell(q, 3, by, w - 11, 7, fur);
     ell(q, 2, by - 1, 9, 7, fur);
@@ -246,12 +253,25 @@ function wing(q: MobPaint, x: number, y: number, dir: -1 | 1, len: number, deep:
 /** Bee: a fat striped abdomen with a stinger, a dark fuzzy thorax, a round
  *  head with a big eye and an antenna; two pale wings buzzing over its back. */
 export function bee(q: MobPaint, s: Pose, L: Look): void {
-  const beat = s.hurt ? 0 : s.walk;
+  // its sting (#889): the abdomen cocked up behind it, then swung down and
+  // under so the stinger points ahead, then back to level
+  const beat = s.hurt ? 0 : s.atk === 0 ? 0 : s.atk === 1 ? 2 : s.atk === 2 ? 1 : s.walk;
   const wy = beat === 0 ? 1 : beat === 2 ? 3 : 2;
-  q(1, 7, L.d); // the stinger
-  ell(q, 2, 4, 10, 7, L.c);
-  for (const x of [5, 8]) q(x, 5, L.d, 2, 5); // the stripes
-  q(3, 5, L.l, 2, 1); // the light
+  if (s.atk === 0) {
+    q(0, 3, L.d); // the stinger, cocked
+    ell(q, 1, 2, 10, 7, L.c);
+    for (const x of [4, 7]) q(x, 3, L.d, 2, 5);
+    q(2, 3, L.l, 2, 1);
+  } else if (s.atk === 1) {
+    ell(q, 4, 6, 9, 6, L.c);
+    for (const x of [6, 9]) q(x, 7, L.d, 2, 4);
+    q(12, 11, L.d, 3, 1); // the stinger, thrust ahead under it
+  } else {
+    q(1, 7, L.d); // the stinger
+    ell(q, 2, 4, 10, 7, L.c);
+    for (const x of [5, 8]) q(x, 5, L.d, 2, 5); // the stripes
+    q(3, 5, L.l, 2, 1); // the light
+  }
   ell(q, 10, 4, 4, 6, L.d); // the thorax
   ell(q, 12, 3, 5, 6, L.c);
   q(13, 4, L.l);
@@ -640,15 +660,19 @@ export function bird(q: MobPaint, s: Pose, L: Look, f: Feats): void {
  *  pixel. Features: crystal (crystals jutting from its shoulders and back).
  *  Hurt: arms flung up, head knocked back, eye shut. */
 export function golem(q: MobPaint, s: Pose, L: Look, f: Feats): void {
+  // its slam (#889): both fists raised high, then brought down on the ground
+  // as it sinks into the blow, then it straightens
   const { w, h } = L, stride = s.walk >= 0 ? [0, 1, 0, -1][s.walk] : 0;
-  const sink = s.idle === 3 ? 1 : 0, glance = s.idle === 1 ? -1 : 0, back = s.hurt ? -1 : 0;
+  const sink = s.idle === 3 || s.atk === 2 ? 1 : s.atk === 1 ? 2 : 0, glance = s.idle === 1 ? -1 : 0, back = s.hurt || s.atk === 0 ? -1 : 0;
   const legY = h - 6, ty = 6 + sink, cx = Math.floor(w / 2);
   // the legs: short and thick, stomping (the stepping one a pixel up)
   q(cx - 6, legY - (stride > 0 ? 1 : 0), L.d, 4, 5 + (stride > 0 ? 0 : 0)); q(cx + 2, legY - (stride < 0 ? 1 : 0), L.d, 4, 5);
   q(cx - 6, h - 2, L.d, 4, 1); q(cx + 2, h - 2, L.d, 4, 1);
   // the back arm, behind the torso
   const swing = s.hurt ? 0 : -stride;
-  if (s.hurt) q(1, 3, L.d, 4, 8); else q(1, 8 + sink + swing, L.d, 4, 9);
+  if (s.hurt) q(1, 3, L.d, 4, 8);
+  else if (s.atk === 0) q(2, 0, L.d, 4, 10);
+  else q(1, 8 + sink + swing, L.d, 4, 9);
   // the torso: a boulder, lit from the top left, shade along its bottom
   ell(q, 3, ty, w - 6, h - 11, L.c);
   q(6, ty + 2, L.l, 4, 1); q(5, ty + 3, L.l, 2, 2);
@@ -663,6 +687,8 @@ export function golem(q: MobPaint, s: Pose, L: Look, f: Feats): void {
   else q(hx + 3 + glance, hy + 2, L.e, 2, 1);
   // the front arm and its great fist, hanging near the ground (flung up when hurt)
   if (s.hurt) { q(w - 6, 2, L.d, 4, 9); q(w - 6, 1, L.c, 4, 2); }
+  else if (s.atk === 0) { q(w - 7, 3, L.d, 4, 8); q(w - 8, 0, L.c, 5, 4); q(w - 7, 0, L.l, 2, 1); } // the fist raised high
+  else if (s.atk === 1) { q(w - 6, 9, L.d, 4, h - 13); q(w - 7, h - 5, L.c, 6, 4); q(w - 6, h - 5, L.l, 2, 1); } // the fist on the ground
   else { q(w - 6, 8 + sink + stride, L.d, 4, 8); q(w - 7, 15 + sink + stride, L.c, 5, 4); q(w - 6, 15 + sink + stride, L.l, 2, 1); }
   if (f.crystal) { // crystals jutting from the shoulders and the back
     q(7, ty - 1, L.a, 2, 3); q(7, ty - 5, L.a, 1, 4); q(9, ty, L.a, 1, 2);

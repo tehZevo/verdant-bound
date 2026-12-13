@@ -11,7 +11,7 @@ import data from '../assets/sprites.json';
 
 /** One baked sheet, as the index lists it: its PNG (a path under assets/),
  *  frame size, frame count, origin, and frame rate where it has one. */
-interface SpriteEntry { file: string; w: number; h: number; frames: number; x: number; y: number; fps?: number; idle?: number; jump?: number }
+interface SpriteEntry { file: string; w: number; h: number; frames: number; x: number; y: number; fps?: number; idle?: number; jump?: number; attack?: number }
 
 /** A baked sheet, ready to load: its PNG's URL (`src`) in place of the path. */
 export type BakedSprite = Omit<SpriteEntry, 'file'> & { src: string };

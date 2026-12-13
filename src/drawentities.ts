@@ -177,11 +177,14 @@ export function drawMob(m: Mob): void {
   // in hitstun it holds its hurt pose (eyes shut, recoiling); a boss shows its enemy's, grown huge
   const f = a && mobFrame(m, a.frames.length, a.fps, a.idle.length, !!a.jump);
   // in hitstun it holds the hurt pose for as long as the lockout lasts
+  // making its real attack (#889), it holds that beat's frame: wind-up, strike, recovery
   const s = a && f && ((m.hurt ?? 0) > 0 && !m.dead ? a.hurt
+    : m.atk && a.attack ? a.attack[m.atk.beat]
     : m.atkCd > LUNGE_FROM && !m.dead ? lunge(a) : f.jump ? a.jump! : f.idle ? a.idle[f.i] : a.frames[f.i]);
   // a boss is its enemy grown huge; winding up an attack, it shakes and flashes
+  // (an enemy winding up its own attack only shudders: the telegraph)
   const k = m.boss ? BOSS.SCALE : m.elite ? ELITE.SCALE : 1, wind = windingUp(m);
-  const shake = wind ? (Math.floor(game.time * 20) % 2 ? 1 : -1) : 0; // the world's clock (#1615)
+  const shake = wind || m.atk?.beat === 0 ? (Math.floor(game.time * 20) % 2 ? 1 : -1) : 0; // the world's clock (#1615)
   // Walkers animate through their frames; fliers also float. The HP bar and
   // stun star stay anchored to the mob's body position, so they never move with it.
   const bob = m.fly ? -Math.cos(m.anim * 1.6) * 3 : 0;
