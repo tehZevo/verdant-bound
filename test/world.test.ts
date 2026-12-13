@@ -12,10 +12,11 @@ import { net } from '../src/net';
 import { grip, ICE_GRIP } from '../src/move';
 import { coinValue, drops } from '../src/economy';
 import { gear, gearFor } from '../src/gear';
-import { cleanPlace, isIcy, isTown, mobLevel, pathById, PATHS, pathsInto, placeKey, relatedAreas, START, START_TOWN, townDepth, TOWNS } from '../src/world';
+import { cleanPlace, isIcy, isTown, mobLevel, pathById, PATHS, pathsInto, placeKey, relatedAreas, START, START_TOWN, townById, townDepth, TOWNS } from '../src/world';
 import { forgetDiscoveries, pathFound } from '../src/discovery';
 import { FLOOR_H, hereOnMap, MAP, mapUi, shownStops } from '../src/worldmap';
 import { stopMobs } from '../src/worldmapdraw';
+import { tinyable } from '../src/tinyfont';
 import { TOWN_ICONS } from '../src/mapicons';
 import { move, openPause } from '../src/pausemenu';
 import { clearSave } from '../src/save';
@@ -1099,6 +1100,13 @@ describe('the world map (Esc menu MAP page)', () => {
   it("a town's entry lists no enemies (#1558)", () => {
     const town = MAP.find((m) => m.id === 'saltwick')!;
     expect(stopMobs(town)).toEqual([]);
+  });
+
+  it('every stop\'s description is tinyable (#1799)', () => {
+    for (const s of MAP) {
+      const desc = s.kind === 'town' ? townById(s.id)!.desc : pathById(s.id)!.desc;
+      expect(tinyable(desc), s.id).toBe(true);
+    }
   });
   beforeEach(() => {
     forgetDiscoveries();

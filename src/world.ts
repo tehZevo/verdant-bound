@@ -94,10 +94,10 @@ export const TOWNS: readonly Town[] = [
   { id: 'fernwick', name: 'Bower Hamlet', rest: true, desc: 'A leafy hamlet under the boughs, a rest on the way to the river.' },
   { id: 'mossgate', name: 'Mossgate Village', sage: 3, desc: 'A mossy walled village. Its sage keeps the Archive.' },
   { id: 'sporehollow', name: 'Sporehollow Camp', rest: true, desc: 'A camp pitched among giant mushrooms that glow softly at night.' },
-  { id: 'glimmerdeep', name: 'Glimmerdeep Town', rest: true, desc: "A lantern-lit stop at the caverns' mouth, where miners trade crystal." },
+  { id: 'glimmerdeep', name: 'Glimmerdeep Town', rest: true, desc: "A lantern-lit town at the great branch's junction, where miners trade the Tree's crystal." },
   // the hub at the top of the climb, walled safe from the monsters around it.
   // Three wards: the gate square (the town itself), the market and the court.
-  { id: 'banneret', name: 'Banneret Keep', look: 'Old Keep', sky: 'Castle Sky', pal: 1, sage: 4, desc: 'A walled keep at the top of the climb, safe from the monsters around it.', wards: [
+  { id: 'banneret', name: 'Banneret Keep', look: 'Old Keep', sky: 'Castle Sky', pal: 1, sage: 4, desc: "A walled keep at the crown's fork — the last hold against what leaks down from the spire.", wards: [
     { id: 'market', name: 'Market Row' }, { id: 'keep', name: 'Royal Court' },
   ] },
   // past the keep the climb forks: out through the old walls to a manor town,
@@ -130,8 +130,8 @@ export const PATHS: readonly Path[] = [
   { id: 'ruins', name: 'Sunken Ruins', from: ['mossgate'], to: ['sporehollow'], floors: 4, lvl: [36, 40], layouts: { stack: 3, open: 4 }, next: 'grotto', desc: 'The sunken halls of an old kingdom, guarded still.' },
   { id: 'dreamwood', name: 'Dreamwood', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [41, 45], layouts: { stack: 4, zigzag: 2, open: 2 }, desc: 'A twilight wood where moths and fox spirits drift.' },
   { id: 'caverns', name: 'Crystal Caverns', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [46, 50], layouts: { stack: 3, open: 4 }, next: 'dreamwood', desc: 'Glittering caverns of crystal, home to living stone.' },
-  { id: 'tidepools', name: 'Tide Pools', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [51, 55], layouts: { stack: 2, open: 5 }, desc: 'Shallow rock pools aglow with drifting jellyfish.' },
-  { id: 'clockwork', name: 'Clockwork Spire', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [56, 60], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'tidepools', desc: 'A ticking tower of gears, wound tight with windup soldiers.' },
+  { id: 'tidepools', name: 'Tide Pools', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [51, 55], layouts: { stack: 2, open: 5 }, desc: 'Rain pools in the high branches, aglow with jellies drifted up from below.' },
+  { id: 'clockwork', name: 'Clockwork Spire', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [56, 60], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'tidepools', desc: "The guild's engine-hall on the great branch — its windups woke, and answer no master." },
   // Banneret Keep's two ways up: the first fork in the climb
   { id: 'oldkeep', name: 'Old Keep', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [61, 65], layouts: { stack: 4, zigzag: 3, open: 1 }, desc: 'The crumbling old keep, still patrolled by armored knights.' },
   { id: 'mansion', name: 'Haunted Mansion', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [66, 70], layouts: { stack: 3, zigzag: 2, open: 2 }, next: 'oldkeep', desc: 'A haunted manor of flickering candles and stitched dolls.' },
