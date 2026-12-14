@@ -24,10 +24,10 @@ import type { PotionKind, PotionStack, Sellable } from './inventory';
 import { POTION_TIERS, type PotionTier } from './potionart';
 import { MOB_TYPES } from './config';
 import type { MobType } from './types';
-import { jobForLevel, recalcStats, SP_PER_LEVEL, statsForLevel, STAT_KEYS } from './progress';
+import { jobForLevel, recalcStats, SKILL_PICK_EVERY, statsForLevel, STAT_KEYS } from './progress';
 import { hits } from './util';
 import { potionSlot, shopTabBox } from './economydraw';
-import type { Floor, JobDef, Mob, Npc, SkillKey } from './types';
+import type { Floor, Mob, Npc, SkillKey } from './types';
 
 /* ============================================================
    ECONOMY
@@ -526,7 +526,7 @@ export function shopStock(): ShopRow[] {
 /* ---------------- the sage (respec) ----------------
    One NPC in each job's town (see sage.ts), three services: advance to his
    job, or reset the skills or the stats, both paid in coins. The reset zeroes the skills (Quick
-   Shot stays) and hands back the whole SP budget the level and job entitle
+   Shot stays) and hands back the whole SP budget the level entitles
    you to, rather than refunding what was spent. */
 
 /** The sage's window (open while browsing; the world waits). */
@@ -537,10 +537,9 @@ export const trainer = { open: false, sel: 0 };
  *  back (see #848). */
 export const RESPEC_PRICE = 10000;
 
-/** Every skill point earned so far: one per level from 2, plus the current
- *  job's tier award (see JOBS). The reset restores to this. */
-export const spForLevel = (level: number, job: JobDef = player.job): number =>
-  Math.max(0, level - 1) * SP_PER_LEVEL + job.sp;
+/** Every skill point earned so far: +1 every SKILL_PICK_EVERY levels, the
+ *  cadence levelUp actually grants (see state.ts). The reset restores to this. */
+export const spForLevel = (level: number): number => Math.floor(level / SKILL_PICK_EVERY);
 
 /** Zero the build: Quick Shot (and the other starting skills) stay, and the
  *  AP and SP come back as if freshly earned at this level. */
