@@ -131,11 +131,23 @@ export const P = {
 /* ---------------- world / map ----------------
    A floor is taller than it is wide: a vertical climb of platforms.
    All geometry snaps to a TILE-pixel grid so the world is tile based.
-   WORLD.w follows the floor being built: every floor is FLOOR_W wide, a
-   rest's is REST_W (#1538) — see generateFloor and townFloor. */
+   WORLD follows the floor being built: every floor is laid out at its
+   path's size (#1694, see FLOOR_SIZES and Path.size), a rest's width is
+   REST_W (#1538), a room's is the view's width — see generateFloor,
+   townFloor and roomFloor. */
 export const FLOOR_W = 640;
 /** A rest's width: half a floor's, so a rest is a short walk across (#1538). */
 export const REST_W = FLOOR_W / 2;
+/** A floor's aspect (#1694): tall floors are narrow and long, wide floors
+ *  broad and short, square is the 40×40 floor. Each path declares its size
+ *  (Path.size in world.ts); a floor is laid out at its size and trimmed to
+ *  its content (see floorframe.ts), so its world is only as tall as the
+ *  climb it holds. */
+export type FloorSize = 'tall' | 'square' | 'wide';
+/** The sizes in pixels: 30×60, 40×40 and 60×30 tiles (#1694). */
+export const FLOOR_SIZES: Record<FloorSize, { w: number; h: number }> = {
+  tall: { w: 480, h: 960 }, square: { w: FLOOR_W, h: 640 }, wide: { w: 960, h: 480 },
+};
 export const WORLD = { w: FLOOR_W, h: 640 };
 
 /* ---------------- areas ---------------- */
