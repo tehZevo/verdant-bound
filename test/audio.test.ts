@@ -31,6 +31,8 @@ describe('music by place', () => {
     ['a boss floor while its boss stands', { place: { path: 'shore', floor: 2 }, title: false, boss: true }, BOSS_TRACK],
     // once the boss falls, the floor's own track takes over
     ['a boss floor once its boss is defeated', { place: { path: 'shore', floor: 2 }, title: false, boss: false }, AREA_TRACK],
+    ['a Haunted Mansion floor', { place: { path: 'mansion', floor: 1 }, title: false, boss: false }, 'ghost-ballroom'],
+    ['the Haunted Mansion boss floor while its boss stands', { place: { path: 'mansion', floor: 5 }, title: false, boss: true }, BOSS_TRACK],
   ];
 
   it('plays the theme, the town track, the area track, or the boss track', () => {

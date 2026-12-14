@@ -20,6 +20,7 @@ It climbs the scale, holds on the fifth, then leaps up to the octave. Written as
 
 - **Key or mode:** major for towns, minor for danger (the scale steps stay 0 2 3 4 7).
 - **Tempo and rhythm:** stretched slow or played fast; in 3/4 the first four notes fill one bar (three eighths and a dotted quarter).
+- **Gapped:** the held fourth note cut to a rest, so the leap lands on the bar's third beat (Ghost Ballroom).
 - **Head only:** the first four notes without the leap, when the phrase carries on.
 - **Mirror:** the steps upside down (0, −2, −3, −4, −7), falling instead of rising: for sad, dark or night moods.
 - **Sequence:** restated starting on another scale step, climbing the motif higher to build tension.
@@ -54,6 +55,7 @@ How the parts are written:
 | Saltwick Port (the starting town) | Rising Wind | Upbeat, D major, 100 bpm, 4/4: setting out on the adventure | The main theme's band | Not yet quoted: needs a motif phrase added |
 | Fields | Feather Lilt | Breezy, G lydian, 6/8 | The main theme's band | Not yet quoted: needs a motif phrase added |
 | Caves and night | Hollow Roost | Slow and sparse, A minor, 66 bpm, no drums | Celesta, cello, choir, harp | Slow, then mirrored (falling) |
+| Haunted Mansion | Ghost Ballroom | Playful-spooky waltz, A in D minor, B and C in F major, 156 bpm, 3/4; "boo" bars where the band drops out and a bassoon walks down | Harpsichord, accordion, toy organ (percussive organ 17), glockenspiel, bassoon, pizzicato strings, acoustic bass, string ensemble | Head with its held note cut (D F G, a gap, the leap to D on beat 3), opening A twice; in F major opening B |
 | Bosses | Storm Talon | Driving battle, A minor, 152 bpm | Brass, overdriven guitar, strings, timpani, fingered bass, drums | On brass twice, then climbing in sequence through D minor and F |
 
 The track sketches ([`sketches/`](sketches/README.md): listenable `.ogg`s, the MIDI, and the scripts that generate them) are short (15–40 seconds) and each needs writing out to a full intro and loop before it's baked in. A finished track's generator lives in [`tracks/`](tracks/) (Skyward: `tracks/skyward.py`, which writes `assets/music/skyward.mid`).
