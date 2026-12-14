@@ -123,9 +123,6 @@ export interface JobDef {
   title: string;
   /** Flat HP and MP bonus the Sage's advancements add at this job */
   hpmp: number;
-  /** Skill points this job's tier awards, on top of the per-level ones (the
-   *  Sage's respec hands back the whole tier budget, see economy.ts). */
-  sp: number;
 }
 
 /** Tiles a slope runs over while rising one tile (2:1 or 4:1). */

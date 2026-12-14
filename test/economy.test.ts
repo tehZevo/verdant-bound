@@ -1032,7 +1032,7 @@ describe('the sage', () => {
     gotoPlace(LIBRARY);
     standAt(coach());
     player.level = 12;
-    player.job = JOBS[1]; // Fleetfoot: the 2nd job, worth 4 SP
+    player.job = JOBS[1]; // Fleetfoot: the 2nd job
     player.ranks['double-shot'] = true;
     player.ranks['feather-step'] = true;
     player.stats.dex = 4;
@@ -1044,7 +1044,7 @@ describe('the sage', () => {
     tap('z');
     expect(player.stats.dex).toBe(0);
     expect(player.ap).toBe(4);
-    expect(player.sp).toBe(11 + 4); // 11 from the 12 levels, 4 from the job
+    expect(player.sp).toBe(2); // floor(12/5): one SP every 5 levels, nothing else
     expect(player.ranks['quick-shot']).toBe(true); // Quick Shot is free
     expect(player.ranks['double-shot']).toBe(true); // ...and Double Shot, the free starter, stays too (#1360)
     expect(player.ranks['feather-step']).toBe(false);

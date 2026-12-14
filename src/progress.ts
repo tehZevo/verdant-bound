@@ -46,10 +46,10 @@ export const expBar = (): { text: string; pct: number } =>
    at Lv.1 and advances three more times before the Lv.100 cap: the last,
    Stormcaller, at Lv.60 from the expert in Banneret Keep. */
 export const JOBS: JobDef[] = [
-  { job: 1, level: 1,  name: 'Arbalist',       title: '1st Job', hpmp: 0, sp: 2 },
-  { job: 2, level: 10, name: 'Fleetfoot',      title: '2nd Job', hpmp: 100, sp: 4 },
-  { job: 3, level: 30, name: 'Windrunner',     title: '3rd Job', hpmp: 200, sp: 6 },
-  { job: 4, level: 60, name: 'Stormcaller',    title: '4th Job', hpmp: 400, sp: 8 },
+  { job: 1, level: 1,  name: 'Arbalist',       title: '1st Job', hpmp: 0 },
+  { job: 2, level: 10, name: 'Fleetfoot',      title: '2nd Job', hpmp: 100 },
+  { job: 3, level: 30, name: 'Windrunner',     title: '3rd Job', hpmp: 200 },
+  { job: 4, level: 60, name: 'Stormcaller',    title: '4th Job', hpmp: 400 },
 ];
 
 /** The rungs the Sage advances you through: every job. */
@@ -173,9 +173,6 @@ export function applyStats(alloc: Partial<Record<StatKey, number>>): void {
 }
 
 /* ---------------- skill stats ---------------- */
-/** SP awarded on top of the per-level point when reaching each job. */
-export const SP_PER_LEVEL = 1;
-
 /** A key's live stats: those of the skill it fires now (its upgrade, once
  *  learned), read from its SKILLS row. */
 export function skillStats(key: SkillKey): SkillRank {
