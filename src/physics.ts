@@ -9,8 +9,9 @@ export { surfaceYAt };
 /** Candidate surfaces under a body at x: tiles containing x, or (only when
  *  standing past a block's edge) tiles the body merely overlaps. Only a
  *  block's top tiles are walkable; inner tiles (with a tile above) are not.
- *  (Overlap is disallowed for now, #1668: an inner tile is always the body
- *  inside its own mass, never a covered top a player walks across.) */
+ *  (A block sunk into the one below, #1464, leaves the lower's covered top
+ *  inner too — #1668: the merged mass's surface is the single line above it,
+ *  never a covered top a player walks across or falls through.) */
 function surfacesAt(x: number, w: number, ignoreBlock: number | null = null, only?: (p: Platform) => boolean): Platform[] {
   // filter first: a tile of some other block under x must not hide the
   // edge tile of the one asked for (a mob at the very end of its platform)
