@@ -218,27 +218,18 @@ describe('every town', () => {
     t.rest = false;
   });
 
-  it("a rest's shop building stands on the ground (#1479)", () => {
-    // the plain rests keep the shopkeeper out in the open instead (#1666);
-    // the event town's Santa stands outdoors (#1580)
-    for (const t of TOWNS.filter((q) => q.rest && q.wreck)) {
-      gotoPlace({ town: t.id });
-      const door = game.floor.portals.find((p) => roomOf(p.to) === 'shop');
-      expect(door?.y, t.name).toBe(ground().y);
-    }
-  });
-
-  it('a plain rest keeps it simple: no training ground, its ways at the edges (#1666)', () => {
-    for (const t of TOWNS.filter((q) => q.rest && !q.gate && !q.wreck)) {
+  it('a plain rest keeps it simple: no training ground, its ways at the edges (#1666, #1763)', () => {
+    for (const t of TOWNS.filter((q) => q.rest && !q.gate)) { // Driftwood too, wreck and all (#1763)
       gotoPlace({ town: t.id });
       const f = game.floor;
       expect(f.dummy, t.name).toBeUndefined();
       expect(f.npcs?.map((n) => n.kind), t.name).toEqual(['shop']); // the shopkeeper out in the open
       expect(f.portals.some((p) => roomOf(p.to) === 'shop'), t.name).toBe(false); // no shop building
       const [up] = ways(f).filter((p) => !p.down);
-      const [down] = ways(f).filter((p) => p.down);
-      expect(Math.min(...f.arrive!.map((p) => p.x)), t.name).toBe(TILE); // the dais hard by the left edge
-      expect(down.x, t.name).toBe(3 * TILE); // its way down on the dais
+      // Driftwood's wreck pushes its layout east, dais and way up and all (#1304)
+      const beach = t.wreck ? 15 * TILE : 0;
+      expect(Math.min(...f.arrive!.map((p) => p.x)), t.name).toBe(TILE + beach); // the dais hard by the left edge
+      for (const d of ways(f).filter((p) => p.down)) expect(d.x, t.name).toBe(3 * TILE + beach); // its way down on the dais
       expect(WORLD.w - up.x - up.w / 2, t.name).toBe(TILE); // its way up hard by the right edge
     }
   });
@@ -454,7 +445,7 @@ describe('the map of towns and paths', () => {
   });
 
   it('a rest has no warp: its way down stands on the dais, and the start keeps none (#1547, #1640)', () => {
-    for (const t of TOWNS.filter((q) => q.rest && !q.gate)) { // the event town: see its own tests (#1580)
+    for (const t of TOWNS.filter((q) => q.rest && !q.gate && !q.wreck)) { // the event town: see its own tests (#1580); Driftwood keeps a warp, #1763
       gotoPlace({ town: t.id });
       const f = game.floor;
       expect(f.portals.some((p) => p.warp), t.name).toBe(false);
@@ -556,14 +547,15 @@ describe('places (a town, or a path and a floor)', () => {
 });
 
 describe('training dummy', () => {
-  // every town has one on its own ledge against the right wall: it shows your
+  // every full town has one on its own ledge against the right wall (the
+  // rests and the event town have none: #1580, #1666, #1763): it shows your
   // damage numbers but never dies, moves, dodges or fights back
   const dummyHere = () => game.mobs.find((m) => m.training)!;
 
   beforeEach(() => release());
 
   it('stands on its own perch at the right wall, up a ladder from a step you can hop onto', () => {
-    gotoPlace(START);
+    gotoPlace(SALTWICK);
     const d = dummyHere(), feet = d.y + d.h;
     const perch = game.floor.platforms.filter((p) => p.block && p.y === feet && d.x >= p.x - d.w && d.x <= p.x + p.w);
     expect(perch.length).toBeGreaterThan(0);
@@ -592,7 +584,7 @@ describe('training dummy', () => {
   });
 
   it('takes hits and shows every number, but never dies, dodges, moves or gets angry', () => {
-    gotoPlace(START);
+    gotoPlace(SALTWICK);
     const d = dummyHere(), x = d.x, y = d.y, hp = d.hp;
     game.dmgNums.length = 0;
     player.level = 50;
@@ -630,7 +622,7 @@ describe('training dummy DPS meter', () => {
 
   beforeEach(() => {
     release();
-    gotoPlace(START);
+    gotoPlace(SALTWICK);
     d = game.mobs.find((m) => m.training)!;
   });
 
@@ -692,7 +684,7 @@ describe('training dummy DPS meter', () => {
 
   it('resets when you leave the floor', () => {
     combo(1000);
-    gotoPlace(START);
+    gotoPlace(SALTWICK);
     const fresh = game.mobs.find((m) => m.training)!;
     expect(fresh.dps).toBeUndefined();
   });
@@ -805,8 +797,8 @@ describe('shop buildings (#1479)', () => {
   const shopDoor = (): Portal | undefined => game.floor.portals.find((p) => roomOf(p.to) === 'shop');
 
   it('every town keeps its shopkeeper indoors, behind a door in its square', () => {
-    // but Santa, outdoors (#1580), and the plain rests' shopkeepers (#1666)
-    for (const t of TOWNS.filter((q) => !q.gate && !(q.rest && !q.wreck))) {
+    // but Santa, outdoors (#1580), and every rest's shopkeeper (#1666; Driftwood too, #1763)
+    for (const t of TOWNS.filter((q) => !q.gate && !q.rest)) {
       const place = t.wards ? { town: t.id, ward: 'market' } : { town: t.id };
       gotoPlace(place);
       expect(game.floor.npcs?.some((n) => n.kind === 'shop'), t.name).toBe(false);

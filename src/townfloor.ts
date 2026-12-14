@@ -37,7 +37,7 @@ export const townPlanFor = (town: string, ward?: string): TownPlan =>
  *  - terrace: two terraces stepping up to the right, and a ledge off to the right;
  *  - rest: the ground and its shop building (see buildRest); a plain rest
  *    keeps it simpler still — no training ground, its shopkeeper out in the
- *    open and its ways at the edges (#1666).
+ *    open and its ways at the edges (#1666; Driftwood too, #1763).
  * Every shopkeeper keeps shop indoors (#1479): the plan stands the shop's
  * building where he stood, a blue portal in its doorway leading in to him
  * (see roomfloor.ts). The event town's Santa (#1580) and every plain rest's
@@ -92,8 +92,8 @@ interface TownKit {
   friend: (n: string, x: number, y: number) => void;
   /** A plain rest (#1666): a rest that takes the simplest layout — no
    *  training ground, the shopkeeper out in the open, the ways at the
-   *  edges. Not the event town (#1580) nor Driftwood, whose wreck beach
-   *  reshapes its map (#1304). */
+   *  edges. Not the event town (#1580); Driftwood takes it too, its wreck
+   *  only shifting the layout east (#1304, #1763). */
   plainRest: boolean;
 }
 
@@ -291,7 +291,9 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
  *  — the rest has no warp).
  *  A plain rest keeps it simpler still (#1666): no training ground, the
  *  shopkeeper out in the open where his building stood, the dais and its way
- *  down hard by the left edge and the way up hard by the right.
+ *  down hard by the left edge and the way up hard by the right. Driftwood
+ *  takes the plain-rest layout too, but its dais keeps a warp pedestal like
+ *  a full town's (#1763).
  *  An event town is the exception (#1580): a full square, with its services
  *  on the ground — Santa's shop, the pets and chairs merchants — and its
  *  festive folk about: the tree hard by the west border, gifts, and the
@@ -352,9 +354,9 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // A plain rest (#1666) takes the simplest layout of all: no training
   // ground, the shopkeeper out in the open, the dais and its way down hard
   // by the left edge and the way up hard by the right. Not the event town
-  // (its own square, #1580) nor Driftwood, whose wreck beach reshapes its
-  // map (#1304).
-  const plainRest = plan === 'rest' && !townById(town).gate && !townById(town).wreck;
+  // (its own square, #1580). Driftwood takes it too (#1763): its wreck only
+  // shifts the layout east (#1304).
+  const plainRest = plan === 'rest' && !townById(town).gate;
   WORLD.w = plan === 'rest' ? REST_W : FLOOR_W;
   const COLS = WORLD.w / TILE;
   const ground = groundSlab(), G = ground.y, T = TILE;
@@ -483,7 +485,8 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // can jump up onto it; the warp spans it (the town's one way to travel town
   // to town: the ways up only lead up, see usePortal) and players arrive on
   // it (standing in a portal does nothing until you press up). A rest has no
-  // warp (#1310): its way down stands where the warp would. The dais takes the clear columns nearest the
+  // warp (#1310) — Driftwood's dais keeps one (#1763) — so a rest's way down
+  // stands where the warp would. The dais takes the clear columns nearest the
   // middle that the rest of the town leaves, so it never stands inside a deck, under a
   // climb, on top of a person, or on the same patch of ground as one of the
   // town's other ways in and out.
@@ -524,7 +527,8 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
   // An event town's dais stands hard by the west border instead — one tile in
   // from the edge — and its tree takes the square's middle in its place
   // (#1580). A plain rest's dais takes the west border too, and its way
-  // down with it (#1666).
+  // down with it (#1666) — Driftwood's takes it too, carrying its warp
+  // instead (#1763).
   const daisCol = townById(town).gate || plainRest ? 1 : clearCol(WIDTH) ?? Math.floor(COLS / 2) - (WIDTH >> 1);
   // `plinth` is one tile tall, so its top is a single step up from the ground
   const daisTop = G - T, daisX = daisCol * T, warpX = daisX + (WIDTH * T) / 2;
@@ -538,8 +542,11 @@ export function townFloor(town: string, rng: Rng, ward?: string): Floor {
     arrive = daisShape.tiles.filter((t) => t.y === daisTop);
     deco('dais', daisX + (WIDTH * T) / 2, G);
   }
+  // A rest keeps no warp (#1310) — Driftwood excepted (#1763): its dais
+  // carries a pedestal like a full town's, sealed and dark while the run has
+  // reached no other town (portalOpen), alive once it has.
   let pedestal: Portal | null = null;
-  if (!rest && (!castle || plan === 'castle-gate')) {
+  if ((!rest || townById(town).wreck) && (!castle || plan === 'castle-gate')) {
     pedestal = { ...P(warpX, daisTop, { town }, 'Warp'), w: WIDTH * T, warp: true };
   }
   // The way down(s): only rests keep them (#1476), on the dais where a full
