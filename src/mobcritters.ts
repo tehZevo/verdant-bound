@@ -362,14 +362,16 @@ export function moth(q: MobPaint, s: Pose, L: Look): void {
 /** Fox and its kin (the hounds and the wolf): slim and quick, pointed ears,
  *  a long snout, a bushy tail held up behind with a pale tip, a pale chest.
  *  The diagonal pairs of legs step together; idle it sniffs, blinks and
- *  swishes its tail. Features: `horns` (a magma hound's, swept back in place
+ *  swishes its tail, unless it has a character of its own (`idle`, one of
+ *  FOX_IDLES). Features: `horns` (a magma hound's, swept back in place
  *  of its ears), `embers` (cracks glowing along its back), `ruff` (a wolf's
  *  shaggy pale mane round its neck). */
-export function fox(feat: Feats) {
+export function fox(feat: { horns?: boolean; embers?: boolean; ruff?: boolean; idle?: keyof typeof FOX_IDLES }) {
   return (q: MobPaint, s: Pose, L: Look): void => {
     const { w } = L;
+    const own = feat.idle && s.idle >= 0 ? FOX_IDLES[feat.idle][s.idle] : undefined;
     const step = s.walk >= 0 ? s.walk % 2 : 0, hump = s.walk === 1 || s.walk === 3 ? 1 : 0;
-    const sniff = s.idle === 1 || s.idle === 2 ? 1 : 0, swish = s.idle === 3 || s.walk === 2 ? 1 : 0;
+    const sniff = own ? 0 : s.idle === 1 || s.idle === 2 ? 1 : 0, swish = own ? own.tail : s.idle === 3 || s.walk === 2 ? 1 : 0;
     [6, 9, w - 10, w - 7].forEach((x, i) => {
       if (s.air) { q(x + (i < 2 ? -2 : 2), 8, L.d, 2, 2); return; }
       const off = s.hurt ? (i < 2 ? -1 : 1) : step && i % 2 ? 1 : 0;
@@ -383,17 +385,49 @@ export function fox(feat: Feats) {
       const k = (s.walk + 4) % 2;
       q(8 + k, 6 - hump, L.a, 2, 1); q(11 - k, 5 - hump, L.a); q(w - 12, 6 - hump, L.a, 1, 2);
     }
-    const hx = w - 9 - (s.hurt ? 1 : 0), hy = 2 + sniff - (s.hurt ? 1 : 0);
+    const hx = w - 9 - (s.hurt ? 1 : 0), hy = 2 + sniff - (s.hurt ? 1 : 0) - (own ? own.lift : 0);
     if (feat.ruff) { q(hx - 2, hy + 2, L.l, 4, 4); q(hx - 1, hy + 6, L.l, 2, 1); } // the mane, shaggy under the chin
     else q(hx, hy + 3, L.l, 3, 3); // the pale chest
     ell(q, hx + 1, hy, 5, 5, L.c);
-    q(hx + 5, hy + 2, L.c, 3, 2); q(hx + 5, hy + 3, L.l, 3, 1); q(hx + 7, hy + 2, OUT); // the snout, pale under, the nose
     if (feat.horns) { q(hx + 2, hy - 1, L.l, 2, 1); q(hx, hy - 1, L.l, 2, 1); q(hx - 1, hy, L.l); } // horns swept back
     else { q(hx + 2, hy - 1, L.c); q(hx + 4, hy - 1, L.c); } // the ears
+    if (own) { foxMuzzle(q, hx, hy, L, own); return; }
+    q(hx + 5, hy + 2, L.c, 3, 2); q(hx + 5, hy + 3, L.l, 3, 1); q(hx + 7, hy + 2, OUT); // the snout, pale under, the nose
     eye1(q, hx + 4, hy + 1, L, s);
     if (s.hurt) q(hx + 5, hy + 4, MOUTH, 2, 1);
     else if (feat.horns || feat.embers || feat.ruff) q(hx + 6, hy + 4, '#ffffff'); // a fang
   };
+}
+/** One beat of a fox's own idle: its head raised `lift`, its snout tipped up
+ *  `tilt` (0 level, 1 raised, 2 pointed at the sky), its jaw dropped `jaw`
+ *  (0 shut, 1 open, 2 agape), its tongue out, its eye shut, its tail up. */
+interface FoxBeat { lift: number; tilt: number; jaw: number; tongue: boolean; shut: boolean; tail: number }
+const beat = (lift: number, tilt: number, jaw: number, tongue: boolean, shut: boolean, tail = 0): FoxBeat => ({ lift, tilt, jaw, tongue, shut, tail });
+/** The fox kin's idles, each its own character. */
+export const FOX_IDLES = {
+  // a lone wolf: it lifts its head, points its snout at the sky and howls,
+  // eyes shut, then lowers it
+  howl: [beat(0, 1, 0, false, false), beat(0, 2, 1, false, true), beat(0, 2, 2, false, true), beat(0, 1, 0, false, false)],
+  // a happy hound: it pants, tongue lolling, wagging, and blinks
+  pant: [beat(0, 0, 1, true, false, 1), beat(0, 0, 2, true, false), beat(0, 0, 1, true, false, 1), beat(0, 0, 2, true, true)],
+  // a bored hound: its eyes droop, it yawns wide, then snaps its jaw shut
+  yawn: [beat(0, 0, 0, false, true), beat(0, 1, 1, false, true), beat(0, 1, 2, true, true), beat(0, 0, 0, false, false, 1)],
+} satisfies Record<string, FoxBeat[]>;
+/** A fox's muzzle and eye on an idle beat of its own: the snout (pale under,
+ *  its nose at the tip) tipped up by `tilt`, the jaw hanging open beneath. */
+function foxMuzzle(q: MobPaint, hx: number, hy: number, L: Look, b: FoxBeat): void {
+  if (b.tilt === 2) { // pointed at the sky: the snout runs up and out from the brow
+    q(hx + 5, hy + 1, L.c, 2, 1); q(hx + 6, hy, L.c, 2, 1); q(hx + 7, hy - 1, OUT); // the snout's top, up to the nose
+    q(hx + 5, hy + 2, MOUTH, 1 + b.jaw, 1); q(hx + 7, hy + 1, MOUTH, 1, b.jaw ? 1 : 0); // the mouth, open in a wedge
+    q(hx + 5, hy + 3, L.l, 2 + b.jaw, 1); // the jaw, hanging
+  } else {
+    const y = hy + 2 - b.tilt;
+    q(hx + 5, y, L.c, 3, 1); q(hx + 7, y, OUT); // the snout's top and nose
+    if (b.jaw) { q(hx + 5, y + 1, MOUTH, 3, b.jaw); q(hx + 5, y + 1 + b.jaw, L.l, 3, 1); } // open: the mouth, the jaw under it
+    else q(hx + 5, y + 1, L.l, 3, 1);
+    if (b.tongue) q(hx + 6 + (b.jaw > 1 ? 0 : 1), y + 1 + b.jaw, PINK, 1, 2 - (b.jaw > 1 ? 1 : 0)); // the tongue, hanging past the jaw
+  }
+  if (b.shut) q(hx + 3, hy + 1, OUT, 2, 1); else q(hx + 4, hy + 1, L.e); // the eye: shut tight, or open
 }
 
 /** Mushling: a little walking mushroom, a spotted dome of a cap over a pale
