@@ -33,8 +33,9 @@ import { HELD_XBOW } from '../src/heldart';
 import { GEAR_LADDER } from '../src/gear';
 import { clearSave, save } from '../src/save';
 import {
-  CREATE_ROWS, openStylist, shownLook, ST_ARROW_L, ST_STAR_X, ST_VALUE_X, ST_W, ST_ROWS_W, ST_TOP, styleChanged, styleCost, STYLE_FEE, stylist, stylistBox, stylistRows,
-  STYLIST_ROWS, stylistTap } from '../src/stylist';
+  CREATE_ROWS, openStylist, ST_ARROW_L, ST_VALUE_X, ST_TOWN_W, ST_W, ST_ROWS_W, ST_TOP, stylist, stylistBox, stylistRows,
+  STYLIST_ROWS, stylistTap, townOptions } from '../src/stylist';
+import { confirmUi } from '../src/confirm';
 import { clearUnlocks, isBasic, isUnlocked, offeredAt, TOWN_LOOKS, UNCOVER_PRICE, unlockExtras } from '../src/townlooks';
 import { outside, placeName, roomOf, START, TOWNS } from '../src/world';
 import { drawPortalLabel } from '../src/drawworld';
@@ -334,14 +335,18 @@ describe("the stylist's rows leave room for every name", () => {
 
   it('the window still fits on the screen', () => {
     expect(ST_W).toBeLessThanOrEqual(BASE_W);
+    expect(ST_TOWN_W).toBeLessThanOrEqual(BASE_W);
   });
 
-  for (const row of [...STYLIST_ROWS, ...CREATE_ROWS].filter((r) => r !== 'DONE')) {
-    it(`the ${row} row's name ends before a town extra's '*'`, () => {
-      // names start 9px into the rows column; R is 9px inside its right edge
-      expect(9 + tinyWidth(row)).toBeLessThan(ST_ROWS_W - 9 + ST_STAR_X);
-    });
-  }
+  it('the town column fits the widest category name', () => {
+    expect(tinyWidth('HAIR COLOUR')).toBeLessThan(68 - 4);
+  });
+
+  it('the option column fits an unowned option: its name and its price', () => {
+    // the widest unowned label (UNCOVERED) beside the widest price (the 1M),
+    // in the 110px column: the name starts 5px in, the price ends 3px short
+    expect(5 + tinyWidth(HAT_NAMES[0])).toBeLessThan(110 - 3 - tinyWidth(`${UNCOVER_PRICE}G`));
+  });
 });
 
 describe('the stylist', () => {
@@ -355,6 +360,7 @@ describe('the stylist', () => {
   afterEach(() => {
     stylist.open = false;
     menu.open = false;
+    confirmUi.open = false;
     setMyLook(DEFAULT_LOOK);
     clearUnlocks();
     clearSave();
@@ -487,41 +493,64 @@ describe('the stylist', () => {
       expect(stylistRows()).not.toContain('BODY');
     });
 
-    it('arrows try a look on without keeping it, and DONE keeps it for the fee', () => {
-      setMyLook({ ...DEFAULT_LOOK, body: 1 });
+    it('the window opens on the HAIR category, with the looks you own listed', () => {
       visitStylist();
-      tap('right');
-      expect(shownLook().style).toBe(1);
-      expect(myLook().style).toBe(0);
-      expect(styleChanged()).toBe(true);
-      wallet.coins = STYLE_FEE + 5;
-      stylist.sel = stylistRows().indexOf('DONE');
-      tap('z');
-      expect(stylist.open).toBe(false);
-      expect(myLook().style).toBe(1);
-      expect(myLook().body).toBe(1); // unchanged
-      expect(wallet.coins).toBe(5);
+      expect(stylist.layer).toBe(0);
+      expect(stylist.cat).toBe(0);
+      expect(townOptions('style')).toEqual([0, 1]); // her two basic styles
     });
 
-    it('keeping the new look needs the fee', () => {
+    it('Right climbs to the category column and switches category', () => {
       visitStylist();
       tap('right');
-      wallet.coins = STYLE_FEE - 1;
-      stylist.sel = stylistRows().indexOf('DONE');
+      expect(stylist.layer).toBe(1);
+      expect(stylist.cat).toBe(1);
+      tap('right');
+      expect(stylist.cat).toBe(2);
+      tap('left');
+      expect(stylist.cat).toBe(1);
+    });
+
+    it('Up climbs to the column, and Z on a category opens its options on what you wear', () => {
+      setMyLook({ ...DEFAULT_LOOK, hair: 3 });
+      visitStylist();
+      tap('up');
+      expect(stylist.layer).toBe(1);
+      tap('down'); // HAIR COLOUR
       tap('z');
-      expect(stylist.open).toBe(true);
-      expect(myLook().style).toBe(0);
-      expect(wallet.coins).toBe(STYLE_FEE - 1);
-      expect(stylist.note).not.toBe('');
+      expect(stylist.layer).toBe(0);
+      expect(stylist.sel).toBe(townOptions('hair').indexOf(3));
+      tap('z'); // wear the red you already have: owned, free
+      expect(myLook().hair).toBe(3);
+      expect(confirmUi.open).toBe(false);
+    });
+
+    it('Z on an option you own wears it at once, free', () => {
+      visitStylist();
+      wallet.coins = 0;
+      tap('down'); // the second hair style
+      tap('z');
+      expect(myLook().style).toBe(1);
+      expect(confirmUi.open).toBe(false);
+      expect(wallet.coins).toBe(0);
+    });
+
+    it('DONE closes the window, and Esc walks away', () => {
+      visitStylist();
+      for (let i = 0; i < 6; i++) tap('right'); // wrap the column round to DONE
+      expect(stylist.cat).toBe(6);
+      tap('z');
+      expect(stylist.open).toBe(false);
+      visitStylist();
+      tap('escape');
+      expect(stylist.open).toBe(false);
     });
 
     describe('hats', () => {
-      /** Step the HAT row to hat `n` and press DONE. */
-      function buyHat(n: number): void {
-        stylist.sel = stylistRows().indexOf('HAT');
-        for (let i = 0; i < n; i++) tap('right');
-        stylist.sel = stylistRows().indexOf('DONE');
-        tap('z');
+      /** Pick a hat option (look.hat `n`) in the HAT category. */
+      function pickHat(n: number): void {
+        stylist.cat = 5; // HAT
+        stylist.sel = townOptions('hat').indexOf(n);
       }
 
       it('making your archer has no HAT row', () => {
@@ -532,27 +561,32 @@ describe('the stylist', () => {
       /** His look, bareheaded (hers starts in the scarf). */
       const HIS = { ...DEFAULT_LOOK, body: 1, hat: 0 };
 
-      it('putting a hat on costs its price plus the fee', () => {
+      it('putting a hat on costs its price', () => {
         setMyLook(HIS);
         visitStylist();
-        wallet.coins = HATS[0].price + STYLE_FEE + 5;
-        buyHat(1);
+        wallet.coins = HATS[0].price + 5;
+        pickHat(1);
+        tap('z');
+        expect(confirmUi.title).toBe(`BUY ${HATS[0].name} FOR ${HATS[0].price}G?`);
+        tap('z');
         expect(myLook().hat).toBe(1);
         expect(wallet.coins).toBe(5);
       });
 
-      it('taking his hat off costs just the fee', () => {
+      it('taking his hat off is free', () => {
         setMyLook({ ...HIS, hat: 5 });
-        visitStylist();
-        wallet.coins = STYLE_FEE;
-        buyHat(1); // past his last hat, round to UNCOVERED
+        visitStylist(); // the worn crown is recorded as paid for
+        wallet.coins = 0;
+        pickHat(0);
+        tap('z');
+        expect(confirmUi.open).toBe(false);
         expect(myLook().hat).toBe(0);
         expect(wallet.coins).toBe(0);
       });
 
       it('the hatless option reads per body: hers UNCOVERED, his NO HAT (#1788)', () => {
         expect(rowValue({ ...DEFAULT_LOOK, body: 0, hat: 0 }, 'hat').label).toBe('UNCOVERED');
-        expect(rowValue(HIS, 'hat').label).toBe('NO');
+        expect(rowValue(HIS, 'hat').label).toBe('NO HAT');
       });
 
       describe('she starts in the scarf; going uncovered costs her 1M once (#1510)', () => {
@@ -561,7 +595,9 @@ describe('the stylist', () => {
           setMyLook(DEFAULT_LOOK);
           visitStylist();
           wallet.coins = coins;
-          buyHat(1); // past the scarf, her last hat, round to UNCOVERED
+          pickHat(0); // UNCOVERED is the first hat option
+          tap('z');
+          if (confirmUi.open) tap('z'); // answer the ask, when there is one
         }
 
         it('the hatless option is called UNCOVERED', () => {
@@ -581,35 +617,42 @@ describe('the stylist', () => {
         });
 
         it('the first time, going uncovered takes her off the scarf', () => {
-          uncover(UNCOVER_PRICE + STYLE_FEE);
+          setMyLook(DEFAULT_LOOK);
+          visitStylist();
+          wallet.coins = UNCOVER_PRICE + 5;
+          pickHat(0);
+          tap('z');
+          expect(confirmUi.title).toBe(`GO UNCOVERED FOR ${UNCOVER_PRICE}G?`);
+          tap('z');
           expect(myLook().hat).toBe(0);
         });
 
-        it('the first time costs the 1M plus the fee', () => {
-          uncover(UNCOVER_PRICE + STYLE_FEE + 5);
+        it('the first time costs the 1M', () => {
+          uncover(UNCOVER_PRICE + 5);
           expect(wallet.coins).toBe(5);
         });
 
         it('without the 1M she stays in the scarf', () => {
-          uncover(UNCOVER_PRICE);
+          uncover(UNCOVER_PRICE - 1);
           expect(myLook().hat).toBe(SCARF_HAT);
         });
 
         it('without the 1M her gold is kept', () => {
-          uncover(UNCOVER_PRICE);
-          expect(wallet.coins).toBe(UNCOVER_PRICE);
+          uncover(UNCOVER_PRICE - 1);
+          expect(wallet.coins).toBe(UNCOVER_PRICE - 1);
         });
 
-        it('after paying once, going uncovered again is just the fee', () => {
-          uncover(UNCOVER_PRICE + STYLE_FEE);
+        it('after paying once, going uncovered again is free', () => {
+          uncover(UNCOVER_PRICE + 5);
           stylist.open = false;
-          uncover(STYLE_FEE);
+          uncover(5);
           expect(myLook().hat).toBe(0);
+          expect(wallet.coins).toBe(5);
         });
 
         it('paying the 1M earns WAS IT WORTH IT? and its Independent title (#1591)', () => {
           clearAchievements();
-          uncover(UNCOVER_PRICE + STYLE_FEE);
+          uncover(UNCOVER_PRICE + 5);
           expect(isDone('uncover1')).toBe(true);
           expect(titleOf('uncover1')).toBe('Independent');
           expect(toggleTitle('uncover1')).toBe(true);
@@ -619,27 +662,21 @@ describe('the stylist', () => {
 
       describe('the head coverings are hers only (#1478)', () => {
         const coverings = HATS.flatMap((h, i) => (h.body === 0 ? [i + 1] : []));
-        const lastForAll = coverings[0] - 1;
-
-        /** Step the HAT row once to the right, from hat `from`, for this body: where it lands. */
-        function stepFrom(from: number, body: number): number {
-          setMyLook({ ...DEFAULT_LOOK, body, hat: from });
-          visitStylist();
-          stylist.sel = stylistRows().indexOf('HAT');
-          tap('right');
-          return stylist.draft!.hat;
-        }
 
         it('there are three', () => {
           expect(coverings).toHaveLength(3);
         });
 
-        it('her HAT row steps on to them', () => {
-          expect(stepFrom(lastForAll, 0)).toBe(coverings[0]);
+        it('her hat list includes them', () => {
+          setMyLook(DEFAULT_LOOK);
+          visitStylist();
+          for (const c of coverings) expect(townOptions('hat'), String(c)).toContain(c);
         });
 
-        it('his HAT row skips them, round to UNCOVERED', () => {
-          expect(stepFrom(lastForAll, 1)).toBe(0);
+        it('his hat list skips them', () => {
+          setMyLook(HIS);
+          visitStylist();
+          for (const c of coverings) expect(townOptions('hat'), String(c)).not.toContain(c);
         });
 
         it('a look of his wearing one loads bareheaded', () => {
@@ -650,59 +687,80 @@ describe('the stylist', () => {
       it('without the gold for the hat, nothing changes', () => {
         setMyLook(HIS);
         visitStylist();
-        wallet.coins = HATS[1].price;
-        buyHat(2);
+        wallet.coins = HATS[1].price - 1;
+        pickHat(2);
+        tap('z');
+        tap('z');
         expect(myLook().hat).toBe(0);
-        expect(wallet.coins).toBe(HATS[1].price);
+        expect(wallet.coins).toBe(HATS[1].price -  1);
+        expect(stylist.note).not.toBe('');
       });
     });
 
     describe('its own extra', () => {
-      function tryTheExtra(): { k: 'style' | 'hair'; i: number; price: number } {
+      /** Open the window on the town's own extra, with `coins` in the purse. */
+      function theExtra(coins = 0): { k: 'style' | 'hair' | 'eyes'; i: number; price: number } {
         gotoPlace(FULL_TOWN);
         const extra = TOWN_LOOKS[town()][0];
         setMyLook({ ...DEFAULT_LOOK, [extra.k]: extra.i - 1 });
         openStylist(town());
-        stylist.sel = STYLIST_ROWS.indexOf(extra.k === 'style' ? 'HAIR' : 'HAIR COLOUR');
-        tap('right');
+        stylist.cat = { style: 0, hair: 1, eyes: 3 }[extra.k];
+        stylist.sel = townOptions(extra.k).indexOf(extra.i);
+        wallet.coins = coins;
         return extra;
       }
 
       it('opening the window doesn\'t unlock it', () => {
-        const extra = tryTheExtra();
-        expect(shownLook()[extra.k]).toBe(extra.i);
+        const extra = theExtra();
+        expect(myLook()[extra.k]).toBe(extra.i - 1); // still the old colour
         tap('x');
+        expect(stylist.open).toBe(false);
         expect(isUnlocked(extra.k, extra.i, DEFAULT_LOOK.body)).toBe(false);
       });
 
-      it('keeping it costs its price plus the fee', () => {
-        const extra = tryTheExtra();
-        expect(styleCost()).toBe(STYLE_FEE + extra.price);
-      });
-
-      it('buying it keeps the look and unlocks it everywhere', () => {
-        const extra = tryTheExtra();
-        wallet.coins = STYLE_FEE + extra.price + 5;
-        stylist.sel = stylistRows().indexOf('DONE');
+      it('buying it costs its price and unlocks it everywhere', () => {
+        const extra = theExtra();
+        wallet.coins = extra.price + 5;
+        tap('z');
+        expect(confirmUi.title).toContain(`${extra.price}G`);
         tap('z');
         expect(myLook()[extra.k]).toBe(extra.i);
         expect(wallet.coins).toBe(5);
         expect(offeredAt(null)(extra.k, extra.i, DEFAULT_LOOK.body)).toBe(true);
       });
 
-      it('without the gold for it, nothing is bought', () => {
-        const extra = tryTheExtra();
-        wallet.coins = STYLE_FEE + extra.price - 1;
-        stylist.sel = stylistRows().indexOf('DONE');
+      it('cancelling the ask leaves everything untouched', () => {
+        const extra = theExtra();
+        wallet.coins = extra.price + 5;
         tap('z');
+        tap('x');
+        expect(confirmUi.open).toBe(false);
+        expect(myLook()[extra.k]).toBe(extra.i - 1);
+        expect(wallet.coins).toBe(extra.price + 5);
         expect(isUnlocked(extra.k, extra.i, DEFAULT_LOOK.body)).toBe(false);
-        expect(wallet.coins).toBe(STYLE_FEE + extra.price - 1);
       });
 
-      it('once bought, wearing it again costs just the fee', () => {
-        const extra = tryTheExtra();
+      it('without the gold for it, nothing is bought', () => {
+        const extra = theExtra();
+        wallet.coins = extra.price - 1;
+        tap('z');
+        tap('z');
+        expect(isUnlocked(extra.k, extra.i, DEFAULT_LOOK.body)).toBe(false);
+        expect(wallet.coins).toBe(extra.price - 1);
+        expect(stylist.note).not.toBe('');
+      });
+
+      it('once bought, wearing it again is free', () => {
+        const extra = theExtra();
         unlockExtras([extra], DEFAULT_LOOK.body);
-        expect(styleCost()).toBe(STYLE_FEE);
+        setMyLook({ ...myLook(), [extra.k]: extra.i });
+        openStylist(town());
+        stylist.cat = { style: 0, hair: 1, eyes: 3 }[extra.k];
+        stylist.sel = townOptions(extra.k).indexOf(extra.i);
+        tap('z');
+        expect(confirmUi.open).toBe(false); // no ask: it is owned
+        expect(myLook()[extra.k]).toBe(extra.i);
+        expect(wallet.coins).toBe(0);
       });
 
       it('without the unlock, only that town offers it', () => {

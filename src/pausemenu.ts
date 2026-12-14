@@ -1,6 +1,6 @@
 import { confirmed, pressed, repeated } from './input';
 import { sfx } from './audio';
-import { openConfirm } from './confirm';
+import { confirmUi, openConfirm } from './confirm';
 import { POTION_HEAL } from './economy';
 import { critChance, critMult, critOverflow } from './combat';
 import { ctx } from './canvas';
@@ -28,6 +28,7 @@ import { fmtNum } from './util';
 import { BASE_H, BASE_W } from './viewsize';
 import { navDown, navTab, navUp, type Layer, type Nav } from './nav';
 import { potionTap, shop, shopTap } from './economy';
+import { stylist, stylistTap } from './stylist';
 import { isBooted } from './loading';
 import type { PauseMenu, PausePage, StatKey } from './types';
 
@@ -732,6 +733,10 @@ export function bindMenuClicks(canvas: HTMLCanvasElement): void {
     const b = canvas.getBoundingClientRect();
     const x = (e.clientX - b.left) / b.width * game.view.w, y = (e.clientY - b.top) / b.height * game.view.h;
     if (shop.open) { shopTap(x, y); return; }
+    // the stylist (#1796) takes taps in town too; a confirm dialog stacked
+    // over any window swallows them
+    if (confirmUi.open) return;
+    if (stylist.open) { stylistTap(x, y, game.view.w, game.view.h); return; }
     const m = game.pause;
     if (!m) { potionTap(x, y); return; } // while playing, a click on a corner slot drinks
     if (!m.page) {
