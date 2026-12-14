@@ -341,7 +341,8 @@ describe('HUD numbers', () => {
       'QUEST BOARD', 'NO POSTINGS HERE', 'NEW  5 BLUE SNAIL', 'DONE', '3/5', '120XP 50G',
       'PET KEEPER', 'PET LICENSE', 'LICENSED', 'PET FOOD x3', 'ON', 'OFF', 'WEARING',
       'CHAIRS', 'F TO SIT', 'YOURS', 'OWNED',
-      'STYLIST', 'NEW ARCHER', 'HAIR', 'HAIR COLOUR', 'SKIN', 'EYES', 'OUTFIT', 'HAT', 'DONE  500 G', '*', '<', '>',
+      'STYLIST', 'NEW ARCHER', 'HAIR', 'HAIR COLOUR', 'SKIN', 'EYES', 'OUTFIT', 'HAT', 'DONE', '<', '>',
+      'TWIN DRILLS', '1000000G', 'NEED 1000000 GOLD',
     ];
     for (const s of strings) expect(tinyable(s), s).toBe(true);
     // and the data behind them: every gear, potion, pet, hat, chair and quest name

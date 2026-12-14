@@ -1,13 +1,14 @@
-import { BASIC, hatFits, type Look } from './look';
+import { BASIC, hatFits, startHat, type Look } from './look';
 import { EVENT_HAT } from './hatart';
 
 /* ============================================================
    TOWN LOOKS
    Every town's stylist offers the basic styles and colours plus its
    own extras (a hair style or colour, and two eye colours, that suit
-   the place). An extra is bought there for its gold price, on top of
-   the stylist's fee; once bought it's yours for good, on offer at
-   every stylist and the main menu's LOOK. Kept on this device.
+   the place). An extra is bought there for its gold price; once
+   bought it's yours for good, on offer at every stylist and the main
+   menu's LOOK. Hats work the same way (#1796): one is bought for its
+   price, then worn free forever. Kept on this device.
    ============================================================ */
 
 /** A town's extra: a hair style (for one body: `body`), a hair colour or an eye colour. */
@@ -78,6 +79,16 @@ const townExtra = (town: string | null, k: keyof Look, i: number, body: number):
 /** Is this one of the town's own extras, for this body? */
 export const townOffers = (town: string | null, k: keyof Look, i: number, body: number): boolean => !!townExtra(town, k, i, body);
 
+/** What this option's town extra costs for this body (0 when it is not one). */
+export const extraPrice = (town: string | null, k: keyof Look, i: number, body: number): number =>
+  townExtra(town, k, i, body)?.price ?? 0;
+
+/** Buy this option's town extra for this body: yours for good (#1796). */
+export const buyExtra = (town: string | null, k: keyof Look, i: number, body: number): void => {
+  const e = townExtra(town, k, i, body);
+  if (e) unlockExtras([e], body);
+};
+
 /** What a stylist can give you: everything unlocked, plus the town's own
  *  extras - but never a hat your body can't wear. */
 export const offeredAt = (town: string | null) => (k: keyof Look, i: number, body: number): boolean =>
@@ -100,8 +111,9 @@ export function unlockExtras(extras: Extra[], body: number): void {
   try { localStorage.setItem(STORE, JSON.stringify([...s])); } catch { /* no storage */ }
 }
 
-/** Mark a hat bought at Santa's shop (#1677): every stylist offers it from now
- *  on, and it costs nothing to put on (its price was the snowflakes). */
+/** Mark a hat bought: every stylist offers it from now on, and it costs
+ *  nothing to put on. Santa's shop takes snowflakes (#1677); a town
+ *  stylist takes gold (#1796). */
 export function unlockHat(n: number): void {
   load().add(key('hat', n, 0));
   try { localStorage.setItem(STORE, JSON.stringify([...load()])); } catch { /* no storage */ }
@@ -119,6 +131,18 @@ export const uncoverLocked = (body: number): boolean => body === 0 && !load().ha
 export function unlockUncovered(): void {
   load().add(UNCOVERED);
   try { localStorage.setItem(STORE, JSON.stringify([...load()])); } catch { /* no storage */ }
+}
+
+/** Can this body wear hat `i` without paying again (#1796)? The hat a body
+ *  starts in is its own; a bought hat is in the save (Santa's jolly hat
+ *  included); going uncovered is free once she has paid the 1M. */
+export const hatOwned = (i: number, body: number): boolean =>
+  i === 0 ? !uncoverLocked(body) : i === startHat(body) || load().has(key('hat', i, body));
+
+/** A hat worn from before #1796 was already paid for under the old fee flow:
+ *  record it, so the stylist doesn't charge for it again. */
+export function keepWornHat(body: number, hat: number): void {
+  if (hat !== 0 && hat !== startHat(body)) unlockHat(hat);
 }
 
 /** Forget every unlock (tests). */
