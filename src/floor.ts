@@ -99,16 +99,18 @@ const reachable = (t: Platform, dx: number): boolean => t.x + dx >= TILE && t.x 
 /** Tiles that sit inside their own group — a tile of the group directly above
  *  them: the body of a column, never a surface a climb lands on. A covered top
  *  (a mass sunk into the one below, #1464) is covered by another group, so it
- *  stays a landing surface (#1668). */
-const groupBody = new WeakMap<Climb, { n: number; set: Set<number> }>();
-function bodyTiles(c: Climb): Set<number> {
+ *  stays a landing surface (#1668). The check reads per tile, not per position:
+ *  a merged mass puts two groups' tiles on one position, and one group's body
+ *  there must not swallow the other group's top (#1668). */
+const groupBody = new WeakMap<Climb, { n: number; set: Set<Platform> }>();
+function bodyTiles(c: Climb): Set<Platform> {
   const hit = groupBody.get(c);
   if (hit && hit.n === c.platforms.length) return hit.set;
-  const at = new Map<number, string>();
-  for (const t of c.platforms) at.set(tileKey(t.x, t.y), groupKey(t));
-  const set = new Set<number>();
+  const at = new Set<string>();
+  for (const t of c.platforms) at.add(`${t.x},${t.y}|${groupKey(t)}`);
+  const set = new Set<Platform>();
   for (const t of c.platforms)
-    if (at.get(tileKey(t.x, t.y - TILE)) === groupKey(t)) set.add(tileKey(t.x, t.y));
+    if (at.has(`${t.x},${t.y - TILE}|${groupKey(t)}`)) set.add(t);
   groupBody.set(c, { n: c.platforms.length, set });
   return set;
 }
@@ -123,7 +125,7 @@ function landingAt(c: Climb, cx: number, y: number): { p: Platform; y: number } 
   let best: Platform = c.ground, bestY = c.ground.y;
   for (const p of c.platforms) {
     if (cx < p.x || cx >= p.x + p.w) continue;
-    if (body.has(tileKey(p.x, p.y))) continue;
+    if (body.has(p)) continue;
     const sy = surfaceYAt(p, cx);
     if (sy > y && sy < bestY) { best = p; bestY = sy; }
   }
@@ -349,6 +351,16 @@ function buryAndLift(c: Climb, spawns: Spawn[]): void {
     if (t.block === undefined || t.inner) continue;
     if ((lastAt.get(`${t.x},${t.y}`) ?? 0) > t.block) t.inner = true;
   }
+  // A tile with another mass's tile directly above it is covered too (#1668):
+  // a block sunk into the one below over an adjacent column still roofs a
+  // summit tile here without sharing its position, and the player cannot stand
+  // under it — mark it inner, so the climb whose top it roofs is lifted to the
+  // covering mass's surface like any other buried top.
+  const at = new Set(c.platforms.map((p) => `${p.x},${p.y}`));
+  for (const t of c.platforms) {
+    if (t.block === undefined || t.inner) continue;
+    if (at.has(`${t.x},${t.y - TILE}`)) t.inner = true;
+  }
   // a climb whose top tile is now covered: lift its top to the covering
   // mass's surface over that column — the nearest non-inner, flat tile above
   // the buried top, on the tile grid, where the player dismounts onto a real
@@ -359,10 +371,23 @@ function buryAndLift(c: Climb, spawns: Spawn[]): void {
   const colAt = (x: number, y: number): Platform[] =>
     c.platforms.filter((p) => p.block !== undefined && p.y === y && p.x <= x && x < p.x + TILE);
   const flatTop = (x: number, y: number): number | null => {
+    const flat = (yy: number): boolean => {
+      const col = colAt(x, yy);
+      // a flat top means a non-inner flat tile: an inner flat tile at the row
+      // is the body of the mass below a slope top, not a surface to land on
+      return col.length > 0 && col.some((p) => !p.inner && !p.slope);
+    };
+    // walk up through the bodies to the first surface row
     let yy = y;
     while (colAt(x, yy).length && colAt(x, yy).every((p) => p.inner)) yy -= TILE;
-    const col = colAt(x, yy);
-    return col.length && col.some((p) => !p.slope) ? yy : null;
+    if (flat(yy)) return yy;
+    // No flat top at or above the buried top: the covering mass sank deep into
+    // the one below and its flat top lies beneath the buried row — walk down
+    // through the bodies to the mass's surface over the column (#1668),
+    // stopping at the first row that is not all body or at air.
+    yy = y + TILE;
+    while (colAt(x, yy).length && colAt(x, yy).every((p) => p.inner)) yy += TILE;
+    return flat(yy) ? yy : null;
   };
   for (const r of [...c.ropes, ...c.ladders]) {
     if (!c.platforms.some((p) => p.block !== undefined && p.inner && p.x <= r.x && r.x < p.x + TILE && p.y === r.y1)) continue;
@@ -587,28 +612,32 @@ function floorPortals(rng: () => number, place: { path: string; floor: number },
  *  buryAndLift when the last block is sunk into the one below (#1464), and it
  *  then crowds the portal's spot. The last block fields a climb of its own, so
  *  a lifted climb topping out here is redundant for reaching the summit — drop
- *  the lifted climbs that crowd a spot the portal fits into, until one is
- *  clear. Runs before the last block's own climb is hung (see generateFloor),
- *  so that climb is picked with the portal's room in view too; floorPortals
- *  then stands the portal on a spot that fits. */
-function freePortalSpot(c: Climb, tops: Platform[], lastBlock: number): void {
-  if (!tops.length) return;
-  const centre = (t: Platform): number => t.x + t.w / 2;
-  const fits = tops.filter((t) => portalFits(tops, t));
-  const clear = (): boolean =>
-    fits.some((t) => !coversClimb(centre(t), t.y, [...c.ropes, ...c.ladders]));
-  if (clear()) return;
+ *  the lifted climbs that crowd the portal's room, until the last block's climb
+ *  can hang with the portal's room in view: portalRoom then guarantees a spot
+ *  the portal fits into and stands clear of every climb, at least a portal
+ *  half-width plus a climb's half-width from the climb's column, which keeps
+ *  clear whatever the climb's foot does (see floorPortals). Runs before the
+ *  last block's own climb is hung (see generateFloor), so that climb is picked
+ *  with the portal's room in view too. `hang` is the array the last block's
+ *  climb is picked from (its tops), `summit` the block's full walkable top
+ *  row — what the portal stands on. */
+function freePortalSpot(c: Climb, hang: Platform[], summit: Platform[], lastBlock: number): void {
+  if (!hang.length || !summit.length) return;
+  const climbs = (): Climbable[] => [...c.ropes, ...c.ladders];
+  const room = (): boolean => hang.some((t) => portalRoom(summit, t, 0, climbs()));
+  if (room()) return;
   for (;;) {
     // a climb hung for an earlier block (blk < lastBlock) that now tops out on
-    // this summit (y1 at the summit row) and covers a spot the portal fits
-    const crowding = [...c.ropes, ...c.ladders].find(
-      (r) => r.blk !== undefined && r.blk < lastBlock && r.y1 === tops[0].y
-        && fits.some((t) => coversClimb(centre(t), t.y, [r])));
+    // this summit (y1 at the summit row) crowds the portal's spot: drop it —
+    // the last block fields a climb of its own, and a lifted climb topping out
+    // here is redundant for reaching the summit
+    const crowding = climbs().find(
+      (r) => r.blk !== undefined && r.blk < lastBlock && r.y1 === summit[0].y);
     if (!crowding) return;
     const at = c.ropes.indexOf(crowding);
     if (at >= 0) c.ropes.splice(at, 1);
     else { const lad = c.ladders.indexOf(crowding); if (lad >= 0) c.ladders.splice(lad, 1); }
-    if (clear()) return;
+    if (room()) return;
   }
 }
 
@@ -686,7 +715,7 @@ export function generateFloor(place: Place): Floor {
     // portal's spot; drop the redundant ones before this summit's own climb
     // is chosen, so the climb is picked with the portal's room in view
     // (#1408, see freePortalSpot and floorPortals).
-    if (i === count - 1) freePortalSpot(c, summit, i + 1);
+    if (i === count - 1) freePortalSpot(c, tops, summit, i + 1);
     if (tops.length) {
       // the summit's climb leaves room beside it for the exit portal
       const roomy = i === count - 1 ? (t: Platform) => portalRoom(summit, t, 0, [...c.ropes, ...c.ladders]) : undefined;
@@ -705,15 +734,9 @@ export function generateFloor(place: Place): Floor {
     // tiles into the block below, so the two read as one platform (#1464).
     // Stays on the 16px grid.
     //
-    // (#1668) Platform overlap is disallowed for now: the "tall" sink is
-    // commented out until masses that overlap get proper handling.
-    // y = chance(rng, 0.25)
-    //   ? minY + TILE * intIn(rng, 1, 2)
-    //   : minY - STEP - TILE * intIn(rng, 0, 1);
-    // The chance roll still runs so the seeded streams downstream are
-    // unchanged; every block clears the one below by a full step.
-    chance(rng, 0.25);
-    y = minY - STEP - TILE * intIn(rng, 0, 1);
+    y = chance(rng, 0.25)
+      ? minY + TILE * intIn(rng, 1, 2)
+      : minY - STEP - TILE * intIn(rng, 0, 1);
   }
   // No whole-floor re-autotile (#1515 review): each platform autotiles
   // against its own tiles at build time and keeps its own outline, so an

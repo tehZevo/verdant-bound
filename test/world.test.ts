@@ -531,7 +531,14 @@ describe('floor layouts', () => {
       const blocks = [...new Set(f.platforms.filter((p) => p.block !== undefined).map((p) => p.block))];
       const span = f.platforms[0].y - f.portal.y;
       if (blocks.length !== layout.count) bad.push(`floor ${n}: ${blocks.length} blocks`);
-      if (span < 150 || span > 500) bad.push(`floor ${n}: span ${span}`);
+      // A floor is only as tall as its content (spec: specs/platforms), and a
+      // block sunk into the one below (#1464, re-enabled in #1668) pulls the
+      // summit down: a sunk step can leave the next summit a tile below the
+      // one before it, and the first summit stands six tiles over the slab at
+      // least, so a floor's span runs below the 150 this band started at.
+      // The arithmetic bottoms out at three tiles; 96 clears the lowest
+      // floor laid across eighty channels (112) with a tile to spare.
+      if (span < 96 || span > 500) bad.push(`floor ${n}: span ${span}`);
       for (const b of blocks) {
         const width = new Set(f.platforms.filter((p) => p.block === b).map((p) => p.x)).size;
         if (width < layout.minW || width > layout.maxW) bad.push(`floor ${n} block ${b}: ${width} wide`);
@@ -818,7 +825,7 @@ describe('floor layouts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('no two blocks\' masses share a tile, on every path\'s floors in five channels (#1668)', () => {
+  it('two blocks\' masses share tiles only by the sanctioned merge, and every covered tile reads as one mass\'s body, on every path\'s floors in five channels (#1464, #1668)', () => {
     const bad: string[] = [];
     const channel = net.channel;
     for (let ch = 1; ch <= 5; ch++) {
@@ -827,9 +834,12 @@ describe('floor layouts', () => {
         for (let floor = 1; floor <= p.floors; floor++) {
           const f = generateFloor({ path: p.id, floor });
           // Each block's mass, per tile column: the half-open span of rows it
-          // fills. Overlap — a block sunk into the one below (#1464) — is
-          // disallowed for now (#1668): every block clears the one below by a
-          // full step, so in no column do two blocks' spans cross.
+          // fills. A block sunk into the one below (#1464) crosses the lower
+          // mass's column by the sanctioned merge and no further: the crossing
+          // is the merge (sunk at most 3 tiles into the lower's top), one
+          // shared surface line, or a column wholly inside the mass above —
+          // part of it. Deeper, the two read as overlapping platform sets
+          // rather than one extending into the other (see #1643's guard).
           const spans = new Map<number, Map<number, [number, number]>>();
           for (const t of f.platforms) {
             if (t.block === undefined) continue;
@@ -842,14 +852,32 @@ describe('floor layouts', () => {
             }
           }
           const blocks = [...spans.keys()].sort((a, b) => a - b);
+          const contained = (u: [number, number], v: [number, number]): boolean =>
+            u[0] >= v[0] && u[1] <= v[1];
           for (let i = 0; i < blocks.length; i++) {
             for (let j = i + 1; j < blocks.length; j++) {
               for (const [x, a] of spans.get(blocks[i])!) {
                 const b = spans.get(blocks[j])!.get(x);
-                if (b && a[0] < b[1] && b[0] < a[1])
-                  bad.push(`${p.id} ${floor} (channel ${ch}): blocks ${blocks[i]} and ${blocks[j]} overlap in column x=${x} (rows ${a[0]}-${a[1]} vs ${b[0]}-${b[1]})`);
+                if (!b) continue;
+                if (a[0] === b[0]) continue; // one shared surface line
+                if (contained(a, b) || contained(b, a)) continue; // one mass in this column
+                const up = a[0] < b[0] ? a : b, lo = a[0] < b[0] ? b : a;
+                if (up[1] - lo[0] > 3 * TILE)
+                  bad.push(`${p.id} ${floor} (channel ${ch}): blocks ${blocks[i]} and ${blocks[j]} interlock in column x=${x}: ${up[1] - lo[0]} below the lower top (>${3 * TILE})`);
               }
             }
+          }
+          // The merge reads as one mass: every block tile another mass covers —
+          // a tile with a tile directly above it — is interior, so no covered
+          // top reads as a surface to stand on or fall through (physics reads
+          // inner tiles as body, not surface). The merge is the only crossing,
+          // so every covered tile lies in one; the marking is what keeps the
+          // merged mass's surface the single line above it.
+          const at = new Set(f.platforms.map((t) => tileKey(t.x, t.y)));
+          for (const t of f.platforms) {
+            if (t.block === undefined || t.inner) continue;
+            if (at.has(tileKey(t.x, t.y - TILE)))
+              bad.push(`${p.id} ${floor} (channel ${ch}): block ${t.block} tile ${t.x},${t.y} is covered from above but not inner`);
           }
         }
       }
@@ -874,8 +902,9 @@ describe('floor layouts', () => {
               bad.push(`${p.id} ${floor} (channel ${ch}): ${kind} at x=${c.x} tops out ${msg}`);
             if (!t) { why(`no block tile at y=${c.y1}`); continue; }
             if (t.slope) why('on a slope tile');
-            // exposed: open sky above it — with overlap disallowed (#1668), no
-            // mass covers a climb's top
+            // exposed: open sky above it. A block sunk over a climb's top
+            // lifts the climb onto the merged mass's surface (#1668), so no
+            // mass ever covers a climb's top.
             if (f.platforms.some((q) => q.y === c.y1 - TILE && q.x <= c.x && c.x < q.x + q.w))
               why(`covered by a tile at y=${c.y1 - TILE}`);
           }
@@ -968,12 +997,20 @@ describe('floor layouts', () => {
     for (const n of pathFloors) {
       gotoPlace(climb(n));
       for (const c of game.floor.ropes) {
-        // the surface this climb lands on: the highest one below its own top
-        const surface = game.floor.platforms
-          .filter((p) => !p.inner && c.x >= p.x && c.x < p.x + p.w)
-          .map((p) => surfaceYAt(p, c.x))
-          .filter((y) => y > c.y1)
-          .reduce((best, y) => Math.min(best, y), ground().y);
+        // the surface this climb lands on: the first top beneath it — the
+        // platform immediately beneath, whatever covers it (#1668, see the
+        // foot invariant above); only the tiles a mass's own body covers are
+        // not top edges
+        let surface = ground().y;
+        for (const g of platformGroups(game.floor.platforms)) {
+          const at = new Set(g.map((t) => tileKey(t.x, t.y)));
+          for (const t of g) {
+            if (c.x < t.x || c.x >= t.x + t.w) continue;
+            if (at.has(tileKey(t.x, t.y - TILE))) continue; // own mass above: body
+            const sy = surfaceYAt(t, c.x);
+            if (sy > c.y1 && sy < surface) surface = sy;
+          }
+        }
         const gap = surface - c.y2;
         if (gap < 0 || gap > 16) bad.push(`floor ${n}: foot ${c.y2}, surface ${surface}`);
       }
