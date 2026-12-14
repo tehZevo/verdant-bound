@@ -249,8 +249,9 @@ function bouncer(p: MobPaint, f0: number, L: Look, feat: Feats): void {
  *  head and hands), joints (a wooden puppet's: pegged elbows and knees, a hinged jaw, a peg
  *  on its crown), hair (a reflection's: the archer's mop and scarf), comet (a blazing crown
  *  trailing back off its head), scratch (its own idle: it scratches its head,
- *  eyes shut in bliss, then settles). */
-const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean; ears?: boolean; studs?: boolean; strings?: boolean; joints?: boolean; hair?: boolean; comet?: boolean; scratch?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
+ *  eyes shut in bliss, then settles), wobble (its own idle: its head slips
+ *  a pixel, then two, and it blinks in relief as it settles back). */
+const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean; ears?: boolean; studs?: boolean; strings?: boolean; joints?: boolean; hair?: boolean; comet?: boolean; scratch?: boolean; wobble?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
   // hurt: legs braced apart, head knocked back, arms flung up. Walking:
   // together, one stride, together, the other stride. Idle, feet together:
   // it glances back, blinks, then sinks a pixel on the out-breath.
@@ -258,7 +259,8 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
   // then flung up); arms slam (raised overhead, then down at the ground); a
   // key-wound soldier jabs (crouched, winding, then a fist thrown forward).
   const hurt = f0 === HURT, atk = atkBeat(f0), idle = atk >= 0 ? -1 : idleBeat(f0), f = hurt || idle >= 0 || atk >= 0 ? 0 : [0, 1, 0, -1][f0];
-  const glance = idle === 1 ? -1 : 0, shut = idle === 2 || (atk === 0 && !!feat.cap);
+  const glance = idle === 1 && !feat.wobble ? -1 : 0, shut = (feat.wobble ? idle === 3 : idle === 2) || (atk === 0 && !!feat.cap);
+  const slip = feat.wobble && idle >= 0 ? [0, -1, -2, 0][idle] : 0;
   const sink = idle === 3 ? 1 : atk === 0 ? 2 : atk > 0 ? 1 : 0;
   const { w, h } = L, legH = 4, tx = Math.floor(w * 0.2), tw = w - tx * 2, ty = Math.floor(h * 0.35) + sink;
   const spread = hurt ? 1 : 0;
@@ -283,7 +285,7 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
     else if (feat.scratch && idle >= 0 && idle < 3) { box(p, tx - 3, ty + 2, 3, 6, L.d); box(p, tx + tw - 1, ty - 6 + (idle === 1 ? 0 : 1), 3, 7, L.d); } // its near paw up, scratching its head
     else { box(p, tx - 3, ty + 2 + f, 3, 6, L.d); box(p, tx + tw, ty + 2 - f + 1, 3, 6, L.d); }
   }
-  const hw = Math.min(tw, 8), hx = tx + Math.floor((tw - hw) / 2) + 1 - spread;
+  const hw = Math.min(tw, 8), hx = tx + Math.floor((tw - hw) / 2) + 1 - spread + slip;
   box(p, hx, ty - 6, hw, 7, feat.helm ? L.d : L.c);
   if (hurt) { eye(p, hx + hw - 3, ty - 4, L, true, 2); p(hx + hw - 3, ty - 1, OUT, 2, 1); }
   else if (shut) p(hx + hw - 3, ty - 4 + (feat.helm ? 0 : 1), OUT, 2, 1);
@@ -533,7 +535,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   // Toy Block Towers (#693): wind-up toys, plush and bricks
   'Windup Mouse': { look: L(18, 12, '#a8a8b8', '#6a6a7a', '#e8e8f0', '#101010', '#d8b050'), plan: species('quad', { ears: true, tail: true, snout: true, key: true }, mouse) },
   'Teddy Bear': { look: L(18, 24, '#b87a4a', '#7a4a2a', '#e8c098', '#101010', '#e8a0a0'), plan: species('biped', { ears: true, arms: true }, teddy) },
-  'Brick Golem': { look: L(18, 24, '#e0402e', '#a82a1e', '#ff8a7a', '#ffffff', '#f0c020'), plan: biped({ studs: true, arms: true }) },
+  'Brick Golem': { look: L(18, 24, '#e0402e', '#a82a1e', '#ff8a7a', '#ffffff', '#f0c020'), plan: biped({ studs: true, arms: true, wobble: true }) },
   // Haunted Mansion (#803): its puppets, and the candles that light it
   Candelabra: { look: L(18, 25, '#c8a040', '#7a5a20', '#f0d880', '#5af0c8', '#ff9a2a'), plan: candle },
   Candle: { look: L(8, 13, '#d8443a', '#8a2420', '#ff9a8a', '#5af0c8', '#ff9a2a'), plan: taper }, // red wax (#1555)

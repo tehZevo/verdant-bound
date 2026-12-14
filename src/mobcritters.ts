@@ -475,10 +475,11 @@ export function blossom(feat: Feats) {
 /** Wind-up mouse: a tin mouse, a round body on little wheels for feet, a big
  *  round ear, a pointed snout with whiskers, a curled wire tail and a wind-up
  *  key turning in its back (its bows swap from side-on to face-on each beat).
- *  Idle it sniffs, blinks and its key winds down. */
+ *  Idle, curious: it lifts its nose to sniff the air, flicks its ear back,
+ *  sniffs again and blinks, its key winding down. */
 export function mouse(q: MobPaint, s: Pose, L: Look): void {
   const { w } = L;
-  const roll = s.walk >= 0 ? s.walk % 2 : 0, sniff = s.idle === 1 || s.idle === 2 ? 1 : 0;
+  const roll = s.walk >= 0 ? s.walk % 2 : 0, nose = s.idle === 0 || s.idle === 2 ? 1 : 0, flick = s.idle === 1 ? 1 : 0;
   const up = s.air ? 1 : 0;
   // the wheels, their spokes turning
   for (const x of [4, w - 8]) { q(x, 8 - up, L.d, 3, 3); q(x + 1, 9 - up, roll ? L.l : OUT); }
@@ -493,10 +494,10 @@ export function mouse(q: MobPaint, s: Pose, L: Look): void {
   if (turn) { q(kx, -up, L.a, 3, 1); q(kx, 1 - up, L.a); q(kx + 2, 1 - up, L.a); }
   else q(kx - 1, 1 - up, L.a, 5, 1);
   // the head: round, a big ear behind, a pointed snout
-  const hx = w - 8 - (s.hurt ? 1 : 0), hy = 3 + sniff - (s.hurt ? 1 : 0) - up;
-  ell(q, hx - 1, hy - 3, 5, 5, L.d); q(hx, hy - 2, PINK, 3, 3); // the ear, pink inside
+  const hx = w - 8 - (s.hurt ? 1 : 0), hy = 3 - (s.hurt ? 1 : 0) - up;
+  ell(q, hx - 1 - flick, hy - 3 + flick, 5, 5, L.d); q(hx - flick, hy - 2 + flick, PINK, 3, 3); // the ear, pink inside (flicked back)
   ell(q, hx, hy, 6, 5, L.c);
-  q(hx + 5, hy + 2, L.c, 2, 2); q(hx + 7, hy + 2, PINK); // the snout and its nose
+  q(hx + 5, hy + 2 - nose, L.c, 2, 2); q(hx + 7, hy + 2 - nose, PINK); // the snout and its nose (lifted to sniff)
   q(hx + 1, hy + 1, L.l); // the light
   eye1(q, hx + 4, hy + 1, L, s);
   if (s.hurt) q(hx + 4, hy + 4, MOUTH, 2, 1);
@@ -534,10 +535,11 @@ export function manta(feat: Feats) {
 /** Teddy bear: a plush toy come to life, a big round head with round ears
  *  (pink inside), a pale muzzle and a button nose, a round tummy with a pale
  *  patch and a stitched seam, stubby arms and feet with pale pads. It
- *  waddles, swinging its arms; idle it glances back, blinks and slumps. */
+ *  waddles, swinging its arms. Idle, sleepy: it rubs its eye with its paw,
+ *  then yawns, eyes shut, and slumps. */
 export function teddy(q: MobPaint, s: Pose, L: Look): void {
   const { w } = L, step = s.walk === 1 ? 1 : s.walk === 3 ? -1 : 0;
-  const glance = s.idle === 1 ? -1 : 0, sink = s.idle === 3 ? 1 : 0, back = s.hurt ? 1 : 0;
+  const rub = s.idle === 0 || s.idle === 1, sink = s.idle === 3 ? 1 : 0, back = s.hurt ? 1 : 0;
   // the feet, stepping in turn, and their pale pads
   q(4 + step, 19, L.d, 4, 4); q(w - 8 - step, 19, L.c, 4, 4);
   q(w - 7 - step, 21, L.l, 2, 1);
@@ -547,9 +549,9 @@ export function teddy(q: MobPaint, s: Pose, L: Look): void {
   ell(q, 3, 10 + sink, w - 6, 11 - sink, L.c);
   ell(q, 6, 13 + sink, w - 12, 6, L.l); // the tummy patch
   q(Math.floor(w / 2), 11 + sink, L.d, 1, 2); // the seam's stitches
-  ell(q, w - 5, 12 - swing, 4, 6, L.c);
+  if (!rub) ell(q, w - 5, 12 - swing, 4, 6, L.c);
   // the head: round ears, a big round face, the muzzle up front
-  const hx = 3 - back + glance, hy = 3 + sink + back;
+  const hx = 3 - back, hy = 3 + sink + back;
   ell(q, hx, hy - 2, 5, 5, L.c); ell(q, hx + 8, hy - 2, 5, 5, L.c);
   q(hx + 1, hy - 1, L.a, 2, 2); q(hx + 10, hy - 1, L.a, 2, 2);
   ell(q, hx + 1, hy, 12, 9, L.c);
@@ -557,8 +559,11 @@ export function teddy(q: MobPaint, s: Pose, L: Look): void {
   ell(q, hx + 7, hy + 4, 6, 4, L.l); // the muzzle
   q(hx + 9, hy + 4, OUT, 2, 1); // the button nose
   if (s.hurt) { eye(q, hx + 5, hy + 3, L, true, 2); eye(q, hx + 10, hy + 2, L, true); q(hx + 9, hy + 6, MOUTH, 2, 1); return; }
-  if (s.idle === 2) { q(hx + 5, hy + 3, OUT, 2, 1); q(hx + 11, hy + 3, OUT); }
-  else { eye(q, hx + 5, hy + 2, L, false, 2); eye(q, hx + 11, hy + 2, L, false); }
+  if (s.idle === 2) { q(hx + 5, hy + 3, OUT, 2, 1); q(hx + 11, hy + 3, OUT); q(hx + 9, hy + 6, MOUTH, 2, 2); return; } // a yawn
+  if (rub) { // the near paw up at its eye, rubbing (the eye under it squeezed)
+    q(hx + 5, hy + 3, OUT, 2, 1);
+    ell(q, w - 6, hy + 4, 4, 8, L.c); ell(q, hx + 9, hy + 1 + (s.idle === 1 ? 1 : 0), 4, 4, L.c); q(hx + 10, hy + 2 + (s.idle === 1 ? 1 : 0), L.l, 2, 1);
+  } else { eye(q, hx + 5, hy + 2, L, false, 2); eye(q, hx + 11, hy + 2, L, false); }
   q(hx + 9, hy + 6, L.d); // the stitched mouth
 }
 
