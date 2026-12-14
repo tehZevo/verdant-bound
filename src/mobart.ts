@@ -136,15 +136,18 @@ function leapLeg(p: MobPaint, L: Look, x: number, y: number, back: boolean): voi
   });
 }
 
-/** Low and wide on many legs: a shell or carapace with a shine. */
-const bug = (feat: { spikes?: boolean }): Plan => plan('bug', feat, (p, f0, L) => {
+/** Low and wide on many legs: a shell or carapace with a shine. Features:
+ *  spikes, bore (its own idle: it digs its head into the ground, flicking
+ *  shavings up, then lifts it and blinks). */
+const bug = (feat: { spikes?: boolean; bore?: boolean }): Plan => plan('bug', feat, (p, f0, L) => {
   // the legs scuttle every frame; the head bobs on every other.
   // Idle, its legs still: it dips its head, blinks, then taps a front foot.
   const hurt = f0 === HURT, idle = idleBeat(f0), f = hurt || idle >= 0 ? 0 : f0 % 2, { w, h } = L;
-  const nod = idle >= 0 ? (idle === 1 || idle === 2 ? 1 : 0) : !hurt && f0 >= 2 ? 1 : 0;
+  const dip = feat.bore ? [0, 1, 2, 0][idle] : idle === 1 || idle === 2 ? 1 : 0;
+  const nod = idle >= 0 ? dip : !hurt && f0 >= 2 ? 1 : 0;
   // hurt: the legs splay out flat and the head rears up a pixel
   for (let i = 0; i < 3; i++) {
-    const lx = 3 + i * Math.floor((w - 8) / 2) + (hurt ? i - 1 : (i + f) % 2), tap = idle === 3 && i === 2 ? 1 : 0;
+    const lx = 3 + i * Math.floor((w - 8) / 2) + (hurt ? i - 1 : (i + f) % 2), tap = idle === 3 && i === 2 && !feat.bore ? 1 : 0;
     if (hurt) { p(lx, h - 2, OUT, 1, 2); p(lx + (i < 1 ? -1 : 1), h - 1, OUT, 1, 1); }
     else { p(lx, h - 3 - tap, OUT, 1, 3); p(lx + 1, h - 1 - tap, OUT, 1, 1); }
   }
@@ -156,8 +159,9 @@ const bug = (feat: { spikes?: boolean }): Plan => plan('bug', feat, (p, f0, L) =
   for (let x = 3; x < w - 7; x += 3) p(x, h - 6, L.l);
   const ry = h - 8 - (hurt ? 1 : 0) + nod;
   box(p, w - 5, ry, 5, 5, L.d);
-  if (idle >= 0) lookEye(p, w - 2, ry + 1, L, idle === 2); else eye(p, w - 2, ry + 1, L, hurt);
+  if (idle >= 0) lookEye(p, w - 2, ry + 1, L, idle === (feat.bore ? 3 : 2)); else eye(p, w - 2, ry + 1, L, hurt);
   if (hurt) p(w - 3, ry + 3, OUT, 2, 1);
+  if (feat.bore && idle === 2) { p(w - 4, ry - 2, L.a); p(w - 1, ry - 3, L.a); p(w - 2, ry - 1, L.a); } // shavings flicked up as it digs
   if (feat.spikes) for (let x = 3; x < w - 5; x += 3) p(x, 0, L.a, 1, 2);
 });
 
@@ -189,7 +193,7 @@ const flier = (feat: { beak?: boolean; stripes?: boolean; antennae?: boolean; ge
 
 /** A round floating or oozing body. Features: tentacles, drips, sparkle, hood;
  *  bounce makes it a see-through slime that hops (see bouncer). */
-const blob = (feat: { tentacles?: boolean; drip?: boolean; sparkle?: boolean; hood?: boolean; spots?: boolean; bounce?: boolean; leaf?: boolean; vine?: boolean; motes?: boolean }): Plan => plan('blob', feat, (p, f0, L) => {
+const blob = (feat: { tentacles?: boolean; drip?: boolean; sparkle?: boolean; hood?: boolean; spots?: boolean; bounce?: boolean; leaf?: boolean; vine?: boolean; motes?: boolean; doze?: boolean; burp?: boolean; tumble?: boolean; waggle?: boolean; dream?: boolean }): Plan => plan('blob', feat, (p, f0, L) => {
   if (feat.bounce) { bouncer(p, f0, L, feat); return; }
   // hurt: eyes screwed shut, mouth open (the body keeps its natural height)
   // drips and tentacles at half the rate of the sparkle
@@ -211,36 +215,73 @@ const blob = (feat: { tentacles?: boolean; drip?: boolean; sparkle?: boolean; ho
  *  carry alpha) that squashes and stretches as it hops. Its body fills the
  *  cell's width at rest with two rows of headroom; squashed it drops two more,
  *  stretched (in the air) it is narrower and reaches the top.
- *  Walk: squash, rest, stretch, rest. Idle: a slow wobble, blinking on beat 2.
- *  Hurt: squashed flat, eyes shut, mouth open. Features: a leaf caught inside
- *  it, a vine wound round it, glowing motes rising through its core, spots on
- *  its skin, or a drip of goo sliding down its back. */
+ *  Walk: squash, rest, stretch, rest. Hurt: squashed flat, eyes shut, mouth
+ *  open. Features: a leaf caught inside it, a vine wound round it, glowing
+ *  motes rising through its core, spots on its skin, or a drip of goo sliding
+ *  down its back. Idle: a slow wobble, blinking on beat 2, unless it has its
+ *  own: doze (it sags lower as its eyes droop shut, then jolts awake), burp
+ *  (it swells, then lets a bubble out of its top with a contented blink),
+ *  tumble (it watches the leaf inside it tumble along, then blinks), waggle
+ *  (it waggles the sprout on its head side to side, then blinks) or dream (it
+ *  watches a mote float up and out of its top). */
+type BounceShape = 'rest' | 'sag' | 'swell' | 'squash' | 'stretch';
+const BOUNCE_TOP: Record<BounceShape, number> = { rest: 2, sag: 3, swell: 1, squash: 4, stretch: 0 };
+const BOUNCE_WALK: readonly BounceShape[] = ['squash', 'rest', 'stretch', 'rest'];
+/** A slime's shape on beat 0-3 of its idle. */
+function bounceIdleShape(beat: number, feat: Feats): BounceShape {
+  if (feat.doze) return (['rest', 'sag', 'squash', 'rest'] as const)[beat];
+  if (feat.burp) return beat === 1 ? 'swell' : 'rest';
+  if (feat.dream) return 'rest';
+  return beat % 2 ? 'sag' : 'rest';
+}
+/** How a slime's eyes sit on beat 0-3 of its idle: shut for a blink, half-lidded, or glancing up or down. */
+function bounceIdleEyes(beat: number, feat: Feats): { shut: boolean; lid: boolean; dy: number } {
+  if (feat.doze) return { shut: beat === 2, lid: beat === 1, dy: 0 };
+  if (feat.tumble) return { shut: beat === 3, lid: false, dy: beat === 1 || beat === 2 ? 1 : 0 };
+  if (feat.waggle) return { shut: beat === 3, lid: false, dy: 0 };
+  if (feat.dream) return { shut: false, lid: false, dy: beat >= 2 ? -1 : 0 };
+  return { shut: beat === 2, lid: false, dy: 0 };
+}
 function bouncer(p: MobPaint, f0: number, L: Look, feat: Feats): void {
   const hurt = f0 === HURT, idle = idleBeat(f0), { w, h } = L;
-  const shape = hurt ? 'squash' : f0 === JUMP ? 'stretch' : idle >= 0 ? (idle % 2 ? 'sag' : 'rest')
-    : (['squash', 'rest', 'stretch', 'rest'] as const)[f0];
-  const top = { rest: 2, sag: 3, squash: 4, stretch: 0 }[shape], inset = shape === 'stretch' ? 2 : 0;
+  const shape = hurt ? 'squash' : f0 === JUMP ? 'stretch' : idle >= 0 ? bounceIdleShape(idle, feat) : BOUNCE_WALK[f0];
+  const top = BOUNCE_TOP[shape], inset = shape === 'stretch' ? 2 : 0;
   const bw = w - inset * 2, bh = h - top;
   oval(p, inset, top, bw, bh, L.c);
   oval(p, inset + 3, top + Math.floor(bh / 2), bw - 6, Math.ceil(bh / 2) - 1, L.d, L.d); // the denser core, settled low
-  if (feat.leaf) { p(inset + 4, h - 4, L.a, 3, 1); p(inset + 5, h - 5, L.a); } // a leaf caught inside
-  if (feat.vine) { // a vine wound round it, a leaf sprouting from the top
+  if (feat.leaf) { // a leaf caught inside; idling, it tumbles along and back
+    const roll = feat.tumble && idle >= 0 ? [0, 1, 2, 1][idle] : 0, lx = inset + 4 + roll;
+    if (roll === 1) { p(lx, h - 4, L.a, 2, 1); p(lx + 2, h - 5, L.a); } // tipped on its end
+    else if (roll === 2) { p(lx, h - 4, L.a, 3, 1); p(lx + 1, h - 3, L.a); } // upside down
+    else { p(lx, h - 4, L.a, 3, 1); p(lx + 1, h - 5, L.a); }
+  }
+  if (feat.vine) { // a vine wound round it, a leaf sprouting from the top; idling, the sprout waggles
     for (let x = 1; x < bw - 1; x++) p(inset + x, top + 2 + Math.floor((x * (bh - 4)) / bw), L.a);
-    p(inset + bw - 5, top, L.a, 2, 1); p(inset + bw - 4, top + 1, L.a);
+    const lean = feat.waggle && idle >= 0 ? [0, -1, 1, 0][idle] : 0, sx = inset + bw - 4;
+    if (lean < 0) { p(sx - 2, top - 1, L.a, 2, 1); p(sx - 1, top, L.a); }
+    else if (lean > 0) { p(sx + 1, top - 1, L.a, 2, 1); p(sx, top, L.a); }
+    else { p(sx - 1, top, L.a, 2, 1); p(sx, top + 1, L.a); }
   }
   if (feat.motes) { // two glowing motes rising through the core in turn, clear of the face
     const k = f0 % 2;
-    p(inset + 4, top + bh - 3 - k, L.a); p(inset + bw - 4, top + bh - 2 - (1 - k), L.a);
+    if (feat.dream && idle >= 0) p(inset + Math.floor(bw / 2), top + [bh - 3, bh - 5, 2, -1][idle], L.a); // one floats up between its eyes and out
+    else p(inset + 4, top + bh - 3 - k, L.a);
+    p(inset + bw - 4, top + bh - 2 - (1 - k), L.a);
   }
   if (feat.spots) { p(inset + 5, top + 2, L.a, 2, 1); p(inset + 3, top + bh - 4, L.a, 2, 1); }
   if (feat.drip) { // a bead of goo sliding down its back, a pixel lower each frame
     const k = hurt || idle >= 0 ? 1 : f0 % 4;
     p(inset, top + Math.floor(bh / 2) - 1 + k, L.a, 1, 2);
   }
+  if (feat.burp && idle === 2) { const bx = inset + Math.floor(bw / 2) - 1; p(bx, 0, L.l, 2, 1); p(bx, 1, L.c, 2, 1); } // a bubble breaking free of its top
+  if (feat.burp && idle === 3) { const bx = inset + Math.floor(bw / 2) - 1; p(bx - 1, 0, L.l); p(bx + 2, 0, L.l); } // the bubble popped
   p(inset + 2, top + 2, L.l, 2, 1); p(inset + 2, top + 3, L.l); // a shine
-  const ey = top + Math.floor(bh / 2) - 2, ex = inset + bw - 6;
-  if (idle >= 0) { lookEye(p, ex, ey, L, idle === 2, 2); lookEye(p, ex - 4, ey, L, idle === 2, 2); }
-  else { eye(p, ex, ey, L, hurt, 2); eye(p, ex - 4, ey, L, hurt, 2); }
+  const look = idle >= 0 ? bounceIdleEyes(idle, feat) : { shut: false, lid: false, dy: 0 };
+  const ey = top + Math.floor(bh / 2) - 2 + look.dy, ex = inset + bw - 6;
+  for (const x of [ex, ex - 4]) {
+    if (idle >= 0) lookEye(p, x, ey, L, look.shut, 2); else eye(p, x, ey, L, hurt, 2);
+    if (look.lid) p(x, ey, L.d, 2, 1); // a heavy lid drooping over the top half
+  }
   if (hurt) p(ex - 2, ey + 3, OUT, 2, 2);
 }
 
@@ -483,7 +524,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Bat: { look: L(18, 12, '#5a3a6a', '#3a2048', '#8a6a9a', '#ffd070', '#3a2048'), plan: species('flier', {}, bat) },
   'Rock Crawler': { look: L(18, 12, '#6a6878', '#44424e', '#9a98a8', '#ffd070', '#8a8898'), plan: bug({ spikes: true }) },
   // Swamp
-  Slime: { look: L(13, 12, '#7ac04a', '#4a8a2a', '#c8f0a0', '#102010', '#a8e070'), plan: blob({ bounce: true, drip: true }) },
+  Slime: { look: L(13, 12, '#7ac04a', '#4a8a2a', '#c8f0a0', '#102010', '#a8e070'), plan: blob({ bounce: true, drip: true, doze: true }) },
   // Mushroom Grotto
   Mushling: { look: L(12, 12, '#b4508a', '#6a4a5a', '#e8dcc8', '#1a1010', '#f8c8e8'), plan: species('biped', { cap: true }, shroom) },
   'Spore Puff': { look: L(14, 14, '#c8a8f0', '#8a6ab8', '#f0e8ff', '#2a1a3a', '#9ff3ea'), plan: blob({ sparkle: true, spots: true }) },
@@ -533,11 +574,11 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Raaaam: { look: L(34, 20, '#8a8478', '#4a4438', '#c8c0b0', '#101010', '#e8d8a0'), plan: species('quad', { horns: true }, horned({ wool: true })) },
   'Ember Crawler': { look: L(18, 12, '#8a2a1a', '#4a140a', '#ff8a3a', '#ffe070', '#ffb040'), plan: bug({ spikes: true }) },
   // Canopy Climb (#714): see-through slimes, bouncing
-  'Canopy Slime': { look: L(13, 12, '#6ae08ab0', '#2e9a54c0', '#f0fff4', '#0a2010', '#3a8a2a'), plan: blob({ bounce: true, leaf: true }) },
-  'Vine Slime': { look: L(14, 12, '#3aa868b8', '#1a6a3ac8', '#d8ffe0', '#06180a', '#1e4a14'), plan: blob({ bounce: true, vine: true }) },
+  'Canopy Slime': { look: L(13, 12, '#6ae08ab0', '#2e9a54c0', '#f0fff4', '#0a2010', '#3a8a2a'), plan: blob({ bounce: true, leaf: true, tumble: true }) },
+  'Vine Slime': { look: L(14, 12, '#3aa868b8', '#1a6a3ac8', '#d8ffe0', '#06180a', '#1e4a14'), plan: blob({ bounce: true, vine: true, waggle: true }) },
   // Heartwood Hollow (#715): lit by the tree's sap, so their glow is teal
-  'Sap Slime': { look: L(13, 12, '#4ae0d0a8', '#1a9a90c0', '#e8fffc', '#04201e', '#d8fff8'), plan: blob({ bounce: true, motes: true }) },
-  'Borer Beetle': { look: L(18, 12, '#3a5a58', '#1e3634', '#7af0e0', '#9ff3ea', '#3fd8c8'), plan: bug({ spikes: true }) },
+  'Sap Slime': { look: L(13, 12, '#4ae0d0a8', '#1a9a90c0', '#e8fffc', '#04201e', '#d8fff8'), plan: blob({ bounce: true, motes: true, dream: true }) },
+  'Borer Beetle': { look: L(18, 12, '#3a5a58', '#1e3634', '#7af0e0', '#9ff3ea', '#3fd8c8'), plan: bug({ spikes: true, bore: true }) },
   Glowmoth: { look: L(20, 12, '#3a8a84', '#1e5a56', '#d8fff8', '#04201e', '#4ae0d0'), plan: species('flier', { antennae: true }, moth) },
   // Toy Block Towers (#693): wind-up toys, plush and bricks
   'Windup Mouse': { look: L(18, 12, '#a8a8b8', '#6a6a7a', '#e8e8f0', '#101010', '#d8b050'), plan: species('quad', { ears: true, tail: true, snout: true, key: true }, mouse) },
@@ -553,7 +594,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Patchwork Doll': { look: L(28, 24, '#b48ad8', '#7a5a9a', '#f4e0c0', '#3a2a4a', '#8ac87a'), plan: species('biped', { plush: true }, doll) },
   // its heavy walker (#1787): a walnut grandfather clock, ghost-eyed
   'Grandfather Clock': { look: L(22, 32, '#7a4a2a', '#4a2a18', '#a87048', '#7af0d0', '#e0b040'), plan: species('biped', { arms: true }, grandfatherClock) },
-  'Bog Slime': { look: L(15, 12, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true }) },
+  'Bog Slime': { look: L(15, 12, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true, burp: true }) },
   Toadstool: { look: L(22, 24, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true }) },
   'Quartz Golem': { look: L(26, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: golemPlan({ crystal: true }) },
   'Ruin Sentinel': { look: L(17, 24, '#8a7a4a', '#5a4a2a', '#c8b070', '#ff6a5a', '#7af0e0'), plan: biped({ helm: true, arms: true }) },
