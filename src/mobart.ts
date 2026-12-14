@@ -248,8 +248,9 @@ function bouncer(p: MobPaint, f0: number, L: Look, feat: Feats): void {
  *  ears (a bear's, round), studs (built of toy bricks), strings (a marionette's, up to its
  *  head and hands), joints (a wooden puppet's: pegged elbows and knees, a hinged jaw, a peg
  *  on its crown), hair (a reflection's: the archer's mop and scarf), comet (a blazing crown
- *  trailing back off its head). */
-const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean; ears?: boolean; studs?: boolean; strings?: boolean; joints?: boolean; hair?: boolean; comet?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
+ *  trailing back off its head), scratch (its own idle: it scratches its head,
+ *  eyes shut in bliss, then settles). */
+const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean; ears?: boolean; studs?: boolean; strings?: boolean; joints?: boolean; hair?: boolean; comet?: boolean; scratch?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
   // hurt: legs braced apart, head knocked back, arms flung up. Walking:
   // together, one stride, together, the other stride. Idle, feet together:
   // it glances back, blinks, then sinks a pixel on the out-breath.
@@ -279,6 +280,7 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
     if (hurt) { box(p, tx - 3, ty - 3, 3, 6, L.d); box(p, tx + tw, ty - 3, 3, 6, L.d); }
     else if (atk === 0) { box(p, tx - 2, Math.max(0, ty - 8), 3, 8, L.d); box(p, tx + tw - 1, Math.max(0, ty - 8), 3, 8, L.d); } // raised overhead
     else if (atk === 1) { box(p, tx - 3, h - legH - 4, 3, 6, L.d); box(p, tx + tw, h - legH - 4, 3, 6, L.d); } // down on the ground
+    else if (feat.scratch && idle >= 0 && idle < 3) { box(p, tx - 3, ty + 2, 3, 6, L.d); box(p, tx + tw - 1, ty - 6 + (idle === 1 ? 0 : 1), 3, 7, L.d); } // its near paw up, scratching its head
     else { box(p, tx - 3, ty + 2 + f, 3, 6, L.d); box(p, tx + tw, ty + 2 - f + 1, 3, 6, L.d); }
   }
   const hw = Math.min(tw, 8), hx = tx + Math.floor((tw - hw) / 2) + 1 - spread;
@@ -500,7 +502,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Null Wraith': { look: L(14, 18, '#2a1a3a', '#120a1a', '#5a3a7a', '#d8a0ff', '#8a4ad8'), plan: blob({ tentacles: true, hood: true }) },
 
   // Ember Wastes
-  'Cinder Hound': { look: L(22, 12, '#3a2a26', '#1e1412', '#6a5a54', '#ff7a1a', '#ff9a40'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({ embers: true })) },
+  'Cinder Hound': { look: L(22, 12, '#3a2a26', '#1e1412', '#6a5a54', '#ff7a1a', '#ff9a40'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({ embers: true, idle: 'pant' })) },
   'Ash Wisp': { look: L(14, 14, '#ff9a40', '#a8401a', '#ffe070', '#2a0e04', '#ffd070'), plan: blob({ sparkle: true, drip: true }) },
   // Old Keep
   'Armor Knight': { look: L(16, 24, '#8a8e9c', '#4e5262', '#c8ccd8', '#ff5a3a', '#a83a3a'), plan: biped({ helm: true, arms: true }) },
@@ -513,7 +515,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Coral Crawler': { look: L(18, 12, '#ff9ab8', '#c85a78', '#ffd8e4', '#1a0a10', '#5ad8c8'), plan: bug({ spikes: true }) },
   // Frozen Summit
   Yeti: { look: L(20, 24, '#f0f6ff', '#a8c0dc', '#ffffff', '#3a6ab8', '#7ab0e0'), plan: biped({ rocky: true, arms: true }) },
-  'Frost Wolf': { look: L(24, 12, '#c8dcf0', '#7a98bc', '#ffffff', '#3ad8ff', '#e8f8ff'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({ ruff: true })) },
+  'Frost Wolf': { look: L(24, 12, '#c8dcf0', '#7a98bc', '#ffffff', '#3ad8ff', '#e8f8ff'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({ ruff: true, idle: 'howl' })) },
 
   // variants: a cousin of an area's enemy, with its own look (see MOB_TYPES' `of`)
   'Horned Beetle': { look: L(18, 12, '#8a5a2a', '#4a2a10', '#e8b870', '#fff0a0', '#e8c040'), plan: bug({ spikes: true }) },
@@ -552,11 +554,11 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Dark Reflection': { look: L(16, 24, '#2a3a5a', '#141a2e', '#4a5a8a', '#ff4a5a', '#8a9ac8'), plan: biped({ hair: true, arms: true }) },
   'Comet Golem': { look: L(18, 24, '#4a5a7a', '#2a3248', '#7a8ab0', '#7af0ff', '#5ad8ff'), plan: biped({ rocky: true, arms: true, comet: true }) },
   'Thorn Blossom': { look: L(22, 24, '#d83a5a', '#1a4a2a', '#ff90a8', '#fff0a0', '#5a1a2a'), plan: species('bloom', {}, blossom({ thorns: true })) },
-  'Magma Hound': { look: L(22, 12, '#a8401a', '#5a1a0a', '#ffb040', '#ffe070', '#ffe070'), plan: species('quad', { horns: true, tail: true, snout: true }, fox({ horns: true, embers: true })) },
+  'Magma Hound': { look: L(22, 12, '#a8401a', '#5a1a0a', '#ffb040', '#ffe070', '#ffe070'), plan: species('quad', { horns: true, tail: true, snout: true }, fox({ horns: true, embers: true, idle: 'yawn' })) },
   'Black Knight': { look: L(16, 24, '#2a2c34', '#14161c', '#4e5262', '#ff3a3a', '#8a1a1a'), plan: biped({ helm: true, arms: true, rocky: true }) },
   'Bronze Gargoyle': { look: L(18, 12, '#a8803a', '#5a4418', '#f0c860', '#3ad8ff', '#6a4a20'), plan: birdPlan({ horns: true, gear: true }) },
   'Storm Ray': { look: L(22, 13, '#3a4a7a', '#1a2448', '#8a9ac8', '#ffe870', '#ffe870'), plan: species('flier', {}, manta({ bolts: true })) },
-  'Ice Yeti': { look: L(20, 24, '#7ab0e0', '#3a6ab8', '#e8f8ff', '#ffffff', '#c8e8ff'), plan: biped({ crystal: true, arms: true }) },
+  'Ice Yeti': { look: L(20, 24, '#7ab0e0', '#3a6ab8', '#e8f8ff', '#ffffff', '#c8e8ff'), plan: biped({ crystal: true, arms: true, scratch: true }) },
 };
 
 /** Hand-drawn enemies (sprites.ts). Their variants are drawn too (variantart.ts). */
