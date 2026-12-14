@@ -12,12 +12,13 @@
    shifts when the map grows.
 
    Each path declares its own floor count, the level range its enemies
-   climb through, and its own mix of the shared floor layouts (stack,
-   zigzag, open: see LAYOUTS in floor.ts).
+   climb through, its own mix of the shared floor layouts (stack,
+   zigzag, open: see LAYOUTS in floor.ts), and its floors' aspect (#1694).
    ============================================================ */
 
 import { BACKDROPS } from './backdrop';
 import { christmasOn } from './event';
+import type { FloorSize } from './config';
 
 /** A town: its id, its name, and (only where no path leads in) the look it takes. */
 export interface Town {
@@ -70,6 +71,9 @@ export interface Path {
   /** Enemy level on its first floor and its last, spread evenly between. */
   lvl: [number, number];
   layouts: LayoutMix;
+  /** The aspect its floors are built at (#1694): tall, wide, or square (the
+   *  default — today's 40×40 floor). See FLOOR_SIZES in config.ts. */
+  size?: FloorSize;
   /** The path whose last floor leads into this one's first, at a seam with no
    *  stop between the two areas (see `next`). */
   next?: string;
@@ -125,18 +129,18 @@ export const PATHS: readonly Path[] = [
   { id: 'meadows', name: 'Sunny Meadows', from: ['reedmouth'], to: ['fernwick'], floors: 2, lvl: [11, 15], layouts: { stack: 3, open: 4 }, desc: 'Rolling sunny fields of flowers, hares and buzzing bees.' },
   { id: 'caves', name: 'Echoing Caves', from: ['reedmouth'], to: ['fernwick'], floors: 3, lvl: [16, 20], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'meadows', desc: 'Dark caves that echo every step. Mind the bats.' },
   { id: 'riverbank', name: 'Misty Riverbank', from: ['fernwick'], to: ['mossgate'], floors: 3, lvl: [21, 25], layouts: { stack: 3, open: 4 }, desc: "A misty river's edge, loud with frogs and playful otters." },
-  { id: 'crags', name: 'Craggy Mountains', from: ['fernwick'], to: ['mossgate'], floors: 4, lvl: [26, 30], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'riverbank', desc: 'Steep rocky peaks ruled by stubborn goats and rams.' },
-  { id: 'grotto', name: 'Mushroom Grotto', from: ['mossgate'], to: ['sporehollow'], floors: 4, lvl: [31, 35], layouts: { stack: 4, zigzag: 3, open: 1 }, desc: 'A damp grotto of giant toadstools and drifting spores.' },
+  { id: 'crags', name: 'Craggy Mountains', from: ['fernwick'], to: ['mossgate'], floors: 4, lvl: [26, 30], layouts: { stack: 4, zigzag: 3, open: 1 }, size: 'tall', next: 'riverbank', desc: 'Steep rocky peaks ruled by stubborn goats and rams.' },
+  { id: 'grotto', name: 'Mushroom Grotto', from: ['mossgate'], to: ['sporehollow'], floors: 4, lvl: [31, 35], layouts: { stack: 4, zigzag: 3, open: 1 }, size: 'tall', desc: 'A damp grotto of giant toadstools and drifting spores.' },
   { id: 'ruins', name: 'Sunken Ruins', from: ['mossgate'], to: ['sporehollow'], floors: 4, lvl: [36, 40], layouts: { stack: 3, open: 4 }, next: 'grotto', desc: 'The sunken halls of an old kingdom, guarded still.' },
   { id: 'dreamwood', name: 'Dreamwood', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [41, 45], layouts: { stack: 4, zigzag: 2, open: 2 }, desc: 'A twilight wood where moths and fox spirits drift.' },
-  { id: 'caverns', name: 'Crystal Caverns', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [46, 50], layouts: { stack: 3, open: 4 }, next: 'dreamwood', desc: 'Glittering caverns of crystal, home to living stone.' },
-  { id: 'tidepools', name: 'Tide Pools', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [51, 55], layouts: { stack: 2, open: 5 }, desc: 'Rain pools in the high branches, aglow with jellies drifted up from below.' },
-  { id: 'clockwork', name: 'Clockwork Spire', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [56, 60], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'tidepools', desc: "The guild's engine-hall on the great branch — its windups woke, and answer no master." },
+  { id: 'caverns', name: 'Crystal Caverns', from: ['sporehollow'], to: ['glimmerdeep'], floors: 5, lvl: [46, 50], layouts: { stack: 3, open: 4 }, size: 'wide', next: 'dreamwood', desc: 'Glittering caverns of crystal, home to living stone.' },
+  { id: 'tidepools', name: 'Tide Pools', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [51, 55], layouts: { stack: 2, open: 5 }, size: 'wide', desc: 'Rain pools in the high branches, aglow with jellies drifted up from below.' },
+  { id: 'clockwork', name: 'Clockwork Spire', from: ['glimmerdeep'], to: ['banneret'], floors: 5, lvl: [56, 60], layouts: { stack: 4, zigzag: 3, open: 1 }, size: 'wide', next: 'tidepools', desc: "The guild's engine-hall on the great branch — its windups woke, and answer no master." },
   // Banneret Keep's two ways up: the first fork in the climb
-  { id: 'oldkeep', name: 'Old Keep', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [61, 65], layouts: { stack: 4, zigzag: 3, open: 1 }, desc: 'The crumbling old keep, still patrolled by armored knights.' },
-  { id: 'mansion', name: 'Haunted Mansion', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [66, 70], layouts: { stack: 3, zigzag: 2, open: 2 }, next: 'oldkeep', desc: 'A haunted manor of flickering candles and stitched dolls.' },
-  { id: 'chapel', name: 'Chapel Spire', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [61, 65], layouts: { stack: 5, zigzag: 3 }, desc: 'A tall chapel tower where stone gargoyles keep watch.' },
-  { id: 'skyreef', name: 'Sky Reef', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [66, 70], layouts: { stack: 2, open: 5 }, next: 'chapel', desc: 'A reef adrift in the sky, where rays glide on the storm.' },
+  { id: 'oldkeep', name: 'Old Keep', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [61, 65], layouts: { stack: 4, zigzag: 3, open: 1 }, size: 'tall', desc: 'The crumbling old keep, still patrolled by armored knights.' },
+  { id: 'mansion', name: 'Haunted Mansion', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [66, 70], layouts: { stack: 3, zigzag: 2, open: 2 }, size: 'wide', next: 'oldkeep', desc: 'A haunted manor of flickering candles and stitched dolls.' },
+  { id: 'chapel', name: 'Chapel Spire', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [61, 65], layouts: { stack: 5, zigzag: 3 }, size: 'tall', desc: 'A tall chapel tower where stone gargoyles keep watch.' },
+  { id: 'skyreef', name: 'Sky Reef', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [66, 70], layouts: { stack: 2, open: 5 }, size: 'tall', next: 'chapel', desc: 'A reef adrift in the sky, where rays glide on the storm.' },
 ];
 
 const TOWN_BY_ID = new Map(TOWNS.map((t) => [t.id, t]));

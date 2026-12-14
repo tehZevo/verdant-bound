@@ -86,15 +86,16 @@ export const bossAlive = (): Mob | undefined => game.mobs.find((m) => m.boss);
 export const bossBeaten = (area: string): boolean => game.bossesBeaten.includes(area);
 
 /** The ground a boss and its pack fight on, as the x range a mob may stand
- *  in: the whole floor. The safe platform is no safe zone (#1329): the boss
- *  fights on and over it like anywhere else. */
-const BOSS_GROUND = { lo: 24, hi: WORLD.w - 24 };
+ *  in: the whole floor — read live, as floors come in their path's size
+ *  (#1694). The safe platform is no safe zone (#1329): the boss fights on
+ *  and over it like anywhere else. */
+const bossGround = (): { lo: number; hi: number } => ({ lo: 24, hi: WORLD.w - 24 });
 
 /** Where a boss first stands: three quarters of the way along its ground,
  *  away from the safe platform you arrive on (on the far side of the floor
  *  from it), so it doesn't start on top of you. */
 function bossStart(w: number): number {
-  const { lo, hi } = BOSS_GROUND;
+  const { lo, hi } = bossGround();
   const safe = game.floor.platforms.filter((t) => !t.ground && t.block === undefined);
   const safeOnLeft = safe.some((t) => t.x === 0);
   return safeOnLeft ? Math.min(lo + (hi - lo) * 0.75, hi - w) : Math.max(lo + (hi - lo) * 0.25, lo + w);
@@ -116,7 +117,7 @@ export function spawnBoss(): void {
   const dmgMax = mobDmg(type, level, BOSS.DMG);
   // it starts away from the safe platform, and patrols the whole floor; on
   // the terrain's surface at its column, not sunk into a hill (#1651)
-  const { lo, hi } = BOSS_GROUND, mid = (lo + hi) / 2;
+  const { lo, hi } = bossGround(), mid = (lo + hi) / 2;
   const startX = bossStart(w);
   const startY = groundTopAt(game.floor.platforms.filter((p) => p.ground), startX)?.y ?? ground.y;
   game.mobs.push({
@@ -171,7 +172,7 @@ function standSpots(plat: Platform | null, lo: number, hi: number): { x: number,
  *  Lv.ELITE_LVL+ boss. They come in angry, on the surface there (#1651). */
 export function summon(m: Mob): void {
   const b = m.boss!;
-  const { lo, hi } = BOSS_GROUND;
+  const { lo, hi } = bossGround();
   // the summons join the boss where he stands (#1651): on whatever platform
   // is under him now, at flat spots near him, not on the slab below a hill
   const plat = surfaceBetween(m.x, m.w, m.y + m.h - STICK, m.y + m.h + STICK, null);

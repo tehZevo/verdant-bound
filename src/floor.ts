@@ -1,11 +1,11 @@
-import { AREA_MOB_CAP, AREA_MOBS, FLOOR_W, GENERAL_MOBS, MOB_BY_NAME, MOB_TYPES, NIGHT_TABLES, P, WORLD, TILE } from './config';
+import { AREA_MOB_CAP, AREA_MOBS, FLOOR_SIZES, GENERAL_MOBS, MOB_BY_NAME, MOB_TYPES, NIGHT_TABLES, P, WORLD, TILE, type FloorSize } from './config';
 import { isNight } from './daynight';
 import { enterHour, net, roomId } from './net';
-import { areaOf, isTown, mobLevel, nextPlace, pathById, placeKey, placeName, placeWithFloor, START_TOWN, type LayoutMix, type Place } from './world';
+import { areaOf, isTown, mobLevel, nextPlace, pathById, placeKey, placeName, placeWithFloor, START_TOWN, type LayoutMix, type Path, type Place } from './world';
 import { chance, hashStr, intIn, pick, range, seeded } from './rng';
 import { surfaceYAt } from './surface';
 import { makeShape, groundShape, SHAPES, type Shape } from './floorshape';
-import { GEN_H, groundSlab, trim } from './floorframe';
+import { groundSlab, SKY_MARGIN, trim } from './floorframe';
 import { roomFloor } from './roomfloor';
 import { townFloor } from './townfloor';
 import { climbBox, overlaps, portalBox } from './overlap';
@@ -81,6 +81,34 @@ export function pickLayout(seed: () => number, mix?: LayoutMix): Layout {
   for (const k of ks) { r -= w(k); if (r < 0) return k; }
   return ks.find((k) => w(k) > 0) ?? 'stack';
 }
+
+/** Layout weight tilts by floor size (#1694): tall floors lean toward the
+ *  vertical layouts and the climb, wide floors toward horizontal traversal;
+ *  square floors keep their mixes. A layout a path leaves out never rolls,
+ *  and no weight falls below zero — the tilts only shift emphasis between
+ *  the layouts a path fields. Starting values, tuned in play. */
+const SIZE_TILTS: Record<FloorSize, Partial<Record<Layout, number>>> = {
+  tall: { stack: 2, zigzag: 2, open: -1 },
+  square: {},
+  wide: { stack: -1, zigzag: -1, open: 2 },
+};
+
+/** A path's layout mix for its floors' size: the path's own mix (LAYOUTS'
+ *  weights when it declares none) with its size's tilt added. */
+export function tiltedMix(p: Path | undefined, size: FloorSize): LayoutMix {
+  const tilt = SIZE_TILTS[size];
+  const mix: LayoutMix = p?.layouts ?? Object.fromEntries(
+    (Object.keys(LAYOUTS) as Layout[]).map((k) => [k, LAYOUTS[k].weight]));
+  const out: LayoutMix = {};
+  for (const k of Object.keys(mix) as Layout[]) out[k] = Math.max(0, (mix[k] ?? 0) + (tilt[k] ?? 0));
+  return out;
+}
+
+/** How many blocks a layout fields on a floor: its count scaled with the
+ *  floor's height (#1694), so a tall floor climbs higher and a wide floor a
+ *  shorter climb; a square floor fields the layout's own count. */
+const climbCount = (layout: Layout, genH: number): number =>
+  Math.max(2, Math.round(LAYOUTS[layout].count * genH / FLOOR_SIZES.square.h));
 
 /** A floor's climb as it is built: the blocks placed so far (the ground
  *  first) and the ropes and ladders hung between them. */
@@ -274,8 +302,9 @@ function bodiesClash(cols: Map<number, Column[]>, shape: Shape, cx: number): boo
 }
 
 /** Pick a shape and place it at a reachable x near `prev`, at height `y`
- *  (block i of the layout). */
-function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y: number, prev: Platform): { shape: Shape; x: number; minY: number } {
+ *  (block i of the layout, of `count` blocks); the last block's summit also
+ *  carries the exit portal. */
+function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y: number, prev: Platform, count: number): { shape: Shape; x: number; minY: number } {
   const L = LAYOUTS[layout];
   // the placed platforms' top rows and bodies, for the top-edge touch check
   // (#1515, #1643); nothing joins c.platforms while this runs, so read once
@@ -310,7 +339,7 @@ function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y
     // nearest a random target; if none exists, try another shape.
     const EDGE = width >= 12 ? 4 * TILE : 0;
     // the last block's summit also holds the exit portal, clear of its climb
-    const last = i === L.count - 1;
+    const last = i === count - 1;
     const climbable = (cx: number): boolean => summit.some((t) => hangs(c, t, cx) && (!last || portalRoom(summit, t, cx, [...c.ropes, ...c.ladders])));
     // zigzag: hug alternate sides of the map; otherwise near the last block
     const target = layout === 'zigzag'
@@ -321,14 +350,26 @@ function placePlatform(rng: () => number, c: Climb, layout: Layout, i: number, y
     // without a clear spot — a purely two-tall shape sunk onto a full-width top
     // can leave none — the guard yields, so placement always terminates.
     const guard = tries <= 64;
+    // The block's top stays SKY_MARGIN under the world's top, so the exit
+    // portal and the sky above it are never cut off (#1694: short floors
+    // leave less room up there). Once the guard yields, a floor with no room
+    // left places the best spot it can rather than spin on shapes that
+    // would never fit.
+    const skyFits = minY >= SKY_MARGIN;
     let best: number | null = null;
+    let tight: number | null = null;
     for (let cx = -EDGE; cx <= WORLD.w - shape.w + EDGE; cx += TILE) {
       const visible = Math.min(cx + shape.w, WORLD.w) - Math.max(cx, 0);
       if (visible < 6 * TILE || !climbable(cx)
         || (guard && (topsTouch(tops, body, shape, minY, cx) || bodiesClash(cols, shape, cx)))) continue;
+      if (!skyFits) {
+        if (tight === null || Math.abs(cx - target) < Math.abs(tight - target)) tight = cx;
+        continue;
+      }
       if (best === null || Math.abs(cx - target) < Math.abs(best - target)) best = cx;
     }
     if (best !== null) return { shape, x: best, minY };
+    if (tight !== null && !guard) return { shape, x: tight, minY };
   }
 }
 
@@ -660,8 +701,12 @@ export function generateFloor(place: Place): Floor {
   const rng = seeded(hashStr(seedId));
   if (isTown(place) && place.room) return trim(roomFloor({ ...place, room: place.room }));
   if (isTown(place)) return trim(townFloor(place.town, rng, place.ward));
-  WORLD.w = FLOOR_W; // the floor before may have been a rest's, narrower (#1538)
-  const ground = groundSlab();
+  // Floors are built at their path's size (#1694): a tall floor narrow and
+  // long, a wide floor broad and short, square the 40×40 floor.
+  const path = pathById(place.path);
+  const dims = FLOOR_SIZES[path?.size ?? 'square'];
+  WORLD.w = dims.w; // the floor before may have been another size's (#1538, #1694)
+  const ground = groundSlab(dims.h);
   const mrng = seeded(hashStr(seedId + '-mobs'));
   const pair = floorMobs(place, mrng);
   const c: Climb = { ground, platforms: [ground], ropes: [], ladders: [] };
@@ -681,7 +726,7 @@ export function generateFloor(place: Place): Floor {
   );
   for (const t of terrain.tiles) t.ground = true;
   c.platforms.push(...terrain.tiles, ...safePlatform.tiles);
-  const layout = pickLayout(seeded(hashStr(seedId + '-layout')), pathById(place.path)?.layouts);
+  const layout = pickLayout(seeded(hashStr(seedId + '-layout')), tiltedMix(path, path?.size ?? 'square'));
 
   let prev: Platform = ground;
   let y = safePlatform.tops[0].y - STEP;
@@ -689,9 +734,11 @@ export function generateFloor(place: Place): Floor {
   // the highest block's full walkable top row (not just the tile the climb
   // ends on) — the exit portal picks a spot along it so the climb's finish varies
   let summitTops: Platform[] = [ground];
-  const count = LAYOUTS[layout].count;
+  // The climb scales with the floor's height (#1694): a tall floor climbs
+  // higher, a wide floor a shorter climb.
+  const count = climbCount(layout, dims.h);
   for (let i = 0; i < count; i++) {
-    const { shape, x, minY } = placePlatform(rng, c, layout, i, y, prev);
+    const { shape, x, minY } = placePlatform(rng, c, layout, i, y, prev, count);
     shape.tiles.forEach((t) => { t.x += x; t.block = i + 1; c.platforms.push(t); });
     // A block placed over the one below sank into it: merge the two (see
     // buryAndLift) before anything reads the surfaces again.
@@ -701,21 +748,33 @@ export function generateFloor(place: Place): Floor {
     // with a flat neighbour beside it, so the top doesn't drop you on the
     // platform's end tile; a one-tile-wide top leaves the one tile as the only
     // choice.
-    const flat = shape.tiles.filter((t) => t.y === minY && !t.slope && !t.inner && hangs(c, t, 0));
     const beside = (t: Platform): boolean =>
       shape.tiles.some((n) => n !== t && n.y === t.y && !n.slope && !n.inner && Math.abs(n.x - t.x) === TILE);
-    const sided = flat.filter(beside);
     // A block sunk whole into the one below has every summit tile covered: it
     // is part of that block's mass, and its climb is redundant — the next
     // block's climb lands beneath the mass anyway. (The fallback is the
     // should-never-happen case of a summit no climb can hang from.)
     const summit = shape.tiles.filter((t) => t.y === minY && !t.slope && !t.inner && t.x >= 0 && t.x + TILE <= WORLD.w);
-    const tops = sided.length ? sided : flat.length ? flat : summit;
+    // The tiles this block's climb can hang from: flat summit tiles with a
+    // flat neighbour beside them (so the top doesn't drop you on the
+    // platform's end tile), else any flat tile, else the whole summit.
+    const climbTops = (): Platform[] => {
+      const flat = shape.tiles.filter((t) => t.y === minY && !t.slope && !t.inner && hangs(c, t, 0));
+      const sided = flat.filter(beside);
+      return sided.length ? sided : flat.length ? flat : summit;
+    };
+    let tops = climbTops();
     // A climb lifted onto this summit by buryAndLift can crowd the exit
     // portal's spot; drop the redundant ones before this summit's own climb
     // is chosen, so the climb is picked with the portal's room in view
     // (#1408, see freePortalSpot and floorPortals).
-    if (i === count - 1) freePortalSpot(c, tops, summit, i + 1);
+    if (i === count - 1) {
+      freePortalSpot(c, tops, summit, i + 1);
+      // A dropped lifted climb frees the tile it topped out on: re-read the
+      // candidates, so the block's own climb can hang clear of the portal's
+      // spot instead of being forced onto a tile that leaves it none.
+      tops = climbTops();
+    }
     if (tops.length) {
       // the summit's climb leaves room beside it for the exit portal
       const roomy = i === count - 1 ? (t: Platform) => portalRoom(summit, t, 0, [...c.ropes, ...c.ladders]) : undefined;
@@ -758,6 +817,6 @@ export function generateFloor(place: Place): Floor {
 
   return trim({
     place, platforms: c.platforms, ropes: c.ropes, ladders: c.ladders, spawns, portal: portals[0], portals,
-    town: false, w: WORLD.w, h: GEN_H, layout, arrive: safePlatform.tops,
-  });
+    town: false, w: WORLD.w, h: dims.h, layout, arrive: safePlatform.tops,
+  }, dims.h);
 }

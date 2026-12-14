@@ -4,7 +4,7 @@ import { TOWN_MIN_H } from '../src/floorframe';
 import { miniRect, MINI_SCALE, toMini } from '../src/minimap';
 import { drawMinimap } from '../src/minimapdraw';
 import { runtime } from '../src/runtime';
-import { CAM, MOB_TYPES, P, TILE, WORLD } from '../src/config';
+import { CAM, FLOOR_SIZES, MOB_TYPES, P, TILE, WORLD } from '../src/config';
 import { generateFloor, groundBackX, platformGroups, tileKey, LAYOUTS, type Layout } from '../src/floor';
 import { NB } from '../src/nb';
 import { floorOverlaps } from '../src/overlap';
@@ -12,7 +12,7 @@ import { net } from '../src/net';
 import { grip, ICE_GRIP } from '../src/move';
 import { coinValue, drops } from '../src/economy';
 import { gear, gearFor } from '../src/gear';
-import { cleanPlace, isIcy, isTown, mobLevel, pathById, PATHS, pathsInto, placeKey, relatedAreas, START, START_TOWN, townById, townDepth, TOWNS } from '../src/world';
+import { cleanPlace, isIcy, isTown, mobLevel, pathById, PATHS, pathsInto, placeKey, relatedAreas, START, START_TOWN, townById, townDepth, TOWNS, type Path } from '../src/world';
 import { forgetDiscoveries, pathFound } from '../src/discovery';
 import { FLOOR_H, hereOnMap, MAP, mapUi, shownStops } from '../src/worldmap';
 import { stopMobs } from '../src/worldmapdraw';
@@ -526,11 +526,16 @@ describe('floor layouts', () => {
   it('each layout keeps its block count, block widths and height', () => {
     const bad: string[] = [];
     for (const n of pathFloors) {
-      gotoPlace(climb(n));
+      const place = climb(n);
+      gotoPlace(place);
       const f = game.floor, layout = LAYOUTS[f.layout as Layout];
+      // #1694: a floor's climb scales with its size — the layout's own count on
+      // a square floor, more on a tall one, fewer on a wide one
+      const size = 'path' in place ? pathById(place.path)?.size ?? 'square' : 'square';
+      const count = Math.max(2, Math.round(layout.count * FLOOR_SIZES[size].h / FLOOR_SIZES.square.h));
       const blocks = [...new Set(f.platforms.filter((p) => p.block !== undefined).map((p) => p.block))];
       const span = f.platforms[0].y - f.portal.y;
-      if (blocks.length !== layout.count) bad.push(`floor ${n}: ${blocks.length} blocks`);
+      if (blocks.length !== count) bad.push(`floor ${n}: ${blocks.length} blocks`);
       // A floor is only as tall as its content (spec: specs/platforms), and a
       // block sunk into the one below (#1464, re-enabled in #1668) pulls the
       // summit down: a sunk step can leave the next summit a tile below the
@@ -538,13 +543,58 @@ describe('floor layouts', () => {
       // least, so a floor's span runs below the 150 this band started at.
       // The arithmetic bottoms out at three tiles; 96 clears the lowest
       // floor laid across eighty channels (112) with a tile to spare.
-      if (span < 96 || span > 500) bad.push(`floor ${n}: span ${span}`);
+      // The band covers all three sizes (#1694) too: a wide floor's short
+      // climb up to a tall floor's long one.
+      if (span < 96 || span > 700) bad.push(`floor ${n}: span ${span}`);
       for (const b of blocks) {
         const width = new Set(f.platforms.filter((p) => p.block === b).map((p) => p.x)).size;
         if (width < layout.minW || width > layout.maxW) bad.push(`floor ${n} block ${b}: ${width} wide`);
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('every path\'s floors are built at its declared size (#1694)', () => {
+    const bad: string[] = [];
+    const channel = net.channel;
+    for (let ch = 1; ch <= 5; ch++) {
+      net.channel = ch; // each channel lays its floors out afresh
+      for (const p of PATHS) {
+        const dims = FLOOR_SIZES[p.size ?? 'square'];
+        for (let floor = 1; floor <= p.floors; floor++) {
+          const f = generateFloor({ path: p.id, floor });
+          const layout = LAYOUTS[f.layout as Layout];
+          const blocks = new Set(f.platforms.filter((t) => t.block !== undefined).map((t) => t.block)).size;
+          const want = Math.max(2, Math.round(layout.count * dims.h / FLOOR_SIZES.square.h));
+          if (f.w !== dims.w) bad.push(`${p.id} ${floor}: ${f.w} wide, not ${dims.w}`);
+          if (f.h > dims.h) bad.push(`${p.id} ${floor}: ${f.h} tall, over ${dims.h}`);
+          if (blocks !== want) bad.push(`${p.id} ${floor}: ${blocks} blocks, not ${want}`);
+        }
+      }
+    }
+    net.channel = channel;
+    expect(bad).toEqual([]);
+  });
+
+  it('tall paths\' floors climb taller than wide paths\' (#1694)', () => {
+    const tallest = (p: Path): number => {
+      let top = 0;
+      for (let floor = 1; floor <= p.floors; floor++) top = Math.max(top, generateFloor({ path: p.id, floor }).h);
+      return top;
+    };
+    const tall = Math.min(...PATHS.filter((p) => p.size === 'tall').map(tallest));
+    const wide = Math.max(...PATHS.filter((p) => p.size === 'wide').map(tallest));
+    expect(tall).toBeGreaterThan(wide);
+  });
+
+  it('the tall and wide buckets are the paths the issue decided (#1694)', () => {
+    const size = (id: string): string => pathById(id)?.size ?? 'square';
+    for (const id of ['chapel', 'oldkeep', 'crags', 'skyreef', 'grotto'])
+      expect(size(id), id).toBe('tall');
+    for (const id of ['tidepools', 'clockwork', 'caverns', 'mansion'])
+      expect(size(id), id).toBe('wide');
+    for (const id of ['shore', 'woods', 'meadows', 'caves', 'riverbank', 'ruins', 'dreamwood'])
+      expect(size(id), id).toBe('square');
   });
 
   it('zigzag blocks switch sides each time', () => {
@@ -616,6 +666,11 @@ describe('floor layouts', () => {
           const f = generateFloor({ path: p.id, floor });
           for (const portal of f.portals) {
             if (portal.down) continue;
+            // fully stands on its platform means it is not cut off by the top
+            // of the world either (#1694: floors come in sizes, and a short one
+            // leaves less room up there)
+            if (portal.y - portal.h < 0)
+              bad.push(`${p.id} floor ${floor} (channel ${ch}): portal cut off ${portal.h - portal.y} over the top`);
             const summit = f.platforms.filter((t) => t.y === portal.y && !t.slope && !t.ground);
             const xs = new Set(summit.map((t) => t.x));
             // the contiguous summit run under the portal's centre
