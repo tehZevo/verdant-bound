@@ -242,12 +242,13 @@ function buildCastle(plan: CastlePlan, k: TownKit): PlanDoors {
     // piece below stands on a flat column, never a slope.
     // the terraces' steps are 3 columns long, so the houses sit on a level, not a stair
     // the shop's terrace carries the whole 64px facade on its flat (#1670), so
-    // its high run reaches two columns further right; the bridge stands a tile
-    // above the facade's roof and its ladder drops clear of the shop
-    shaped(4, '111' + '2'.repeat(9) + '111', up(1), 15);  // cols 4-18: top 7-15
+    // its high run reaches two columns further right, and one column further
+    // still (#1812) so the bridge's ladder foot lands on it; the ladder tops
+    // off on the bridge's flat, a tile above the facade's roof
+    shaped(4, '111' + '2'.repeat(10) + '111', up(1), 16); // cols 4-19: top 7-16
     shaped(20, '111' + '2'.repeat(6) + '111', up(1), 12); // cols 20-31: top 23-28
     shaped(9, '111u2222d111', up(7), 18);                 // cols 9-26: flat 9-11, 16-19, 24-26
-    ladder(16, up(7), up(2)); rope(26, up(7), up(2));
+    ladder(16, up(8), up(2)); rope(26, up(7), up(2));
     shop(at(12) + 4, up(2)); npc('chairs', at(27) + 4, up(2));
     smithy(at(8) + 4, up(2)); // where the west terrace's house stood (#1502)
     deco('flowers', at(17), up(1));
