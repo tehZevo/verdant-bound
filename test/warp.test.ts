@@ -9,7 +9,7 @@ import { confirmUi } from '../src/confirm';
 import { portalTint } from '../src/drawworld';
 import type { Portal } from '../src/types';
 
-/** A full town to stand on a warp pedestal in: a rest keeps none (#1640). */
+/** A full town to stand on a warp pedestal in: a rest keeps none — Driftwood excepted (#1640, #1763). */
 const SALTWICK = { town: 'saltwick' };
 const here = (): string => placeKey(game.floor.place);
 
@@ -60,6 +60,24 @@ describe('the warp pedestal', () => {
     atThePedestal();
     tap('up');
     expect(warpUi.open).toBe(false);
+  });
+
+  it('a rest\'s pedestal (Driftwood, #1763) is sealed at run start and opens once another town is reached', () => {
+    gotoPlace({ town: 'driftwood' });
+    const ped = game.floor.portals.find((q) => q.warp)!;
+    expect(ped.y).toBe(game.floor.arrive![0].y); // it stands on the dais, where a full town's warp stands
+    game.visited = ['driftwood']; // the run has reached nowhere else
+    expect(portalTint(ped)).toBe('grayscale(1) brightness(0.55)'); // sealed: nowhere to warp to
+    standOn(ped);
+    tap('up');
+    expect(warpUi.open).toBe(false);
+    gotoPlace(SALTWICK); // reach another town...
+    gotoPlace({ town: 'driftwood' });
+    expect(portalTint(game.floor.portals.find((q) => q.warp)!)).toBe('none'); // ...and it lights up
+    atThePedestal();
+    tap('up');
+    expect(warpUi.open).toBe(true);
+    expect(warpRows().map((r) => r.to)).toEqual([{ town: 'saltwick' }]);
   });
 
   it('Z on a town pays the fee and warps you there', () => {
