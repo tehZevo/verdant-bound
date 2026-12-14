@@ -1,5 +1,5 @@
 import { bump } from './achievements';
-import { P, startsLearned, TILE } from './config';
+import { P, startsLearned } from './config';
 import { game, levelCurve, player } from './state';
 import { confirmed, pressed, repeated } from './input';
 import { surfaceBetween, surfaceYAt } from './physics';
@@ -27,7 +27,7 @@ import type { MobType } from './types';
 import { jobForLevel, recalcStats, SKILL_PICK_EVERY, statsForLevel, STAT_KEYS } from './progress';
 import { hits } from './util';
 import { potionSlot, shopTabBox } from './economydraw';
-import type { Floor, Mob, Npc, SkillKey } from './types';
+import type { Floor, Mob, Npc, Platform, SkillKey } from './types';
 
 /* ============================================================
    ECONOMY
@@ -100,11 +100,16 @@ export const flight = (x0: number, y0: number, x1: number, y1: number): DropFlig
  *  slope's mass (#1642). */
 function buriedSurfaceY(x: number, y: number): number | null {
   const plats = game.floor.platforms;
-  const tile = plats.find((p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
+  const holds = (p: Platform): boolean => x >= p.x && x < p.x + p.w;
+  const tile = plats.find((p) => holds(p) && y >= p.y && y < p.y + p.h);
   if (!tile) return null;
   let top = tile;
   for (;;) {
-    const above = plats.find((p) => p.x === top.x && p.y === top.y - TILE);
+    // the tile sitting on this one, over the drop's own x: matching on the
+    // left edge alone climbed the ground slab (x 0, the map's width) up
+    // whatever column stood at the map's left end, and the drop hung in
+    // the air at that column's height (#1725)
+    const above = plats.find((p) => holds(p) && p.y + p.h === top.y);
     if (!above) break;
     top = above;
   }

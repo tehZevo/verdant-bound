@@ -209,6 +209,18 @@ describe('drops land in evenly spaced slots (#1389)', () => {
     expect(o.y).toBe(surfaceYAt(tile, x0 + 40)); // rests on the slope's surface
   });
 
+  it('a drop at the ground\'s surface lands there, not atop a column at the map\'s left end (#1725)', () => {
+    const slab = ground();
+    // a three-tile column standing on the slab at x 0, the slab's own left edge
+    for (let i = 1; i <= 3; i++) game.floor.platforms.push({ x: 0, y: slab.y - i * 16, w: 16, h: 16, inner: i < 3 });
+    // gear leaves from the mob's feet: on open ground, right at the slab's surface
+    const x = 300;
+    const o = { x, y: slab.y, vy: 0, landed: false, fly: flight(x, slab.y, x + 16, slab.y) };
+    for (let i = 0; i < 60 && !o.landed; i++) fallDrop(o, P.STEP);
+    expect(o.landed).toBe(true);
+    expect(o.y).toBe(slab.y); // on the ground, not hanging at the column's top
+  });
+
   it('a kill at the map\'s edge still drops every pile onto the floor (#1725)', () => {
     for (const edgeX of [8, game.floor.w - 8]) { // hard by either edge
       const m = dummy(edgeX);
