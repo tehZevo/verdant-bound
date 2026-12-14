@@ -22,7 +22,9 @@ export const AREA_TRACK: TrackName = 'skyward';
 export const BOSS_TRACK: TrackName = 'storm-talon';
 
 /** Town ids and path ids to their own tracks. */
-export const PLACE_TRACKS: Readonly<Record<string, TrackName>> = {};
+export const PLACE_TRACKS: Readonly<Record<string, TrackName>> = {
+  mansion: 'ghost-ballroom',
+};
 
 /** The track for a place, or for the title screen. */
 export function trackFor(at: { place: Place; title: boolean; boss: boolean }): TrackName {

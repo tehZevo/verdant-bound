@@ -1,5 +1,10 @@
 {
   "tracks": {
+    "ghost-ballroom": {
+      "loopStart": 0,
+      "loopEnd": 73.728,
+      "source": "53bfd6a2687ed338"
+    },
     "skyward": {
       "loopStart": 34.304,
       "loopEnd": 102.912,
