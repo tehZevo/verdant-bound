@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { arena, climb, dummy, release, step, tap } from './helpers';
-import { BOSS, bossAlive, minions, quakes, summon } from '../src/boss';
+import { BOSS, bossAlive, cyclones, minions, quakes, summon } from '../src/boss';
+import { mobShots } from '../src/mobattack';
 import { CHASE_OVERSHOOT } from '../src/chase';
 import { killMob } from '../src/combat';
 import { barrageTargets } from '../src/skills';
-import { P, TILE, WORLD } from '../src/config';
+import { AREA_MOBS, P, TILE, WORLD } from '../src/config';
 import { flatGroundTop, groundTopAt } from '../src/floor';
 import { game, gotoPlace, mobBounds, mobDmg, mobHp, player } from '../src/state';
 import type { Mob, Platform } from '../src/types';
-import { isPathEnd, PATHS, samePlace, START, areaOf } from '../src/world';
+import { isPathEnd, PATHS, pathById, samePlace, START, areaOf } from '../src/world';
 import { apply, snapshot } from '../src/save';
 import { surfaceYAt } from '../src/surface';
 
@@ -552,5 +553,187 @@ describe('the boss\'s ground', () => {
       if (openEnd < lo || openEnd > hi) walledOff.push(p.id);
     }
     expect(walledOff).toEqual([]);
+  });
+});
+
+describe('the Craggy Mountains boss: a Giant Hawk (#942)', () => {
+  const CRAGS_TOP = { path: 'crags', floor: pathById('crags')!.floors };
+  let hawk: Mob;
+  let ground: Platform;
+
+  /** Stand on the ground at x, able to be hurt. */
+  function standAt(x: number): void {
+    player.x = x;
+    player.y = ground.y - player.h;
+    player.vx = 0;
+    player.vy = 0;
+    player.onGround = true;
+    player.plat = ground;
+    player.climb = null;
+    player.invuln = 0;
+  }
+
+  /** Put the hawk at x on the ground, alone on the floor, starting the given move. */
+  function hawkAt(x: number, act: string, t = 0): void {
+    game.mobs.splice(0, game.mobs.length, hawk);
+    hawk.x = x;
+    hawk.y = ground.y - hawk.h;
+    hawk.vx = 0;
+    hawk.vy = 0;
+    hawk.fadeIn = 0;
+    hawk.boss = { act, t, cd: 9, air: false } as never;
+  }
+
+  beforeEach(() => {
+    arena(1);
+    gotoPlace(CRAGS_TOP);
+    hawk = bossAlive()!;
+    // flat ground everywhere, so the hawk and you stand at the same height
+    ground = game.floor.platforms[0];
+    game.floor.platforms = [ground];
+    player.hpMax = 1e7;
+    player.hp = 1e7;
+    mobShots.length = 0;
+  });
+  afterEach(() => arena(1));
+
+  it('is a Hawk', () => {
+    expect(hawk.type.n).toBe('Hawk');
+  });
+
+  it('is Lv.30, the top of the area\'s band', () => {
+    expect(hawk.level).toBe(30);
+  });
+
+  it('fields only as the boss, not among the area\'s own enemies (#1647)', () => {
+    expect(AREA_MOBS['Craggy Mountains']).not.toContain('Hawk');
+  });
+
+  it('fights on the ground', () => {
+    expect(hawk.fly).toBe(false);
+  });
+
+  it('summons, as a Lv.30 boss', () => {
+    expect(hawk.boss!.summonCd).toBeDefined();
+  });
+
+  it('never slams, even close in', () => {
+    const picks = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      hawkAt(300, 'walk');
+      standAt(320);
+      step(1);
+      picks.add(hawk.boss!.act);
+    }
+    expect(picks.has('windSlam')).toBe(false);
+  });
+
+  it('close in, it mixes up a cyclone and a wing beat', () => {
+    const picks = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      hawkAt(300, 'walk');
+      hawk.boss!.cd = 0;
+      standAt(320);
+      step(1);
+      picks.add(hawk.boss!.act);
+    }
+    expect([...picks].sort()).toEqual(['windCyclone', 'windWingbeat']);
+  });
+
+  describe('its cyclone', () => {
+    /** The hawk finishes winding up a cyclone with you standing at x. */
+    function cycloneAt(x: number): void {
+      hawkAt(100, 'windCyclone', 0.001);
+      standAt(x);
+      player.invuln = 99; // nothing lands before the test says so
+      step(1);
+    }
+
+    it('drops where you stand', () => {
+      cycloneAt(300);
+      expect(cyclones.length).toBe(1);
+      expect(cyclones[0].x).toBe(300);
+    });
+
+    it('does no harm while it forms (the telegraph)', () => {
+      cycloneAt(300);
+      player.invuln = 0;
+      const before = player.hp;
+      step(Math.floor((BOSS.CYCLONE_FORM * 0.8) / P.STEP));
+      expect(player.hp).toBe(before);
+    });
+
+    it('once formed, hurts you standing in it', () => {
+      cycloneAt(300);
+      step(Math.ceil(BOSS.CYCLONE_FORM / P.STEP));
+      standAt(300);
+      const before = player.hp;
+      step(1);
+      expect(player.hp).toBeLessThan(before);
+    });
+
+    it('knocks you out of it, as a plain hit does', () => {
+      cycloneAt(300);
+      step(Math.ceil(BOSS.CYCLONE_FORM / P.STEP));
+      standAt(305);
+      step(1);
+      expect(player.vx).toBeGreaterThan(0);
+    });
+
+    it('leaves you alone a step outside it', () => {
+      cycloneAt(300);
+      step(Math.ceil(BOSS.CYCLONE_FORM / P.STEP));
+      standAt(300 + BOSS.CYCLONE_R + player.w + 4);
+      const before = player.hp;
+      step(1);
+      expect(player.hp).toBe(before);
+    });
+
+    it('blows out after a few seconds', () => {
+      cycloneAt(300);
+      const first = cyclones[0];
+      step(Math.ceil((BOSS.CYCLONE_FORM + BOSS.CYCLONE_LIFE) / P.STEP) + 1);
+      expect(cyclones).not.toContain(first);
+    });
+  });
+
+  describe('its wing beat', () => {
+    /** The hawk finishes winding up a wing beat at x=100, you at x. */
+    function wingBeatAt(x: number): void {
+      hawkAt(100, 'windWingbeat', 0.001);
+      standAt(x);
+      player.invuln = 99;
+      step(1);
+    }
+
+    it('sends a gust your way', () => {
+      wingBeatAt(250);
+      const gust = mobShots.find((s) => s.kind === 'gust')!;
+      expect(gust.vx).toBeGreaterThan(0);
+    });
+
+    it('flies level along the ground', () => {
+      wingBeatAt(250);
+      const gust = mobShots.find((s) => s.kind === 'gust')!;
+      expect(gust.vy).toBe(0);
+    });
+
+    it('hurts you standing in its way', () => {
+      wingBeatAt(250);
+      player.invuln = 0;
+      const before = player.hp;
+      for (let i = 0; i < 120 && mobShots.length; i++) {
+        standAt(250);
+        player.invuln = player.hp < before ? player.invuln : 0;
+        step(1);
+      }
+      expect(player.hp).toBeLessThan(before);
+    });
+
+    it('flies low enough to jump over', () => {
+      wingBeatAt(250);
+      const gust = mobShots.find((s) => s.kind === 'gust')!;
+      expect(gust.y).toBeGreaterThan(ground.y - player.h / 2);
+    });
   });
 });

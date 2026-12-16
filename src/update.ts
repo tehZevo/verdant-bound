@@ -21,7 +21,7 @@ import { talk, updateEconomy } from './economy';
 import { updateGear } from './gear';
 import { buildStats, dev, maxOut } from './dev';
 import { tickBoxes } from './hitboxes';
-import { portalOpen, updateQuakes } from './boss';
+import { portalOpen, updateCyclones, updateQuakes } from './boss';
 import { updatePet } from './pets';
 import { updateChair } from './chairs';
 import { updateStatus } from './status';
@@ -209,6 +209,7 @@ function tickWorld(dt: number): void {
   updateMobs(dt);
   updateMobAttacks(dt);
   updateQuakes(dt);
+  updateCyclones(dt);
   updateEconomy(dt); // coin piles fall and fade; X picks up, A/S drink
   updateCorpses(dt); // enemies dying their own ways
   updateGear(dt);    // gear on the floor fades, and walking over it puts it on

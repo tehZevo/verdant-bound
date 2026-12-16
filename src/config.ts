@@ -403,11 +403,10 @@ export const MOB_TYPES: MobType[] = [
   // Sunken Ruins (the ruins, Lv.36-40)
   { n: 'Ruin Guardian', lvl: 36, hp: 125, ...mobSize('Ruin Guardian'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#5a7a7a', drops: ['Ruin Brick'], attack: 'slam' },
   { n: 'Ruin Sentinel', lvl: 40, hp: 150, ...mobSize('Ruin Sentinel'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#8a7a4a', drops: ['Sentinel Sigil'] },
-  // The Hawk is shelved (#1647): Craggy Mountains was its only area and it is
-  // the area's only flying mob. It stays in the registry — stats, drops and art
-  // intact — but no area names it (AREA_MOBS below), so it fields nowhere
-  // until an area takes it.
-  { n: 'Hawk', lvl: 36, hp: 90, ...mobSize('Hawk'), tier: 'S', body: 'bird', spd: 110, dmg: 2.8, col: '#8a5a34', fly: true, drops: ['Hawk Feather'] },
+  // The Hawk left Craggy Mountains' roster (#1647) and comes back as the
+  // area's boss (#942, AREA_BOSS below): it fields there only as that boss,
+  // at the area's top level.
+  { n: 'Hawk', lvl: 30, hp: 90, ...mobSize('Hawk'), tier: 'S', body: 'bird', spd: 110, dmg: 2.8, col: '#8a5a34', fly: true, drops: ['Hawk Feather'] },
   // Dreamwood (the moth and fox, Lv.41-45)
   { n: 'Dream Moth', lvl: 41, hp: 80, ...mobSize('Dream Moth'), tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#c8b0e8', fly: true, drops: ['Dream Dust'] },
   { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), tier: 'S', body: 'wide', spd: 125, dmg: 3.4, col: '#d8e4f0', drops: ['Spectral Pelt'], jump: true },
@@ -510,6 +509,13 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Starfall Observatory': ['Star Sprite', 'Comet Golem'],
   'Frozen Summit': ['Frost Wolf', 'Ice Yeti'],
   'Chapel Spire': ['Gargoyle', 'Bronze Gargoyle'],
+};
+
+/** An area's boss when it is not the area's strongest walker (see bossType
+ *  in boss.ts): the mob, by name, its last floor fields at boss scale instead.
+ *  The boss's signature moves are its BOSS_KITS entry. */
+export const AREA_BOSS: Record<string, string> = {
+  'Craggy Mountains': 'Hawk', // #942
 };
 
 /** The general pool: the mobs that field in an area with no roster of its own

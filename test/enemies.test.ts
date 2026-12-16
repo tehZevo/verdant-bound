@@ -432,9 +432,6 @@ describe('the roster (every enemy stands on its own, with no variants)', () => {
     expect(bat.lvl).toBe(18); // the middle mob: it fields on every cave floor
     const cave = AREA_MOBS['Echoing Caves'].map((n) => MOB_TYPES.find((m) => m.n === n)!.lvl);
     expect(cave).toEqual([16, 18, 20]);
-    const hawk = MOB_TYPES.find((m) => m.n === 'Hawk')!;
-    expect(AREA_MOBS['Craggy Mountains']).not.toContain('Hawk'); // the Hawk is shelved (#1647)
-    expect(hawk.lvl).toBe(36);
   });
 
   it('no two enemies share a drop (#1602)', () => {
