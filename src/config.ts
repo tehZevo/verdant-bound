@@ -431,6 +431,9 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Clockwork Bird', lvl: 58, hp: 80, ...mobSize('Clockwork Bird'), tier: 'S', body: 'bird', spd: 115, dmg: 2.4, col: '#a8803a', fly: true, drops: ['Windup Key'] },
   { n: 'Black Snail', lvl: 59, hp: 125, w: 15, h: 12, tier: 'S', body: 'round', spd: 40, dmg: 3.8, col: '#3a3a4e', drops: ['Black Shell'] },
   { n: 'Windup Captain', lvl: 60, hp: 150, ...mobSize('Windup Captain'), tier: 'M', body: 'biped', spd: 62, dmg: 4.5, status: 'burn', col: '#3a5aa8', drops: ['Brass Cog'] },
+  // The Spire's boss (#1481, AREA_BOSS below): a golem wound up like the rest
+  // of the clockwork. It fields only as that boss, never on the roster.
+  { n: 'Clockwork Golem', lvl: 60, hp: 150, ...mobSize('Clockwork Golem'), tier: 'M', body: 'golem', spd: 40, dmg: 4.5, col: '#5a6070', drops: ['Mainspring'] },
   // Toy Block Towers (wind-up toys, plush and bricks; #693): its assets
   // only, not on the map yet. The Brick Golem, its strongest walker, is its boss
   { n: 'Windup Mouse', lvl: 61, hp: 80, ...mobSize('Windup Mouse'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8a8b8', drops: ['Tin Gear'], jump: true },
@@ -516,6 +519,7 @@ export const AREA_MOBS: Record<string, string[]> = {
  *  The boss's signature moves are its BOSS_KITS entry. */
 export const AREA_BOSS: Record<string, string> = {
   'Craggy Mountains': 'Hawk', // #942
+  'Clockwork Spire': 'Clockwork Golem', // #1481
 };
 
 /** The general pool: the mobs that field in an area with no roster of its own

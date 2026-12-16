@@ -556,44 +556,53 @@ describe('the boss\'s ground', () => {
   });
 });
 
+/** Stand on the ground at x, able to be hurt. */
+function standOn(ground: Platform, x: number): void {
+  player.x = x;
+  player.y = ground.y - player.h;
+  player.vx = 0;
+  player.vy = 0;
+  player.onGround = true;
+  player.plat = ground;
+  player.climb = null;
+  player.invuln = 0;
+}
+
+/** Put a boss at x on the ground, alone on the floor, starting the given move. */
+function bossOn(ground: Platform, boss: Mob, x: number, act: string, t = 0): void {
+  game.mobs.splice(0, game.mobs.length, boss);
+  boss.x = x;
+  boss.y = ground.y - boss.h;
+  boss.vx = 0;
+  boss.vy = 0;
+  boss.fadeIn = 0;
+  boss.boss = { act, t, cd: 9, air: false } as never;
+}
+
+/** Go to the top floor of a path and return its boss, the floor made flat
+ *  ground everywhere (so the boss and you stand at the same height), you too
+ *  tough to fall, and nothing in flight. */
+function bossFloor(path: string): { boss: Mob; ground: Platform } {
+  arena(1);
+  gotoPlace({ path, floor: pathById(path)!.floors });
+  const boss = bossAlive()!;
+  const ground = game.floor.platforms[0];
+  game.floor.platforms = [ground];
+  player.hpMax = 1e7;
+  player.hp = 1e7;
+  mobShots.length = 0;
+  return { boss, ground };
+}
+
 describe('the Craggy Mountains boss: a Giant Hawk (#942)', () => {
-  const CRAGS_TOP = { path: 'crags', floor: pathById('crags')!.floors };
   let hawk: Mob;
   let ground: Platform;
 
-  /** Stand on the ground at x, able to be hurt. */
-  function standAt(x: number): void {
-    player.x = x;
-    player.y = ground.y - player.h;
-    player.vx = 0;
-    player.vy = 0;
-    player.onGround = true;
-    player.plat = ground;
-    player.climb = null;
-    player.invuln = 0;
-  }
-
-  /** Put the hawk at x on the ground, alone on the floor, starting the given move. */
-  function hawkAt(x: number, act: string, t = 0): void {
-    game.mobs.splice(0, game.mobs.length, hawk);
-    hawk.x = x;
-    hawk.y = ground.y - hawk.h;
-    hawk.vx = 0;
-    hawk.vy = 0;
-    hawk.fadeIn = 0;
-    hawk.boss = { act, t, cd: 9, air: false } as never;
-  }
+  const standAt = (x: number): void => standOn(ground, x);
+  const hawkAt = (x: number, act: string, t = 0): void => bossOn(ground, hawk, x, act, t);
 
   beforeEach(() => {
-    arena(1);
-    gotoPlace(CRAGS_TOP);
-    hawk = bossAlive()!;
-    // flat ground everywhere, so the hawk and you stand at the same height
-    ground = game.floor.platforms[0];
-    game.floor.platforms = [ground];
-    player.hpMax = 1e7;
-    player.hp = 1e7;
-    mobShots.length = 0;
+    ({ boss: hawk, ground } = bossFloor('crags'));
   });
   afterEach(() => arena(1));
 
@@ -734,6 +743,139 @@ describe('the Craggy Mountains boss: a Giant Hawk (#942)', () => {
       wingBeatAt(250);
       const gust = mobShots.find((s) => s.kind === 'gust')!;
       expect(gust.y).toBeGreaterThan(ground.y - player.h / 2);
+    });
+  });
+});
+
+describe('the Clockwork Spire boss: a Giant Clockwork Golem (#1481)', () => {
+  let golem: Mob;
+  let ground: Platform;
+
+  const standAt = (x: number): void => standOn(ground, x);
+  const golemAt = (x: number, act: string, t = 0): void => bossOn(ground, golem, x, act, t);
+
+  beforeEach(() => {
+    ({ boss: golem, ground } = bossFloor('clockwork'));
+  });
+  afterEach(() => arena(1));
+
+  it('is a Clockwork Golem', () => {
+    expect(golem.type.n).toBe('Clockwork Golem');
+  });
+
+  it('is Lv.60, the top of the area\'s band', () => {
+    expect(golem.level).toBe(60);
+  });
+
+  it('fields only as the boss, not among the area\'s own enemies', () => {
+    expect(AREA_MOBS['Clockwork Spire']).not.toContain('Clockwork Golem');
+  });
+
+  it('calls in elites, as a Lv.60 boss', () => {
+    expect(golem.level).toBeGreaterThanOrEqual(BOSS.ELITE_LVL);
+  });
+
+  it('close in, it mixes up a slam and a gear shot', () => {
+    const picks = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      golemAt(300, 'walk');
+      golem.boss!.cd = 0;
+      standAt(320);
+      step(1);
+      picks.add(golem.boss!.act);
+    }
+    expect([...picks].sort()).toEqual(['windGearshot', 'windSlam']);
+  });
+
+  it('far off, it mixes up a charge and a gear shot', () => {
+    const picks = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      golemAt(100, 'walk');
+      golem.boss!.cd = 0;
+      standAt(100 + BOSS.FAR + 60);
+      step(1);
+      picks.add(golem.boss!.act);
+    }
+    expect([...picks].sort()).toEqual(['windCharge', 'windGearshot']);
+  });
+
+  describe('its gear shot', () => {
+    /** The golem finishes winding up a gear shot at x=100, you at x. */
+    function gearShotAt(x: number): void {
+      golemAt(100, 'windGearshot', 0.001);
+      standAt(x);
+      player.invuln = 99;
+      step(1);
+    }
+
+    /** Fire a gear at you standing at x, then let it roll, calling `each`
+     *  every step; true if it hurt you. */
+    function rollAt(x: number, each: () => void = () => {}): boolean {
+      gearShotAt(x);
+      player.invuln = 0;
+      const before = player.hp;
+      for (let i = 0; i < 240 && mobShots.length && player.hp === before; i++) {
+        each();
+        step(1);
+      }
+      return player.hp < before;
+    }
+
+    it('winds up longer than its other moves (the big telegraph)', () => {
+      expect(BOSS.GEAR_WIND).toBeGreaterThan(BOSS.WIND);
+    });
+
+    it('winds up for the whole of that time', () => {
+      golemAt(300, 'walk');
+      golem.boss!.cd = 0;
+      golem.boss!.last = 'slam'; // so close in, its fresh move is the gear shot
+      standAt(320);
+      step(1);
+      expect(golem.boss!.t).toBe(BOSS.GEAR_WIND);
+    });
+
+    it('rolls a gear your way', () => {
+      gearShotAt(250);
+      const gear = mobShots.find((s) => s.kind === 'gear')!;
+      expect(gear.vx).toBeGreaterThan(0);
+    });
+
+    it('rolls level along the ground', () => {
+      gearShotAt(250);
+      const gear = mobShots.find((s) => s.kind === 'gear')!;
+      expect(gear.vy).toBe(0);
+    });
+
+    it('rolls on the ground, its bottom at the golem\'s feet', () => {
+      gearShotAt(250);
+      const gear = mobShots.find((s) => s.kind === 'gear')!;
+      expect(gear.y + BOSS.GEAR_R).toBe(ground.y);
+    });
+
+    it('is slower than the Hawk\'s gust', () => {
+      expect(BOSS.GEAR_SPEED).toBeLessThan(BOSS.GUST_SPEED);
+    });
+
+    it('hurts you standing in its way', () => {
+      expect(rollAt(250)).toBe(true);
+    });
+
+    it('can be jumped: a jump in time clears it', () => {
+      // try jumping as the gear comes in from each distance; one of them clears it
+      let cleared = false;
+      for (let lead = 4; lead <= 60 && !cleared; lead += 4) {
+        let jumped = false;
+        const hit = rollAt(250, () => {
+          const gear = mobShots[0];
+          if (!jumped && gear && player.x - gear.x <= lead + player.w / 2 + BOSS.GEAR_R) {
+            jumped = true;
+            player.vy = -P.JUMP_V;
+            player.onGround = false;
+          }
+        });
+        cleared = jumped && !hit;
+      }
+      expect(cleared).toBe(true);
     });
   });
 });

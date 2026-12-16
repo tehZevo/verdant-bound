@@ -9,9 +9,11 @@ import { fillRect, newGrid, type Grid } from './grid';
    over its dome. The Giant Hawk's (#942): the wing beat's gust, two
    frames of wind curling the way it flies with a loose feather; and its
    cyclone, a funnel of wind whirling grit and feathers, four frames.
+   The Giant Clockwork Golem's (#1481): its gear shot, a heavy brass gear
+   turning through four frames.
    Baked to PNG with the rest of the scenery (artsheets.ts: mobshot/sting,
    mobshot/spit/<frame>, mobshot/spores/<frame>, mobshot/gust/<frame>,
-   mobshot/cyclone/<frame>).
+   mobshot/cyclone/<frame>, mobshot/gear/<frame>).
    ============================================================ */
 
 const STING = [
@@ -123,6 +125,38 @@ function cycloneGrid(f: number): Grid {
   return g;
 }
 
+/** The gear: its size (px, odd so it has a centre pixel), its teeth, and
+ *  the frames it turns through one tooth's width in. */
+export const GEAR_SIZE = 17;
+const GEAR_TEETH = 8, GEAR_FRAMES = 4;
+/** Its brass (lit, body, shade), its dark outline and the hole through its hub. */
+const BRASS = { lit: '#f4dc8a', body: '#d8b050', shade: '#8a6a28', edge: '#3a2a10', hole: '#1a1208' };
+
+/** One frame of the gear: teeth round a rim, a ring of spokes' gaps
+ *  inside it, and its hub, turned a quarter tooth further each frame. Lit
+ *  from the top left, shaded bottom right. */
+function cogShotGrid(f: number): Grid {
+  const g = newGrid(GEAR_SIZE, GEAR_SIZE), c = (GEAR_SIZE - 1) / 2;
+  const turn = (f / GEAR_FRAMES) * ((Math.PI * 2) / GEAR_TEETH);
+  for (let y = 0; y < GEAR_SIZE; y++) {
+    for (let x = 0; x < GEAR_SIZE; x++) {
+      const dx = x - c, dy = y - c, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx) - turn;
+      // a tooth where the angle is in the first half of its pitch
+      const tooth = ((a / ((Math.PI * 2) / GEAR_TEETH)) % 1 + 1) % 1 < 0.5;
+      const outer = tooth ? 8.4 : 6.4;
+      if (r > outer) continue;
+      // the holes between the spokes, turning with the rest
+      const gap = r > 3 && r < 5 && ((((a + Math.PI / 4) / (Math.PI / 2)) % 1 + 1) % 1) > 0.6;
+      let col = r > outer - 1 ? BRASS.edge : r < 1.2 ? BRASS.hole : r < 2.6 ? BRASS.shade : BRASS.body;
+      if (gap) col = BRASS.hole;
+      else if (col === BRASS.body && dx + dy < -5) col = BRASS.lit;
+      else if (col === BRASS.body && dx + dy > 5) col = BRASS.shade;
+      fillRect(g, x, y, 1, 1, col);
+    }
+  }
+  return g;
+}
+
 /** Rows of palette keys as pixels ('.' clear). */
 function paint(rows: string[], pal: Record<string, string>): Grid {
   const g = newGrid(Math.max(...rows.map((r) => r.length)), rows.length);
@@ -132,10 +166,10 @@ function paint(rows: string[], pal: Record<string, string>): Grid {
 
 /** Frames of the spit's wobble and the spores' drift. */
 export const SPIT_FRAMES = SPIT.length, SPORE_FRAMES = SPORES.length, GUST_FRAMES = GUST.length;
-export { CYCLONE_FRAMES };
+export { CYCLONE_FRAMES, GEAR_FRAMES };
 
 export const stingGrid = (): Grid => paint(STING, STING_PAL);
 export const spitGrid = (f: number): Grid => paint(SPIT[f], SPIT_PAL);
 export const sporesGrid = (f: number): Grid => paint(SPORES[f], SPORES_PAL);
 export const gustGrid = (f: number): Grid => paint(GUST[f], GUST_PAL);
-export { cycloneGrid };
+export { cycloneGrid, cogShotGrid };
