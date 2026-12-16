@@ -142,9 +142,11 @@ export function otter(q: MobPaint, s: Pose, L: Look): void {
  *  a thick white fleece, a dark hornless face with a tuft on top and a droopy
  *  ear. Walking, the
  *  diagonal pairs stride together, swinging from the hip so a leg never parts
- *  from the body. */
-export function horned(feat: Feats) {
+ *  from the body. Idle it grazes, unless it has a character of its own
+ *  (`idle`, one of HORN_IDLES). */
+export function horned(feat: { antlers?: boolean; sheep?: boolean; wool?: boolean; idle?: keyof typeof HORN_IDLES }) {
   return (q0: MobPaint, s: Pose, L: Look): void => {
+    const beat = s.idle >= 0 ? HORN_IDLES[feat.idle ?? 'graze'][s.idle] : undefined;
     // a reindeer's antlers need headroom: it stands lower in a taller box
     // its butt (#889): it rears back, head down and horns forward, then
     // drives ahead on a stride, then lifts its head again
@@ -152,7 +154,7 @@ export function horned(feat: Feats) {
     const q: MobPaint = (x, y, col, gw, gh) => q0(x + ox, y + oy, col, gw, gh);
     const { w } = L, h = L.h - oy, sheep = !!feat.sheep, wool = !!feat.wool || sheep;
     const up = s.air ? 2 : s.walk === 1 || s.walk === 3 ? 1 : 0;
-    const sniff = s.idle === 1 || s.idle === 2 ? 2 : s.atk === 0 ? 3 : s.atk === 1 ? 2 : s.atk === 2 ? 1 : 0, flick = s.idle === 3 ? 1 : 0;
+    const sniff = beat ? beat.dip : s.atk === 0 ? 3 : s.atk === 1 ? 2 : s.atk === 2 ? 1 : 0, flick = beat?.flick ?? 0;
     const fur = wool ? L.l : L.c, by = 8 - up, chest = w - 15, light = wool ? '#ffffff' : L.l;
     // legs: [x, hind, near]; far ones first and in shade, so the near ones overlap them
     const legs: [number, boolean, boolean][] = [[8, true, false], [chest + 2, false, false], [5, true, true], [chest + 4, false, true]];
@@ -172,7 +174,7 @@ export function horned(feat: Feats) {
     else if (deer) { q(1, by - flick, '#f0e8dc', 2, 2); q(5, by + 5, '#d8c0a0', w - 22, 1); } // a white scut, and a pale belly
     else { q(1, by - 1 - flick, L.c, 2, 2); q(1, by - 2 - flick, L.d); } // a goat's tail, flicked up
     // the neck and head
-    const hurt = s.hurt ? 1 : 0, hx = w - 8 - hurt, hy = (wool ? 3 : 4) + sniff - up - hurt;
+    const hurt = s.hurt ? 1 : 0, hx = w - 8 - hurt + (beat?.dx ?? 0), hy = (wool ? 3 : 4) + sniff - up - hurt;
     q(hx - 1, hy + 4, fur, 4, Math.max(0, by + 1 - hy - 4));
     ell(q, hx, hy, 6, 5, L.c);
     q(hx + 4, hy + 2, L.c, 3, 3); q(hx + 4, hy + 5, L.c, 2, 1); // the muzzle
@@ -181,9 +183,11 @@ export function horned(feat: Feats) {
     q(hx - 3, hy + 2, L.c, 3, 1); q(hx - 2, hy + 3, L.d, 2, 1); // the ear, sticking back
     if (s.hurt) { eye(q, hx + 2, hy + 2, L, true, 2); q(hx + 5, hy + 4, MOUTH, 2, 1); }
     else {
-      if (s.idle === 2) q(hx + 2, hy + 3, OUT, 2, 1);
+      if (beat?.shut) q(hx + 2, hy + 3, OUT, 2, 1);
       else { q(hx + 2, hy + 2, L.e, 2, 2); q(hx + 2, hy + 2, '#ffffff'); }
-      q(hx + 5, hy + 4, L.d, 2, 1); // the mouth
+      const jaw = beat?.jaw ?? 0;
+      if (jaw === 2) q(hx + 4, hy + 4, MOUTH, 3, 2); // wide open, bleating
+      else q(hx + 5, hy + 4, jaw ? MOUTH : L.d, 2, 1); // the mouth
     }
     if (sheep) { // a woolly tuft on top, and an ear drooping out the side
       q(hx, hy - 1, fur, 4, 2); q(hx + 1, hy - 2, fur, 2, 1); q(hx + 1, hy - 1, light);
@@ -203,10 +207,27 @@ export function horned(feat: Feats) {
     } else { // horns swept up and back, ridged, and a beard
       q(hx + 1, hy - 1, L.a, 2, 1); q(hx, hy - 2, L.a, 2, 1); q(hx - 1, hy - 3, L.a, 2, 1); q(hx - 2, hy - 3, L.a);
       q(hx + 1, hy - 1, L.d); q(hx, hy - 3, L.d);
-      q(hx + 4, hy + 6, L.a, 2, 1); q(hx + 4, hy + 7, L.a);
+      const drop = beat?.jaw === 2 ? 1 : 0; // the beard drops with its jaw
+      q(hx + 4, hy + 6 + drop, L.a, 2, 1); q(hx + 4, hy + 7 + drop, L.a);
     }
   };
 }
+
+/** One beat of a goat's idle: its head dipped `dip` (negative raises it) and
+ *  shifted `dx`, its jaw dropped `jaw` (0 shut, 1 open, 2 wide), its eye shut,
+ *  its tail flicked up `flick`. */
+interface HornBeat { dip: number; dx: number; jaw: number; shut: boolean; flick: number }
+const hb = (dip: number, dx: number, jaw: number, shut: boolean, flick: number): HornBeat => ({ dip, dx, jaw, shut, flick });
+/** The goats' idles, four beats each: graze (head down to the grass, a blink,
+ *  a tail flick), bleat (head up, mouth wide, eyes shut, the beard dropping),
+ *  chew (a nibble at the grass, then chewing with a blink) and shake (the head
+ *  shaken side to side, eyes shut). */
+const HORN_IDLES = {
+  graze: [hb(0, 0, 0, false, 0), hb(2, 0, 0, false, 0), hb(2, 0, 0, true, 0), hb(0, 0, 0, false, 1)],
+  bleat: [hb(0, 0, 0, false, 0), hb(-1, 0, 1, false, 0), hb(-1, 0, 2, true, 0), hb(0, 0, 0, false, 1)],
+  chew: [hb(3, 0, 0, false, 0), hb(0, 0, 1, false, 0), hb(0, 0, 0, false, 0), hb(0, 0, 1, true, 0)],
+  shake: [hb(0, 0, 0, false, 0), hb(0, -1, 0, true, 0), hb(0, 1, 0, true, 0), hb(0, 0, 0, false, 1)],
+} satisfies Record<string, HornBeat[]>;
 
 /** One of a goat's legs, from under the body at `top` down to its hoof on the
  *  ground: a thigh three wide, then a two-wide shank swung forward or back on
