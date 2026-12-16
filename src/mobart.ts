@@ -306,8 +306,11 @@ function bouncer(p: MobPaint, f0: number, L: Look, feat: Feats): void {
  *  it glares and taps its foot), gaze (its own idle: it looks up at the sky,
  *  then blinks), salute (its own idle: it snaps its near hand to its brow,
  *  holds it, then lowers it with a blink), crack (its own idle: it cracks
- *  its neck to one side, then the other, and its eye slit flares). */
-const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean; ears?: boolean; studs?: boolean; strings?: boolean; joints?: boolean; hair?: boolean; comet?: boolean; scratch?: boolean; wobble?: boolean; wave?: boolean; tap?: boolean; gaze?: boolean; salute?: boolean; crack?: boolean; nod?: boolean; dust?: boolean; march?: boolean; rundown?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
+ *  its neck to one side, then the other, and its eye slit flares), thump (its
+ *  own idle: proud, it thumps its chest with one fist, then the other, then
+ *  blinks), shrug (its own idle: it heaves its shoulders up, its head sinking
+ *  between them, holds, then drops them with a blink). */
+const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean; ears?: boolean; studs?: boolean; strings?: boolean; joints?: boolean; hair?: boolean; comet?: boolean; scratch?: boolean; wobble?: boolean; wave?: boolean; tap?: boolean; gaze?: boolean; salute?: boolean; crack?: boolean; thump?: boolean; shrug?: boolean; nod?: boolean; dust?: boolean; march?: boolean; rundown?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
   // hurt: legs braced apart, head knocked back, arms flung up. Walking:
   // together, one stride, together, the other stride. Idle, feet together:
   // it glances back, blinks, then sinks a pixel on the out-breath, unless it
@@ -317,13 +320,13 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
   // then flung up); arms slam (raised overhead, then down at the ground); a
   // key-wound soldier jabs (crouched, winding, then a fist thrown forward).
   const hurt = f0 === HURT, atk = atkBeat(f0), idle = atk >= 0 ? -1 : idleBeat(f0), f = hurt || idle >= 0 || atk >= 0 ? 0 : [0, 1, 0, -1][f0];
-  const own = feat.wobble || feat.wave || feat.tap || feat.gaze || feat.salute || feat.crack || feat.nod || feat.dust || feat.march || feat.rundown;
-  const shutBeat = feat.wobble || feat.gaze || feat.salute || feat.dust ? 3 : feat.tap || feat.crack || feat.march ? -1 : 2;
+  const own = feat.wobble || feat.wave || feat.tap || feat.gaze || feat.salute || feat.crack || feat.thump || feat.shrug || feat.nod || feat.dust || feat.march || feat.rundown;
+  const shutBeat = feat.wobble || feat.gaze || feat.salute || feat.dust || feat.thump || feat.shrug ? 3 : feat.tap || feat.crack || feat.march ? -1 : 2;
   const glance = idle === 1 && !own ? -1 : 0, shut = (idle >= 0 && idle === shutBeat) || (atk === 0 && !!feat.cap);
   const tap = feat.tap && idle % 2 === 1 ? 1 : feat.march && idle % 2 === 1 ? 2 : 0, lift = feat.march && idle % 2 === 0 ? 2 : 0, gaze = feat.gaze && (idle === 1 || idle === 2) ? 1 : 0;
   const slip = idle < 0 ? 0 : feat.wobble ? [0, -1, -2, 0][idle] : feat.crack ? [0, -1, 1, 0][idle] : 0;
   const flare = feat.crack && idle === 3, wide = feat.nod && idle === 3; // its eye snapping wide as it jolts awake
-  const neck = idle < 0 ? 0 : feat.crack ? [0, 1, 1, 0][idle] : feat.nod ? [0, 1, 2, 0][idle] : feat.rundown ? [0, 0, 1, 0][idle] : 0; // the head dips
+  const neck = idle < 0 ? 0 : feat.crack ? [0, 1, 1, 0][idle] : feat.nod ? [0, 1, 2, 0][idle] : feat.shrug ? [0, 1, 1, 0][idle] : feat.rundown ? [0, 0, 1, 0][idle] : 0; // the head dips
   const idleSink = feat.rundown ? [0, 1, 2, 0][idle] : feat.nod || feat.march ? 0 : idle === 3 ? 1 : 0; // a run-down soldier slumps, then pops back up
   const sink = idle >= 0 ? idleSink : atk === 0 ? 2 : atk > 0 ? 1 : 0;
   const { w, h } = L, legH = 4, tx = Math.floor(w * 0.2), tw = w - tx * 2, ty = Math.floor(h * 0.35) + sink;
@@ -351,6 +354,11 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
     else if (feat.salute && idle >= 0 && idle < 3) { box(p, tx - 3, ty + 2, 3, 6, L.d); box(p, tx + tw - 1, ty - 5, 3, 8, L.d); } // its near arm up, bent to its brow
     else if (feat.dust && idle >= 0 && idle < 3) { box(p, tx - 3, ty + 2, 3, 6, L.d); box(p, tx + tw - 1, ty + 2, 3, 5, L.d); box(p, tx + 3, ty + 4 + (idle === 1 ? 2 : 0), tw - 2, 3, L.d); } // its near arm bent, the forearm brushing down its chest
     else if (feat.scratch && idle >= 0 && idle < 3) { box(p, tx - 3, ty + 2, 3, 6, L.d); box(p, tx + tw - 1, ty - 6 + (idle === 1 ? 0 : 1), 3, 7, L.d); } // its near paw up, scratching its head
+    else if (feat.thump && idle >= 0 && idle < 3) { // one fist bent in against its chest: the near one, the far one, the near one
+      if (idle === 1) { box(p, tx - 3, ty + 2, 3, 4, L.d); box(p, tx - 1, ty + 3, 4, 3, L.d); box(p, tx + 2, ty + 2, 4, 4, L.d); box(p, tx + tw, ty + 3, 3, 6, L.d); }
+      else { box(p, tx - 3, ty + 2, 3, 6, L.d); box(p, tx + tw, ty + 2, 3, 4, L.d); box(p, tx + tw - 3, ty + 3, 4, 3, L.d); box(p, tx + tw - 6, ty + 2, 4, 4, L.d); }
+    }
+    else if (feat.shrug && (idle === 1 || idle === 2)) { box(p, tx - 3, ty, 3, 6, L.d); box(p, tx + tw, ty + 1, 3, 6, L.d); } // its shoulders heaved up
     else { box(p, tx - 3, ty + 2 + f, 3, 6, L.d); box(p, tx + tw, ty + 2 - f + 1, 3, 6, L.d); }
   }
   const hw = Math.min(tw, 8), hx = tx + Math.floor((tw - hw) / 2) + 1 - spread + slip;
@@ -571,7 +579,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Ice Wisp': { look: L(14, 14, '#c8e8ff', '#7ab0e0', '#ffffff', '#1a3a5a', '#e8f8ff'), plan: blob({ sparkle: true }) },
   // Starfall Observatory
   'Star Sprite': { look: L(14, 14, '#fff0a0', '#d8b040', '#ffffff', '#3a2a10', '#ffffff'), plan: blob({ sparkle: true }) },
-  'Meteor Golem': { look: L(20, 22, '#6a4a3a', '#3a2a20', '#a87a5a', '#ff8a3a', '#ff6a2a'), plan: biped({ rocky: true, arms: true }) },
+  'Meteor Golem': { look: L(20, 22, '#6a4a3a', '#3a2a20', '#a87a5a', '#ff8a3a', '#ff6a2a'), plan: biped({ rocky: true, arms: true, shrug: true }) },
   // Void Garden
   'Void Blossom': { look: L(22, 24, '#8a4ad8', '#3a1a5a', '#d8a0ff', '#f0d8ff', '#2a0e4a'), plan: species('bloom', {}, blossom({ motes: true })) },
   'Null Wraith': { look: L(14, 18, '#2a1a3a', '#120a1a', '#5a3a7a', '#d8a0ff', '#8a4ad8'), plan: blob({ tentacles: true, hood: true }) },
@@ -589,7 +597,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Reef Ray': { look: L(22, 13, '#5ad8c8', '#2a8a8a', '#d8fff8', '#0a2a2a', '#ff9ab8'), plan: species('flier', {}, manta({ spots: true })) },
   'Coral Crawler': { look: L(18, 12, '#ff9ab8', '#c85a78', '#ffd8e4', '#1a0a10', '#5ad8c8'), plan: bug({ spikes: true }) },
   // Frozen Summit
-  Yeti: { look: L(20, 24, '#f0f6ff', '#a8c0dc', '#ffffff', '#3a6ab8', '#7ab0e0'), plan: biped({ rocky: true, arms: true }) },
+  Yeti: { look: L(20, 24, '#f0f6ff', '#a8c0dc', '#ffffff', '#3a6ab8', '#7ab0e0'), plan: biped({ rocky: true, arms: true, thump: true }) },
   'Frost Wolf': { look: L(24, 12, '#c8dcf0', '#7a98bc', '#ffffff', '#3ad8ff', '#e8f8ff'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({ ruff: true, idle: 'howl' })) },
 
   // variants: a cousin of an area's enemy, with its own look (see MOB_TYPES' `of`)
@@ -625,7 +633,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Ruin Sentinel': { look: L(17, 24, '#8a7a4a', '#5a4a2a', '#c8b070', '#ff6a5a', '#7af0e0'), plan: biped({ helm: true, arms: true, dust: true }) },
   'Blue Jelly': { look: L(12, 12, '#70a8f0', '#3a6ac0', '#e0f0ff', '#1a2a5a', '#c8e0ff'), plan: blob({ tentacles: true }) },
   'Windup Captain': { look: L(17, 24, '#3a5aa8', '#1a2a6a', '#6a8ae8', '#101010', '#f0d060'), plan: biped({ helm: true, key: true, arms: true, rundown: true }) },
-  'Ghost Fox': { look: L(22, 12, '#d8e4f0', '#8a9ab8', '#ffffff', '#5ac8ff', '#a8d8ff'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({})) },
+  'Ghost Fox': { look: L(22, 12, '#d8e4f0', '#8a9ab8', '#ffffff', '#5ac8ff', '#a8d8ff'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({ idle: 'sniff' })) },
   'Dark Reflection': { look: L(16, 24, '#2a3a5a', '#141a2e', '#4a5a8a', '#ff4a5a', '#8a9ac8'), plan: biped({ hair: true, arms: true, tap: true }) },
   'Comet Golem': { look: L(18, 24, '#4a5a7a', '#2a3248', '#7a8ab0', '#7af0ff', '#5ad8ff'), plan: biped({ rocky: true, arms: true, comet: true, gaze: true }) },
   'Thorn Blossom': { look: L(22, 24, '#d83a5a', '#1a4a2a', '#ff90a8', '#fff0a0', '#5a1a2a'), plan: species('bloom', {}, blossom({ thorns: true })) },

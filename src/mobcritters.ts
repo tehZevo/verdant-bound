@@ -433,6 +433,9 @@ export const FOX_IDLES = {
   pant: [beat(0, 0, 1, true, false, 1), beat(0, 0, 2, true, false), beat(0, 0, 1, true, false, 1), beat(0, 0, 2, true, true)],
   // a bored hound: its eyes droop, it yawns wide, then snaps its jaw shut
   yawn: [beat(0, 0, 0, false, true), beat(0, 1, 1, false, true), beat(0, 1, 2, true, true), beat(0, 0, 0, false, false, 1)],
+  // a wistful ghost: it lifts its head and sniffs the air, eyes shut,
+  // its tail swishing slowly, then looks about again
+  sniff: [beat(1, 1, 0, false, false), beat(1, 2, 0, false, true, 1), beat(1, 1, 0, false, true), beat(0, 0, 0, false, false, 1)],
 } satisfies Record<string, FoxBeat[]>;
 /** A fox's muzzle and eye on an idle beat of its own: the snout (pale under,
  *  its nose at the tip) tipped up by `tilt`, the jaw hanging open beneath. */
