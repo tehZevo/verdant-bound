@@ -615,8 +615,8 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Marionette: { look: L(15, 24, '#e8d8c0', '#8a6a4a', '#fff4e4', '#1a1018', '#8a2a5a'), plan: biped({ strings: true, arms: true }) },
   'Jointed Puppet': { look: L(18, 24, '#a87a4a', '#6a4a2a', '#d8a878', '#5af0c8', '#e86a7a'), plan: biped({ joints: true, arms: true }) },
   // its plush dolls (#1536), which took the puppets' places
-  'Stitched Doll': { look: L(28, 24, '#7ab8d8', '#4a7a9a', '#f0dcb0', '#2a4a5a', '#e89aa8'), plan: species('biped', { plush: true }, doll) },
-  'Patchwork Doll': { look: L(28, 24, '#b48ad8', '#7a5a9a', '#f4e0c0', '#3a2a4a', '#8ac87a'), plan: species('biped', { plush: true }, doll) },
+  'Stitched Doll': { look: L(28, 24, '#7ab8d8', '#4a7a9a', '#f0dcb0', '#2a4a5a', '#e89aa8'), plan: species('biped', { plush: true }, (q, s, L) => doll(q, s, L, 0, 'flap')) },
+  'Patchwork Doll': { look: L(28, 24, '#b48ad8', '#7a5a9a', '#f4e0c0', '#3a2a4a', '#8ac87a'), plan: species('biped', { plush: true }, (q, s, L) => doll(q, s, L, 0, 'giggle')) },
   // its heavy walker (#1787): a walnut grandfather clock, ghost-eyed
   'Grandfather Clock': { look: L(22, 32, '#7a4a2a', '#4a2a18', '#a87048', '#7af0d0', '#e0b040'), plan: species('biped', { arms: true }, grandfatherClock) },
   'Bog Slime': { look: L(15, 12, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true, burp: true }) },

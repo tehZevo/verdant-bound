@@ -599,21 +599,27 @@ const FELT = '#ffffff', SHINE = '#ffffff60';
  *  its front. Colours: c its body cloth, d that cloth's shade (the far arm and
  *  foot), l its face and feet, a its arms and patch, e the thread.
  *  It waddles, bobbing a pixel, its arms rocking as its feet step in turn.
- *  Idle it looks back, tips over a pixel, then squashes down on its stuffing.
+ *  Idle it looks back, tips over a pixel, then squashes down on its stuffing,
+ *  unless it has a mood of its own: `flap` (it flaps both floppy arms up and
+ *  down, happy) or `giggle` (it shakes side to side, eyes squeezed into happy
+ *  arcs and mouth open).
  *  Hurt: knocked back, arms flung up, eyes squeezed into lines, mouth open.
  *  Dying (limp, 0-1), the stuffing goes out of it: it sags down onto its feet,
  *  its arms droop to the floor and its eyes are crossed out in thread. */
-export function doll(q: MobPaint, s: Pose, L: Look, limp = 0): void {
+export function doll(q: MobPaint, s: Pose, L: Look, limp = 0, mood: 'look' | 'flap' | 'giggle' = 'look'): void {
   const step = s.walk === 1 ? 1 : s.walk === 3 ? -1 : 0, bob = step ? 1 : 0;
-  const squash = s.idle === 3 ? 1 : 0, back = s.hurt ? 1 : 0, look = s.idle === 1 ? -1 : 0;
+  const looks = mood === 'look', idle = s.idle;
+  const squash = looks && idle === 3 ? 1 : 0, back = s.hurt ? 1 : 0, look = looks && idle === 1 ? -1 : 0;
+  const flap = mood === 'flap' && idle % 2 === 1 ? -3 : 0, giggle = mood === 'giggle' && (idle === 1 || idle === 2);
+  const shift = idle < 0 ? 0 : looks ? (idle === 2 ? 1 : 0) : mood === 'giggle' ? [0, -1, 1, 0][idle] : 0;
   const sag = Math.round(limp * 6), dead = limp > 0;
-  const top = 2 + bob + squash * 2 + sag, cx = 14 - back + (s.idle === 2 ? 1 : 0);
+  const top = 2 + bob + squash * 2 + sag, cx = 14 - back + shift;
   // stubby feet, stepping in turn
   ell(q, cx - 7 + step, 17 - Math.max(0, step), 6, 6, L.d);
   ell(q, cx + 1 - step, 17 - Math.max(0, -step), 6, 6, L.l);
   // an arm: a soft tube reaching out, its fat end drooping a pixel (flung up when hurt)
   const arm = (left: boolean, dy: number, col: string): void => {
-    const y = top + 9 + dy - Math.round(sag / 2), droop = s.hurt ? -2 : dead ? 1 + sag : 1;
+    const y = top + 9 + dy + flap - Math.round(sag / 2), droop = s.hurt ? -2 : dead ? 1 + sag : flap ? -1 : 1; // flapped up, its end flips up
     const x0 = left ? 0 : cx + 4, len = left ? cx - 4 : L.w - (cx + 4);
     q(left ? x0 + 3 : x0, y, col, len - 3, 4);
     ell(q, left ? x0 : x0 + len - 6, y - 1 + droop, 6, 5, col);
@@ -634,9 +640,10 @@ export function doll(q: MobPaint, s: Pose, L: Look, limp = 0): void {
   for (const x of [ex, ex + 5]) {
     if (dead) { q(x, ey + 1, L.e); q(x + 2, ey + 1, L.e); q(x + 1, ey + 2, L.e); q(x, ey + 3, L.e); q(x + 2, ey + 3, L.e); continue; }
     if (s.hurt) { q(x, ey + 2, L.e, 3, 1); continue; }
+    if (giggle) { q(x, ey + 2, L.e); q(x + 1, ey + 1, L.e); q(x + 2, ey + 2, L.e); continue; } // squeezed into happy arcs
     q(x + 1, ey, L.e); q(x, ey + 1, L.e, 3, 2); q(x + 1, ey + 3, L.e); q(x + 1, ey + 1, FELT, 1, 2);
   }
-  if (s.hurt) { q(ex + 2, my - 1, MOUTH, 4, 2); return; }
+  if (s.hurt || giggle) { q(ex + 2, my - 1, MOUTH, 4, 2); return; }
   if (dead) { q(ex + 1, my, L.e, 6, 1); return; } // its stitches gone slack
   q(ex + 1, my, L.e, 6, 1);
   for (let x = ex + 2; x < ex + 7; x += 2) q(x, my - 1, L.e, 1, 3);
@@ -769,12 +776,12 @@ const DIAL = '#f0e6c8', GLASS = '#2a1e2a', ROD = '#a07830';
  *  brass weight. Colours: c the case, d its shade (and the far arm), l its
  *  highlight, e the eye glow, a the brass.
  *  It stomps, a foot up in turn, its weights swinging against them and its
- *  pendulum keeping time. Idle it glances back, blinks, and its pendulum
- *  slows. Hurt: knocked back, weights flung up, eyes shut, the pendulum
+ *  pendulum keeping time. Idle it chimes: its eyes shut and rings spread
+ *  off its hood, then its pendulum swings on. Hurt: knocked back, weights flung up, eyes shut, the pendulum
  *  knocked to the side. */
 export function grandfatherClock(q: MobPaint, s: Pose, L: Look): void {
   const stride = s.walk >= 0 ? [0, 1, 0, -1][s.walk] : 0, back = s.hurt ? -1 : 0, x0 = 4 + back;
-  const glance = s.idle === 1 ? -1 : 0;
+  const chime = s.idle === 1 || s.idle === 2;
   // the feet: stubby blocks, the stepping one a pixel up
   q(x0 + 1, 28 - (stride > 0 ? 1 : 0), L.d, 4, 3);
   q(x0 + 9, 28 - (stride < 0 ? 1 : 0), L.d, 4, 3);
@@ -798,14 +805,17 @@ export function grandfatherClock(q: MobPaint, s: Pose, L: Look): void {
   // the dial: a brass ring, a pale face, two ghostly eyes under scowling hands
   ellRing(q, x0 + 2, 3, 10, 8, L.a, DIAL);
   const ey = 7 + (s.hurt ? 1 : 0);
-  for (const ex of [x0 + 4 + glance, x0 + 8 + glance]) {
-    if (s.hurt || s.idle === 2) q(ex, ey, OUT, 2, 1);
-    else { q(ex, ey, L.e, 2, 1); q(ex + (ex < x0 + 6 + glance ? 1 : 0), ey + 1, L.e); } // narrowed under the brows
+  for (const ex of [x0 + 4, x0 + 8]) {
+    if (s.hurt || chime) q(ex, ey, OUT, 2, 1);
+    else { q(ex, ey, L.e, 2, 1); q(ex + (ex < x0 + 6 ? 1 : 0), ey + 1, L.e); } // narrowed under the brows
   }
-  q(x0 + 4 + glance, 5, OUT, 2, 1); q(x0 + 5 + glance, 6, OUT); // the hands, set like brows
-  q(x0 + 8 + glance, 5, OUT, 2, 1); q(x0 + 8 + glance, 6, OUT);
+  q(x0 + 4, 5, OUT, 2, 1); q(x0 + 5, 6, OUT); // the hands, set like brows
+  q(x0 + 8, 5, OUT, 2, 1); q(x0 + 8, 6, OUT);
   // the near arm and its weight
   if (s.hurt) weight(17 + back, 4, L.a, L.d); else weight(17, 16 + stride, L.a, L.d);
+  // the chime: rings spreading off its hood, one and then two
+  if (chime) { q(x0 + 15, 3, L.a, 1, 4); q(x0 + 14, 2, L.a); q(x0 + 14, 7, L.a); }
+  if (s.idle === 2) { q(x0 + 17, 2, L.a, 1, 6); q(x0 + 16, 1, L.a); q(x0 + 16, 8, L.a); }
 }
 
 /** An oval in `ring`, filled inside with `fill` a pixel in. */
