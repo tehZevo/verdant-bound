@@ -541,8 +541,8 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Frog: { look: L(18, 12, '#5aa84a', '#3a7a2a', '#e8e0a0', '#101010', '#8ad07a'), plan: species('hopper', { mouth: true }, frog({})) },
   Otter: { look: L(22, 12, '#8a5a34', '#6a4024', '#e8d0b0', '#101010', '#6a4024'), plan: species('quad', { tail: true, snout: true }, otter) },
   // Hills (and the Mountain)
-  Goooat: { look: L(31, 20, '#e8e4dc', '#8a7a5a', '#ffffff', '#101010', '#b8a888'), plan: species('quad', { horns: true }, horned({})) },
-  Sheep: { look: L(32, 20, '#6e5e52', '#3e342c', '#f4f0e8', '#101010', '#d0ccc0'), plan: species('quad', {}, horned({ sheep: true })) },
+  Goooat: { look: L(31, 20, '#e8e4dc', '#8a7a5a', '#ffffff', '#101010', '#b8a888'), plan: species('quad', { horns: true }, horned({ idle: 'bleat' })) },
+  Sheep: { look: L(32, 20, '#6e5e52', '#3e342c', '#f4f0e8', '#101010', '#d0ccc0'), plan: species('quad', {}, horned({ sheep: true, idle: 'chew' })) },
   Reindeeeer: { look: L(31, 23, '#8a5a34', '#5a3a20', '#b8885a', '#101010', '#d8c8a0'), plan: species('quad', { horns: true, antlers: true }, horned({ antlers: true })) },
   Hawk: { look: L(18, 12, '#8a5a34', '#5a3a20', '#e8dcc8', '#101010', '#f0c040'), plan: birdPlan({ hook: true }) },
   // Cave
@@ -596,7 +596,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Horned Beetle': { look: L(18, 12, '#8a5a2a', '#4a2a10', '#e8b870', '#fff0a0', '#e8c040'), plan: bug({ spikes: true }) },
   'Brown Hare': { look: L(14, 12, '#a8784a', '#6a4a2a', '#e8d0b0', '#1a1010', '#f0b0a0'), plan: species('hopper', { ears: true }, rabbit) },
   'Poison Frog': { look: L(18, 12, '#3a6ae0', '#1a2a6a', '#f0e040', '#101010', '#f0e040'), plan: species('hopper', { mouth: true }, frog({ spots: true })) },
-  Raaaam: { look: L(34, 20, '#8a8478', '#4a4438', '#c8c0b0', '#101010', '#e8d8a0'), plan: species('quad', { horns: true }, horned({ wool: true })) },
+  Raaaam: { look: L(34, 20, '#8a8478', '#4a4438', '#c8c0b0', '#101010', '#e8d8a0'), plan: species('quad', { horns: true }, horned({ wool: true, idle: 'shake' })) },
   'Ember Crawler': { look: L(18, 12, '#8a2a1a', '#4a140a', '#ff8a3a', '#ffe070', '#ffb040'), plan: bug({ spikes: true, yawn: true }) },
   // Canopy Climb (#714): see-through slimes, bouncing
   'Canopy Slime': { look: L(13, 12, '#6ae08ab0', '#2e9a54c0', '#f0fff4', '#0a2010', '#3a8a2a'), plan: blob({ bounce: true, leaf: true, tumble: true }) },
