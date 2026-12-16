@@ -6,9 +6,12 @@ import { fillRect, newGrid, type Grid } from './grid';
    Bee's sting, a dart drawn facing right (turned along its flight when
    drawn); the Poison Frog's glob of spit, wobbling in two frames; and a
    puff of the Toadstool's spores, two frames, a cloud of them drawn
-   over its dome.
+   over its dome. The Giant Hawk's (#942): the wing beat's gust, two
+   frames of wind curling the way it flies with a loose feather; and its
+   cyclone, a funnel of wind whirling grit and feathers, four frames.
    Baked to PNG with the rest of the scenery (artsheets.ts: mobshot/sting,
-   mobshot/spit/<frame>, mobshot/spores/<frame>).
+   mobshot/spit/<frame>, mobshot/spores/<frame>, mobshot/gust/<frame>,
+   mobshot/cyclone/<frame>).
    ============================================================ */
 
 const STING = [
@@ -51,6 +54,75 @@ const SPORES = [[
 ]];
 const SPORES_PAL = { p: '#c8a8d8a0', P: '#e8d0f0c0', s: '#f8f0a0' };
 
+const GUST = [[
+  '....oo.......',
+  '.....oWo.....',
+  '......owWo...',
+  '..ooo..owWo..',
+  '...oWWo.owWo.',
+  '....owWo.oWo.',
+  'f....oWWooWWo',
+  'Ff..owWo.oWo.',
+  '.fFoWWo.owWo.',
+  '..ooo..owWo..',
+  '......owWo...',
+  '.....oWo.....',
+  '....oo.......',
+], [
+  '.....oo......',
+  '......oWo....',
+  '...o...owWo..',
+  '...oWo..owWo.',
+  '....owWo.oWo.',
+  '.....owWooWWo',
+  '.f....oWWoWWo',
+  'fF...owWooWWo',
+  '.Ff.owWo.oWo.',
+  '...oWo..owWo.',
+  '...o...owWo..',
+  '......oWo....',
+  '.....oo......',
+]];
+const GUST_PAL = { o: '#5a7a94', w: '#b8d4ec', W: '#f4faff', f: '#8a5a34', F: '#e8dcc8' };
+
+/** The cyclone's size (px): a funnel wide at the top, a wandering tip below. */
+export const CYCLONE_W = 30, CYCLONE_H = 44;
+const CYCLONE_FRAMES = 4;
+/** Its wind: the outline of each band, the bands themselves (bright, then
+ *  dimmer), the faint haze between them, and the grit and feathers it carries. */
+const WIND = { edge: '#4e6274d0', bright: '#f4f8fcf0', dim: '#c0d2e0d0', haze: '#b0c4d450' };
+const ROCK = '#6a4c30', FEATHER = '#8a5a34', QUILL = '#e8dcc8';
+
+/** One frame of the cyclone: streaks of wind wrapping round a funnel,
+ *  climbing a step each frame, its tip swaying, grit circling it. */
+function cycloneGrid(f: number): Grid {
+  const g = newGrid(CYCLONE_W, CYCLONE_H), turn = (f / CYCLONE_FRAMES) * Math.PI * 2;
+  const centre = (y: number): number => {
+    const t = y / (CYCLONE_H - 1);
+    return CYCLONE_W / 2 - 0.5 + Math.sin(t * 4 - turn) * 2.5 * t;
+  };
+  const halfW = (y: number): number => 13 - 6 * (y / (CYCLONE_H - 1)) + Math.sin(y * 0.9 + turn) * 0.8;
+  for (let y = 0; y < CYCLONE_H; y++) {
+    const cx = centre(y), hw = halfW(y);
+    const lo = Math.round(cx - hw), hi = Math.round(cx + hw);
+    for (let x = lo; x <= hi; x++) {
+      // streaks a few rows apart, tilted as they wrap round the front
+      const u = (x - cx) / hw, v = y + f + u * 2;
+      const k = ((Math.floor(v) % 4) + 4) % 4;
+      const col = k === 0 ? WIND.bright : k === 1 ? WIND.dim : WIND.haze;
+      fillRect(g, x, y, 1, 1, (x === lo || x === hi) && k < 2 ? WIND.edge : col);
+    }
+  }
+  // grit and feathers, each circling at its own height
+  [[8, ROCK], [20, FEATHER], [31, ROCK]].forEach(([y, col], k) => {
+    const yy = y as number, a = turn + k * 2.1;
+    const x = Math.round(centre(yy) + Math.cos(a) * (halfW(yy) + 1));
+    if (col === FEATHER) { fillRect(g, x - 1, yy, 2, 1, FEATHER); fillRect(g, x + 1, yy, 1, 1, QUILL); }
+    else fillRect(g, x, yy, 2, 2, col as string);
+  });
+  return g;
+}
+
 /** Rows of palette keys as pixels ('.' clear). */
 function paint(rows: string[], pal: Record<string, string>): Grid {
   const g = newGrid(Math.max(...rows.map((r) => r.length)), rows.length);
@@ -59,8 +131,11 @@ function paint(rows: string[], pal: Record<string, string>): Grid {
 }
 
 /** Frames of the spit's wobble and the spores' drift. */
-export const SPIT_FRAMES = SPIT.length, SPORE_FRAMES = SPORES.length;
+export const SPIT_FRAMES = SPIT.length, SPORE_FRAMES = SPORES.length, GUST_FRAMES = GUST.length;
+export { CYCLONE_FRAMES };
 
 export const stingGrid = (): Grid => paint(STING, STING_PAL);
 export const spitGrid = (f: number): Grid => paint(SPIT[f], SPIT_PAL);
 export const sporesGrid = (f: number): Grid => paint(SPORES[f], SPORES_PAL);
+export const gustGrid = (f: number): Grid => paint(GUST[f], GUST_PAL);
+export { cycloneGrid };

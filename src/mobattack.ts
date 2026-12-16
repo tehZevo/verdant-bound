@@ -21,9 +21,9 @@ import type { Mob, StatusKind } from './types';
      hitting along it either side; be in the air when it lands
    ============================================================ */
 
-/** A sting or a glob of spit in flight. */
+/** A sting, a glob of spit, or a boss's gust (boss.ts) in flight. */
 export interface MobShot {
-  kind: 'sting' | 'spit';
+  kind: 'sting' | 'spit' | 'gust';
   x: number; y: number; vx: number; vy: number;
   /** seconds it has left to fly */
   t: number;

@@ -1,5 +1,5 @@
 import { mobLook } from './event';
-import { P, TILE, WORLD } from './config';
+import { AREA_BOSS, MOB_BY_NAME, P, TILE, WORLD } from './config';
 import { clamp } from './util';
 import { chaseDir } from './chase';
 import { game, mobDmg, mobHp, player, spawnMob } from './state';
@@ -14,6 +14,7 @@ import { petBoostMult } from './pets';
 import { feedMsg } from './feed';
 import { bubbleUp, evasion, missChance, MISS_CAP } from './combat';
 import { sfx } from './audio';
+import { mobShots } from './mobattack';
 import { setEmote } from './emotes';
 import { SELF } from './chat';
 import type { Mob, MobType, Platform, Portal, Spawn } from './types';
@@ -28,6 +29,12 @@ import type { Mob, MobType, Platform, Portal, Spawn } from './types';
      the air (or far away) when it lands
    Harder bosses (Lv.SUMMON_LVL and up) also call in their area's enemies
    now and then; the hardest (Lv.ELITE_LVL and up) call in elites.
+   A boss with a signature fight (AREA_BOSS, BOSS_KITS) swaps the slam
+   for its own moves (#942), each one of: moving the boss, an area that
+   hurts you, or a projectile:
+   - cyclone: a whirlwind dropped where you stand; it forms for a moment,
+     then hurts whoever is in it (a plain hit, with knockback) for a few s
+   - wing beat: a gust shot level along the ground at you; jump it
    The floor's way up stays sealed until it's beaten.
    ============================================================ */
 
@@ -50,9 +57,31 @@ export const BOSS = {
   SUMMON_CD: 9, SUMMON_N: 6, SUMMON_MAX: 6,
   /** px between the summons standing on one side of the boss */
   SUMMON_GAP: 24,
+  /** beyond this (px) you're far enough away for a charge */
+  FAR: 90,
+  /** cyclone: half its width and its height (px), s it forms for (harmless,
+   *  the telegraph) then s it whirls, and its damage multiple */
+  CYCLONE_R: 10, CYCLONE_H: 44, CYCLONE_FORM: 0.6, CYCLONE_LIFE: 3, CYCLONE_DMG: 1,
+  /** wing beat: the gust's speed (px/s), how far it flies (px) and its damage multiple */
+  GUST_SPEED: 150, GUST_RANGE: 300, GUST_DMG: 1.2,
 } as const;
 
-export type BossAct = 'walk' | 'windCharge' | 'charge' | 'windSlam' | 'slam' | 'windSummon';
+/** A boss's attacks, besides summoning. */
+export type BossMove = 'charge' | 'slam' | 'cyclone' | 'wingbeat';
+/** Every boss's moves unless its enemy has its own kit here (#942). */
+const BASE_KIT: readonly BossMove[] = ['charge', 'slam'];
+/** Signature kits, by the boss's enemy's name. */
+export const BOSS_KITS: Record<string, readonly BossMove[]> = {
+  Hawk: ['charge', 'cyclone', 'wingbeat'],
+};
+export const bossKit = (m: Mob): readonly BossMove[] => BOSS_KITS[m.type.n] ?? BASE_KIT;
+
+/** The wind-up act that telegraphs each move. */
+const WIND_OF: Record<BossMove, BossAct> = {
+  charge: 'windCharge', slam: 'windSlam', cyclone: 'windCyclone', wingbeat: 'windWingbeat',
+};
+
+export type BossAct = 'walk' | 'windCharge' | 'charge' | 'windSlam' | 'slam' | 'windSummon' | 'windCyclone' | 'windWingbeat';
 export interface BossState {
   act: BossAct; t: number; cd: number; air: boolean;
   /** a summoner's countdown to its next summon (absent: it doesn't summon) */
@@ -62,6 +91,8 @@ export interface BossState {
   /** a slam down at a player below: the feet height it drops to (it
    *  passes through any platform above that on the way down) */
   dropTo?: number;
+  /** the move it made last, so it mixes them up */
+  last?: BossMove;
 }
 
 /** Shockwaves on the ground (drawn by render; they fade over QUAKE_T). */
@@ -69,9 +100,20 @@ export interface BossState {
 export const quakes: { x: number; y: number; t: number; r?: number }[] = [];
 export const QUAKE_T = 0.45;
 
-/** The enemy an area's boss is based on: its strongest walker (fliers if
- *  it has nothing else). */
+/** A boss's cyclone, standing on the ground at (x, y). */
+export interface Cyclone {
+  x: number; y: number;
+  /** s it has been up (harmless until BOSS.CYCLONE_FORM) */
+  age: number;
+  dmg: number; lvl: number;
+}
+export const cyclones: Cyclone[] = [];
+
+/** The enemy an area's boss is based on: the one AREA_BOSS names for it,
+ *  else its strongest walker (fliers if it has nothing else). */
 export function bossType(area: string): MobType {
+  const named = AREA_BOSS[area];
+  if (named) return MOB_BY_NAME[named];
   const pool = areaMobs(area);
   const walkers = pool.filter((m) => !m.fly);
   return (walkers.length ? walkers : pool).reduce((a, b) => (b.lvl > a.lvl ? b : a));
@@ -105,6 +147,7 @@ function bossStart(w: number): number {
  *  already beaten it). */
 export function spawnBoss(): void {
   quakes.length = 0;
+  cyclones.length = 0;
   if (game.floor.town || !isPathEnd(game.floor.place) || bossBeaten(areaOf(game.floor.place))) return;
   const type = bossType(areaOf(game.floor.place));
   const ground = game.floor.platforms[0];
@@ -277,12 +320,21 @@ export function bossMove(m: Mob, dt: number, lo: number, hi: number): void {
         // a summoner's turn to call for help (it winds up the same way)
         b.act = 'windSummon'; b.t = BOSS.WIND;
       } else if (b.cd <= 0) {
-        // far away: rush at you; close in: jump and slam
-        b.act = Math.abs(d) > 90 ? 'windCharge' : 'windSlam';
+        b.last = pickMove(m, Math.abs(d));
+        b.act = WIND_OF[b.last];
         b.t = BOSS.WIND;
       }
       break;
     }
+    case 'windCyclone':
+      m.vx *= 0.7;
+      if (b.t <= 0) { dropCyclone(m); rest(m); }
+      break;
+    case 'windWingbeat':
+      m.vx *= 0.7;
+      m.dir = Math.sign(d) || m.dir;
+      if (b.t <= 0) { wingBeat(m); rest(m); }
+      break;
     case 'windSummon':
       m.vx *= 0.7;
       if (b.t <= 0) { summon(m); b.summonCd = BOSS.SUMMON_CD; rest(m); }
@@ -332,6 +384,53 @@ export function bossMove(m: Mob, dt: number, lo: number, hi: number): void {
   }
 }
 
+/** Its next move from its kit: a charge only when you're far away, a slam
+ *  only when you're close; any other move from anywhere. Not the same move
+ *  twice running when it has another to hand. */
+function pickMove(m: Mob, dist: number): BossMove {
+  const fits = bossKit(m).filter((k) => (k === 'charge' ? dist > BOSS.FAR : k === 'slam' ? dist <= BOSS.FAR : true));
+  const fresh = fits.filter((k) => k !== m.boss!.last);
+  const pool = fresh.length ? fresh : fits.length ? fits : bossKit(m);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/** A cyclone where you stand: at your feet on the ground, or on the ground
+ *  under you when you're in the air. */
+function dropCyclone(m: Mob): void {
+  const feet = player.y + player.h;
+  const under = groundTopAt(game.floor.platforms.filter((p) => p.ground), player.x)?.y ?? game.floor.platforms[0].y;
+  const y = player.onGround ? feet : under;
+  cyclones.push({ x: player.x, y, age: 0, dmg: Math.round(m.dmg * BOSS.CYCLONE_DMG), lvl: m.level });
+  sfx.hit({ x: player.x, y });
+}
+
+/** A wing beat: a gust shot level along the ground your way, at shin height
+ *  so a jump clears it. */
+function wingBeat(m: Mob): void {
+  const x = m.x + m.dir * m.w / 2, y = m.y + m.h - 8;
+  mobShots.push({
+    kind: 'gust', x, y, vx: m.dir * BOSS.GUST_SPEED, vy: 0, t: BOSS.GUST_RANGE / BOSS.GUST_SPEED,
+    dmg: Math.round(m.dmg * BOSS.GUST_DMG), lvl: m.level, hit: 0,
+  });
+}
+
+/** Is any of your body inside the cyclone's column? */
+export function inCyclone(c: Cyclone): boolean {
+  return Math.abs(player.x - c.x) < BOSS.CYCLONE_R + player.w / 2
+    && player.y < c.y && player.y + player.h > c.y - BOSS.CYCLONE_H;
+}
+
+/** Whirl the cyclones: once formed, one you're in hits you (a plain hit,
+ *  knocking you out of it); each blows out after its life. */
+export function updateCyclones(dt: number): void {
+  for (let i = cyclones.length - 1; i >= 0; i--) {
+    const c = cyclones[i];
+    c.age += dt;
+    if (c.age >= BOSS.CYCLONE_FORM + BOSS.CYCLONE_LIFE) { cyclones.splice(i, 1); continue; }
+    if (c.age >= BOSS.CYCLONE_FORM && inCyclone(c)) hurtPlayer(c.dmg, c.x, c.lvl);
+  }
+}
+
 function rest(m: Mob): void {
   const b = m.boss!;
   b.act = 'walk'; b.cd = BOSS.CD; m.vx = 0; b.dropTo = undefined;
@@ -339,7 +438,7 @@ function rest(m: Mob): void {
 
 
 /** True while the boss is winding up (it flashes and shakes). */
-export const windingUp = (m: Mob): boolean => m.boss?.act === 'windCharge' || m.boss?.act === 'windSlam' || m.boss?.act === 'windSummon';
+export const windingUp = (m: Mob): boolean => !!m.boss?.act.startsWith('wind');
 
 /** Fade the shockwaves. */
 export function updateQuakes(dt: number): void {
@@ -350,6 +449,7 @@ export function updateQuakes(dt: number): void {
  *  the area remembered as beaten so the boss stays down. */
 export function bossDown(m: Mob, drop: (m: Mob) => void): void {
   const area = areaOf(game.floor.place);
+  cyclones.length = 0; // its cyclones blow out with it
   if (!bossBeaten(area)) game.bossesBeaten.push(area);
   // the piles leave from the boss itself and the kill's slot batch spreads
   // them evenly about it, like every other kill's drops (#1525): a fan of

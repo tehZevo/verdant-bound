@@ -3,13 +3,13 @@ import type { FxAnim } from './fxlight';
 import { FX_DUR, P } from './config';
 import { ctx } from './canvas';
 import { clamp } from './util';
-import { BOSS, QUAKE_T } from './boss';
+import { BOSS, QUAKE_T, type Cyclone } from './boss';
 import { outlinedText } from './font';
 import { bubbleable, bubbleText, dmgLabel, DMG_H } from './dmgfont';
 import { gridCanvas } from './grid';
 import { art } from './artsheets';
 import { game } from './state';
-import { SPIT_FRAMES, SPORE_FRAMES } from './mobshotart';
+import { CYCLONE_FRAMES, GUST_FRAMES, SPIT_FRAMES, SPORE_FRAMES } from './mobshotart';
 import type { MobShot, SporeCloud } from './mobattack';
 import type { DmgNum, Fx, Shot } from './types';
 
@@ -25,10 +25,17 @@ export function drawQuake(q: { x: number; y: number; t: number; r?: number }): v
   }
 }
 
-/** An enemy's sting or spit in flight (#889): the sting turned along its
- *  flight, the spit wobbling, facing the way it flies. */
+/** An enemy's shot's frame now: the sting's one, the spit's wobble, the gust's flutter. */
+function shotImg(s: MobShot): HTMLCanvasElement {
+  if (s.kind === 'sting') return art('mobshot/sting');
+  if (s.kind === 'gust') return art(`mobshot/gust/${Math.floor(game.time * 10) % GUST_FRAMES}`);
+  return art(`mobshot/spit/${Math.floor(game.time * 8) % SPIT_FRAMES}`);
+}
+
+/** An enemy's sting, spit or gust in flight (#889, #942): the sting turned
+ *  along its flight, the others facing the way they fly. */
 export function drawMobShot(s: MobShot): void {
-  const img = s.kind === 'sting' ? art('mobshot/sting') : art(`mobshot/spit/${Math.floor(game.time * 8) % SPIT_FRAMES}`);
+  const img = shotImg(s);
   ctx.save();
   ctx.translate(Math.round(s.x), Math.round(s.y));
   if (s.kind === 'sting') ctx.rotate(Math.atan2(s.vy, s.vx));
@@ -53,6 +60,25 @@ export function drawSporeCloud(c: SporeCloud): void {
     const x = c.x + Math.cos(a) * c.r * k, y = c.y - Math.sin(a) * c.r * k - img.height / 2 + bob;
     ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2));
   });
+  ctx.restore();
+}
+
+/** How long a cyclone takes to blow out (s), at the end of its life. */
+const CYCLONE_OUT = 0.4;
+
+/** A boss's cyclone (#942): forming, it's a faint whirl rising from the
+ *  ground (the telegraph: no harm yet); formed, the full funnel, whirling,
+ *  till it blows out. */
+export function drawCyclone(c: Cyclone): void {
+  const img = art(`mobshot/cyclone/${Math.floor(game.time * 12) % CYCLONE_FRAMES}`);
+  const forming = c.age < BOSS.CYCLONE_FORM;
+  const left = BOSS.CYCLONE_FORM + BOSS.CYCLONE_LIFE - c.age;
+  // forming, it grows up out of the ground, flickering faint
+  const shown = forming ? Math.max(2, Math.round(img.height * (0.25 + 0.75 * c.age / BOSS.CYCLONE_FORM))) : img.height;
+  ctx.save();
+  ctx.globalAlpha = forming ? (Math.floor(game.time * 16) % 2 ? 0.25 : 0.45) : clamp(left / CYCLONE_OUT, 0, 1);
+  ctx.drawImage(img, 0, img.height - shown, img.width, shown,
+    Math.round(c.x - img.width / 2), Math.round(c.y - shown), img.width, shown);
   ctx.restore();
 }
 
