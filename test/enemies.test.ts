@@ -198,7 +198,7 @@ describe('enemy types', () => {
   it('every enemy is fielded by an area, or is shelved', () => {
     const fielded = new Set(Object.values(AREA_MOBS).flat());
     const orphaned = MOB_TYPES.filter((m) => !fielded.has(m.n)).map((m) => m.n);
-    expect(orphaned).toEqual(['Hawk', 'Gull', 'Cool Gull', 'Storm Gull', 'Marionette', 'Jointed Puppet']); // shelved, #1647, #1490 and #1536
+    expect(orphaned).toEqual(['Hawk', 'Gull', 'Cool Gull', 'Storm Gull', 'Clockwork Golem', 'Marionette', 'Jointed Puppet']); // shelved, #1647, #1490 and #1536; boss-only, #1481
   });
 
   it('every floor, the border ones too, fields only its own area\'s mobs', () => {
@@ -410,12 +410,12 @@ describe('the roster (every enemy stands on its own, with no variants)', () => {
 
   it('every enemy is named by an area, or is shelved', () => {
     // membership lives on the area now (#1490): every AREA_MOBS name resolves,
-    // and the only enemies no area names are the shelved gulls, the Hawk and the puppets (#1536)
+    // and the only enemies no area names are the shelved gulls, the puppets (#1536) and the boss-only Hawk and Clockwork Golem (#1481)
     for (const names of Object.values(AREA_MOBS))
       for (const n of names) expect(MOB_TYPES.some((m) => m.n === n), n).toBe(true);
     const fielded = new Set(Object.values(AREA_MOBS).flat());
     expect(MOB_TYPES.filter((m) => !fielded.has(m.n)).map((m) => m.n))
-      .toEqual(['Hawk', 'Gull', 'Cool Gull', 'Storm Gull', 'Marionette', 'Jointed Puppet']);
+      .toEqual(['Hawk', 'Gull', 'Cool Gull', 'Storm Gull', 'Clockwork Golem', 'Marionette', 'Jointed Puppet']);
   });
 
   it('an area fields at most AREA_MOB_CAP of the enemies that live there', () => {

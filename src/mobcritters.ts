@@ -732,14 +732,18 @@ export function bird(q: MobPaint, s: Pose, L: Look, f: Feats): void {
  *  arms swinging against them; idle it glances back, blinks, then settles a
  *  pixel, unless it has its own: admire (it lifts its fist to its face, turns
  *  it over to look at its knuckles, then lowers it with a blink) or doze (its
- *  head nods lower, eye shut, then it jolts awake, eye wide). Features:
- *  crystal (crystals jutting from its shoulders and back).
+ *  head nods lower, eye shut, then it jolts awake, eye wide) or clockwork
+ *  (it stands and ticks over: the key in its back turns a quarter each
+ *  beat, the gear in its chest ticks round with it, and its eye dims for a
+ *  beat). Features: crystal (crystals jutting from its shoulders and back),
+ *  clockwork (#1481: plated, a riveted seam across its chest and a gear set
+ *  in it, a wind-up key in its back that turns as it walks; no cracks).
  *  Hurt: arms flung up, head knocked back, eye shut. */
 export function golem(q: MobPaint, s: Pose, L: Look, f: Feats): void {
   // its slam (#889): both fists raised high, then brought down on the ground
   // as it sinks into the blow, then it straightens
   const { w, h } = L, stride = s.walk >= 0 ? [0, 1, 0, -1][s.walk] : 0;
-  const own = f.admire || f.doze, lift = f.admire && s.idle >= 0 && s.idle < 3; // its fist raised to its face
+  const own = f.admire || f.doze || f.clockwork, lift = f.admire && s.idle >= 0 && s.idle < 3; // its fist raised to its face
   const sink = (s.idle === 3 && !own) || s.atk === 2 ? 1 : s.atk === 1 ? 2 : 0, glance = s.idle === 1 && !own ? -1 : lift ? 1 : 0, back = s.hurt || s.atk === 0 ? -1 : 0;
   const legY = h - 6, ty = 6 + sink, cx = Math.floor(w / 2);
   // the legs: short and thick, stomping (the stepping one a pixel up)
@@ -750,19 +754,24 @@ export function golem(q: MobPaint, s: Pose, L: Look, f: Feats): void {
   if (s.hurt) q(1, 3, L.d, 4, 8);
   else if (s.atk === 0) q(2, 0, L.d, 4, 10);
   else q(1, 8 + sink + swing, L.d, 4, 9);
+  // a clockwork golem's key, standing up from its back behind the head
+  const tick = s.idle >= 0 ? s.idle : s.walk >= 0 ? s.walk : 0;
+  if (f.clockwork) clockKey(q, 8, ty, L, tick);
   // the torso: a boulder, lit from the top left, shade along its bottom
   ell(q, 3, ty, w - 6, h - 11, L.c);
   q(6, ty + 2, L.l, 4, 1); q(5, ty + 3, L.l, 2, 2);
   q(7, h - 7, L.d, w - 14, 1);
-  // cracks in the stone
-  q(cx + 3, ty + 5, L.d, 1, 2); q(cx + 4, ty + 7, L.d, 1, 1); q(8, ty + 8, L.d, 2, 1);
+  if (f.clockwork) clockChest(q, cx, ty, w, L, tick);
+  else { // cracks in the stone
+    q(cx + 3, ty + 5, L.d, 1, 2); q(cx + 4, ty + 7, L.d, 1, 1); q(8, ty + 8, L.d, 2, 1);
+  }
   // the head, sunk between the shoulders, a single glowing eye
   const nod = f.doze && s.idle >= 0 ? [0, 1, 2, 0][s.idle] : 0; // the head nodding off
   const hy = 2 + sink + nod + (s.hurt ? 1 : 0), hx = cx - 2 + back;
   q(hx, hy, L.c, 6, 5); q(hx + 1, hy, L.l, 2, 1); q(hx, hy + 4, L.d, 6, 1); // its brow lit, its jaw in shade
   if (s.hurt) q(hx + 3, hy + 2, L.d, 2, 1);
   else if (f.doze && s.idle === 3) q(hx + 3, hy + 1, L.e, 2, 2); // jolted awake, its eye wide
-  else if (f.doze ? s.idle === 1 || s.idle === 2 : f.admire ? s.idle === 3 : s.idle === 2) q(hx + 3 + glance, hy + 2, L.d, 2, 1);
+  else if (f.doze ? s.idle === 1 || s.idle === 2 : f.admire ? s.idle === 3 : s.idle === 2) q(hx + 3 + glance, hy + 2, L.d, 2, 1); // a clockwork golem's eye dims here too
   else q(hx + 3 + glance, hy + 2, L.e, 2, 1);
   // the front arm and its great fist, hanging near the ground (flung up when hurt)
   if (s.hurt) { q(w - 6, 2, L.d, 4, 9); q(w - 6, 1, L.c, 4, 2); }
@@ -775,6 +784,35 @@ export function golem(q: MobPaint, s: Pose, L: Look, f: Feats): void {
     q(w - 9, ty - 1, L.a, 2, 3); q(w - 8, ty - 2, L.a, 1, 1);
     q(4, ty + 6, L.a, 1, 2);
   }
+}
+
+/** The bow of a wind-up key seen turning, a quarter turn a beat: face on,
+ *  half turned, edge on, half turned. */
+const KEY_BOW = [5, 3, 1, 3];
+
+/** A clockwork golem's wind-up key (#1481), its shaft standing up from the
+ *  top of the torso at column x, its bow turning with `tick`. */
+function clockKey(q: MobPaint, x: number, ty: number, L: Look, tick: number): void {
+  const bw = KEY_BOW[tick % KEY_BOW.length];
+  q(x, ty - 3, L.d, 1, 3); // the shaft
+  q(x - Math.floor(bw / 2), ty - 6, L.a, bw, 3); // the bow
+  if (bw >= 3) q(x, ty - 5, L.d); // the hole through it, seen face on
+}
+
+/** A gear, 5px across, in two positions an eighth of a turn apart. */
+const GEAR = [
+  ['a...a', '.aaa.', '.aDa.', '.aaa.', 'a...a'],
+  ['..a..', '.aaa.', 'aaDaa', '.aaa.', '..a..'],
+];
+
+/** A clockwork golem's chest (#1481): a riveted seam across its plates
+ *  and a gear set below it, ticking round with `tick`. */
+function clockChest(q: MobPaint, cx: number, ty: number, w: number, L: Look, tick: number): void {
+  q(5, ty + 3, L.d, w - 10, 1); // the seam
+  for (const x of [7, cx, w - 8]) q(x, ty + 3, L.l); // its rivets
+  GEAR[tick % 2].forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== '.') q(cx - 3 + x, ty + 5 + y, ch === 'D' ? L.d : L.a);
+  }));
 }
 
 /* ---------------- the grandfather clock (#1787) ---------------- */

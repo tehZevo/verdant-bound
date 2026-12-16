@@ -18,7 +18,7 @@ import { panelGrid } from './hudart';
 import { miscGrid } from './miscart';
 import { chestGrid } from './chestart';
 import { petBowlGrid, petFoodGrid } from './petfoodart';
-import { CYCLONE_FRAMES, cycloneGrid, GUST_FRAMES, gustGrid, SPIT_FRAMES, SPORE_FRAMES, spitGrid, sporesGrid, stingGrid } from './mobshotart';
+import { CYCLONE_FRAMES, cycloneGrid, GEAR_FRAMES, cogShotGrid, GUST_FRAMES, gustGrid, SPIT_FRAMES, SPORE_FRAMES, spitGrid, sporesGrid, stingGrid } from './mobshotart';
 import { giftGrid } from './giftart';
 import { TROPHIES, trophyGrid } from './trophyart';
 import { GEAR_ART, gearGrid } from './gearart';
@@ -55,6 +55,7 @@ import type { DecorKind } from './types';
      mobshot/spores/<frame>   a puff of the Toadstool's spore cloud
      mobshot/gust/<frame>     the Giant Hawk's wing beat (#942)
      mobshot/cyclone/<frame>  the Giant Hawk's cyclone
+     mobshot/gear/<frame>     the Giant Clockwork Golem's gear shot (#1481)
      misc/gift                Santa's jolly gift box (giftart.ts)
      misc/petbowl             the food bowl at the pet keeper's stall
      trophy/<name>            each mob drop's own icon (trophyart.ts)
@@ -102,6 +103,7 @@ export const ART_GEN: Record<string, () => Grid> = {
   ...Object.fromEntries(Array.from({ length: SPORE_FRAMES }, (_, f) => [`mobshot/spores/${f}`, () => sporesGrid(f)])),
   ...Object.fromEntries(Array.from({ length: GUST_FRAMES }, (_, f) => [`mobshot/gust/${f}`, () => gustGrid(f)])),
   ...Object.fromEntries(Array.from({ length: CYCLONE_FRAMES }, (_, f) => [`mobshot/cyclone/${f}`, () => cycloneGrid(f)])),
+  ...Object.fromEntries(Array.from({ length: GEAR_FRAMES }, (_, f) => [`mobshot/gear/${f}`, () => cogShotGrid(f)])),
   'misc/gift': giftGrid,
   'misc/petbowl': petBowlGrid,
   ...Object.fromEntries(Object.keys(TROPHIES).map((n) => [`trophy/${n}`, () => trophyGrid(n)])),

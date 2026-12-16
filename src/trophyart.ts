@@ -619,6 +619,18 @@ const COG = [
   '..odoodo..',
   '...o..o...',
 ];
+const MAINSPRING = [ // a clock's mainspring, coiled round its gold arbor (#1481)
+  '.oooooooo.',
+  'ollllllllo',
+  'ooooooooco',
+  'ocllllloco',
+  'ocoooococo',
+  'ococyococo',
+  'ococcccoco',
+  'ocooooooco',
+  'oddddddddo',
+  '.oooooooo.',
+];
 const KEY = [ // a wind-up key
   '.oooo.....',
   'olllco....',
@@ -708,6 +720,7 @@ export const TROPHIES: Record<string, Trophy> = {
   'Clockwork Cog': { col: '#a83a3a', rows: COG },
   'Windup Key': { col: '#a8803a', rows: KEY },
   'Brass Cog': { col: '#c8a040', rows: COG },
+  'Mainspring': { col: '#5a6070', rows: MAINSPRING },
   'Tin Gear': { col: '#a8a8b8', rows: COG },
   'Plush Stuffing': { col: '#f0e8d8', rows: FUR },
   'Toy Brick': { col: '#e0402e', rows: BRICK },

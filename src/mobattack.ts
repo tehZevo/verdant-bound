@@ -3,6 +3,7 @@ import { player } from './state';
 import { hurtPlayer, QUAKE_T, quakes } from './boss';
 import { applyStatus, INFLICT, maybeInflict, mobDotHit, mobStatus } from './status';
 import { sfx } from './audio';
+import { clamp } from './util';
 import type { Mob, StatusKind } from './types';
 
 /* ============================================================
@@ -21,15 +22,17 @@ import type { Mob, StatusKind } from './types';
      hitting along it either side; be in the air when it lands
    ============================================================ */
 
-/** A sting, a glob of spit, or a boss's gust (boss.ts) in flight. */
+/** A sting, a glob of spit, or a boss's gust or gear (boss.ts) in flight. */
 export interface MobShot {
-  kind: 'sting' | 'spit' | 'gust';
+  kind: 'sting' | 'spit' | 'gust' | 'gear';
   x: number; y: number; vx: number; vy: number;
   /** seconds it has left to fly */
   t: number;
   dmg: number;
   /** its shooter's level (for the miss roll), its status and that status's tick */
   lvl: number; status?: StatusKind; hit: number;
+  /** its radius (px), for a shot big enough that its size counts (a gear); else a point */
+  r?: number;
 }
 
 /** A Toadstool's spore cloud: a dome of radius `r` over (x, y), its ground. */
@@ -158,9 +161,13 @@ function shoot(m: Mob, d: MobAttackDef): void {
   mobShots.push({ kind, x, y, vx, vy, t: (d.reach * SHOT_RANGE) / speed, dmg: hitOf(m, d), lvl: m.level, status: mobStatus(m.type), hit: mobDotHit(m) });
 }
 
-/** Is (x, y) inside your body? */
-const inPlayer = (x: number, y: number): boolean =>
-  Math.abs(x - player.x) < player.w / 2 + 1 && y > player.y && y < feet(player);
+/** Does a shot at (x, y) touch your body: a point inside it, or a round
+ *  shot of radius r (a gear) reaching it? */
+function inPlayer(x: number, y: number, r?: number): boolean {
+  if (!r) return Math.abs(x - player.x) < player.w / 2 + 1 && y > player.y && y < feet(player);
+  const nx = clamp(x, player.x - player.w / 2, player.x + player.w / 2), ny = clamp(y, player.y, feet(player));
+  return Math.hypot(x - nx, y - ny) < r;
+}
 
 /** Fly the shots (one that reaches you hits and is gone) and let the clouds
  *  linger, dosing you with poison while you stand in one. */
@@ -168,7 +175,7 @@ export function updateMobAttacks(dt: number): void {
   for (let i = mobShots.length - 1; i >= 0; i--) {
     const s = mobShots[i];
     s.x += s.vx * dt; s.y += s.vy * dt; s.t -= dt;
-    if (inPlayer(s.x, s.y)) {
+    if (inPlayer(s.x, s.y, s.r)) {
       mobShots.splice(i, 1);
       if (hurtPlayer(s.dmg, s.x, s.lvl)) maybeInflict(player, INFLICT.mob, s.status, { hit: s.hit });
     } else if (s.t <= 0) mobShots.splice(i, 1);

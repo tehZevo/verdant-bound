@@ -15,7 +15,7 @@ import { drawBackground, drawPortal, drawPortalLabel, tileset } from './drawworl
 import { dev } from './dev';
 import { drawBoxes } from './hitboxes';
 import { drawCorpse, drawDummyDps, drawFriends, drawGhosts, drawMob, drawMobBar, drawPlayer, drawPlayerDeath } from './drawentities';
-import { drawCyclone, drawDmg, drawFx, drawMobShot, drawQuake, drawShot, drawSporeCloud, UNDER_FX } from './drawfx';
+import { drawCyclone, drawDmg, drawFx, drawGearWind, drawMobShot, drawQuake, drawShot, drawSporeCloud, UNDER_FX } from './drawfx';
 
 export function resize(): void {
   applySmoothing(settings.smoothing); // sizes the canvas to the level (see canvas.ts)
@@ -55,6 +55,7 @@ export function render(): void {
   cyclones.forEach(drawCyclone);
   sporeClouds.forEach(drawSporeCloud);
   mobShots.forEach(drawMobShot);
+  game.mobs.forEach(drawGearWind);
   game.shots.forEach(drawShot);
   drawGhosts();
   ctx.save();

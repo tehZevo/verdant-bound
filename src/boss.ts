@@ -35,6 +35,8 @@ import type { Mob, MobType, Platform, Portal, Spawn } from './types';
    - cyclone: a whirlwind dropped where you stand; it forms for a moment,
      then hurts whoever is in it (a plain hit, with knockback) for a few s
    - wing beat: a gust shot level along the ground at you; jump it
+   - gear shot (#1481): a heavy gear rolled slowly along the ground at you,
+     after a long wind-up that shows it spinning up; jump it
    The floor's way up stays sealed until it's beaten.
    ============================================================ */
 
@@ -64,24 +66,31 @@ export const BOSS = {
   CYCLONE_R: 10, CYCLONE_H: 44, CYCLONE_FORM: 0.6, CYCLONE_LIFE: 3, CYCLONE_DMG: 1,
   /** wing beat: the gust's speed (px/s), how far it flies (px) and its damage multiple */
   GUST_SPEED: 150, GUST_RANGE: 300, GUST_DMG: 1.2,
+  /** gear shot: its longer wind-up (s, the big telegraph), the gear's radius
+   *  (px; a hair inside its teeth, so a jump over it clears), its speed
+   *  (px/s), how far it rolls (px) and its damage multiple */
+  GEAR_WIND: 1.4, GEAR_R: 7, GEAR_SPEED: 90, GEAR_RANGE: 320, GEAR_DMG: 1.5,
 } as const;
 
 /** A boss's attacks, besides summoning. */
-export type BossMove = 'charge' | 'slam' | 'cyclone' | 'wingbeat';
+export type BossMove = 'charge' | 'slam' | 'cyclone' | 'wingbeat' | 'gearshot';
 /** Every boss's moves unless its enemy has its own kit here (#942). */
 const BASE_KIT: readonly BossMove[] = ['charge', 'slam'];
 /** Signature kits, by the boss's enemy's name. */
 export const BOSS_KITS: Record<string, readonly BossMove[]> = {
   Hawk: ['charge', 'cyclone', 'wingbeat'],
+  'Clockwork Golem': ['charge', 'slam', 'gearshot'], // #1481
 };
 export const bossKit = (m: Mob): readonly BossMove[] => BOSS_KITS[m.type.n] ?? BASE_KIT;
 
 /** The wind-up act that telegraphs each move. */
 const WIND_OF: Record<BossMove, BossAct> = {
-  charge: 'windCharge', slam: 'windSlam', cyclone: 'windCyclone', wingbeat: 'windWingbeat',
+  charge: 'windCharge', slam: 'windSlam', cyclone: 'windCyclone', wingbeat: 'windWingbeat', gearshot: 'windGearshot',
 };
+/** How long it winds up a move: the gear shot's is longer, its big telegraph. */
+const windTime = (move: BossMove): number => (move === 'gearshot' ? BOSS.GEAR_WIND : BOSS.WIND);
 
-export type BossAct = 'walk' | 'windCharge' | 'charge' | 'windSlam' | 'slam' | 'windSummon' | 'windCyclone' | 'windWingbeat';
+export type BossAct = 'walk' | 'windCharge' | 'charge' | 'windSlam' | 'slam' | 'windSummon' | 'windCyclone' | 'windWingbeat' | 'windGearshot';
 export interface BossState {
   act: BossAct; t: number; cd: number; air: boolean;
   /** a summoner's countdown to its next summon (absent: it doesn't summon) */
@@ -322,7 +331,7 @@ export function bossMove(m: Mob, dt: number, lo: number, hi: number): void {
       } else if (b.cd <= 0) {
         b.last = pickMove(m, Math.abs(d));
         b.act = WIND_OF[b.last];
-        b.t = BOSS.WIND;
+        b.t = windTime(b.last);
       }
       break;
     }
@@ -334,6 +343,11 @@ export function bossMove(m: Mob, dt: number, lo: number, hi: number): void {
       m.vx *= 0.7;
       m.dir = Math.sign(d) || m.dir;
       if (b.t <= 0) { wingBeat(m); rest(m); }
+      break;
+    case 'windGearshot':
+      m.vx *= 0.7;
+      m.dir = Math.sign(d) || m.dir;
+      if (b.t <= 0) { gearShot(m); rest(m); }
       break;
     case 'windSummon':
       m.vx *= 0.7;
@@ -412,6 +426,22 @@ function wingBeat(m: Mob): void {
     kind: 'gust', x, y, vx: m.dir * BOSS.GUST_SPEED, vy: 0, t: BOSS.GUST_RANGE / BOSS.GUST_SPEED,
     dmg: Math.round(m.dmg * BOSS.GUST_DMG), lvl: m.level, hit: 0,
   });
+}
+
+/** Where a gear shot leaves from: rolling on the ground just ahead of the boss. */
+export function gearSpot(m: Mob): { x: number; y: number } {
+  return { x: m.x + m.dir * (m.w / 2 + BOSS.GEAR_R), y: m.y + m.h - BOSS.GEAR_R };
+}
+
+/** A gear shot: a heavy gear rolled slowly along the ground your way, low
+ *  enough that a jump clears it. */
+function gearShot(m: Mob): void {
+  const { x, y } = gearSpot(m);
+  mobShots.push({
+    kind: 'gear', x, y, vx: m.dir * BOSS.GEAR_SPEED, vy: 0, t: BOSS.GEAR_RANGE / BOSS.GEAR_SPEED,
+    dmg: Math.round(m.dmg * BOSS.GEAR_DMG), lvl: m.level, hit: 0, r: BOSS.GEAR_R,
+  });
+  sfx.hit({ x, y });
 }
 
 /** Is any of your body inside the cyclone's column? */

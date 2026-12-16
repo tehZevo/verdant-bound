@@ -3,15 +3,15 @@ import type { FxAnim } from './fxlight';
 import { FX_DUR, P } from './config';
 import { ctx } from './canvas';
 import { clamp } from './util';
-import { BOSS, QUAKE_T, type Cyclone } from './boss';
+import { BOSS, gearSpot, QUAKE_T, type Cyclone } from './boss';
 import { outlinedText } from './font';
 import { bubbleable, bubbleText, dmgLabel, DMG_H } from './dmgfont';
 import { gridCanvas } from './grid';
 import { art } from './artsheets';
 import { game } from './state';
-import { CYCLONE_FRAMES, GUST_FRAMES, SPIT_FRAMES, SPORE_FRAMES } from './mobshotart';
+import { CYCLONE_FRAMES, GEAR_FRAMES, GUST_FRAMES, SPIT_FRAMES, SPORE_FRAMES } from './mobshotart';
 import type { MobShot, SporeCloud } from './mobattack';
-import type { DmgNum, Fx, Shot } from './types';
+import type { DmgNum, Fx, Mob, Shot } from './types';
 
 /* Effects over the action: arrows, skill effects, damage numbers, boss quakes. */
 
@@ -25,9 +25,13 @@ export function drawQuake(q: { x: number; y: number; t: number; r?: number }): v
   }
 }
 
-/** An enemy's shot's frame now: the sting's one, the spit's wobble, the gust's flutter. */
+/** The gear shot's frame, `turns` frames into its spin. */
+const gearImg = (turns: number): HTMLCanvasElement => art(`mobshot/gear/${Math.floor(turns) % GEAR_FRAMES}`);
+
+/** An enemy's shot's frame now: the sting's one, the spit's wobble, the gust's flutter, the gear's turn. */
 function shotImg(s: MobShot): HTMLCanvasElement {
   if (s.kind === 'sting') return art('mobshot/sting');
+  if (s.kind === 'gear') return gearImg(game.time * 16);
   if (s.kind === 'gust') return art(`mobshot/gust/${Math.floor(game.time * 10) % GUST_FRAMES}`);
   return art(`mobshot/spit/${Math.floor(game.time * 8) % SPIT_FRAMES}`);
 }
@@ -40,6 +44,22 @@ export function drawMobShot(s: MobShot): void {
   ctx.translate(Math.round(s.x), Math.round(s.y));
   if (s.kind === 'sting') ctx.rotate(Math.atan2(s.vy, s.vx));
   else if (s.vx < 0) ctx.scale(-1, 1);
+  ctx.drawImage(img, -Math.round(img.width / 2), -Math.round(img.height / 2));
+  ctx.restore();
+}
+
+/** The gear shot's telegraph (#1481): while the boss winds it up, the gear
+ *  shows where it will leave from, flickering in and spinning faster and
+ *  faster till it rolls. */
+export function drawGearWind(m: Mob): void {
+  if (m.boss?.act !== 'windGearshot') return;
+  const u = clamp(1 - m.boss.t / BOSS.GEAR_WIND, 0, 1);
+  const img = gearImg(game.time * (4 + 16 * u));
+  const { x, y } = gearSpot(m);
+  ctx.save();
+  ctx.globalAlpha = (0.35 + 0.65 * u) * (Math.floor(game.time * 16) % 2 ? 0.8 : 1);
+  ctx.translate(Math.round(x), Math.round(y));
+  if (m.dir < 0) ctx.scale(-1, 1);
   ctx.drawImage(img, -Math.round(img.width / 2), -Math.round(img.height / 2));
   ctx.restore();
 }

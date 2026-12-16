@@ -652,6 +652,8 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Quartz Golem': { look: L(26, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: golemPlan({ crystal: true, doze: true }) },
   'Ruin Sentinel': { look: L(17, 24, '#8a7a4a', '#5a4a2a', '#c8b070', '#ff6a5a', '#7af0e0'), plan: biped({ helm: true, arms: true, dust: true }) },
   'Blue Jelly': { look: L(12, 12, '#70a8f0', '#3a6ac0', '#e0f0ff', '#1a2a5a', '#c8e0ff'), plan: blob({ tentacles: true }) },
+  // the Clockwork Spire's boss (#1481): a steel golem with brass fittings and a furnace eye
+  'Clockwork Golem': { look: L(26, 24, '#5a6070', '#2e3240', '#8a94a8', '#ff8a2a', '#d8b050'), plan: golemPlan({ clockwork: true }) },
   'Windup Captain': { look: L(17, 24, '#3a5aa8', '#1a2a6a', '#6a8ae8', '#101010', '#f0d060'), plan: biped({ helm: true, key: true, arms: true, rundown: true }) },
   'Ghost Fox': { look: L(22, 12, '#d8e4f0', '#8a9ab8', '#ffffff', '#5ac8ff', '#a8d8ff'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({ idle: 'sniff' })) },
   'Dark Reflection': { look: L(16, 24, '#2a3a5a', '#141a2e', '#4a5a8a', '#ff4a5a', '#8a9ac8'), plan: biped({ hair: true, arms: true, tap: true }) },
