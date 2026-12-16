@@ -220,13 +220,16 @@ interface HornBeat { dip: number; dx: number; jaw: number; shut: boolean; flick:
 const hb = (dip: number, dx: number, jaw: number, shut: boolean, flick: number): HornBeat => ({ dip, dx, jaw, shut, flick });
 /** The goats' idles, four beats each: graze (head down to the grass, a blink,
  *  a tail flick), bleat (head up, mouth wide, eyes shut, the beard dropping),
- *  chew (a nibble at the grass, then chewing with a blink) and shake (the head
- *  shaken side to side, eyes shut). */
+ *  chew (a nibble at the grass, then chewing with a blink), shake (the head
+ *  shaken side to side, eyes shut) and noble (antlers lifted high, standing
+ *  tall, a tail flick and a blink). */
 const HORN_IDLES = {
   graze: [hb(0, 0, 0, false, 0), hb(2, 0, 0, false, 0), hb(2, 0, 0, true, 0), hb(0, 0, 0, false, 1)],
   bleat: [hb(0, 0, 0, false, 0), hb(-1, 0, 1, false, 0), hb(-1, 0, 2, true, 0), hb(0, 0, 0, false, 1)],
   chew: [hb(3, 0, 0, false, 0), hb(0, 0, 1, false, 0), hb(0, 0, 0, false, 0), hb(0, 0, 1, true, 0)],
   shake: [hb(0, 0, 0, false, 0), hb(0, -1, 0, true, 0), hb(0, 1, 0, true, 0), hb(0, 0, 0, false, 1)],
+  // noble: it lifts its antlers high and stands tall, flicks its tail, blinks, then lowers its head
+  noble: [hb(-1, 0, 0, false, 0), hb(-1, 0, 0, false, 1), hb(-1, 0, 0, true, 0), hb(0, 0, 0, false, 0)],
 } satisfies Record<string, HornBeat[]>;
 
 /** One of a goat's legs, from under the body at `top` down to its hoof on the
@@ -727,13 +730,17 @@ export function bird(q: MobPaint, s: Pose, L: Look, f: Feats): void {
  *  small head sunk between its shoulders, arms so heavy its fists hang near
  *  the ground, two stubby legs. Walking it lumbers, the legs stomping and the
  *  arms swinging against them; idle it glances back, blinks, then settles a
- *  pixel. Features: crystal (crystals jutting from its shoulders and back).
+ *  pixel, unless it has its own: admire (it lifts its fist to its face, turns
+ *  it over to look at its knuckles, then lowers it with a blink) or doze (its
+ *  head nods lower, eye shut, then it jolts awake, eye wide). Features:
+ *  crystal (crystals jutting from its shoulders and back).
  *  Hurt: arms flung up, head knocked back, eye shut. */
 export function golem(q: MobPaint, s: Pose, L: Look, f: Feats): void {
   // its slam (#889): both fists raised high, then brought down on the ground
   // as it sinks into the blow, then it straightens
   const { w, h } = L, stride = s.walk >= 0 ? [0, 1, 0, -1][s.walk] : 0;
-  const sink = s.idle === 3 || s.atk === 2 ? 1 : s.atk === 1 ? 2 : 0, glance = s.idle === 1 ? -1 : 0, back = s.hurt || s.atk === 0 ? -1 : 0;
+  const own = f.admire || f.doze, lift = f.admire && s.idle >= 0 && s.idle < 3; // its fist raised to its face
+  const sink = (s.idle === 3 && !own) || s.atk === 2 ? 1 : s.atk === 1 ? 2 : 0, glance = s.idle === 1 && !own ? -1 : lift ? 1 : 0, back = s.hurt || s.atk === 0 ? -1 : 0;
   const legY = h - 6, ty = 6 + sink, cx = Math.floor(w / 2);
   // the legs: short and thick, stomping (the stepping one a pixel up)
   q(cx - 6, legY - (stride > 0 ? 1 : 0), L.d, 4, 5 + (stride > 0 ? 0 : 0)); q(cx + 2, legY - (stride < 0 ? 1 : 0), L.d, 4, 5);
@@ -750,14 +757,17 @@ export function golem(q: MobPaint, s: Pose, L: Look, f: Feats): void {
   // cracks in the stone
   q(cx + 3, ty + 5, L.d, 1, 2); q(cx + 4, ty + 7, L.d, 1, 1); q(8, ty + 8, L.d, 2, 1);
   // the head, sunk between the shoulders, a single glowing eye
-  const hy = 2 + sink + (s.hurt ? 1 : 0), hx = cx - 2 + back;
+  const nod = f.doze && s.idle >= 0 ? [0, 1, 2, 0][s.idle] : 0; // the head nodding off
+  const hy = 2 + sink + nod + (s.hurt ? 1 : 0), hx = cx - 2 + back;
   q(hx, hy, L.c, 6, 5); q(hx + 1, hy, L.l, 2, 1); q(hx, hy + 4, L.d, 6, 1); // its brow lit, its jaw in shade
   if (s.hurt) q(hx + 3, hy + 2, L.d, 2, 1);
-  else if (s.idle === 2) q(hx + 3 + glance, hy + 2, L.d, 2, 1);
+  else if (f.doze && s.idle === 3) q(hx + 3, hy + 1, L.e, 2, 2); // jolted awake, its eye wide
+  else if (f.doze ? s.idle === 1 || s.idle === 2 : f.admire ? s.idle === 3 : s.idle === 2) q(hx + 3 + glance, hy + 2, L.d, 2, 1);
   else q(hx + 3 + glance, hy + 2, L.e, 2, 1);
   // the front arm and its great fist, hanging near the ground (flung up when hurt)
   if (s.hurt) { q(w - 6, 2, L.d, 4, 9); q(w - 6, 1, L.c, 4, 2); }
   else if (s.atk === 0) { q(w - 7, 3, L.d, 4, 8); q(w - 8, 0, L.c, 5, 4); q(w - 7, 0, L.l, 2, 1); } // the fist raised high
+  else if (lift) { const turn = s.idle === 1 ? 1 : 0; q(w - 6, 7, L.d, 4, 7); q(w - 7, 3 + turn, L.c, 5, 4); q(w - 6 + turn * 2, 3 + turn, L.l, 2, 1); } // its fist held up before its eye, turned over
   else if (s.atk === 1) { q(w - 6, 9, L.d, 4, h - 13); q(w - 7, h - 5, L.c, 6, 4); q(w - 6, h - 5, L.l, 2, 1); } // the fist on the ground
   else { q(w - 6, 8 + sink + stride, L.d, 4, 8); q(w - 7, 15 + sink + stride, L.c, 5, 4); q(w - 6, 15 + sink + stride, L.l, 2, 1); }
   if (f.crystal) { // crystals jutting from the shoulders and the back
