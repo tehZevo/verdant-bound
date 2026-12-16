@@ -793,9 +793,17 @@ export function generateFloor(place: Place): Floor {
     // tiles into the block below, so the two read as one platform (#1464).
     // Stays on the 16px grid.
     //
-    y = chance(rng, 0.25)
-      ? minY + TILE * intIn(rng, 1, 2)
-      : minY - STEP - TILE * intIn(rng, 0, 1);
+    // (#1832) Platform overlap is disallowed for now: the "tall" sink is
+    // commented out until overlapping masses stop breaking climbs — Sunlit
+    // Shore 1's upper level was unreachable from the ground. The handling
+    // (#1668) stays for when the sink returns. The chance roll still runs so
+    // the seeded streams downstream are unchanged; every block clears the one
+    // below by a full step.
+    // y = chance(rng, 0.25)
+    //   ? minY + TILE * intIn(rng, 1, 2)
+    //   : minY - STEP - TILE * intIn(rng, 0, 1);
+    chance(rng, 0.25);
+    y = minY - STEP - TILE * intIn(rng, 0, 1);
   }
   // No whole-floor re-autotile (#1515 review): each platform autotiles
   // against its own tiles at build time and keeps its own outline, so an
