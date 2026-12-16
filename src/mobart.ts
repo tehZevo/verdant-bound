@@ -88,8 +88,9 @@ export function box(p: MobPaint, x: number, y: number, w: number, h: number, fil
 
 /* ---------------- body plans ---------------- */
 /** Four legs, a long body and a head up front. Features: horns, ears, tail, mane, gnaw (its
- *  own idle: it nibbles a crumb held at its snout, head bobbing, then gulps it and flicks its tail). */
-const quad = (feat: { horns?: boolean; ears?: boolean; tail?: boolean; snout?: boolean; key?: boolean; gnaw?: boolean }): Plan => plan('quad', feat, (p, f0, L) => {
+ *  own idle: it nibbles a crumb held at its snout, head bobbing, then gulps it and flicks its tail),
+ *  twitch (its own idle: wary, it flicks one ear flat, then the other, swishes its tail up, then blinks). */
+const quad = (feat: { horns?: boolean; ears?: boolean; tail?: boolean; snout?: boolean; key?: boolean; gnaw?: boolean; twitch?: boolean }): Plan => plan('quad', feat, (p, f0, L) => {
   // a 4-step gait: one diagonal pair forward, passing (body up), the other pair, passing.
   // Idle, square on all four feet: it lowers its head to sniff, blinks, looks up and flicks its tail.
   // Its jump frame (rising and falling alike) is a leap: body up off the ground, front legs
@@ -106,21 +107,25 @@ const quad = (feat: { horns?: boolean; ears?: boolean; tail?: boolean; snout?: b
   oval(p, 1, by - up, w - 6, bh, L.c);
   p(4, by + bh - 3 - up, L.l, w - 12, 1);
   // hurt: the head jerks back and up; leaping, it stretches up and forward
-  const sniff = idle < 0 ? 0 : feat.gnaw ? [1, 0, 1, 0][idle] : idle === 1 || idle === 2 ? 1 : 0;
+  const sniff = idle < 0 ? 0 : feat.gnaw ? [1, 0, 1, 0][idle] : feat.twitch ? 0 : idle === 1 || idle === 2 ? 1 : 0;
   const hx = w - 8 - (hurt ? 1 : 0), hy = Math.max(4, by - 4) - up - (hurt || air ? 1 : 0) + sniff;
   box(p, hx, hy, 7, 6, L.c);
   if (feat.snout) { box(p, hx + 5, hy + 2, 3, 3, L.l); p(hx + 6, hy + 3, L.d); } // with a nostril
   if (feat.gnaw && idle >= 0 && idle < 3) { p(hx + 6, hy + 4, OUT, 2, 2); p(hx + 6, hy + 4, CRUMB); } // a crumb held to its mouth
-  if (idle >= 0) lookEye(p, hx + 4, hy + 2, L, idle === 2); else eye(p, hx + 4, hy + 2, L, hurt);
+  if (idle >= 0) lookEye(p, hx + 4, hy + 2, L, idle === (feat.twitch ? 3 : 2)); else eye(p, hx + 4, hy + 2, L, hurt);
   if (hurt) p(hx + 5, hy + 4, OUT, 2, 1); // a yelp
   if (feat.horns) { p(hx + 1, hy - 2, L.a, 2, 2); p(hx, hy - 3, L.a, 1, 1); p(hx + 4, hy - 2, L.a, 1, 2); }
   if (feat.ears) {
     const back = air ? 1 : 0; // swept back by the leap
-    p(hx + 1 - back, hy - 3, OUT, 2, 3); p(hx + 4 - back, hy - 3, OUT, 2, 3); p(hx + 1 - back, hy - 2, L.a, 1, 2); p(hx + 4 - back, hy - 2, L.a, 1, 2);
+    for (const [i, ex] of [hx + 1 - back, hx + 4 - back].entries()) {
+      const flat = feat.twitch && idle === i; // flicked flat back against its head
+      if (flat) { p(ex - 1, hy - 2, OUT, 3, 2); p(ex - 1, hy - 1, L.a, 2, 1); }
+      else { p(ex, hy - 3, OUT, 2, 3); p(ex, hy - 2, L.a, 1, 2); }
+    }
   }
   if (feat.tail) { // wagging; leaping, it streams out level behind
     if (air) p(0, by - up, L.a, 3, 2);
-    else p(0, by - 1 - up + (f0 === 1 || idle === 3 ? 1 : 0), L.a, 2, 3);
+    else p(0, by - 1 - up + (f0 === 1 || (idle === 3 && !feat.twitch) ? 1 : 0) - (feat.twitch && idle === 2 ? 1 : 0), L.a, 2, 3);
   }
   if (feat.key) { // a wind-up key in its back: the shaft, then the two bows
     const kx = Math.floor((w - 6) / 2);
@@ -143,17 +148,18 @@ function leapLeg(p: MobPaint, L: Look, x: number, y: number, back: boolean): voi
 /** Low and wide on many legs: a shell or carapace with a shine. Features:
  *  spikes, and an idle of its own: bore (it digs its head into the ground,
  *  flicking shavings up, then lifts it and blinks), hide (it hunkers down flat
- *  as a stone, tucks its head in, then peeks out) or yawn (it rears its head
- *  up and yawns, eyes shut, then settles). */
-const bug = (feat: { spikes?: boolean; bore?: boolean; hide?: boolean; yawn?: boolean }): Plan => plan('bug', feat, (p, f0, L) => {
+ *  as a stone, tucks its head in, then peeks out), yawn (it rears its head
+ *  up and yawns, eyes shut, then settles) or bubble (playful, it blows a
+ *  bubble that swells and floats up off its mouth, then pops, and it blinks). */
+const bug = (feat: { spikes?: boolean; bore?: boolean; hide?: boolean; yawn?: boolean; bubble?: boolean }): Plan => plan('bug', feat, (p, f0, L) => {
   // the legs scuttle every frame; the head bobs on every other.
   // Idle, its legs still: it dips its head, blinks, then taps a front foot.
   const hurt = f0 === HURT, idle = idleBeat(f0), f = hurt || idle >= 0 ? 0 : f0 % 2, { w, h } = L;
-  const own = feat.bore || feat.hide || feat.yawn;
+  const own = feat.bore || feat.hide || feat.yawn || feat.bubble;
   const dip = feat.bore || feat.hide ? [0, 1, 2, 0][idle] : feat.yawn ? [0, -1, -2, 0][idle] : !own && (idle === 1 || idle === 2) ? 1 : 0;
   const nod = idle >= 0 ? dip : !hurt && f0 >= 2 ? 1 : 0;
   const low = feat.hide && idle >= 0 ? [0, 1, 2, 1][idle] : 0; // hunkered down, its shell flattened over its legs
-  const shutBeat = feat.bore ? 3 : 2;
+  const shutBeat = feat.bore || feat.bubble ? 3 : 2;
   // hurt: the legs splay out flat and the head rears up a pixel
   for (let i = 0; i < 3; i++) {
     const lx = 3 + i * Math.floor((w - 8) / 2) + (hurt ? i - 1 : (i + f) % 2), tap = idle === 3 && i === 2 && !own ? 1 : 0;
@@ -173,6 +179,11 @@ const bug = (feat: { spikes?: boolean; bore?: boolean; hide?: boolean; yawn?: bo
   if (feat.yawn && idle === 2) { p(w - 4, ry + 2, OUT, 3, 3); p(w - 3, ry + 3, L.l); } // its jaw wide in the yawn
   if (feat.bore && idle === 2) { p(w - 4, ry - 2, L.a); p(w - 1, ry - 3, L.a); p(w - 2, ry - 1, L.a); } // shavings flicked up as it digs
   if (feat.spikes) for (let x = 3; x < w - 5; x += 3) p(x, low, L.a, 1, 2);
+  if (feat.bubble && idle >= 0 && idle < 3) { // a bubble at its mouth, swelling, then floating up
+    const [bx, by, bs] = [[w - 2, ry + 2, 2], [w - 3, ry - 1, 3], [w - 3, ry - 4, 3]][idle];
+    p(bx, by, L.l, bs, bs); if (bs === 3) p(bx + 1, by + 1, L.c); else p(bx, by, '#ffffff');
+  }
+  if (feat.bubble && idle === 3) { p(w - 4, ry - 5, L.l); p(w - 1, ry - 5, L.l); p(w - 3, ry - 6, L.l); } // popped
 });
 
 /** A body between two wings that beat up and down. Features: beak, stripes, antennae, gears. */
@@ -306,11 +317,13 @@ function bouncer(p: MobPaint, f0: number, L: Look, feat: Feats): void {
  *  it glares and taps its foot), gaze (its own idle: it looks up at the sky,
  *  then blinks), salute (its own idle: it snaps its near hand to its brow,
  *  holds it, then lowers it with a blink), crack (its own idle: it cracks
- *  its neck to one side, then the other, and its eye slit flares), thump (its
+ *  its neck to one side, then the other, and its eye slit flares), sway (its
+ *  own idle, for a capped one: content, it sways its cap one way, then the
+ *  other, eyes squeezed shut, then settles), thump (its
  *  own idle: proud, it thumps its chest with one fist, then the other, then
  *  blinks), shrug (its own idle: it heaves its shoulders up, its head sinking
  *  between them, holds, then drops them with a blink). */
-const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean; ears?: boolean; studs?: boolean; strings?: boolean; joints?: boolean; hair?: boolean; comet?: boolean; scratch?: boolean; wobble?: boolean; wave?: boolean; tap?: boolean; gaze?: boolean; salute?: boolean; crack?: boolean; thump?: boolean; shrug?: boolean; nod?: boolean; dust?: boolean; march?: boolean; rundown?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
+const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: boolean; rocky?: boolean; arms?: boolean; ears?: boolean; studs?: boolean; strings?: boolean; joints?: boolean; hair?: boolean; comet?: boolean; scratch?: boolean; wobble?: boolean; wave?: boolean; tap?: boolean; gaze?: boolean; salute?: boolean; crack?: boolean; sway?: boolean; thump?: boolean; shrug?: boolean; nod?: boolean; dust?: boolean; march?: boolean; rundown?: boolean }): Plan => plan('biped', feat, (p, f0, L) => {
   // hurt: legs braced apart, head knocked back, arms flung up. Walking:
   // together, one stride, together, the other stride. Idle, feet together:
   // it glances back, blinks, then sinks a pixel on the out-breath, unless it
@@ -320,8 +333,8 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
   // then flung up); arms slam (raised overhead, then down at the ground); a
   // key-wound soldier jabs (crouched, winding, then a fist thrown forward).
   const hurt = f0 === HURT, atk = atkBeat(f0), idle = atk >= 0 ? -1 : idleBeat(f0), f = hurt || idle >= 0 || atk >= 0 ? 0 : [0, 1, 0, -1][f0];
-  const own = feat.wobble || feat.wave || feat.tap || feat.gaze || feat.salute || feat.crack || feat.thump || feat.shrug || feat.nod || feat.dust || feat.march || feat.rundown;
-  const shutBeat = feat.wobble || feat.gaze || feat.salute || feat.dust || feat.thump || feat.shrug ? 3 : feat.tap || feat.crack || feat.march ? -1 : 2;
+  const own = feat.wobble || feat.wave || feat.tap || feat.gaze || feat.salute || feat.crack || feat.sway || feat.thump || feat.shrug || feat.nod || feat.dust || feat.march || feat.rundown;
+  const shutBeat = feat.wobble || feat.gaze || feat.salute || feat.dust || feat.thump || feat.shrug ? 3 : feat.tap || feat.crack || feat.march || feat.sway ? -1 : 2;
   const glance = idle === 1 && !own ? -1 : 0, shut = (idle >= 0 && idle === shutBeat) || (atk === 0 && !!feat.cap);
   const tap = feat.tap && idle % 2 === 1 ? 1 : feat.march && idle % 2 === 1 ? 2 : 0, lift = feat.march && idle % 2 === 0 ? 2 : 0, gaze = feat.gaze && (idle === 1 || idle === 2) ? 1 : 0;
   const slip = idle < 0 ? 0 : feat.wobble ? [0, -1, -2, 0][idle] : feat.crack ? [0, -1, 1, 0][idle] : 0;
@@ -334,10 +347,11 @@ const biped = (feat: { cap?: boolean; helm?: boolean; key?: boolean; crystal?: b
   box(p, tx + 1 + f - spread, h - legH - 1 - lift, 3, legH + 1, L.d); box(p, tx + tw - 4 - f + spread, h - legH - 1 - tap, 3, legH + 1, L.d); // a foot taps, or lifts marching in place
   if (feat.cap) {
     box(p, tx + 1, ty, tw - 2, h - legH - ty, L.l);
-    const cy = (hurt ? 1 : 0) + (atk === 1 ? 0 : sink);
-    oval(p, 0, cy, w, ty + 3 - cy, L.c); p(3, 2 + sink, L.a, 2, 2); p(w - 7, 1 + spread + sink, L.a, 2, 2); p(Math.floor(w / 2), 3 + sink, L.a, 2, 1);
+    const cy = (hurt ? 1 : 0) + (atk === 1 ? 0 : sink), sx = feat.sway && idle >= 0 ? [0, -1, 1, 0][idle] : 0; // the cap swaying
+    oval(p, Math.max(0, sx), cy, w - Math.abs(sx), ty + 3 - cy, L.c); // kept inside its box, tipped toward the sway p(3 + sx, 2 + sink, L.a, 2, 2); p(w - 7 + sx, 1 + spread + sink, L.a, 2, 2); p(Math.floor(w / 2) + sx, 3 + sink, L.a, 2, 1);
     if (atk === 1) for (const [sx, sy] of [[1, ty + 4], [w - 3, ty + 3], [2, ty + 7], [w - 2, ty + 7]]) p(sx, sy, L.l, 2, 2); // spores puffing from under its cap
-    if (idle >= 0 || shut) { lookEye(p, tx + tw - 6 + glance, ty + 4, L, shut, 2); lookEye(p, tx + 3 + glance, ty + 4, L, shut, 2); }
+    const squeeze = !!feat.sway && (idle === 1 || idle === 2); // eyes squeezed shut, content
+    if (idle >= 0 || shut) { lookEye(p, tx + tw - 6 + glance + sx, ty + 4, L, shut || squeeze, 2); lookEye(p, tx + 3 + glance + sx, ty + 4, L, shut || squeeze, 2); }
     else { eye(p, tx + tw - 6, ty + 4, L, hurt, 2); eye(p, tx + 3, ty + 4, L, hurt, 2); }
     if (hurt) p(tx + Math.floor(tw / 2) - 1, ty + 7, OUT, 2, 2);
     return;
@@ -573,7 +587,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Clockwork Bird': { look: L(18, 12, '#a8803a', '#6a5030', '#e8c870', '#101010', '#c8a050'), plan: birdPlan({ gear: true }) },
   // Dreamwood
   'Dream Moth': { look: L(20, 12, '#c8b0e8', '#8a70b0', '#fff0fa', '#1a1030', '#ffc8e8'), plan: species('flier', { antennae: true }, moth) },
-  'Shadow Fox': { look: L(20, 15, '#3a2e4a', '#241a30', '#6a5a8a', '#ffd070', '#8a6ab8'), plan: quad({ ears: true, tail: true, snout: true }) },
+  'Shadow Fox': { look: L(20, 15, '#3a2e4a', '#241a30', '#6a5a8a', '#ffd070', '#8a6ab8'), plan: quad({ ears: true, tail: true, snout: true, twitch: true }) },
   // Mirror Lake
   Reflection: { look: L(16, 24, '#a8c8e8', '#6a8ab0', '#e8f4ff', '#1a2a40', '#ffffff'), plan: biped({ hair: true, arms: true, wave: true }) },
   'Ice Wisp': { look: L(14, 14, '#c8e8ff', '#7ab0e0', '#ffffff', '#1a3a5a', '#e8f8ff'), plan: blob({ sparkle: true }) },
@@ -595,7 +609,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Choir Spirit': { look: L(14, 18, '#fff0c8', '#c8a860', '#ffffff', '#3a2a10', '#f0c860'), plan: blob({ hood: true, tentacles: true }) },
   // Sky Reef
   'Reef Ray': { look: L(22, 13, '#5ad8c8', '#2a8a8a', '#d8fff8', '#0a2a2a', '#ff9ab8'), plan: species('flier', {}, manta({ spots: true })) },
-  'Coral Crawler': { look: L(18, 12, '#ff9ab8', '#c85a78', '#ffd8e4', '#1a0a10', '#5ad8c8'), plan: bug({ spikes: true }) },
+  'Coral Crawler': { look: L(18, 12, '#ff9ab8', '#c85a78', '#ffd8e4', '#1a0a10', '#5ad8c8'), plan: bug({ spikes: true, bubble: true }) },
   // Frozen Summit
   Yeti: { look: L(20, 24, '#f0f6ff', '#a8c0dc', '#ffffff', '#3a6ab8', '#7ab0e0'), plan: biped({ rocky: true, arms: true, thump: true }) },
   'Frost Wolf': { look: L(24, 12, '#c8dcf0', '#7a98bc', '#ffffff', '#3ad8ff', '#e8f8ff'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({ ruff: true, idle: 'howl' })) },
@@ -628,7 +642,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   // its heavy walker (#1787): a walnut grandfather clock, ghost-eyed
   'Grandfather Clock': { look: L(22, 32, '#7a4a2a', '#4a2a18', '#a87048', '#7af0d0', '#e0b040'), plan: species('biped', { arms: true }, grandfatherClock) },
   'Bog Slime': { look: L(15, 12, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true, burp: true }) },
-  Toadstool: { look: L(22, 24, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true }) },
+  Toadstool: { look: L(22, 24, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true, sway: true }) },
   'Quartz Golem': { look: L(26, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: golemPlan({ crystal: true }) },
   'Ruin Sentinel': { look: L(17, 24, '#8a7a4a', '#5a4a2a', '#c8b070', '#ff6a5a', '#7af0e0'), plan: biped({ helm: true, arms: true, dust: true }) },
   'Blue Jelly': { look: L(12, 12, '#70a8f0', '#3a6ac0', '#e0f0ff', '#1a2a5a', '#c8e0ff'), plan: blob({ tentacles: true }) },
