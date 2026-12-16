@@ -141,32 +141,38 @@ function leapLeg(p: MobPaint, L: Look, x: number, y: number, back: boolean): voi
 }
 
 /** Low and wide on many legs: a shell or carapace with a shine. Features:
- *  spikes, bore (its own idle: it digs its head into the ground, flicking
- *  shavings up, then lifts it and blinks). */
-const bug = (feat: { spikes?: boolean; bore?: boolean }): Plan => plan('bug', feat, (p, f0, L) => {
+ *  spikes, and an idle of its own: bore (it digs its head into the ground,
+ *  flicking shavings up, then lifts it and blinks), hide (it hunkers down flat
+ *  as a stone, tucks its head in, then peeks out) or yawn (it rears its head
+ *  up and yawns, eyes shut, then settles). */
+const bug = (feat: { spikes?: boolean; bore?: boolean; hide?: boolean; yawn?: boolean }): Plan => plan('bug', feat, (p, f0, L) => {
   // the legs scuttle every frame; the head bobs on every other.
   // Idle, its legs still: it dips its head, blinks, then taps a front foot.
   const hurt = f0 === HURT, idle = idleBeat(f0), f = hurt || idle >= 0 ? 0 : f0 % 2, { w, h } = L;
-  const dip = feat.bore ? [0, 1, 2, 0][idle] : idle === 1 || idle === 2 ? 1 : 0;
+  const own = feat.bore || feat.hide || feat.yawn;
+  const dip = feat.bore || feat.hide ? [0, 1, 2, 0][idle] : feat.yawn ? [0, -1, -2, 0][idle] : !own && (idle === 1 || idle === 2) ? 1 : 0;
   const nod = idle >= 0 ? dip : !hurt && f0 >= 2 ? 1 : 0;
+  const low = feat.hide && idle >= 0 ? [0, 1, 2, 1][idle] : 0; // hunkered down, its shell flattened over its legs
+  const shutBeat = feat.bore ? 3 : 2;
   // hurt: the legs splay out flat and the head rears up a pixel
   for (let i = 0; i < 3; i++) {
-    const lx = 3 + i * Math.floor((w - 8) / 2) + (hurt ? i - 1 : (i + f) % 2), tap = idle === 3 && i === 2 && !feat.bore ? 1 : 0;
+    const lx = 3 + i * Math.floor((w - 8) / 2) + (hurt ? i - 1 : (i + f) % 2), tap = idle === 3 && i === 2 && !own ? 1 : 0;
     if (hurt) { p(lx, h - 2, OUT, 1, 2); p(lx + (i < 1 ? -1 : 1), h - 1, OUT, 1, 1); }
     else { p(lx, h - 3 - tap, OUT, 1, 3); p(lx + 1, h - 1 - tap, OUT, 1, 1); }
   }
-  oval(p, 0, 1, w - 3, h - 3, L.c);
-  p(3, 3, L.l, Math.max(2, Math.floor(w / 3)), 1);
-  p(2, h - 5, L.d, w - 7, 1);
+  oval(p, 0, 1 + low, w - 3, h - 3, L.c);
+  p(3, 3 + low, L.l, Math.max(2, Math.floor(w / 3)), 1);
+  p(2, h - 5 + low, L.d, w - 7, 1);
   // the shell's seam down the middle, and a row of dots along the side
-  p(Math.floor((w - 3) / 2), 2, L.d, 1, h - 7);
-  for (let x = 3; x < w - 7; x += 3) p(x, h - 6, L.l);
+  p(Math.floor((w - 3) / 2), 2 + low, L.d, 1, h - 7);
+  for (let x = 3; x < w - 7; x += 3) p(x, h - 6 + low, L.l);
   const ry = h - 8 - (hurt ? 1 : 0) + nod;
   box(p, w - 5, ry, 5, 5, L.d);
-  if (idle >= 0) lookEye(p, w - 2, ry + 1, L, idle === (feat.bore ? 3 : 2)); else eye(p, w - 2, ry + 1, L, hurt);
-  if (hurt) p(w - 3, ry + 3, OUT, 2, 1);
+  if (idle >= 0) lookEye(p, w - 2, ry + 1, L, idle === shutBeat); else eye(p, w - 2, ry + 1, L, hurt);
+  if (hurt || (feat.yawn && idle === 1)) p(w - 3, ry + 3, OUT, 2, 1);
+  if (feat.yawn && idle === 2) { p(w - 4, ry + 2, OUT, 3, 3); p(w - 3, ry + 3, L.l); } // its jaw wide in the yawn
   if (feat.bore && idle === 2) { p(w - 4, ry - 2, L.a); p(w - 1, ry - 3, L.a); p(w - 2, ry - 1, L.a); } // shavings flicked up as it digs
-  if (feat.spikes) for (let x = 3; x < w - 5; x += 3) p(x, 0, L.a, 1, 2);
+  if (feat.spikes) for (let x = 3; x < w - 5; x += 3) p(x, low, L.a, 1, 2);
 });
 
 /** A body between two wings that beat up and down. Features: beak, stripes, antennae, gears. */
@@ -541,7 +547,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Hawk: { look: L(18, 12, '#8a5a34', '#5a3a20', '#e8dcc8', '#101010', '#f0c040'), plan: birdPlan({ hook: true }) },
   // Cave
   Bat: { look: L(18, 12, '#5a3a6a', '#3a2048', '#8a6a9a', '#ffd070', '#3a2048'), plan: species('flier', {}, bat) },
-  'Rock Crawler': { look: L(18, 12, '#6a6878', '#44424e', '#9a98a8', '#ffd070', '#8a8898'), plan: bug({ spikes: true }) },
+  'Rock Crawler': { look: L(18, 12, '#6a6878', '#44424e', '#9a98a8', '#ffd070', '#8a8898'), plan: bug({ spikes: true, hide: true }) },
   // Swamp
   Slime: { look: L(13, 12, '#7ac04a', '#4a8a2a', '#c8f0a0', '#102010', '#a8e070'), plan: blob({ bounce: true, drip: true, doze: true }) },
   // Mushroom Grotto
@@ -591,7 +597,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Brown Hare': { look: L(14, 12, '#a8784a', '#6a4a2a', '#e8d0b0', '#1a1010', '#f0b0a0'), plan: species('hopper', { ears: true }, rabbit) },
   'Poison Frog': { look: L(18, 12, '#3a6ae0', '#1a2a6a', '#f0e040', '#101010', '#f0e040'), plan: species('hopper', { mouth: true }, frog({ spots: true })) },
   Raaaam: { look: L(34, 20, '#8a8478', '#4a4438', '#c8c0b0', '#101010', '#e8d8a0'), plan: species('quad', { horns: true }, horned({ wool: true })) },
-  'Ember Crawler': { look: L(18, 12, '#8a2a1a', '#4a140a', '#ff8a3a', '#ffe070', '#ffb040'), plan: bug({ spikes: true }) },
+  'Ember Crawler': { look: L(18, 12, '#8a2a1a', '#4a140a', '#ff8a3a', '#ffe070', '#ffb040'), plan: bug({ spikes: true, yawn: true }) },
   // Canopy Climb (#714): see-through slimes, bouncing
   'Canopy Slime': { look: L(13, 12, '#6ae08ab0', '#2e9a54c0', '#f0fff4', '#0a2010', '#3a8a2a'), plan: blob({ bounce: true, leaf: true, tumble: true }) },
   'Vine Slime': { look: L(14, 12, '#3aa868b8', '#1a6a3ac8', '#d8ffe0', '#06180a', '#1e4a14'), plan: blob({ bounce: true, vine: true, waggle: true }) },
