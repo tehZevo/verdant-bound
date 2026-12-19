@@ -149,20 +149,25 @@ function leapLeg(p: MobPaint, L: Look, x: number, y: number, back: boolean): voi
  *  spikes, and an idle of its own: bore (it digs its head into the ground,
  *  flicking shavings up, then lifts it and blinks), hide (it hunkers down flat
  *  as a stone, tucks its head in, then peeks out), yawn (it rears its head
- *  up and yawns, eyes shut, then settles) or bubble (playful, it blows a
- *  bubble that swells and floats up off its mouth, then pops, and it blinks). */
-const bug = (feat: { spikes?: boolean; bore?: boolean; hide?: boolean; yawn?: boolean; bubble?: boolean }): Plan => plan('bug', feat, (p, f0, L) => {
+ *  up and yawns, eyes shut, then settles), bubble (playful, it blows a
+ *  bubble that swells and floats up off its mouth, then pops, and it blinks),
+ *  wash (tidy, it lifts a front leg to its face and rubs it, eyes shut, then
+ *  sets it down) or gleam (vain, it lifts its chin while a glint runs along
+ *  its spikes from tail to head, then blinks). */
+const bug = (feat: { spikes?: boolean; bore?: boolean; hide?: boolean; yawn?: boolean; bubble?: boolean; wash?: boolean; gleam?: boolean }): Plan => plan('bug', feat, (p, f0, L) => {
   // the legs scuttle every frame; the head bobs on every other.
   // Idle, its legs still: it dips its head, blinks, then taps a front foot.
   const hurt = f0 === HURT, idle = idleBeat(f0), f = hurt || idle >= 0 ? 0 : f0 % 2, { w, h } = L;
-  const own = feat.bore || feat.hide || feat.yawn || feat.bubble;
-  const dip = feat.bore || feat.hide ? [0, 1, 2, 0][idle] : feat.yawn ? [0, -1, -2, 0][idle] : !own && (idle === 1 || idle === 2) ? 1 : 0;
+  const own = feat.bore || feat.hide || feat.yawn || feat.bubble || feat.wash || feat.gleam;
+  const dip = feat.bore || feat.hide ? [0, 1, 2, 0][idle] : feat.yawn ? [0, -1, -2, 0][idle] : feat.wash ? [0, 1, 1, 0][idle] : feat.gleam ? [0, -1, -1, 0][idle] : !own && (idle === 1 || idle === 2) ? 1 : 0;
+  const washing = feat.wash && (idle === 1 || idle === 2); // its front leg is up at its face
   const nod = idle >= 0 ? dip : !hurt && f0 >= 2 ? 1 : 0;
   const low = feat.hide && idle >= 0 ? [0, 1, 2, 1][idle] : 0; // hunkered down, its shell flattened over its legs
-  const shutBeat = feat.bore || feat.bubble ? 3 : 2;
+  const shutBeat = feat.bore || feat.bubble || feat.gleam ? 3 : 2;
   // hurt: the legs splay out flat and the head rears up a pixel
   for (let i = 0; i < 3; i++) {
     const lx = 3 + i * Math.floor((w - 8) / 2) + (hurt ? i - 1 : (i + f) % 2), tap = idle === 3 && i === 2 && !own ? 1 : 0;
+    if (washing && i === 2) continue; // painted raised, over its face
     if (hurt) { p(lx, h - 2, OUT, 1, 2); p(lx + (i < 1 ? -1 : 1), h - 1, OUT, 1, 1); }
     else { p(lx, h - 3 - tap, OUT, 1, 3); p(lx + 1, h - 1 - tap, OUT, 1, 1); }
   }
@@ -178,7 +183,12 @@ const bug = (feat: { spikes?: boolean; bore?: boolean; hide?: boolean; yawn?: bo
   if (hurt || (feat.yawn && idle === 1)) p(w - 3, ry + 3, OUT, 2, 1);
   if (feat.yawn && idle === 2) { p(w - 4, ry + 2, OUT, 3, 3); p(w - 3, ry + 3, L.l); } // its jaw wide in the yawn
   if (feat.bore && idle === 2) { p(w - 4, ry - 2, L.a); p(w - 1, ry - 3, L.a); p(w - 2, ry - 1, L.a); } // shavings flicked up as it digs
+  if (washing) { const up = idle === 2 ? 1 : 0; p(w - 6, ry + 2 - up, OUT, 1, h - 3 - ry); p(w - 5, ry + 1 - up, OUT, 2, 1); } // the foreleg up against the shell, its foot rubbing its face
   if (feat.spikes) for (let x = 3; x < w - 5; x += 3) p(x, low, L.a, 1, 2);
+  if (feat.gleam && idle >= 0 && idle < 3) { // the glint, one spike further forward each beat
+    const n = Math.ceil((w - 8) / 3), k = Math.min(n - 1, Math.round(idle * (n - 1) / 2));
+    p(3 + k * 3, low, '#ffffff');
+  }
   if (feat.bubble && idle >= 0 && idle < 3) { // a bubble at its mouth, swelling, then floating up
     const [bx, by, bs] = [[w - 2, ry + 2, 2], [w - 3, ry - 1, 3], [w - 3, ry - 4, 3]][idle];
     p(bx, by, L.l, bs, bs); if (bs === 3) p(bx + 1, by + 1, L.c); else p(bx, by, '#ffffff');
@@ -561,7 +571,7 @@ const L = (w: number, h: number, c: string, d: string, l: string, e: string, a: 
 
 export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   // Forest
-  Beetle: { look: L(16, 11, '#3a7a4a', '#24402c', '#8ad89a', '#e8f0a0', '#5a9a6a'), plan: bug({}) },
+  Beetle: { look: L(16, 11, '#3a7a4a', '#24402c', '#8ad89a', '#e8f0a0', '#5a9a6a'), plan: bug({ wash: true }) },
   // Meadow
   Rabbit: { look: L(13, 12, '#f4eee4', '#c8bcac', '#ffffff', '#1a1010', '#f0a0b0'), plan: species('hopper', { ears: true }, rabbit) },
   Bee: { look: L(18, 12, '#f0c030', '#2a2010', '#fff0a0', '#1a1010', '#d8ecff'), plan: species('flier', { stripes: true, antennae: true }, bee) },
@@ -621,7 +631,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Frost Wolf': { look: L(24, 12, '#c8dcf0', '#7a98bc', '#ffffff', '#3ad8ff', '#e8f8ff'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({ ruff: true, idle: 'howl' })) },
 
   // variants: a cousin of an area's enemy, with its own look (see MOB_TYPES' `of`)
-  'Horned Beetle': { look: L(18, 12, '#8a5a2a', '#4a2a10', '#e8b870', '#fff0a0', '#e8c040'), plan: bug({ spikes: true }) },
+  'Horned Beetle': { look: L(18, 12, '#8a5a2a', '#4a2a10', '#e8b870', '#fff0a0', '#e8c040'), plan: bug({ spikes: true, gleam: true }) },
   'Brown Hare': { look: L(14, 12, '#a8784a', '#6a4a2a', '#e8d0b0', '#1a1010', '#f0b0a0'), plan: species('hopper', { ears: true }, rabbit) },
   'Poison Frog': { look: L(18, 12, '#3a6ae0', '#1a2a6a', '#f0e040', '#101010', '#f0e040'), plan: species('hopper', { mouth: true }, frog({ spots: true })) },
   Raaaam: { look: L(34, 20, '#8a8478', '#4a4438', '#c8c0b0', '#101010', '#e8d8a0'), plan: species('quad', { horns: true }, horned({ wool: true, idle: 'shake' })) },
