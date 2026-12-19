@@ -92,7 +92,24 @@ const BLACK_SHELL = [
   '.oSSddSSo.BBo..',
   'oBBBBBBBBBBBBo.',
 ];
-const BLACK_SNAIL = shelledSnail(BLACK_SHELL, { o: '#08080e', S: '#363650', s: '#8a6ac8', d: '#101016', x: '#b8b4c8', B: '#646a7c', b: '#40455a', k: '#ff5a3c', m: '#1c1e28' });
+/** The Black Snail's foot, cut off at the shell's mouth once it has pulled in. */
+const TUCKED_FOOT = ['oBBBBBBBBBo....', 'obBbBbBbBbo....', '.ooooooooo.....'];
+/** The Black Snail tucked into its shell: head and stalks gone, the mouth
+ *  dark, one ember eye glowing out of it. */
+const TUCKED = mark([...BLACK_SHELL.slice(0, 9).map((r) => r.slice(0, 10) + '.....'), ...TUCKED_FOOT], [[9, 4, 'm'], [9, 5, 'k'], [9, 6, 'm']]);
+/** Its stalks drawn down onto its head (stubs, the eyes just above it), or
+ *  halfway back up (the eyes a row under their full height). */
+const STALKS_DOWN: [number, number, string][] = [[10, 0, '.'], [13, 0, '.'], [10, 1, '.'], [13, 1, '.'], [10, 2, 'k'], [12, 2, 'k']];
+const STALKS_HALF: [number, number, string][] = [[10, 0, '.'], [13, 0, '.'], [10, 1, 'k'], [13, 1, 'k']];
+/** Grumpy, it sulks: its stalks draw down, it pulls into its spiked shell
+ *  and glowers out of the dark with one ember eye, then peeks back out. */
+const BLACK_SNAIL: VariantArt = {
+  ...shelledSnail(BLACK_SHELL, { o: '#08080e', S: '#363650', s: '#8a6ac8', d: '#101016', x: '#b8b4c8', B: '#646a7c', b: '#40455a', k: '#ff5a3c', m: '#1c1e28' }),
+  idle: (i) => {
+    const walk = BLACK_SNAIL.rows(0);
+    return [walk, mark(walk, STALKS_DOWN), TUCKED, mark(walk, STALKS_HALF)][i];
+  },
+};
 
 /* ---------------- Green Snail ----------------
    The smallest enemy: a cone of a shell, whorls running up it to the tip,
