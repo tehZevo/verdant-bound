@@ -573,10 +573,10 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   // Forest
   Beetle: { look: L(16, 11, '#3a7a4a', '#24402c', '#8ad89a', '#e8f0a0', '#5a9a6a'), plan: bug({ wash: true }) },
   // Meadow
-  Rabbit: { look: L(13, 12, '#f4eee4', '#c8bcac', '#ffffff', '#1a1010', '#f0a0b0'), plan: species('hopper', { ears: true }, rabbit) },
+  Rabbit: { look: L(13, 12, '#f4eee4', '#c8bcac', '#ffffff', '#1a1010', '#f0a0b0'), plan: species('hopper', { ears: true }, rabbit('munch')) },
   Bee: { look: L(18, 12, '#f0c030', '#2a2010', '#fff0a0', '#1a1010', '#d8ecff'), plan: species('flier', { stripes: true, antennae: true }, bee) },
   // Riverbank
-  Frog: { look: L(18, 12, '#5aa84a', '#3a7a2a', '#e8e0a0', '#101010', '#8ad07a'), plan: species('hopper', { mouth: true }, frog({})) },
+  Frog: { look: L(18, 12, '#5aa84a', '#3a7a2a', '#e8e0a0', '#101010', '#8ad07a'), plan: species('hopper', { mouth: true }, frog({ idle: 'fly' })) },
   Otter: { look: L(22, 12, '#8a5a34', '#6a4024', '#e8d0b0', '#101010', '#6a4024'), plan: species('quad', { tail: true, snout: true }, otter) },
   // Hills (and the Mountain)
   Goooat: { look: L(31, 20, '#e8e4dc', '#8a7a5a', '#ffffff', '#101010', '#b8a888'), plan: species('quad', { horns: true }, horned({ idle: 'bleat' })) },
@@ -632,8 +632,8 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
 
   // variants: a cousin of an area's enemy, with its own look (see MOB_TYPES' `of`)
   'Horned Beetle': { look: L(18, 12, '#8a5a2a', '#4a2a10', '#e8b870', '#fff0a0', '#e8c040'), plan: bug({ spikes: true, gleam: true }) },
-  'Brown Hare': { look: L(14, 12, '#a8784a', '#6a4a2a', '#e8d0b0', '#1a1010', '#f0b0a0'), plan: species('hopper', { ears: true }, rabbit) },
-  'Poison Frog': { look: L(18, 12, '#3a6ae0', '#1a2a6a', '#f0e040', '#101010', '#f0e040'), plan: species('hopper', { mouth: true }, frog({ spots: true })) },
+  'Brown Hare': { look: L(14, 12, '#a8784a', '#6a4a2a', '#e8d0b0', '#1a1010', '#f0b0a0'), plan: species('hopper', { ears: true }, rabbit('alert')) },
+  'Poison Frog': { look: L(18, 12, '#3a6ae0', '#1a2a6a', '#f0e040', '#101010', '#f0e040'), plan: species('hopper', { mouth: true }, frog({ spots: true, idle: 'doze' })) },
   Raaaam: { look: L(34, 20, '#8a8478', '#4a4438', '#c8c0b0', '#101010', '#e8d8a0'), plan: species('quad', { horns: true }, horned({ wool: true, idle: 'shake' })) },
   'Ember Crawler': { look: L(18, 12, '#8a2a1a', '#4a140a', '#ff8a3a', '#ffe070', '#ffb040'), plan: bug({ spikes: true, yawn: true }) },
   // Canopy Climb (#714): see-through slimes, bouncing

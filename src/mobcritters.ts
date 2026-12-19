@@ -23,7 +23,7 @@ function ell(q: MobPaint, x0: number, y0: number, w: number, h: number, col: str
     if (half > 0) q(Math.round(cx - half), y0 + y, col, half * 2, 1);
   }
 }
-const MOUTH = '#5a1a2a', PINK = '#e8a0a0';
+const MOUTH = '#5a1a2a', PINK = '#e8a0a0', CLOVER = '#5ab84a', FLY = '#7a7a8a', WING = '#e8f4ff';
 /** A 1px eye: open, mid-blink (its lid), or squeezed shut when hurt. */
 function eye1(q: MobPaint, x: number, y: number, L: Look, s: Pose): void {
   if (s.idle === 2) q(x, y, L.d);
@@ -34,16 +34,19 @@ function eye1(q: MobPaint, x: number, y: number, L: Look, s: Pose): void {
 
 /** Rabbit and hare: a round body on its haunches, a round head, two tall ears
  *  (the far one in shade, the near one pink inside) and a cotton tail. It hops:
- *  crouch, push off, up, land. Idle it puffs, blinks and twitches an ear. */
-export function rabbit(q: MobPaint, s: Pose, L: Look): void {
-  const { w } = L;
-  const up = s.air || s.walk === 1 || s.walk === 2 ? 1 : 0, y = 1 - up;
-  const puff = s.idle === 1 || s.idle === 2 ? 1 : 0, hx = w - 7;
+ *  crouch, push off, up, land. Its idle is its own character: `munch` (it
+ *  chews a clover leaf down to nothing, nose wiggling, and blinks) or `alert`
+ *  (it sits up tall, ears straight, glances back over its shoulder, then
+ *  drops down and twitches an ear). */
+export const rabbit = (idle: 'munch' | 'alert') => (q: MobPaint, s: Pose, L: Look): void => {
+  const { w } = L, alert = idle === 'alert' && (s.idle === 1 || s.idle === 2);
+  const up = s.air || s.walk === 1 || s.walk === 2 || alert ? 1 : 0, y = 1 - up;
+  const puff = idle === 'alert' && alert ? 1 : 0, hx = w - 7;
   // ears: upright, folded flat back (hurt) or swept back (leaping)
   if (s.hurt) { q(hx - 3, y + 3, L.d, 4, 1); q(hx - 2, y + 2, L.c, 4, 1); q(hx - 1, y + 2, L.a, 2, 1); }
   else if (s.air) { q(hx, y + 1, L.d, 1, 3); q(hx + 1, y, L.c, 2, 2); q(hx + 2, y + 2, L.c, 1, 2); q(hx + 1, y + 1, L.a); }
   else {
-    const twitch = s.idle === 3 ? 1 : 0;
+    const twitch = idle === 'alert' && s.idle === 3 ? 1 : 0;
     q(hx + 1, y + 1, L.d, 1, 3);
     q(hx + 3, y + 1 + twitch, L.c, 2, 3 - twitch); q(hx + 3, y + 2 + twitch, L.a, 1, 2 - twitch);
   }
@@ -53,26 +56,32 @@ export function rabbit(q: MobPaint, s: Pose, L: Look): void {
   q(3, y + 9, L.d, w - 9, 1);
   ell(q, hx, y + 3, 6, 5, L.c);
   q(hx + 1, y + 4, L.l);
-  eye1(q, hx + 3, y + 4, L, s);
-  q(hx + 5, y + 5, L.a); // the nose
+  if (alert) q(hx + 2, y + 4, L.e); // glancing back over its shoulder
+  else eye1(q, hx + 3, y + 4, L, s);
+  const wiggle = idle === 'munch' && s.idle % 2 === 1 ? 1 : 0;
+  q(hx + 5, y + 5 - wiggle, L.a); // the nose
   if (s.hurt) q(hx + 3, y + 6, MOUTH, 2, 1);
+  if (idle === 'munch' && s.idle >= 0 && s.idle < 3) q(hx + 4, y + 6, CLOVER, 3 - s.idle, 1 + (s.idle === 0 ? 1 : 0)); // the clover, shrinking
   // feet: tucked under, the hind one pushing off, or kicked out behind
   if (s.air) { q(1, 9, L.d, 3, 1); q(hx + 2, 9, L.d, 2, 1); }
   else if (up) { q(2, 10, L.d, 3, 1); q(hx + 1, 9, L.d, 2, 1); }
   else { q(3, 10, L.d, 4, 1); q(hx + 1, 10, L.d, 2, 1); }
-}
+};
 
 /** Frogs: a flat wide body, an eye bulging on top, a long mouth line, a big
  *  folded hind leg. Walking, it hops low: crouch, push off with the hind leg
  *  unfolding behind, stretched out mid-hop (hind legs trailing, front feet
  *  reaching), then land on the front feet with the hind leg folding back in.
- *  The body squashes and stretches inside its box rather than leaving it. Idle
- *  its throat puffs, it blinks, then shuffles. Feature `spots`: dark warning
- *  spots. */
-export function frog(feat: Feats) {
+ *  The body squashes and stretches inside its box rather than leaving it. Its
+ *  idle is its own character: `fly` (a fly buzzes overhead, it eyes it, snaps
+ *  its tongue up and catches it, then gulps with a blink) or `doze` (sleepy,
+ *  its throat swelling slow, its lid droops half, then shut, then it jolts
+ *  awake, eye wide). Feature `spots`: dark warning spots. */
+export function frog(feat: { spots?: boolean; idle: 'fly' | 'doze' }) {
   return (q: MobPaint, s: Pose, L: Look): void => {
     // its spit (#889): the throat swells into a sac, then the mouth gapes, then it settles
-    const { w } = L, hx = w - 9, puff = s.idle === 1 || s.idle === 2 ? 1 : 0;
+    const { w } = L, hx = w - 9, fly = feat.idle === 'fly';
+    const puff = fly ? (s.idle === 3 ? 1 : 0) : s.idle === 1 || s.idle === 2 ? 1 : 0;
     // body top and bottom per beat: crouched, pushing, stretched, landing; at rest otherwise
     const beat = s.hurt || s.air ? -1 : s.walk;
     const [top, bot] = beat === 0 || beat === 3 ? [5, 10] : beat === 1 ? [4, 9] : beat === 2 ? [4, 8] : [4, 10];
@@ -90,9 +99,17 @@ export function frog(feat: Feats) {
     q(5, bot - 1, L.l, w - 11, 1); // its pale belly
     const ey = top - 3;
     ell(q, hx + 2, ey, 5, 4, L.c); // the eye's bulge
+    const shut = s.idle === (fly ? 3 : 2), lid = !fly && s.idle === 1, wide = !fly && s.idle === 3;
     if (s.hurt) eye(q, hx + 3, ey + 1, L, true, 2);
-    else if (s.idle === 2) q(hx + 3, ey + 2, OUT, 2, 1);
-    else { q(hx + 3, ey + 1, L.e, 2, 2); q(hx + 3, ey + 1, '#ffffff'); }
+    else if (shut) q(hx + 3, ey + 2, OUT, 2, 1);
+    else if (wide) { q(hx + 2, ey, L.e, 3, 3); q(hx + 3, ey, '#ffffff'); } // jolted awake
+    else {
+      const look = fly && (s.idle === 1 || s.idle === 2) ? 1 : 0; // its eye rolled up and forward, on the fly
+      q(hx + 3, ey + 1, L.e, 2, 2); q(hx + 3 + look, ey + 1, '#ffffff');
+      if (lid) q(hx + 3, ey + 1, L.c, 2, 1); // the lid drooping
+    }
+    if (fly && s.idle >= 0 && s.idle < 2) { const fx = s.idle === 0 ? w - 3 : w - 2, fy = s.idle === 0 ? 2 : 1; q(fx, fy, FLY); q(fx - 1, fy - 1, WING); } // the fly, buzzing
+    if (fly && s.idle === 2) { q(hx + 7, 1, PINK, 1, top + 1); q(hx + 7, 0, FLY); q(hx + 8, 0, WING); } // the tongue snapped up onto it
     if (s.hurt) q(hx + 4, top + 2, MOUTH, 3, 2);
     else if (s.atk === 1) { q(hx + 3, top + 1, OUT, 5, 1); q(hx + 4, top + 2, MOUTH, 4, 2); } // gaping
     else q(hx + 3, top + 2, OUT, 5, 1); // the mouth
