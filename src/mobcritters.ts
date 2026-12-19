@@ -475,24 +475,34 @@ export function shroom(q: MobPaint, s: Pose, L: Look): void {
 /** A blossom on a stem: six petals round a disc with one eye in it, two
  *  leaves low on the stem. Its petals sway round on the walk; hurt they
  *  clench in. Features: `thorns` on its stem, `motes` (a void flower) dark
- *  sparks drifting round its head. */
+ *  sparks drifting round its head. Its idle is its own character: `bask`
+ *  (content, it spreads its petals wide, shuts its eye and sways a little in
+ *  the warmth, then folds back and looks up) or `preen` (vain, it turns its
+ *  head one way then the other as if at a mirror, smooths its petals with a
+ *  leaf, then blinks). */
 export function blossom(feat: Feats) {
   return (q: MobPaint, s: Pose, L: Look): void => {
-    const { w, h } = L, cx = Math.floor(w / 2), cy = 9;
-    const turn = s.hurt ? 0 : [0, 0.26, 0, -0.26][s.walk] ?? 0, r = s.hurt ? 4 : 6;
+    const { w, h } = L, cx = Math.floor(w / 2), cy = 9, idle = s.idle;
+    const spread = feat.bask && idle >= 0 && idle < 3, primp = feat.preen && idle === 2;
+    const idleTurn = idle < 0 ? 0 : feat.bask ? [0, 0, 0.26, 0][idle] : feat.preen ? [0.26, -0.26, 0, 0][idle] : 0;
+    const turn = s.hurt ? 0 : idle >= 0 ? idleTurn : [0, 0.26, 0, -0.26][s.walk] ?? 0;
+    const r = s.hurt ? 4 : spread ? 7 : 6;
     q(cx - 1, cy + 3, L.d, 2, h - cy - 5); // the stem
     q(cx - 3, h - 2, L.d, 6, 1); // its roots
-    ell(q, 1, 18, 10, 4, L.d); ell(q, w - 11, 17, 10, 4, L.d); // the leaves
-    q(3, 18, L.l, 3, 1); q(w - 9, 17, L.l, 3, 1);
+    ell(q, 1, 18, 10, 4, L.d); q(3, 18, L.l, 3, 1); // the leaves (the near one raised to its petals as it preens)
+    if (!primp) { ell(q, w - 11, 17, 10, 4, L.d); q(w - 9, 17, L.l, 3, 1); }
     if (feat.thorns) for (const [x, y] of [[cx - 2, 16], [cx + 1, 19], [cx - 2, 21]]) q(x, y, L.l);
     for (let k = 0; k < 6; k++) {
       const a = turn + (k * Math.PI) / 3;
       ell(q, Math.round(cx - 2.5 + Math.cos(a) * r), Math.round(cy - 2.5 + Math.sin(a) * r), 5, 5, L.c);
     }
-    q(cx - 5, cy - 6, L.l, 2, 1); // the light on the top-left petal
+    q(cx - 5 - (spread ? 1 : 0), cy - 6 - (spread ? 1 : 0), L.l, 2, 1); // the light on the top-left petal
+    if (primp) { q(cx + 1, cy + 6, L.d, 2, 1); ell(q, w - 9, 11, 8, 4, L.d); q(w - 7, 11, L.l, 3, 1); } // its near leaf stroking its petals
     ell(q, cx - 3, cy - 3, 7, 7, L.a); // the disc
-    if (s.hurt || s.walk === 3) eye(q, cx - 1, cy - 1, L, true, 2);
-    else { q(cx - 1, cy - 1, L.e, 2, 2); q(cx - 1, cy - 1, '#ffffff'); }
+    const glance = feat.preen && idle >= 0 && idle < 2 ? (idle === 0 ? -1 : 1) : 0; // looking itself over
+    const shut = s.hurt || s.walk === 3 || (feat.bask && (idle === 1 || idle === 2)) || (feat.preen && idle === 3);
+    if (shut) eye(q, cx - 1, cy - 1, L, true, 2);
+    else { q(cx - 1 + glance, cy - 1, L.e, 2, 2); q(cx - 1 + glance, cy - 1, '#ffffff'); }
     if (feat.motes) { const k = (s.walk + 4) % 2; q(2 + k, 3, L.e); q(w - 3 - k, 6, L.e); q(3, 11 - k, L.e); }
   };
 }

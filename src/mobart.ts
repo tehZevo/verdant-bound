@@ -38,7 +38,7 @@ export const FRAMES = 4, HURT = FRAMES;
 /** The first idle frame's index, and how many idle frames a plan paints. */
 export const IDLE = HURT + 1, IDLE_FRAMES = 4;
 /** The body plans that paint an idle (the walkers'; fliers and floaters keep moving). */
-export const IDLE_PLANS: readonly PlanKind[] = ['quad', 'bug', 'hopper', 'biped'];
+export const IDLE_PLANS: readonly PlanKind[] = ['quad', 'bug', 'hopper', 'biped', 'bloom'];
 /** The jump frame's index (rising and falling alike), and the plans that paint one. */
 export const JUMP = IDLE + IDLE_FRAMES;
 export const JUMP_PLANS: readonly PlanKind[] = ['hopper', 'quad'];
@@ -601,7 +601,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Star Sprite': { look: L(14, 14, '#fff0a0', '#d8b040', '#ffffff', '#3a2a10', '#ffffff'), plan: blob({ sparkle: true }) },
   'Meteor Golem': { look: L(20, 22, '#6a4a3a', '#3a2a20', '#a87a5a', '#ff8a3a', '#ff6a2a'), plan: biped({ rocky: true, arms: true, shrug: true }) },
   // Void Garden
-  'Void Blossom': { look: L(22, 24, '#8a4ad8', '#3a1a5a', '#d8a0ff', '#f0d8ff', '#2a0e4a'), plan: species('bloom', {}, blossom({ motes: true })) },
+  'Void Blossom': { look: L(22, 24, '#8a4ad8', '#3a1a5a', '#d8a0ff', '#f0d8ff', '#2a0e4a'), plan: species('bloom', {}, blossom({ motes: true, bask: true })) },
   'Null Wraith': { look: L(14, 18, '#2a1a3a', '#120a1a', '#5a3a7a', '#d8a0ff', '#8a4ad8'), plan: blob({ tentacles: true, hood: true }) },
 
   // Ember Wastes
@@ -658,7 +658,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Ghost Fox': { look: L(22, 12, '#d8e4f0', '#8a9ab8', '#ffffff', '#5ac8ff', '#a8d8ff'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({ idle: 'sniff' })) },
   'Dark Reflection': { look: L(16, 24, '#2a3a5a', '#141a2e', '#4a5a8a', '#ff4a5a', '#8a9ac8'), plan: biped({ hair: true, arms: true, tap: true }) },
   'Comet Golem': { look: L(18, 24, '#4a5a7a', '#2a3248', '#7a8ab0', '#7af0ff', '#5ad8ff'), plan: biped({ rocky: true, arms: true, comet: true, gaze: true }) },
-  'Thorn Blossom': { look: L(22, 24, '#d83a5a', '#1a4a2a', '#ff90a8', '#fff0a0', '#5a1a2a'), plan: species('bloom', {}, blossom({ thorns: true })) },
+  'Thorn Blossom': { look: L(22, 24, '#d83a5a', '#1a4a2a', '#ff90a8', '#fff0a0', '#5a1a2a'), plan: species('bloom', {}, blossom({ thorns: true, preen: true })) },
   'Magma Hound': { look: L(22, 12, '#a8401a', '#5a1a0a', '#ffb040', '#ffe070', '#ffe070'), plan: species('quad', { horns: true, tail: true, snout: true }, fox({ horns: true, embers: true, idle: 'yawn' })) },
   'Black Knight': { look: L(16, 24, '#2a2c34', '#14161c', '#4e5262', '#ff3a3a', '#8a1a1a'), plan: biped({ helm: true, arms: true, rocky: true, crack: true }) },
   'Bronze Gargoyle': { look: L(18, 12, '#a8803a', '#5a4418', '#f0c860', '#3ad8ff', '#6a4a20'), plan: birdPlan({ horns: true, gear: true }) },
