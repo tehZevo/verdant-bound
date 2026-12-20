@@ -62,19 +62,32 @@ const shelledRows = (shell: string[]) => (f: number): string[] => {
   ], lower([[10 + sway, 0, 'k'], [13 + sway, 0, 'k'], [10, 1, 'b'], [13, 1, 'b'], [10, 2, 'b'], [12, 2, 'b']], rise(shell)));
 };
 /** A shelled snail from its rows and palette: it glides at 6fps; hurt, the
- *  stalks snap down into the head and the eyes screw shut; idle, its foot
- *  still, the stalks draw in, stand up, then lean back to look round. */
+ *  stalks snap down into the head and the eyes screw shut. Each snail adds
+ *  its own idle. */
 const shelledSnail = (shell: string[], pal: Record<string, string>): VariantArt => {
   const rows = shelledRows(shell), dy = rise(shell);
   return {
     w: 15, h: shell.length + 2, fps: 6, pal, rows,
     hurt: () => mark(rows(0), lower([[10, 0, '.'], [13, 0, '.'], [10, 1, '.'], [13, 1, '.'], [10, 2, '.'], [12, 2, '.'], [11, 4, 'k'], [12, 4, 'k'], [13, 5, 'k'], [12, 6, 'k']], dy)),
-    idle: (i) => mark(rows(0), lower(([
-      [], [[10, 0, '.'], [13, 0, '.'], [10, 1, 'k'], [13, 1, 'k']], [], [[10, 0, '.'], [13, 0, '.'], [9, 0, 'k'], [12, 0, 'k']],
-    ][i] as [number, number, string][]), dy)),
   };
 };
-const RED_SNAIL = shelledSnail(SNAIL, { o: '#2a1010', S: '#d8402a', s: '#ff8a5a', d: '#8a1a10', B: '#f0c8a0', b: '#c8946a', k: '#0d1424', m: '#8a4a3a' });
+/** The Red Snail's stalks craned up a row taller, or swung back to look
+ *  over its shell, or upright with the eyes shut (a blink). */
+const CRANED: [number, number, string][] = [[10, 0, 'k'], [13, 0, 'k'], [10, 1, 'b'], [13, 1, 'b']];
+const LOOK_BACK: [number, number, string][] = [[9, 0, 'k'], [12, 0, 'k'], [10, 1, 'b'], [13, 1, 'b']];
+const BLINK: [number, number, string][] = [[10, 1, 'b'], [13, 1, 'b']];
+/** A glint on the crown of its shell. */
+const GLINT: [number, number, string][] = [[4, 1, 'x'], [2, 2, 'x']];
+/** Vain of the tallest shell in the Woods: it cranes its stalks up to full
+ *  height, swings them back to admire its shell as a glint runs over it,
+ *  then turns forward again with a satisfied blink. */
+const RED_SNAIL: VariantArt = {
+  ...shelledSnail(SNAIL, { o: '#2a1010', S: '#d8402a', s: '#ff8a5a', d: '#8a1a10', B: '#f0c8a0', b: '#c8946a', k: '#0d1424', m: '#8a4a3a', x: '#fff4e0' }),
+  idle: (i) => {
+    const walk = RED_SNAIL.rows(0);
+    return [walk, mark(walk, CRANED), mark(walk, [...LOOK_BACK, ...GLINT]), mark(walk, BLINK)][i];
+  },
+};
 
 /* ---------------- Black Snail ----------------
    The snails' late cousin (Lv.56-60): the Red Snail's build under a heavy
