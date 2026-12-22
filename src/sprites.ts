@@ -64,10 +64,17 @@ const snailRows = (f: number): string[] => {
 };
 const SNAIL_PAL = { o: '#14304a', S: '#3f86c4', s: '#7fcaf8', d: '#24568a', B: '#5fb8f0', b: '#3a8ccc', w: '#a8dcfa', k: '#0d1424', m: '#24568a' };
 const snailSprite = (f: number): Sprite => grid(snailRows(f), SNAIL_PAL);
-/** Idle, its foot still: the stalks draw in, stand up, then lean back to look round. */
-const snailIdle = (i: number): Sprite => grid(marked(snailRows(0), [
-  [], [[11, 0, '.'], [13, 0, '.'], [11, 1, 'k'], [13, 1, 'k']], [], [[11, 0, '.'], [13, 0, '.'], [10, 0, 'k'], [12, 0, 'k']],
-][i] as [number, number, string][]), SNAIL_PAL);
+/** Idle, curious: its eyes wander on their own. The back stalk sinks to peer
+ *  low, then the front stalk stretches ahead while the back one comes up, then
+ *  the front one sinks as the back one leans round behind, then both stand
+ *  tall for a blink. */
+const SNAIL_IDLE: [number, number, string][][] = [
+  [[11, 0, '.'], [11, 1, 'k']],
+  [[13, 0, '.'], [14, 0, 'k']],
+  [[13, 0, '.'], [13, 1, 'k'], [11, 0, '.'], [10, 0, 'k']],
+  [[11, 0, 'm'], [13, 0, 'm']],
+];
+const snailIdle = (i: number): Sprite => grid(marked(snailRows(0), SNAIL_IDLE[i]), SNAIL_PAL);
 /** Hurt: the stalks snap down into the head and the eyes screw shut. */
 const snailHurt = (): Sprite => grid(marked(snailRows(0), [
   [11, 0, '.'], [13, 0, '.'], [11, 1, '.'], [13, 1, '.'], [11, 2, '.'], [13, 2, '.'],
@@ -86,9 +93,7 @@ const festiveRows = (rows: string[], beat: number): string[] => marked(rows, [
 ]);
 const FESTIVE_PAL = { ...SNAIL_PAL, v: '#1e4a2a', r: '#ff4a4a', y: '#ffd84a', g: '#5aff7a' };
 const festiveSprite = (f: number): Sprite => grid(festiveRows(snailRows(f), f), FESTIVE_PAL);
-const festiveIdle = (i: number): Sprite => grid(festiveRows(marked(snailRows(0), [
-  [], [[11, 0, '.'], [13, 0, '.'], [11, 1, 'k'], [13, 1, 'k']], [], [[11, 0, '.'], [13, 0, '.'], [10, 0, 'k'], [12, 0, 'k']],
-][i] as [number, number, string][]), i), FESTIVE_PAL);
+const festiveIdle = (i: number): Sprite => grid(festiveRows(marked(snailRows(0), SNAIL_IDLE[i]), i), FESTIVE_PAL);
 const festiveHurt = (): Sprite => grid(festiveRows(marked(snailRows(0), [
   [11, 0, '.'], [13, 0, '.'], [11, 1, '.'], [13, 1, '.'], [11, 2, '.'], [13, 2, '.'],
   [11, 4, 'k'], [12, 4, 'k'], [13, 4, 'k'], [13, 5, 'k'], [13, 6, 'k'],
