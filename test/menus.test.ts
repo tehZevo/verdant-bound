@@ -257,7 +257,7 @@ describe('main menu', () => {
     menuText('robin hood!');
     menuKey('enter');
     expect(menu.name).toBe('ROBINHOOD');
-    expect(localStorage.getItem('archer-game:name')).toBe('ROBINHOOD');
+    expect(localStorage.getItem('verdant-bound:name')).toBe('ROBINHOOD');
   });
 
   describe('tapping', () => {
@@ -915,12 +915,12 @@ describe('main menu online/offline choice (#1242)', () => {
   it('the choice never reaches the save', () => {
     saving.enabled = true;
     save();
-    const before = localStorage.getItem('archer-game:save');
+    const before = localStorage.getItem('verdant-bound:save');
     menu.sel = items().indexOf('mode');
     activate();
     expect(net.solo).toBe(true);
     save();
-    expect(localStorage.getItem('archer-game:save')).toBe(before);
+    expect(localStorage.getItem('verdant-bound:save')).toBe(before);
   });
 });
 
@@ -1208,7 +1208,7 @@ describe('settings', () => {
     settingsUi.sel = SETTING_ROWS.indexOf('frameRate');
     settingsKey('right');
     expect(settings.frameRate).toBe('60');
-    expect(JSON.parse(stored.getItem('archer-game:settings')!).frameRate).toBe('60');
+    expect(JSON.parse(stored.getItem('verdant-bound:settings')!).frameRate).toBe('60');
     settingsKey('right');
     expect(settings.frameRate).toBe('unlimited');
   });
@@ -1226,7 +1226,7 @@ describe('settings', () => {
     const before = settings.sound;
     settingsKey('left');
     expect(settings.sound).toBe(before - 1);
-    expect(JSON.parse(stored.getItem('archer-game:settings')!).sound).toBe(before - 1);
+    expect(JSON.parse(stored.getItem('verdant-bound:settings')!).sound).toBe(before - 1);
   });
 
   it('a tap on a row changes it, and tapping KEYS opens the rebinding window', () => {

@@ -24,7 +24,7 @@ export const LOW_SCALE = 2;
 export const scaleFor = (level: Smoothing): number => (level === 'low' ? LOW_SCALE : 1);
 
 /** Where the settings live, so the boot screen can read them without settings.ts. */
-export const SETTINGS_KEY = 'archer-game:settings';
+export const SETTINGS_KEY = 'verdant-bound:settings';
 /** A stored value; a saved boolean is an older setting (ON was HIGH). */
 export const toSmoothing = (v: unknown): Smoothing =>
   v === true ? 'high' : v === false ? 'off'

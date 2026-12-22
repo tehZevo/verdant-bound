@@ -282,8 +282,8 @@ describe('a kept look of hers is put in the scarf, once (#1510)', () => {
   /** Keep this look (and maybe the migration's mark), then load it as the game would. */
   async function loadKept(look: object, scarfed = false): Promise<number> {
     vi.stubGlobal('localStorage', memoryStorage());
-    localStorage.setItem('archer-game:look', JSON.stringify(look));
-    if (scarfed) localStorage.setItem('archer-game:look-scarfed', '1');
+    localStorage.setItem('verdant-bound:look', JSON.stringify(look));
+    if (scarfed) localStorage.setItem('verdant-bound:look-scarfed', '1');
     vi.resetModules();
     const fresh = await import('../src/look');
     return fresh.myLook().hat;
@@ -397,7 +397,7 @@ describe('the stylist', () => {
       menuKey('left');
       expect(myLook().hair).toBe(BASIC.hair! - 1);
       // the look is kept on this device
-      expect(cleanLook(JSON.parse(localStorage.getItem('archer-game:look') ?? '{}')).hair).toBe(BASIC.hair! - 1);
+      expect(cleanLook(JSON.parse(localStorage.getItem('verdant-bound:look') ?? '{}')).hair).toBe(BASIC.hair! - 1);
     });
 
     it('switching her to him takes the scarf off (#1510)', () => {
@@ -1193,7 +1193,7 @@ describe('achievements', () => {
     it('the done list is stored apart from the save', () => {
       bump('bosses', 10);
       expect(isDone('boss10')).toBe(true);
-      expect(JSON.parse(localStorage.getItem('archer-game:achievements')!).done).toContain('boss10');
+      expect(JSON.parse(localStorage.getItem('verdant-bound:achievements')!).done).toContain('boss10');
     });
 
     it('each area counts once, and coins you pick up count as earned', () => {
@@ -1257,7 +1257,7 @@ describe('achievements', () => {
       expect(toggleTitle('kill1')).toBe(true);
       expect(wornTitle()).toBe('kill1');
       expect(wornTitleName()).toBe('FIRST BLOOD');
-      expect(JSON.parse(localStorage.getItem('archer-game:achievements')!).worn).toBe('kill1');
+      expect(JSON.parse(localStorage.getItem('verdant-bound:achievements')!).worn).toBe('kill1');
       expect(toggleTitle('kill1')).toBe(true); // and off again
       expect(wornTitle()).toBe('');
       expect(toggleTitle('kill500')).toBe(false); // not earned yet
