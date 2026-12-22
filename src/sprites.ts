@@ -320,10 +320,15 @@ const hermitRows = (f: number): string[] => marked([
 ], f === 3 ? [[15, 3, 'o']] : []);
 const HERMIT_PAL = { o: '#2a1a10', S: '#e8b48a', s: '#f4d8bc', R: '#d9563a', r: '#ff8a64', D: '#a8402a', w: '#ffffff', k: '#0d1424' };
 const hermitSprite = (f: number): Sprite => grid(hermitRows(f), HERMIT_PAL);
-/** Idle, legs still: it blinks, then ducks its eye stalk toward the shell and back. */
-const hermitIdle = (i: number): Sprite => grid(marked(hermitRows(0), [
-  [], [[15, 3, 'o']], [], [[15, 3, '.'], [16, 3, '.'], [15, 4, 'w'], [16, 4, 'o'], [15, 5, 'k']],
-][i] as [number, number, string][]), HERMIT_PAL);
+/** Idle, fussy: grit in its eye. It lifts its claw, rubs the eye screwed shut,
+ *  rubs again, then lowers the claw and blinks it clear. */
+const HERMIT_IDLE: [number, number, string][][] = [
+  [[17, 6, 'R'], [17, 5, 'o']],
+  [[17, 6, 'R'], [17, 5, 'r'], [17, 4, 'o'], [15, 3, 'o'], [15, 4, 'o']],
+  [[17, 6, 'R'], [17, 5, 'R'], [17, 4, 'r'], [17, 3, 'o'], [15, 3, 'o'], [15, 4, 'o']],
+  [[15, 3, 'o']],
+];
+const hermitIdle = (i: number): Sprite => grid(marked(hermitRows(0), HERMIT_IDLE[i]), HERMIT_PAL);
 /** Hurt: it ducks back toward its shell, eye squeezed shut. */
 const hermitHurt = (): Sprite => grid(marked(hermitRows(0), [[15, 3, '.'], [16, 3, '.'], [15, 4, '.'], [16, 4, '.'], [14, 5, 'o'], [15, 5, 'o'], [13, 6, 'k']]), HERMIT_PAL);
 
