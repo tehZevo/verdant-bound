@@ -87,13 +87,25 @@ const snailHurt = (): Sprite => grid(marked(snailRows(0), [
 const FESTIVE_BULBS = [[1, 1], [4, 0], [7, 1], [2, 4], [5, 5], [7, 3]] as const;
 const FESTIVE_WIRE: [number, number][] = [[2, 1], [3, 1], [5, 1], [6, 1], [1, 2], [1, 3], [3, 5], [4, 5], [6, 4], [7, 2]];
 const FESTIVE_HUES = ['r', 'y', 'g'];
-const festiveRows = (rows: string[], beat: number): string[] => marked(rows, [
+/** The lights strung over a snail's rows, twinkling round on `beat`, or all
+ *  lit gold together when `flash` is set. */
+const festiveRows = (rows: string[], beat: number, flash = false): string[] => marked(rows, [
   ...FESTIVE_WIRE.map(([x, y]): [number, number, string] => [x, y + 1, 'v']),
-  ...FESTIVE_BULBS.map(([x, y], i): [number, number, string] => [x, y + 1, FESTIVE_HUES[(i + beat) % 3]]),
+  ...FESTIVE_BULBS.map(([x, y], i): [number, number, string] => [x, y + 1, flash ? 'y' : FESTIVE_HUES[(i + beat) % 3]]),
 ]);
 const FESTIVE_PAL = { ...SNAIL_PAL, v: '#1e4a2a', r: '#ff4a4a', y: '#ffd84a', g: '#5aff7a' };
 const festiveSprite = (f: number): Sprite => grid(festiveRows(snailRows(f), f), FESTIVE_PAL);
-const festiveIdle = (i: number): Sprite => grid(festiveRows(marked(snailRows(0), SNAIL_IDLE[i]), i), FESTIVE_PAL);
+/** Idle, proud of its lights: both stalks lean back over its shell to admire
+ *  them, the back eye dips for a closer look, the whole string flashes gold at
+ *  once, then it stands tall and blinks, pleased. */
+const LEAN_BACK: [number, number, string][] = [[11, 0, '.'], [13, 0, '.'], [12, 0, 'k']];
+const FESTIVE_IDLE: [number, number, string][][] = [
+  [...LEAN_BACK, [10, 0, 'k']],
+  [...LEAN_BACK, [10, 1, 'k']],
+  [...LEAN_BACK, [10, 1, 'k']],
+  [[11, 0, 'm'], [13, 0, 'm']],
+];
+const festiveIdle = (i: number): Sprite => grid(festiveRows(marked(snailRows(0), FESTIVE_IDLE[i]), i, i === 2), FESTIVE_PAL);
 const festiveHurt = (): Sprite => grid(festiveRows(marked(snailRows(0), [
   [11, 0, '.'], [13, 0, '.'], [11, 1, '.'], [13, 1, '.'], [11, 2, '.'], [13, 2, '.'],
   [11, 4, 'k'], [12, 4, 'k'], [13, 4, 'k'], [13, 5, 'k'], [13, 6, 'k'],
