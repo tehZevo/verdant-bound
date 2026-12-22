@@ -290,18 +290,17 @@ const crabRows = (f: number): string[] => { const c = f === 1 || f === 2, l = f 
   '...oDo.oDo.oDo.oDo..',
   ...l ? ['....oDo.oDo.oDo.oDo.', '.....o...o...o...o..'] : ['..oDo..oDo..oDo.oDo.', '..o.....o....o...o..'],
 ]; };
-const CRAB_PAL = { o: '#3a1208', R: '#e8643c', r: '#ff9a6a', D: '#b8401f', w: '#ffffff', k: '#0d1424' };
+const CRAB_PAL = { o: '#3a1208', R: '#e8643c', r: '#ff9a6a', D: '#b8401f', w: '#ffffff', k: '#0d1424', b: '#b8e8ff' };
 const crabSprite = (f: number): Sprite => grid(crabRows(f), CRAB_PAL);
-/** The rows of `a` with columns x0..x1 of its top `n` rows taken from `b`. */
-const patched = (a: string[], b: string[], x0: number, x1: number, n: number): string[] =>
-  a.map((r, y) => (y < n ? r.slice(0, x0) + b[y].slice(x0, x1 + 1) + r.slice(x1 + 1) : r));
-/** Idle, legs still: the back claw opens, it blinks, then the front claw opens. */
-const crabIdle = (i: number): Sprite => {
-  const shut = crabRows(0), open = crabRows(1);
-  const rows = i === 1 ? patched(shut, open, 0, 5, 2) : i === 3 ? patched(shut, open, 12, 17, 2)
-    : i === 2 ? marked(shut, [[8, 3, 'o'], [8, 4, 'o']]) : shut;
-  return grid(rows, CRAB_PAL);
-};
+/** Idle, bored: it blows a bubble beside its eye stalk; the bubble swells as
+ *  it floats up, then pops into a spray of droplets while the crab blinks. */
+const CRAB_BUBBLE: [number, number, string][][] = [
+  [[10, 3, 'b']],
+  [[10, 1, 'b'], [11, 1, 'b'], [10, 2, 'b'], [11, 2, 'b'], [10, 1, 'w']],
+  [[10, 0, 'b'], [11, 0, 'b'], [10, 1, 'b'], [11, 1, 'b'], [10, 0, 'w']],
+  [[9, 0, 'b'], [12, 0, 'b'], [9, 2, 'b'], [12, 2, 'b'], [8, 3, 'o'], [8, 4, 'o']],
+];
+const crabIdle = (i: number): Sprite => grid(marked(crabRows(0), CRAB_BUBBLE[i]), CRAB_PAL);
 /** Hurt: claws thrown up, eye stalks squeezed to dark dashes, mouth open. */
 const crabHurt = (): Sprite => grid(marked(crabRows(1), [[8, 3, 'o'], [9, 3, 'o'], [8, 4, 'k'], [9, 4, 'k'], [9, 6, 'k'], [10, 6, 'k']]), CRAB_PAL);
 

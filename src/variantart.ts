@@ -187,18 +187,22 @@ const crabRows = (f: number): string[] => {
     legs ? '.o...o...o...o......' : '..o...o...o...o.....',
   ];
 };
+/** The crusher (its columns from 13 on) hoisted a row, its arm stretched. */
+const hoisted = (rows: string[]): string[] =>
+  rows.map((r, y) => (y < 5 ? r.slice(0, 13) + rows[y + 1].slice(13) : r));
 const BLUE_CRAB: VariantArt = {
   w: 20, h: 12, fps: 7,
   pal: { o: '#0e1a3a', R: '#4a8ae8', r: '#9ac8ff', t: '#2a5ab8', D: '#2a4aa8', C: '#3a70d8', c: '#b8dcff', w: '#ffffff', k: '#0d1424' },
   rows: crabRows,
   // the crusher flung up, eyes squeezed into dashes
   hurt: () => mark(crabRows(1), [[6, 2, '.'], [9, 2, '.'], [6, 3, 'o'], [9, 3, 'o'], [7, 3, 'o'], [10, 3, 'o'], [8, 6, 'o'], [9, 6, 'o']]),
-  // legs still: the crusher opens, it blinks, then it lifts the little claw
+  // idle, the show-off fiddler: it hoists its crusher high, flings it open at
+  // the top of the wave, then lowers it and blinks, pleased with itself
   idle: (i) => {
-    const shut = crabRows(0), open = crabRows(1);
-    if (i === 1) return shut.map((r, y) => (y < 5 ? r.slice(0, 12) + open[y].slice(12) : r));
-    if (i === 2) return mark(shut, [[6, 2, 'o'], [9, 2, 'o'], [6, 3, 'o'], [9, 3, 'o']]);
-    if (i === 3) return mark(shut, [[0, 3, 'o'], [1, 3, 'R'], [2, 3, 'c'], [3, 3, 'o'], [0, 4, '.'], [1, 4, 'o'], [2, 4, 'o'], [3, 4, '.']]);
+    const shut = crabRows(0);
+    if (i === 1) return hoisted(shut);
+    if (i === 2) return crabRows(1).map((r, y) => (y < 5 ? shut[y].slice(0, 12) + r.slice(12) : shut[y]));
+    if (i === 3) return mark(shut, [[6, 2, 'o'], [9, 2, 'o'], [6, 3, 'o'], [9, 3, 'o']]);
     return shut;
   },
 };
