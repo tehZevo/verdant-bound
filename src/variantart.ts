@@ -156,8 +156,15 @@ const GREEN_SNAIL: VariantArt = {
   rows: coneRows,
   // the stalk ducks down and the eye screws shut
   hurt: () => mark(coneRows(0), [[11, 1, '.'], [11, 2, '.'], [11, 3, 'o'], [11, 4, 'k'], [10, 4, 'k'], [11, 5, 'k']]),
-  // its foot still, the eye peeks: the stalk ducks a pixel for two beats, then pops back up
-  idle: (i) => mark(coneRows(0), i === 1 || i === 2 ? [[11, 1, '.'], [11, 2, 'k']] : []),
+  // idle, the dozy little one: it nods off (its stalk sags, then sinks with the
+  // eye shut and its head drooping), jolts awake with the stalk stretched tall,
+  // then settles with a blink
+  idle: (i) => mark(coneRows(0), [
+    [[11, 1, '.'], [11, 2, 'k']],
+    [[11, 1, '.'], [11, 2, '.'], [11, 3, 'm'], [11, 5, 'B'], [11, 6, 'm']],
+    [[11, 0, 'k'], [11, 1, 'b']],
+    [[11, 1, 'm']],
+  ][i] as [number, number, string][]),
 };
 
 /* ---------------- Blue Crab ----------------
