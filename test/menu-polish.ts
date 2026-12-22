@@ -332,7 +332,7 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
   check('...the next row down is the hair style', myLook().style === BASIC.style! - 1);
   menuKey('down'); menuKey('left');
   check('...and the row below that is the hair colour', myLook().hair === BASIC.hair! - 1);
-  check('the look is kept on this device', cleanLook(JSON.parse(localStorage.getItem('archer-game:look') ?? '{}')).style === BASIC.style! - 1);
+  check('the look is kept on this device', cleanLook(JSON.parse(localStorage.getItem('verdant-bound:look') ?? '{}')).style === BASIC.style! - 1);
   menuKey('escape');
   check('Esc closes the stylist, not the menu', !stylist.open && menu.open);
   // taps: a row's left half steps back, its right half forward
@@ -456,7 +456,7 @@ import { AREA_MOB_CAP, AREA_MOBS, seeded, cleanEmote, clearEmotes, EMOTE_MS, EMO
   openSettings();
   const s0 = settings.sound;
   settingsKey('left');
-  check('Left turns the sound down (and saves it)', settings.sound === s0 - 1 && JSON.parse(mem.get('archer-game:settings')!).sound === s0 - 1);
+  check('Left turns the sound down (and saves it)', settings.sound === s0 - 1 && JSON.parse(mem.get('verdant-bound:settings')!).sound === s0 - 1);
   for (let i = 0; i < 20; i++) settingsKey('right');
   check('the volume stops at its max', settings.sound === VOLUME_MAX);
   settingsKey('down'); settingsKey('down'); settingsKey('left');

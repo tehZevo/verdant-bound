@@ -24,7 +24,7 @@ export function randomName(rand: () => number = Math.random): string {
   return cleanName(pick(ADJ) + pick(NOUN));
 }
 
-const KEY = 'archer-game:name';
+const KEY = 'verdant-bound:name';
 let mine = '';
 /** This player's name: made up on first play, then kept. */
 export function myName(): string {

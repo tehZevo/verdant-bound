@@ -25,7 +25,7 @@ import type { ScrollLine, ScrollTier, SkillKey } from './types';
    ignored (or clamped) instead of breaking the game.
    ============================================================ */
 
-const KEY = 'archer-game:save';
+const KEY = 'verdant-bound:save';
 const VERSION = 13; // 6: the bag is a 30-slot grid; 7: SPI and LUK merge into WIS; 8: potions are one of four tiers; 9: the 1-60 is six ten-level paths; 10: the 1-60 is twelve five-level areas; 11: gear carries its applied scrolls (#1500); 12: the stats and status scroll lines split, the 10% tier is 30% (#1776); 13: the Lv.60 Candy Canes are the Jolly Repeaters (#1782)
 export const SAVE_EVERY = 5; // s between autosaves
 

@@ -420,10 +420,10 @@ describe('the Christmas event (#1580)', () => {
 
     it('a v12 save\'s Lv.60 Candy Canes load as the Jolly Repeaters (#1782)', () => {
       save();
-      const old = JSON.parse(localStorage.getItem('archer-game:save')!);
+      const old = JSON.parse(localStorage.getItem('verdant-bound:save')!);
       old.v = 12;
       old.gear.weapon = { kind: 'weapon', name: 'Candy Canes', lvl: 60 };
-      localStorage.setItem('archer-game:save', JSON.stringify(old));
+      localStorage.setItem('verdant-bound:save', JSON.stringify(old));
       gear.weapon = null;
       load();
       expect(gear.weapon?.name).toBe('Jolly Repeaters');

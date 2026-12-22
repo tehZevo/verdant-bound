@@ -51,7 +51,7 @@ export const TOWN_LOOKS: Record<string, Extra[]> = {
   'Banneret Keep': [TWIN_DRILLS, hair(15), ...eyes(BLUE, AMBER)], // royal blue and gold eyes
 };
 
-const STORE = 'archer-game:looks-unlocked';
+const STORE = 'verdant-bound:looks-unlocked';
 let unlocked: Set<string> | null = null;
 /** The unlock's stored key: a style is per body (`style:<body>:<i>`), colours are shared. */
 const key = (k: keyof Look, i: number, body: number): string => (k === 'style' ? `style:${body}:${i}` : `${k}:${i}`);

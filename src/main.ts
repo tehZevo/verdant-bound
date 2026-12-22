@@ -1,3 +1,6 @@
+// storage.ts moves the renamed keys' values (#858); imported first so the move
+// happens before any module reads a key
+import './storage';
 import { keepAliveWhileHidden } from './background';
 import { bannerMsg, game, gainExp, gotoPlace, player } from './state';
 import { feedMsg } from './feed';
