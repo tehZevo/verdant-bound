@@ -137,7 +137,7 @@ type Target = { kind: 'coin'; c: Coin } | { kind: 'gear'; d: GearDrop };
 /** A ground pet's leap from where it stood to a spot on another platform. */
 interface Hop { x0: number; y0: number; x1: number; y1: number; t: number }
 
-const OWNED_STORE = 'verdant-bound:pets-owned';
+const OWNED_STORE = 'archer-game:pets-owned';
 
 /** The pets bought on this device, valid kinds only. */
 function loadOwned(): PetKind[] {

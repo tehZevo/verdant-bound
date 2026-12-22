@@ -8,7 +8,7 @@ import { isTown, type Place } from './world';
    ============================================================ */
 
 interface Discovered { towns: string[]; paths: string[] }
-const STORE = 'verdant-bound:map';
+const STORE = 'archer-game:map';
 
 const ids = (v: unknown): string[] =>
   Array.isArray(v) ? [...new Set(v.filter((s): s is string => typeof s === 'string'))].slice(0, 200) : [];

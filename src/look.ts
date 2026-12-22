@@ -152,9 +152,9 @@ export function lookPalette(l: Look): Record<string, string> {
   return { h, H, s, S, k: s, t, T, c, C };
 }
 
-const STORE = 'verdant-bound:look';
+const STORE = 'archer-game:look';
 /** Set once a look kept from before #1510 has been put in the scarf. */
-const SCARFED = 'verdant-bound:look-scarfed';
+const SCARFED = 'archer-game:look-scarfed';
 let mine: Look | null = null;
 
 /** This player's look (kept on this device). A look of hers kept from before

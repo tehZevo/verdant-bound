@@ -59,7 +59,7 @@ export function rewardText(r?: Reward): string {
 }
 
 interface Record_ { stats: Record<StatId, number>; areas: string[]; done: string[]; worn: string }
-const STORE = 'verdant-bound:achievements';
+const STORE = 'archer-game:achievements';
 const empty = (): Record_ => ({ stats: { kills: 0, elites: 0, bosses: 0, floors: 0, coins: 0, areas: 0, uncovered: 0 }, areas: [], done: [], worn: '' });
 
 /** Validate a stored record (bad fields reset to 0 / empty). */

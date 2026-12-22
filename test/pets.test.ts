@@ -587,7 +587,7 @@ describe('pets in the save', () => {
     vi.stubGlobal('localStorage', memoryStorage());
     wallet.coins = PET_KINDS.fox.price;
     choosePet('fox');
-    expect(JSON.parse(localStorage.getItem('verdant-bound:pets-owned') ?? 'null')).toEqual(['owl', 'puff', 'fox']);
+    expect(JSON.parse(localStorage.getItem('archer-game:pets-owned') ?? 'null')).toEqual(['owl', 'puff', 'fox']);
   });
 });
 
