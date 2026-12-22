@@ -20,7 +20,7 @@ A vanilla-TypeScript, canvas-based vertical platformer (classic MMO-flavoured ar
 
 ## Testing in the browser
 
-`npm start` serves `dist/` on :8000; `window.game` (and `window.archer`'s `gainExp`/`gotoPlace`/`net`/`boost`) are exposed from `src/main.ts` for poking at the running game. Don't walk the archer across a town to reach an NPC when you only need to see a window: set `player.x`/`player.y` (`y = npc.y - player.h`, plus `onGround = true`) beside the mob in `game.floor.npcs`, then press its key, or flip the window's own `open` flag. Likewise seed a scenario by writing `game`/`player`/`wallet` state, `localStorage.setItem('verdant-bound:save', ...)` before a reload, or `archer.gotoPlace(TOWNS.find(...))` — it is far quicker than a dozen screenshots of walking, and it exercises the same code paths.
+`npm start` serves `dist/` on :8000; `window.game` (and `window.archer`'s `gainExp`/`gotoPlace`/`net`/`boost`) are exposed from `src/main.ts` for poking at the running game. Don't walk the archer across a town to reach an NPC when you only need to see a window: set `player.x`/`player.y` (`y = npc.y - player.h`, plus `onGround = true`) beside the mob in `game.floor.npcs`, then press its key, or flip the window's own `open` flag. Likewise seed a scenario by writing `game`/`player`/`wallet` state, `localStorage.setItem('archer-game:save', ...)` before a reload, or `archer.gotoPlace(TOWNS.find(...))` — it is far quicker than a dozen screenshots of walking, and it exercises the same code paths.
 
 ## Worktrees and node_modules
 

@@ -599,7 +599,7 @@ describe('saving and loading', () => {
 
   it('a save in a town gone from the map resumes at the start', () => {
     arena(1);
-    localStorage.setItem('verdant-bound:save', JSON.stringify({ ...snapshot(), town: 'atlantis' }));
+    localStorage.setItem('archer-game:save', JSON.stringify({ ...snapshot(), town: 'atlantis' }));
     expect(samePlace(load(), START)).toBe(true);
   });
 
@@ -608,7 +608,7 @@ describe('saving and loading', () => {
     gotoPlace({ town: 'glimmerdeep' });
     save();
     const saved = JSON.stringify({ ...snapshot(), v: 8 }); // the same save, written before the twelve areas replaced the six paths
-    localStorage.setItem('verdant-bound:save', saved);
+    localStorage.setItem('archer-game:save', saved);
     expect(player.level).toBe(35); // what the old save carried
     expect(samePlace(load(), START)).toBe(true);
     expect(player.level).toBe(1); // the wipe resets progress, not just the place

@@ -57,7 +57,7 @@ const NAMED_KEYS = new Set(['left', 'right', 'up', 'down', 'enter', 'escape']);
  *  the arrows and Enter/Esc (not the dev keys). */
 export const bindable = (k: string): boolean => /^[a-z0-9]$/.test(k) || [' ', ',', '.', '/', ';', "'", '-', '='].includes(k) || NAMED_KEYS.has(k);
 
-const KEYS_STORE = 'verdant-bound:keys';
+const KEYS_STORE = 'archer-game:keys';
 /** action id -> physical key id. */
 export const binds: Record<string, string> = {};
 const defaults = (): Record<string, string> => Object.fromEntries(ACTIONS.map((a) => [a.id, a.key]));

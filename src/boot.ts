@@ -7,9 +7,6 @@
    tiles...) through window.bootProgress for the rest (see loading.ts),
    and window.bootDone hands the canvas over to the game.
    ============================================================ */
-// storage.ts moves the renamed keys' values (#858), before storedSmoothing()
-// reads the settings key below
-import './storage';
 import { outlinedText, text } from './font';
 import { applySmoothing, ctx, present } from './canvas';
 import { BASE_H, BASE_W, storedSmoothing } from './viewsize';

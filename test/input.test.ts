@@ -108,7 +108,7 @@ describe('rebinding keys', () => {
 
   it('the layout is saved', () => {
     bindKey('jump', 'j');
-    expect(JSON.parse(localStorage.getItem('verdant-bound:keys')!).jump).toBe('j');
+    expect(JSON.parse(localStorage.getItem('archer-game:keys')!).jump).toBe('j');
   });
 
   it('a stored layout with a key used twice, or a bad key, falls back to the defaults', () => {

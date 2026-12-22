@@ -1108,7 +1108,7 @@ describe('saving the wallet', () => {
 
   it('an older save without them starts with the starting kit', () => {
     save();
-    const old = { ...JSON.parse(localStorage.getItem('verdant-bound:save')!), coins: undefined, potions: undefined };
+    const old = { ...JSON.parse(localStorage.getItem('archer-game:save')!), coins: undefined, potions: undefined };
     expect(apply(old)).not.toBe(null);
     expect(wallet.coins).toBe(0);
     expect(wallet.hp).toBe(START_POTIONS);
