@@ -17,6 +17,7 @@ import { settings } from './settings';
 import { buildTouch } from './touch';
 import * as net from './net';
 import * as boost from './boost';
+import * as party from './party';
 import { initMenu, menu } from './menu';
 import { inventory } from './inventory';
 import { pet } from './pets';
@@ -40,7 +41,7 @@ declare global {
     shop: typeof shop
     inventory: typeof inventory
     pet: typeof pet
-    archer: { gainExp: typeof gainExp; spendSp: typeof spendSp; skillStats: typeof skillStats; gotoPlace: typeof gotoPlace; net: typeof net; boost: typeof boost; netStatus: typeof net.netStatus; feedMsg: typeof feedMsg }
+    archer: { gainExp: typeof gainExp; spendSp: typeof spendSp; skillStats: typeof skillStats; gotoPlace: typeof gotoPlace; net: typeof net; boost: typeof boost; party: typeof party; netStatus: typeof net.netStatus; feedMsg: typeof feedMsg }
   }
 }
 /** Handy for console poking and automated checks. */
@@ -49,7 +50,7 @@ window.player = player;
 window.shop = shop;
 window.inventory = inventory;
 window.pet = pet;
-window.archer = { gainExp, spendSp, skillStats, gotoPlace, net, boost, netStatus: net.netStatus, feedMsg };
+window.archer = { gainExp, spendSp, skillStats, gotoPlace, net, boost, party, netStatus: net.netStatus, feedMsg };
 
 // Dev hotkey: '=' warps to Banneret Keep's gate square.
 addEventListener('keydown', (e) => {

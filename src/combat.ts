@@ -5,6 +5,7 @@ import { sfx } from './audio';
 import { ELITE, P } from './config';
 import { dev } from './dev';
 import { localKill } from './boost';
+import { queueKillExp } from './party';
 import { dropGear, wornScroll } from './gear';
 import { dropCoins, openDropSlots, closeDropSlots } from './economy';
 import { game, gainExp, gotoPlace, later, player } from './state';
@@ -295,6 +296,7 @@ export function killMob(m: Mob): void {
   const exp = Math.round(m.exp * expMult());
   feedMsg(`+${exp} EXP`, { col: FEED_GAIN, low: true }); // what the kill paid out, before any level-up it causes
   gainExp(exp);
+  queueKillExp(exp); // the party earns a 10% share of it (see party.ts)
   openDropSlots(m.x); // the kill's whole drop set collects first, then spawns in evenly spaced slots (#1389)
   dropCoins(m);
   dropGear(m); // a rare piece of gear, scaled to the enemy's level

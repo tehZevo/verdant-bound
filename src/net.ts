@@ -1,15 +1,18 @@
 import { cleanEmote, clearEmotes, EMOTES, emoteReady, markEmoteFired, setEmote, type Emote } from './emotes';
 import { joinRoom } from 'trystero';
 import type { SendOptions, UserState } from '@trystero-p2p/core';
-import { game, player } from './state';
+import { game, gainExp, player } from './state';
 import { isTownId, placeKey, START_TOWN } from './world';
 import { devTag } from './dev';
 import { remoteKills, resetBoost, takeBatch } from './boost';
 import { ingest, newTrack, Recorder, view, type GhostTrack, type Packet, type PetSample, type Pose } from './ghost';
 import { cleanName, cleanRank, clearShots, myName, queueShot, rankUps, tintFor, type Rank, type RankUp, type ShotMsg } from './presence';
 import { addChat, addNote, cleanChat, clearBubbles, SELF } from './chat';
-import { titleOf, wornTitle, wornTitleName } from './achievements';
+import { bump, titleOf, wornTitle, wornTitleName } from './achievements';
 import { cheered, cheersLeft, cheerTarget, CHEER, minutes, nextCheerMs, spendCheer } from './cheer';
+import { joinParty, leaveParty, newId, PARTY, party, partyAction, partyTarget, shareOf, takeBonus, vitalsNow, weLead } from './party';
+import { FEED_GAIN, feedMsg } from './feed';
+import { wallet } from './economy';
 import { cleanLook, myLook, watchLook, type Look } from './look';
 import { chair, CHAIR_LIST, type ChairKind } from './chairs';
 import { gear } from './gear';
@@ -18,6 +21,7 @@ import { petSample } from './pets';
 import { getPlayerDeath } from './deaths';
 import type { ArcherPose } from './archer';
 import { FX_DUR } from './config';
+import type { PartyBonus, PartyInvite, Vitals } from './types';
 
 /** Players per channel; a full channel spills into the next one. */
 export const MAX_PER_CHANNEL = 20;
@@ -100,16 +104,24 @@ export const roster = {
   ranks: new Map<string, Rank>(),
   /** Each player's worn title's name (absent: they wear none, #1588). */
   titles: new Map<string, string>(),
+  /** The party each player is in, by id (absent: they're in none, #1406). */
+  parties: new Map<string, string>(),
+  /** When each player joined their party, wall clock (absent: no party). */
+  joined: new Map<string, number>(),
+  /** Each player's vitals, as their party sees them (absent: none sent). */
+  vitals: new Map<string, Vitals>(),
   /** Drop a player who left (their bubbles and emotes too). */
   forget(id: string): void {
     roster.tracks.delete(id); roster.names.delete(id); roster.looks.delete(id); roster.chairs.delete(id); roster.weapons.delete(id);
     roster.pets.delete(id); roster.ranks.delete(id); roster.titles.delete(id);
+    roster.parties.delete(id); roster.joined.delete(id); roster.vitals.delete(id);
     clearBubbles(id); clearEmotes(id);
   },
   /** Empty the roster when we change rooms. */
   clear(): void {
     roster.tracks.clear(); roster.names.clear(); roster.looks.clear(); roster.chairs.clear(); roster.weapons.clear();
     roster.pets.clear(); roster.ranks.clear(); roster.titles.clear();
+    roster.parties.clear(); roster.joined.clear(); roster.vitals.clear();
     clearShots(); clearBubbles(); clearEmotes(); resetBoost();
   },
 };
@@ -208,14 +220,15 @@ function postLobby(): void {
   if (key !== posted && lobbyAt) { posted = key; lobbyAt.set(at); }
 }
 /** Our side of a name tag: set once, and again whenever your look, chair,
- *  level, job or title changes. `v` is the level and `j` the job number
- *  (#1340); `t` the id of the title we wear, if any (#1588). */
-interface Who { n: string; l?: Look; c?: ChairKind | null; v?: number; j?: number; t?: string; w?: string }
+ *  level, job, title, weapon or party changes. `v` is the level and `j` the
+ *  job number (#1340); `t` the id of the title we wear, if any (#1588);
+ *  `p` the party we're in and `y` when we joined it (#1406). */
+interface Who { n: string; l?: Look; c?: ChairKind | null; v?: number; j?: number; t?: string; w?: string; p?: string; y?: number }
 /** Our name tag as it stands now. */
-const whoNow = (): Who => ({ n: myName(), l: myLook(), c: chair.kind, v: player.level, j: player.job.job, t: wornTitle() || undefined, w: gear.weapon?.name });
+const whoNow = (): Who => ({ n: myName(), l: myLook(), c: chair.kind, v: player.level, j: player.job.job, t: wornTitle() || undefined, w: gear.weapon?.name, p: party.id || undefined, y: party.id ? party.since : undefined });
 /** What our name tag last carried of the things that change in play (chair,
- *  level, job, title, weapon): it is sent again when any of them changes. */
-const whoKey = (): string => `${chair.kind}:${player.level}:${player.job.job}:${wornTitle()}:${gear.weapon?.name}`;
+ *  level, job, title, weapon, party): it is sent again when any of them changes. */
+const whoKey = (): string => `${chair.kind}:${player.level}:${player.job.job}:${wornTitle()}:${gear.weapon?.name}:${party.id}:${party.since}`;
 let sentWho = '';
 /** What we can send to the room. */
 interface Sends {
@@ -229,6 +242,10 @@ interface Sends {
   emote: number;
   /** a cheer, sent only to the player cheered (see cheer.ts) */
   cheer: 1;
+  /** a party invite, sent only to the player invited (see party.ts) */
+  invite: PartyInvite;
+  /** our party's queued EXP and gold, in one batched message (see party.ts) */
+  bonus: PartyBonus;
 }
 /** The live connection to our current room. */
 interface Link {
@@ -251,6 +268,7 @@ function receive(id: string, p: Packet): void {
   ingest(tr, p, performance.now());
   if (p.n) roster.names.set(id, cleanName(p.n));
   if (p.pet) roster.pets.set(id, p.pet); else roster.pets.delete(id);
+  if (p.vit) roster.vitals.set(id, p.vit); else roster.vitals.delete(id);
 }
 
 function meet(id: string, val: Who): void {
@@ -261,6 +279,10 @@ function meet(id: string, val: Who): void {
   if (val.l) roster.looks.set(id, cleanLook(val.l)); else roster.looks.delete(id);
   if (val.c && CHAIR_LIST.includes(val.c)) roster.chairs.set(id, val.c); else roster.chairs.delete(id);
   if (typeof val.w === 'string' && Object.keys(HELD_XBOW).includes(val.w)) roster.weapons.set(id, val.w); else roster.weapons.delete(id);
+  // their party, if they're in one (#1406)
+  const pid = typeof val.p === 'string' ? val.p.slice(0, PARTY.ID_LEN) : '';
+  if (pid) { roster.parties.set(id, pid); roster.joined.set(id, Number(val.y) || 0); }
+  else { roster.parties.delete(id); roster.joined.delete(id); }
   const rank = cleanRank(val.v, val.j);
   if (!rank) { roster.ranks.delete(id); return; }
   for (const type of rankUps(roster.ranks.get(id), rank)) flourish(id, type);
@@ -294,6 +316,7 @@ function makeStates(room: Room): Pick<Link, 'pos' | 'who'> {
     if (meta.self) return;
     if (meta.removed || !val) {
       roster.names.delete(meta.userId); roster.looks.delete(meta.userId); roster.chairs.delete(meta.userId); roster.weapons.delete(meta.userId); roster.ranks.delete(meta.userId); roster.titles.delete(meta.userId);
+      roster.parties.delete(meta.userId); roster.joined.delete(meta.userId); roster.vitals.delete(meta.userId);
     }
     else meet(meta.userId, val);
   });
@@ -301,7 +324,7 @@ function makeStates(room: Room): Pick<Link, 'pos' | 'who'> {
   return { pos, who };
 }
 
-/** The four actions, each wired to what it does when a peer sends it. */
+/** The actions, each wired to what it does when a peer sends it. */
 function makeSends(room: Room): Link['send'] {
   const kills = room.makeAction<number>('kills');
   kills.onMessage((n) => remoteKills(n));
@@ -314,7 +337,11 @@ function makeSends(room: Room): Link['send'] {
   emote.onMessage((n, ctx) => { const k = cleanEmote(n); if (k) setEmote(ctx.userId, k, performance.now()); });
   const cheer = room.makeAction<1>('cheer');
   cheer.onMessage((_, ctx) => gotCheer(roster.names.get(ctx.userId) ?? '?'));
-  return { kills: kills.send, shot: shot.send, chat: chat.send, emote: emote.send, cheer: cheer.send };
+  const invite = room.makeAction<PartyInvite>('invite');
+  invite.onMessage((v, ctx) => gotPartyInvite(roster.names.get(ctx.userId) ?? '?', v));
+  const bonus = room.makeAction<PartyBonus>('bonus');
+  bonus.onMessage((v) => gotBonus(v));
+  return { kills: kills.send, shot: shot.send, chat: chat.send, emote: emote.send, cheer: cheer.send, invite: invite.send, bonus: bonus.send };
 }
 
 function connect(channel: number): void {
@@ -355,6 +382,8 @@ const chatName = (name: string, title: string | undefined): string => (title ? `
 
 /** Say something: it shows in our own log and bubble, and goes to the room. */
 export function say(raw: string): void {
+  const pt = partyTarget(raw);
+  if (pt !== null) { partyCommand(pt); return; }
   const who = cheerTarget(raw);
   if (who !== null) { cheerPlayer(who); return; }
   const text = cleanChat(raw);
@@ -393,6 +422,72 @@ export function gotCheer(by: string): void {
   note(`${cleanName(by) || '?'} CHEERED YOU! +${CHEER.EXP * 100}% EXP FOR ${minutes(CHEER.BUFF_MS)}`);
 }
 
+/* ---------------- parties (#1406) ---------------- */
+
+/** The other players in our party, as far as we've heard: their ids and the
+ *  times they joined. Only members we can see count - a member in another
+ *  room is invisible until we meet them again. */
+function partyMembers(): { id: string; since: number }[] {
+  if (!party.id) return [];
+  const out: { id: string; since: number }[] = [];
+  for (const [id, pid] of roster.parties) {
+    if (pid === party.id && roster.tracks.has(id)) out.push({ id, since: roster.joined.get(id) ?? 0 });
+  }
+  return out;
+}
+
+/** Our party's size, us included. */
+export const partyCount = (): number => 1 + partyMembers().length;
+
+/** `/party ...`: invite the named player, leave, or show the usage. Never
+ *  said aloud (see say). */
+function partyCommand(arg: string): void {
+  const act = partyAction(arg);
+  if (!act) { note('PARTY INVITE <PLAYER> · PARTY LEAVE'); return; }
+  if (act.what === 'leave') { partyLeave(); return; }
+  partyInvite(act.name ?? '');
+}
+
+/** `/party invite <name>`: pull a player in our channel into our party.
+ *  Only the leader can invite; a solo player's invite forms a new party
+ *  they lead. The invitee accepts whoever invites (see gotPartyInvite). */
+export function partyInvite(name: string): void {
+  if (!name) { note('PARTY INVITE <PLAYER> · PARTY LEAVE'); return; }
+  const id = peerNamed(name);
+  if (!id) { note(`NO PLAYER ${cleanName(name) || name} HERE`); return; }
+  if (party.id && !weLead(partyMembers().map((m) => m.since), party.since)) { note('ONLY THE PARTY LEADER CAN INVITE'); return; }
+  if (partyCount() >= PARTY.MAX) { note(`PARTY IS FULL - ${PARTY.MAX} MEMBERS`); return; }
+  if (!party.id) { party.id = newId(); party.since = Date.now(); }
+  link?.send.invite({ id: party.id, y: party.since }, { target: id }).catch(() => {});
+  note(`YOU INVITED ${roster.names.get(id)}!`);
+}
+
+/** `/party leave`: step out of the party. */
+export function partyLeave(): void {
+  if (!party.id) { note('YOU ARE NOT IN A PARTY'); return; }
+  leaveParty();
+  note('YOU LEFT THE PARTY');
+}
+
+/** A peer invited us to their party: join it. Their join time keeps them
+ *  ahead of ours, so the leader stays the leader (see party.ts). */
+export function gotPartyInvite(by: string, inv: PartyInvite): void {
+  const id = typeof inv?.id === 'string' ? inv.id.slice(0, PARTY.ID_LEN) : '';
+  if (!id) return;
+  joinParty(id, Number(inv.y) || 0);
+  note(`${cleanName(by) || '?'} INVITED YOU TO A PARTY`);
+}
+
+/** A party member's batched kill EXP and gold: each of us earns 10% of it
+ *  (see party.ts). The message is room-scoped like every one, so members
+ *  in other rooms earn nothing from it. */
+export function gotBonus(msg: PartyBonus): void {
+  if (!party.id || msg?.p !== party.id) return;
+  const { x, g } = shareOf(msg.x, msg.g);
+  if (x > 0) { feedMsg(`+${x} EXP`, { col: FEED_GAIN, low: true }); gainExp(x); }
+  if (g > 0) { wallet.coins += g; bump('coins', g); feedMsg(`+${g} Gold`, { col: FEED_GAIN, low: true }); }
+}
+
 /** Tell the channel we released a shot (muzzle at x,y; tracer len px). */
 export function netShot(x: number, y: number, face: number, len: number, n = 1): void {
   toRoom('shot', { t: Math.round(performance.now()), x: Math.round(x), y: Math.round(y), f: face, l: Math.round(len), n });
@@ -414,6 +509,7 @@ export function netStatus(): Record<string, unknown> {
     started: net.started, offline: net.offline, room: link ? roomId(net.place, net.channel) : null,
     connectedPeers: link ? Object.keys(link.room.getPeers()).length : 0,
     ghosts: roster.tracks.size, names: [...roster.names.values()],
+    party: party.id || null, partySize: party.id ? partyCount() : 0,
     lobbyPeers: lobby ? Object.keys(lobby.getPeers()).length : 0,
     lobbyCounts: Object.fromEntries(lobbyCounts(net.place || START_TOWN)),
   };
@@ -448,8 +544,11 @@ export function sync(): void {
   if (!link || placeKey(game.floor.place) !== net.place) connect(net.channel);
   postLobby();
   if (link && whoKey() !== sentWho) { sentWho = whoKey(); link.who.set(whoNow()); }
-  const p = rec.tick(performance.now(), player.x, player.y, player.vx, player.vy, netPose(), player.face, myName(), petSample());
+  const p = rec.tick(performance.now(), player.x, player.y, player.vx, player.vy, netPose(), player.face, myName(), petSample(), party.id ? vitalsNow() : undefined);
   if (p) link?.pos.set(p);
   const k = takeBatch(performance.now());
   if (k) toRoom('kills', k);
+  // our party's queued kill EXP and gold go out in one batched message
+  const b = takeBonus(performance.now());
+  if (b && party.id) toRoom('bonus', { p: party.id, x: b.x, g: b.g });
 }

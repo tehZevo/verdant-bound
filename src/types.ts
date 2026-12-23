@@ -33,6 +33,22 @@ export interface Status {
   tick: number;
 }
 
+/** The vitals a party member broadcasts to the rest of the party (#1406):
+ *  current and max HP and MP, and the kinds of status they're carrying.
+ *  They ride the member's motion packets (see ghost.ts). */
+export interface Vitals {
+  h: number; hm: number;
+  m: number; mm: number;
+  st: StatusKind[];
+}
+
+/** A party invite: the party's id and its leader's join time (#1406). */
+export interface PartyInvite { id: string; y: number }
+
+/** A party bonus: the party's id and the EXP and gold one of its members'
+ *  kills and pickups earned; the others earn 10% of each (#1406). */
+export interface PartyBonus { p: string; x: number; g: number }
+
 /** The three core stats, each upgraded with ability points (AP). */
 export interface CoreStats {
   dex: number; // attack power
