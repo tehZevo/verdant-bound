@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { arena, CRAB, dummy, ground, learn, release, SNAIL, step, stockFervor } from './helpers';
 import { MOB_TYPES, P } from '../src/config';
 import { capAdd, HIT_IFRAMES, hurtPlayer } from '../src/boss';
-import { clearGear, equip, gearFor, wear } from '../src/gear';
+import { clearGear, equip, gearFor, unequip, wear } from '../src/gear';
 import { critChance, critMult, critOverflow, damage, evasion, HIT_FLOAT_VY, KNOCKBACK, KNOCK_DUR, MISS_IFRAMES, missChance } from '../src/combat';
 import { recalcStats } from '../src/progress';
 import { gotoPlace, LEVEL_SPAN, LV_1_DMG, LV_100_DMG, spawnMob } from '../src/state';
@@ -482,6 +482,7 @@ describe('damage growth (attack is the weapon watt × DEX)', () => {
     player.level = 20; // the Lv.20 goes on at its own level (#1629)
     equip(gearFor('weapon', 20));
     wear(0); // they want 10 VIT, the start, and go on from the grid
+    unequip('offhand'); // one hand bare: a lone weapon reads its full watt (#901)
     expect(player.war).toBeCloseTo(8.89 * 10, 0);
   });
 

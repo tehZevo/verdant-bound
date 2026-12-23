@@ -1137,6 +1137,7 @@ describe('the inventory', () => {
 
   it('a new run starts wearing the tier-1 pieces', () => {
     expect(gear.weapon).toEqual({ kind: 'weapon', name: 'Repeaters', lvl: 1 });
+    expect(gear.offhand).toEqual({ kind: 'weapon', name: 'Repeaters', lvl: 1 }); // a second hand from creation (#901)
     expect(gear.armor).toEqual({ kind: 'armor', name: 'Linen Tabard', lvl: 1 });
     expect(baseWatt()).toBe(P.WATT_BASE); // the same 5 watts the bare fallback gave
     expect(gearDef()).toBe(P.DEF_BASE);   // and the 4 DEF the Lv.1 piece gives

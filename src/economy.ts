@@ -16,7 +16,7 @@ import { openChairShop } from './chairs';
 import { openSmith } from './blacksmith';
 import { openConfirm } from './confirm';
 import { hereSage, visitSage } from './sage';
-import { equip, gear, weaponWatt, armorDef, baseWatt, gearDef } from './gear';
+import { equip, gear, weaponWatt, armorDef, bestWeapon, bestWeaponWatt, gearDef } from './gear';
 import { addFood, addPotion, addScroll, clearInventory, foodCount, inventory, potionCount, scrollLabel, setPotions, useOne } from './inventory';
 import { FEED_GAIN, FEED_ITEM, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
@@ -622,14 +622,16 @@ export function buy(row: ShopRow): boolean {
 }
 
 /** True when this piece would raise your stats if you wore it: its WATT over
- *  your WATT, its DEF over your DEF (bare fists already count as your WATT and
- *  bare skin as 0 DEF — see baseWatt and gearDef in gear.ts). */
+ *  your better hand's WATT, its DEF over your DEF (bare fists already count as
+ *  your WATT and bare skin as 0 DEF — see bestWeaponWatt and gearDef in
+ *  gear.ts). */
 export const beatsEquipped = (g: GearItem): boolean =>
-  g.kind === 'weapon' ? weaponWatt(g) > baseWatt() : armorDef(g) > gearDef();
+  g.kind === 'weapon' ? weaponWatt(g) > bestWeaponWatt() : armorDef(g) > gearDef();
 
 /** What the compare panel puts side by side (#1327): the piece you wear in a
- *  slot against the piece the selected row carries — a buy row's stock piece
- *  or a sell row's bag piece. Null when the row is not gear. */
+ *  slot — for a weapon, your better hand's (#901) — against the piece the
+ *  selected row carries — a buy row's stock piece or a sell row's bag piece.
+ *  Null when the row is not gear. */
 export interface ShopCompare {
   kind: GearKind;
   /** The piece you wear in that slot; null when the slot is bare. */
@@ -642,7 +644,7 @@ export interface ShopCompare {
 export function shopCompare(): ShopCompare | null {
   const g = shopRows()[shop.sel]?.item;
   if (!g || (g.kind !== 'weapon' && g.kind !== 'armor')) return null;
-  return { kind: g.kind, equipped: g.kind === 'weapon' ? gear.weapon : gear.armor, offered: g };
+  return { kind: g.kind, equipped: g.kind === 'weapon' ? bestWeapon() : gear.armor, offered: g };
 }
 
 /** Z on a sell row: gear asks first (#1718, #1221) — it does not stack, so
