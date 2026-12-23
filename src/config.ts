@@ -22,6 +22,9 @@ export const P = {
   // A boss's loot: every rate above, times this one knob.
   BOSS_LOOT_MULT: 5,
   STAT_START: 10,      // every core stat starts at this; AP is the only growth (see progress.statsForLevel)
+  // WIS accuracy: the base chance your shot lands, and the gain per invested WIS point (see combat.shotMissChance).
+  ACCURACY_BASE: 0.9,      // 90% of shots land before any WIS is invested
+  ACCURACY_PER_POINT: 0.05, // ...and each point above STAT_START adds 5% landing chance
   STEP: 1 / 30,        // g_FrameDt30FPS = 0.0333
   GRAVITY: 694.98,     // px/s^2 (10% under 772.2)
   TERMINAL: 670,       // terminalVelocity (enemies, coins)

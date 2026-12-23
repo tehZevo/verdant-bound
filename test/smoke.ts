@@ -24,7 +24,7 @@ import { tick } from '../src/loop';
 import { GLYPH, ICON_GLYPHS } from '../src/icons';
 import { STATUS_GLYPHS } from '../src/iconstatus';
 import { SKILLS } from '../src/config';
-import { advanceJob, canAdvance, skillStats, spendSp, expToNext, isLearned, rootOf, skillRows } from '../src/progress';
+import { advanceJob, canAdvance, recalcStats, skillStats, spendSp, expToNext, isLearned, rootOf, skillRows } from '../src/progress';
 import { skillScreen, tabSkills, visibleTabs } from '../src/skillscreen';
 import { warpRows, warpUi } from '../src/warp';
 
@@ -117,7 +117,9 @@ spawnMob({ x: player.x + 10, y: ground().y } as never, MOB_TYPES.find((m) => m.n
 const mob = game.mobs[0];
 mob.hp = 1;
 mob.spd = 0; // it stays in front of you, whichever way its patrol would have set off
-mob.level = 1; // your level, so no hit misses (see missChance)
+mob.level = 1; // your level: the level gap adds nothing to the miss roll
+player.stats.wis = 2; // ...and two invested points buy the 10% baseline glance away (#1028): the kill is deterministic
+recalcStats();
 const before = game.kills;
 const expBefore = player.exp;
 setKey('double-shot', true);

@@ -10,7 +10,7 @@ import { dropCoins, openDropSlots, closeDropSlots } from './economy';
 import { game, gainExp, gotoPlace, later, player } from './state';
 import { FEED_GAIN, feedMsg } from './feed';
 import { lastTown } from './world';
-import { fervorMax, gearStat, isLearned, passiveBonus } from './progress';
+import { fervorMax, gearStat, isLearned, passiveBonus, statTotal } from './progress';
 import { BOSS, bossDown } from './boss';
 import { addCorpse } from './deaths';
 import { questKill } from './quests';
@@ -62,15 +62,29 @@ export const appliedDamage = (mult: number): number => baseAttack() * damageModi
 export const MISS_CAP = 0.9;
 
 /** Level-based miss rate: each level the target stands above the attacker
- *  adds 5% to the chance of missing it, capped at 90% (#1521), and the same in
- *  reverse. Applies to the archer's shots and to the mobs' contact hits alike. */
+ *  adds 5% to the chance of missing it, capped at 90% (#1521). The
+ *  mob-misses-you roll (see hurtPlayer); the archer's shots roll their own,
+ *  with WIS accuracy folded in (see shotMissChance). */
 export const missChance = (attackerLvl: number, targetLvl: number): number =>
   Math.max(0, Math.min(MISS_CAP, 0.05 * (targetLvl - attackerLvl)));
+
+/** The archer's shot miss chance (#1028): every shot starts at 90% to land —
+ *  even-level fights no longer always hit — and every invested WIS point
+ *  (points above STAT_START, gear scrolls included) adds 5%. It counters the
+ *  level gap 1:1: two points wipe an even-level glance, ten wipe a 10-level
+ *  gap, and a fully stacked build can stop missing outright (no floor). The
+ *  mob-misses-you roll keeps the pure level gap plus DEX evasion (see
+ *  hurtPlayer): DEX is evasion, WIS is accuracy. */
+export const shotMissChance = (attackerLvl: number, targetLvl: number, investedWis: number): number => {
+  const accuracy = Math.min(1, P.ACCURACY_BASE + P.ACCURACY_PER_POINT * investedWis);
+  return Math.min(MISS_CAP,
+    Math.max(1 - accuracy, P.ACCURACY_PER_POINT * (targetLvl - attackerLvl - investedWis)));
+};
 
 /** Evasion from DEX (#1301): 1% per point of total DEX, capped at 70% (the
  *  cap lands at DEX 70; everyone starts at 10% with DEX 10). It only rides the
  *  mob-misses-you roll and stacks with the level gap above; the archer's own
- *  shots keep the level-gap rules alone. */
+ *  shots buy their accuracy with WIS instead (see shotMissChance). */
 export const evasion = (dex: number): number => Math.min(0.7, 0.01 * dex);
 
 /** Seconds the enemy HP bar stays up after a hit. */
@@ -131,8 +145,8 @@ export const castStun = (left: number): number => Math.max(STUN_MIN, left * NUM_
 
 export function damage(target: Mob, mult: number, opts: DamageOpts = {}): void {
   landFervor(target);
-  // the higher-level target dodges more (see missChance); the training dummy
-  // always matches your level, so it never dodges
+  // the higher-level target dodges more (see shotMissChance); the training
+  // dummy is exempt from the roll outright, so it stays a clean DPS meter
   if (target.training) target.level = game.player.level;
   else target.aggro = true;
   // A cast's hits (its own, doubled by Twin Echoes — see shotCount) land one
@@ -180,7 +194,9 @@ export function damage(target: Mob, mult: number, opts: DamageOpts = {}): void {
  *  the stun and the knockback ride a cast's first connecting hit, and only
  *  when it finds the enemy out of hitstun (see damage). */
 function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): boolean {
-  if (Math.random() < missChance(game.player.level, target.level)) {
+  // WIS accuracy (#1028) rolls against the level gap; the training dummy is
+  // exempt so it never glances (see damage)
+  if (!target.training && Math.random() < shotMissChance(game.player.level, target.level, statTotal('wis') - P.STAT_START)) {
     // the MISS rides the same floating-number treatment as a hit
     game.dmgNums.push(stackedNum(target, 0, false, 'MISS', k));
     // and it buys a moment of safety: the same i-frames a hit would grant,
