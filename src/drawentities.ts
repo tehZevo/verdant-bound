@@ -14,7 +14,6 @@ import { spawnAlpha } from './mobai';
 import { lunge, mobAnim } from './sprites';
 import { gridCanvas } from './grid';
 import { localPose, roster } from './net';
-import { party } from './party';
 import { drawPetKind } from './petdraw';
 import { PET_LIST, PET_MOTIONS } from './petart';
 import { DEFAULT_LOOK, myLook, type Look } from './look';
@@ -35,7 +34,7 @@ import { bubbleFor, SELF } from './chat';
 import { hasStatus, STATUS } from './status';
 import { BENCH_SEAT, benchAt, chair, type ChairKind } from './chairs';
 import { drawChair, sitLift } from './chairdraw';
-import type { DpsRead, Mob, Vitals } from './types';
+import type { DpsRead, Mob } from './types';
 
 /* Everyone in the world: enemies (and their corpses), the archer sprite,
    other players' ghosts, your own archer, and your death. */
@@ -353,36 +352,7 @@ export function drawGhosts(): void {
       // the title they wear rides under their name (#1588)
       drawTitleUnder(roster.titles.get(id) ?? '', g.x, ny + 9);
     }
-    // a party member's vitals over their head (#1406): HP and MP bars and a
-    // pip per status they're carrying; their bubble covers them when it's up
-    if (roster.parties.get(id) === party.id) {
-      const vit = roster.vitals.get(id);
-      if (vit) drawVitals(vit, g.x, g.y);
-    }
     drawBubble(id, g.x, g.y - 2, now);
-  }
-}
-
-/** A party member's vitals over their head (#1406): HP and MP bars in the
- *  HUD's colours, and a pip for each status they're carrying. */
-function drawVitals(v: Vitals, x: number, y: number): void {
-  const bx = Math.round(x) - 9; // the 18px bars, centred on them
-  const bar = (by: number, now: number, max: number, col: string): void => {
-    ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, 20, 4);
-    ctx.fillStyle = '#16233a'; ctx.fillRect(bx, by, 18, 2);
-    const fill = max > 0 ? Math.round(18 * clamp(now / max, 0, 1)) : 0;
-    if (fill > 0) { ctx.fillStyle = col; ctx.fillRect(bx, by, fill, 2); }
-  };
-  bar(y - 8, v.h, v.hm, '#3fbf72');
-  bar(y - 4, v.m, v.mm, '#3f8fd6');
-  // their statuses, as pips beside the bars
-  let px = bx + 21;
-  for (const k of v.st) {
-    const info = STATUS[k];
-    if (!info) continue; // a status from a newer version we don't know
-    ctx.fillStyle = '#000'; ctx.fillRect(px, y - 8, 4, 4);
-    ctx.fillStyle = info.col; ctx.fillRect(px + 1, y - 7, 2, 2);
-    px += 5;
   }
 }
 

@@ -8,8 +8,6 @@
    Kept free of networking imports so it can be tested headless.
    ============================================================ */
 
-import type { Vitals } from './types';
-
 /** How the archer is posed this instant; drives the sprite. */
 export type Pose = 'idle' | 'walk' | 'jump' | 'climb' | 'shoot' | 'rush' | 'prone' | 'spin' | 'dive' | 'fall' | 'roll' | 'sit' | 'dead' | 'shootUp';
 /** Sent as an index: new poses go on the end (older clients show them as idle). */
@@ -51,9 +49,6 @@ export interface Packet {
   n?: string;
   /** The sender's pet, flying where it flies (absent: they have none). */
   pet?: PetSample;
-  /** The sender's vitals, for their party: HP, MP and statuses (#1406;
-   *  absent: they're in no party, or on an older version). */
-  vit?: Vitals;
 }
 
 export const SAMPLE_MS = 100;  // 10 samples/s of motion...
@@ -151,9 +146,8 @@ export class Recorder {
   /** Call every frame; returns a packet when one is due, else null. `name`
    *  rides along so a ghost is labelled from its very first packet, before its
    *  own name tag (the `who` store) has reached us. `pet` is our pet's own
-   *  position, so peers see it fetch, not hover. `vit` is our vitals, sent
-   *  only while we're in a party (see party.ts). */
-  tick(now: number, x: number, y: number, vx: number, vy: number, pose: Pose, face: number, name = '', pet?: PetSample, vit?: Vitals): Packet | null {
+   *  position, so peers see it fetch, not hover. */
+  tick(now: number, x: number, y: number, vx: number, vy: number, pose: Pose, face: number, name = '', pet?: PetSample): Packet | null {
     if (now - this.lastSample >= SAMPLE_MS) {
       this.lastSample = now;
       const s = [Math.round(x), Math.round(y), Math.round(vx), Math.round(vy), Math.max(0, POSES.indexOf(pose))];
@@ -164,6 +158,6 @@ export class Recorder {
     this.lastSend = now;
     const s = this.buf.map(({ t, s }) => [Math.round(t - now), ...s] as Sample);
     this.buf = [];
-    return { t: Math.round(now), f: face < 0 ? -1 : 1, s, n: name, pet, vit };
+    return { t: Math.round(now), f: face < 0 ? -1 : 1, s, n: name, pet };
   }
 }

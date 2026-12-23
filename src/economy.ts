@@ -18,7 +18,6 @@ import { openConfirm } from './confirm';
 import { hereSage, visitSage } from './sage';
 import { equip, gear, weaponWatt, armorDef, bestWeapon, bestWeaponWatt, gearDef } from './gear';
 import { addFood, addPotion, addScroll, clearInventory, foodCount, inventory, potionCount, scrollLabel, setPotions, useOne } from './inventory';
-import { queueGold } from './party';
 import { FEED_GAIN, FEED_ITEM, feedMsg } from './feed';
 import type { GearItem, GearKind } from './gear';
 import type { PotionKind, PotionStack, Sellable } from './inventory';
@@ -324,7 +323,7 @@ export function pickUp(): number {
   }
   wallet.coins += got;
   bump('coins', got);
-  if (got) { coinOnce(); feedMsg(`+${got} Gold`, { col: FEED_GAIN, low: true }); queueGold(got); } // the party earns a 10% share (see party.ts)
+  if (got) { coinOnce(); feedMsg(`+${got} Gold`, { col: FEED_GAIN, low: true }); }
   return got;
 }
 
