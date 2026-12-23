@@ -3,7 +3,7 @@ import { arena, CRAB, dummy, ground, learn, release, SNAIL, step, stockFervor } 
 import { MOB_TYPES, P } from '../src/config';
 import { capAdd, HIT_IFRAMES, hurtPlayer } from '../src/boss';
 import { clearGear, equip, gearFor, unequip, wear } from '../src/gear';
-import { critChance, critMult, critOverflow, damage, evasion, HIT_FLOAT_VY, KNOCKBACK, KNOCK_DUR, MISS_IFRAMES, missChance } from '../src/combat';
+import { critChance, critMult, critOverflow, damage, evasion, HIT_FLOAT_VY, KNOCKBACK, KNOCK_DUR, MISS_IFRAMES, missChance, shotMissChance } from '../src/combat';
 import { recalcStats } from '../src/progress';
 import { gotoPlace, LEVEL_SPAN, LV_1_DMG, LV_100_DMG, spawnMob } from '../src/state';
 import { START } from '../src/world';
@@ -83,8 +83,9 @@ describe('misses', () => {
       return m.hp < 1e6;
     };
 
-    m.level = 10;
-    expect(lands(0.99)).toBe(true); // an even match always lands
+    m.level = 10; // an even match: a fresh character's shots still glance 10% of the time (#1028)
+    expect(lands(0.05)).toBe(false);
+    expect(lands(0.15)).toBe(true);
 
     m.level = 12; // two above: a 10% miss
     expect(lands(0.05)).toBe(false);
@@ -159,6 +160,57 @@ describe('misses', () => {
     player.dex = 70; // 70% evasion on top of a 45% level gap: 115% would be certain
     rollsAre(0.95);
     expect(hurtPlayer(10, 0, 1)).toBe(true); // capped: one hit in ten lands
+  });
+});
+
+describe('WIS accuracy (#1028)', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('glance off an even match 10% of the time, fresh', () => {
+    expect(shotMissChance(10, 10, 0)).toBeCloseTo(0.1, 9);
+  });
+
+  it('glance off a lower-level target the same 10%', () => {
+    expect(shotMissChance(20, 10, 0)).toBeCloseTo(0.1, 9);
+  });
+
+  it('buy 5% accuracy a point: one point halves the glance, two wipe it', () => {
+    expect(shotMissChance(10, 10, 1)).toBeCloseTo(0.05, 9);
+    expect(shotMissChance(10, 10, 2)).toBe(0);
+  });
+
+  it('counter the level gap 1:1: invested points wipe levels one for one', () => {
+    expect(shotMissChance(10, 14, 2)).toBeCloseTo(0.1, 9); // a four-level gap minus two points
+    expect(shotMissChance(10, 20, 10)).toBe(0); // ten points wipe a ten-level gap
+  });
+
+  it('cap at 90% like every other miss roll, the points counting before the cap (#1521)', () => {
+    expect(shotMissChance(10, 30, 0)).toBe(0.9);
+    expect(shotMissChance(10, 40, 10)).toBe(0.9);
+  });
+
+  it('land every shot once the WIS is invested, however low the roll', () => {
+    arena(10);
+    player.stats.wis = 2;
+    recalcStats();
+    const m = dummy(140);
+    m.level = 10; // an even match: two points bought the last of its glance away
+    vi.spyOn(Math, 'random').mockReturnValue(0.01); // under any nonzero miss rate it would miss
+    damage(m, 1);
+    step(1);
+    expect(m.hp).toBeLessThan(1e6);
+  });
+
+  it('spare the training dummy: it never glances, whatever the roll', () => {
+    arena(10);
+    const m = dummy(140);
+    m.training = true;
+    game.dmgNums.length = 0;
+    vi.spyOn(Math, 'random').mockReturnValue(0.01); // under any nonzero miss rate it would miss
+    damage(m, 1);
+    step(1);
+    expect(m.dps?.dmg).toBeGreaterThan(0); // the hit lands on the meter; the dummy's hp shrugs back to full
+    expect(game.dmgNums.some((n) => n.txt === 'MISS')).toBe(false);
   });
 });
 
@@ -578,9 +630,10 @@ describe('LUK (2% crit chance a point, capped at 100%, the rest goes to crit dam
 describe('the stun bonus (Crystal Tide and Electric Blitz, #1355)', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  /** The damage one hit deals with every roll fixed: it connects (an even
-   *  match never misses), does not crit, and rolls the same variance each
-   *  time, so two hits differ only by the bonus under test. */
+  /** The damage one hit deals with every roll fixed: it connects (a 0.2 roll
+   *  beats the 10% glance an even match leaves, #1028), does not crit, and
+   *  rolls the same variance each time, so two hits differ only by the bonus
+   *  under test. */
   const oneHit = (m: Mob, opts: DamageOpts = {}): number => {
     m.hp = 1e6;
     vi.spyOn(Math, 'random').mockReturnValue(0.2); // lands and does not crit
@@ -593,7 +646,7 @@ describe('the stun bonus (Crystal Tide and Electric Blitz, #1355)', () => {
   it('a stunned enemy takes 30% more from a skill that carries the bonus', () => {
     arena(10);
     const m = dummy(140);
-    m.level = 10; // an even match: it never misses
+    m.level = 10; // an even match: a 0.2 roll beats its 10% glance
     m.stun = 5;   // stunned well past the hit's beat
     const plain = oneHit(m);
     const bonus = oneHit(m, { stunBonus: true });
@@ -627,7 +680,7 @@ describe('the burn bonus (Bolt Flurry pays off Ember Rain, #1385)', () => {
   it('a burning enemy takes 30% more from a skill that carries the bonus', () => {
     arena(10);
     const m = dummy(140);
-    m.level = 10; // an even match: it never misses
+    m.level = 10; // an even match: a 0.2 roll beats its 10% glance
     applyStatus(m, 'burn', { dur: 5 });
     const plain = oneHit(m);
     const bonus = oneHit(m, { burnBonus: true });

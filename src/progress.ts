@@ -108,13 +108,13 @@ export function statsForLevel(level: number): { hpMax: number; mpMax: number; de
 
 /* ---------------- core stats ----------------
    Three stats upgraded with ability points (AP). Each point buys a different
-   aspect: DEX attack, VIT health, WIS crit and mana. */
+   aspect: DEX attack, VIT health, WIS accuracy, crit and mana. */
 export const AP_PER_LEVEL = 1;
 
 export const STAT_INFO: Record<StatKey, { name: string; desc: string }> = {
   dex: { name: 'DEX', desc: 'Increases your attack and evasion.' },
   vit: { name: 'VIT', desc: 'Increases your max HP and allows you to equip more powerful weapons.' },
-  wis: { name: 'WIS', desc: 'Increases your max MP and your critical chance. Extra points past the cap make critical hits hit harder.' },
+  wis: { name: 'WIS', desc: 'Increases your accuracy, your max MP and your critical chance. Extra points past the cap make critical hits hit harder.' },
 };
 
 export const STAT_KEYS = Object.keys(STAT_INFO) as StatKey[];

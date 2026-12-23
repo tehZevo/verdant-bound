@@ -178,7 +178,9 @@ describe('scroll bonuses in combat', () => {
     clearGear();
     const m = dummy(140);
     applyScroll(gear.armor!, 'chill', '100');
-    rollsAre(0.04); // the 5% proc fires
+    const random = vi.spyOn(Math, 'random');
+    random.mockReturnValueOnce(0.15); // the shot lands: it beats the 10% even-level glance (#1028)
+    random.mockReturnValue(0.04);     // ...then the 5% proc fires
     damage(m, 1);
     step(1);
     expect(hasStatus(m, 'chill')).toBe(true);
@@ -189,7 +191,9 @@ describe('scroll bonuses in combat', () => {
     clearGear();
     const m = dummy(140);
     applyScroll(gear.armor!, 'chill', '100');
-    rollsAre(0.04);
+    const random = vi.spyOn(Math, 'random');
+    random.mockReturnValueOnce(0.15); // the shot lands (#1028)
+    random.mockReturnValue(0.04);     // ...and only its own element's proc rolls
     damage(m, 1);
     step(1);
     expect(hasStatus(m, 'burn')).toBe(false);
