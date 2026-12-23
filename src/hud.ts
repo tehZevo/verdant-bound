@@ -20,7 +20,8 @@ import { placeWithFloor } from './world';
 import { clockLabel, DAY_NIGHT_ON } from './daynight';
 import { ctx } from './canvas';
 import { game, player } from './state';
-import { net, playerCount } from './net';
+import { net, partyCount, playerCount } from './net';
+import { PARTY, party } from './party';
 import { menu } from './menu';
 import { drawMenu } from './menudraw';
 import { drawMinimap } from './minimapdraw';
@@ -201,6 +202,8 @@ function drawTopLeft(pad: number): number {
     text(ctx, `${where} · ${n} player${n === 1 ? '' : 's'}`, pad, ly, 1, net.code ? '#4fd8c4' : '#8ea3c2', 'left');
     ly += 9;
   }
+  // in a party: its size, below the channel line (#1406)
+  if (party.id) { text(ctx, `Party ${partyCount()}/${PARTY.MAX}`, pad, ly, 1, '#4fd8c4', 'left'); ly += 9; }
   // dev mode: the frames drawn per second, a line of its own in the stack
   if (dev.on) { text(ctx, `${meter.fps} FPS`, pad, ly, 1, '#ff9f6b', 'left'); ly += 9; }
   // other players' kills are speeding up our waves
