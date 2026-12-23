@@ -1116,6 +1116,42 @@ describe('Crystal Tide (E) and Ember Rain (E in the air)', () => {
     expect(burn.dot).toBe(P.EMBER_BURN_DOT);
   });
 
+  it('halves the direct bolts against an already-burning enemy, a first cast stays full (#1470)', () => {
+    learn(10, 'ember-rain');
+    /** Step until no cast or queued press is still running. */
+    const settle = (): void => {
+      for (let i = 0; i < 240
+        && (player.casting.useT > 0 || player.casting.recoverT > 0 || player.casting.queued); i++) step(1);
+    };
+    // One cast's direct damage with every roll fixed (it lands and does not
+    // crit), on a fresh enemy whether or not it is already burning. The burn's
+    // own ticks stay out of the window: its first tick is a second away.
+    const castDamage = (burn: boolean): number => {
+      settle(); // the previous cast is fully done: nothing of it leaks into this one
+      const under = dummy(100);
+      if (burn) applyStatus(under, 'burn', { dur: 5 });
+      // in the air over the dummy — high enough for the air form, low enough
+      // for the column to reach the ground
+      player.y = ground().y - player.h - 40;
+      player.onGround = false;
+      player.vy = 0;
+      vi.spyOn(Math, 'random').mockReturnValue(0.2); // lands and does not crit
+      tap('e');
+      step(15); // the cast and the bolts' beats
+      vi.restoreAllMocks();
+      settle(); // the cast's recovery ends inside this test, not the next one's
+      return 1e6 - under.hp;
+    };
+    const fresh = castDamage(false);
+    const smouldering = castDamage(true);
+    expect(fresh).toBeGreaterThan(0);
+    expect(smouldering / fresh).toBeCloseTo(0.5, 1);
+  });
+
+  it('Ember Rain states its half damage vs burning (#1470)', () => {
+    expect(SKILLS['ember-rain'].desc).toContain('half damage vs burning');
+  });
+
   it('strikes 6 enemies stacked in the column, sparing the 7th', () => {
     learn(30, 'ember-rain');
     player.y = ground().y - player.h - 160; // in open air, over the first block

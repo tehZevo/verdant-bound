@@ -215,7 +215,7 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
        desc: 'After Rush Toss launches enemies: warp up and strike those still airborne, linking into the aerial kit' },
   'ember-rain': { id: 'ember-rain', key: 'e', linksInto: ['cyclone-sweep', 'talon-dive', 'feather-step', 'trefoil-tempest', 'ember-rain'], name: 'Ember Rain', job: 3,
        cd: 0, use: 0.4, delay: 0.2, mp: 30, dmg: 160, hits: 2, targets: 6,
-       desc: 'Mid-air E: rain burning bolts down onto enemies beneath you, setting them alight' },
+       desc: 'Mid-air E: rain burning bolts down onto enemies beneath you, setting them alight, half damage vs burning' },
   // Passives: no key; their effect is `bonus` (0 until learned).
   // Rides on the Z slot (Quick Shot, Double Shot, Bolt Flurry, Gale Stream):
   // every shot that lands summons a wind arrow into an enemy (#706).
