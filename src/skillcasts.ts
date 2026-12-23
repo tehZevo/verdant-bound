@@ -9,7 +9,7 @@ import { shotCount } from './progress';
 import { endHover } from './links';
 import { carryDown, clearRushStrike, groundRush, startSlide } from './rush';
 import { atkSpeed, useTime } from './castrules';
-import { applyStatus } from './status';
+import { applyStatus, hasStatus } from './status';
 import { barrageTargets } from './skills';
 import { DROP_BACK, TIDE_FRAMES, tideArrives } from './fxsprites';
 import { alive, eachShot, flurryBox, fxUnder, nearest, pose, setPose, shotBox } from './skillfx';
@@ -226,9 +226,14 @@ function plungingVolley(r: SkillRank): void {
   game.fx.push({ type: 'emberHalo', x: player.x, y: feet, t: FX_DUR.emberHalo, follow: true });
   game.fx.push({ type: 'emberFan', x: player.x, y: feet - P.EMBER_RING, t: FX_DUR.emberFan });
   emberFlares(tg, feet);
+  // A target already burning takes half the direct bolts (160%x2 becomes
+  // 80%x2); its burn keeps its full rate. The snapshot reads the burn before
+  // this cast lights its own, so a first cast stays full, and "already
+  // burning" is any source's burn — the status itself (#1470).
+  const alreadyBurning = tg.filter((m) => hasStatus(m, 'burn'));
   tg.forEach((m) => applyStatus(m, 'burn', { dur: P.EMBER_BURN_DUR, dot: P.EMBER_BURN_DOT }));
   // the rain's bolts (Twin Echoes doubles them) land together, a beat after the ring
-  later(0.08, () => alive(tg).forEach((m) => damage(m, r.dmg, { noFx: true, hits: shotCount(r) })));
+  later(0.08, () => alive(tg).forEach((m) => damage(m, alreadyBurning.includes(m) ? r.dmg / 2 : r.dmg, { noFx: true, hits: shotCount(r) })));
 }
 
 /** Where Ember Rain's bolts land: a flare at each struck enemy's feet, and on
