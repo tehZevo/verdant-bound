@@ -1534,7 +1534,7 @@ describe('the bag list', () => {
     equip(gearFor('weapon', 35));
     openPause('inventory');
     game.pause!.row = 0; // the Longshots: the only piece in the bag
-    openItemMenu(game.pause!); // EQUIP is the first option
+    openItemMenu(game.pause!); // TO LEFT is the first option: both hands are full (#901)
     menuApply(game.pause!);
     expect(game.pause!.warn).toBe('NEEDS 18 DEX TO EQUIP');
   });

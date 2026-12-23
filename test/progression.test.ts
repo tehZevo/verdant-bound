@@ -7,7 +7,8 @@ import { feed } from '../src/feed';
 import { skillStatus } from '../src/skillscreen';
 import { hurtPlayer } from '../src/boss';
 import { killMob } from '../src/combat';
-import { baseWatt, clearGear, dropTable, equip, gear, gearDrops, gearFor, gearDef, req, unequip, wear } from '../src/gear';
+import { baseWatt, clearGear, dropTable, equip, gear, gearDrops, gearFor, gearDef, req, unequip, wear, weaponWatt } from '../src/gear';
+import { menuOptions } from '../src/pausemenu';
 import { SLOTS, addTrophy, inventory, trophyCount } from '../src/inventory';
 
 /** The gear levels sitting in the grid (a slot's `count` for a potion stack). */
@@ -161,7 +162,7 @@ describe('a save from before the twelve areas', () => {
   const oldSave = (): ReturnType<typeof snapshot> => ({ ...snapshot(), v: 4, ranks: { z: true, 'ground-q': true, eb: true } });
 
   it('starts over: the map it was made on is gone', () => {
-    expect(migrate(oldSave())).toEqual({ v: 13, level: 1, exp: 0, ap: 0, sp: 0, stats: {}, ranks: {}, town: 'driftwood' });
+    expect(migrate(oldSave())).toEqual({ v: 14, level: 1, exp: 0, ap: 0, sp: 0, stats: {}, ranks: {}, town: 'driftwood' });
   });
 });
 
@@ -187,23 +188,26 @@ describe('equipment', () => {
 
   it('starts wearing the tier-1 pieces; an empty slot falls back', () => {
     expect(gear.weapon).toEqual({ kind: 'weapon', name: 'Repeaters', lvl: 1 });
+    expect(gear.offhand).toEqual({ kind: 'weapon', name: 'Repeaters', lvl: 1 }); // a second hand from creation (#901)
     expect(gear.armor).toEqual({ kind: 'armor', name: 'Linen Tabard', lvl: 1 });
     expect(baseWatt()).toBe(5);
     expect(gearDef()).toBe(4); // the Lv.1 tabard's flat DEF
     unequip('weapon');
+    unequip('offhand');
     unequip('armor');
     expect(gear.weapon).toBeNull();
+    expect(gear.offhand).toBeNull();
     expect(gear.armor).toBeNull();
     expect(baseWatt()).toBe(5); // the bare fallback again
     expect(gearDef()).toBe(0);
   });
 
 
-  it('a Lv.10 bow is a 6-watt bow: its watt is your attack', () => {
+  it('two weapons average: a Lv.10 bow in one hand reads as a 6-watt pair (#901)', () => {
     expect(equip(gearFor('weapon', 10))).toBe(true);
-    wear(0); // worn from the grid, it is your attack
-    expect(baseWatt()).toBeCloseTo(6.57, 2);
-    expect(player.war).toBeCloseTo(65.65, 1); // the bow's watt × 10 DEX
+    wear(0); // the left hand takes the bow; the right keeps its Repeater
+    expect(baseWatt()).toBeCloseTo((6.57 + 5) / 2, 2);
+    expect(player.war).toBeCloseTo(((6.57 + 5) / 2) * 10, 1); // the averaged watt × 10 DEX
 
     dummy(140);
     game.dmgNums.length = 0;
@@ -211,6 +215,47 @@ describe('equipment', () => {
     step(12);
     const hit = game.dmgNums[game.dmgNums.length - 1];
     expect(hit.v).toBeGreaterThan(player.war * 0.4); // Double Shot's 60%, variance floors at 70%
+  });
+
+  it('a lone weapon reads its full watt: an empty hand costs nothing (#901)', () => {
+    expect(equip(gearFor('weapon', 10))).toBe(true);
+    wear(0);
+    unequip('offhand'); // the right hand bare
+    expect(baseWatt()).toBeCloseTo(6.57, 2);
+    expect(player.war).toBeCloseTo(65.65, 1); // the bow's watt × 10 DEX
+  });
+
+  it('a free hand takes a weapon first (#901)', () => {
+    unequip('offhand'); // the right hand bare; its Repeater is in the bag
+    expect(equip(gearFor('weapon', 10))).toBe(true); // the bag: [Repeater, Lv.10]
+    expect(wear(1)).toBe(true);
+    expect(gear.offhand?.lvl).toBe(10); // the Lv.10 goes into the free right hand
+    expect(gear.weapon?.lvl).toBe(1); // the left hand keeps its Repeater
+    expect(inventory).toEqual([{ what: 'gear', gear: gearFor('weapon', 1) }]); // nothing was swapped out
+  });
+
+  it('with both hands full, the named hand gives its piece to the bag (#901)', () => {
+    expect(equip(gearFor('weapon', 10))).toBe(true);
+    expect(wear(0, 'offhand')).toBe(true); // the right hand is the one named
+    expect(gear.offhand?.lvl).toBe(10);
+    expect(gear.weapon?.lvl).toBe(1); // the left hand keeps its Repeater
+    expect(levels()).toEqual([1]); // the right hand's Repeater went to the bag
+  });
+
+  it('with both hands full, a weapon\'s menu asks which hand takes it (#901)', () => {
+    player.level = 35; // the Lv.35 goes on at its own level (#1629)
+    player.stats.dex = 8; // 18 DEX: enough to lift the Lv.35 Longshots (#1243)
+    expect(equip(gearFor('weapon', 35))).toBe(true);
+    tap('escape');
+    game.pause!.page = 'inventory';
+    game.pause!.row = 0; // the Longshots: the only piece in the bag
+    tap('z'); // the menu opens over the row
+    expect(menuOptions(0)).toEqual(['TO LEFT', 'TO RIGHT', 'TOSS', 'CANCEL']);
+    tap('down'); // down to TO RIGHT
+    tap('z'); // the right hand takes it
+    expect(gear.offhand?.lvl).toBe(35);
+    expect(gear.weapon?.lvl).toBe(1); // the left hand keeps its Repeater
+    expect(levels()).toEqual([1]); // the right hand's Repeater went to the bag
   });
 
   it('every piece goes into the grid, whatever its level, and nothing goes on', () => {
@@ -326,13 +371,13 @@ describe('equipment', () => {
 
     tap('z'); // the menu opens over the row; nothing happens yet
     expect(game.pause!.menu?.slot).toBe(1);
-    tap('z'); // its first option is EQUIP
+    tap('z'); // its first option is TO LEFT: both hands are full (#901)
     expect(gear.weapon?.lvl).toBe(5);
     expect(levels(0)).toBe(20); // the Lv.20 bow kept its slot; the starting Repeaters came out
 
     tap('z'); // the menu over the row, now holding the Repeaters
     expect(game.pause!.menu?.slot).toBe(1);
-    tap('down'); // down past EQUIP to TOSS
+    tap('down'); tap('down'); // down past TO LEFT and TO RIGHT to TOSS
     tap('z'); // the toss asks first (#1619)
     tap('z'); // yes: the Repeaters goes
     expect(inventory).toHaveLength(1); // the Repeaters is tossed; the Lv.20 remains
@@ -517,12 +562,26 @@ describe('equipment', () => {
       clearGear(); // back to the starting kit
       load();
       expect(gear.weapon?.name).toBe(gearFor('weapon', 20).name);
+      expect(gear.offhand?.name).toBe('Repeaters'); // the untouched right hand survived too (#901)
       expect(gear.armor?.lvl).toBe(30);
       expect(inventory).toEqual([
         { what: 'gear', gear: gearFor('weapon', 1) }, // the starting pieces the swaps left behind
         { what: 'gear', gear: gearFor('armor', 1) },
         { what: 'gear', gear: gearFor('weapon', 7) },
       ]);
+    });
+
+    it('a v13 save\'s weapon is copied into the new right hand, scrolls stripped (#901)', () => {
+      const old = snapshot();
+      old.v = 13;
+      old.gear = {
+        weapon: { kind: 'weapon', name: 'Twinstaves', lvl: 10, scrolls: [{ line: 'attack', tier: '100', ok: true }] },
+        armor: { kind: 'armor', name: 'Linen Tabard', lvl: 1 },
+      };
+      apply(old);
+      expect(gear.weapon?.scrolls).toEqual([{ line: 'attack', tier: '100', ok: true }]); // the weapon keeps its scrolls
+      expect(gear.offhand).toEqual({ kind: 'weapon', name: 'Twinstaves', lvl: 10 }); // a clean copy in the right hand
+      expect(baseWatt()).toBeCloseTo(weaponWatt(gear.weapon!), 9); // both hands alike: the average is unchanged
     });
   });
 });
@@ -575,11 +634,12 @@ describe('saving and loading', () => {
 
   it('the starting pieces survive a save and load', () => {
     arena(1);
-    clearGear(); // the starting kit: Repeaters and a Linen Tabard on the back
+    clearGear(); // the starting kit: a Repeaters in each hand and a Linen Tabard on the back
     save();
-    gear.weapon = null; gear.armor = null; // strip them back off
+    gear.weapon = null; gear.offhand = null; gear.armor = null; // strip them back off
     expect(load()).not.toBe(null);
     expect(gear.weapon?.name).toBe('Repeaters');
+    expect(gear.offhand?.name).toBe('Repeaters');
     expect(gear.armor?.name).toBe('Linen Tabard');
   });
 
@@ -710,11 +770,12 @@ describe('stats', () => {
   it('attack grows with your weapon\'s watt, not your level', () => {
     arena(1);
     clearGear();
-    const plain = player.war; // a bare 5-watt bow × 10 DEX
+    const plain = player.war; // two 5-watt Repeaters average to a 5-watt bow × 10 DEX
     player.level = 35; // the Lv.35 goes on at its own level (#1629)
     equip(gearFor('weapon', 35));
     player.stats.dex = 8; // 18 DEX: enough to lift the Lv.35 Longshots (#1243)
     wear(0);
+    unequip('offhand'); // one hand bare: a lone weapon reads its full watt (#901)
     expect(player.war).toBeGreaterThan(plain);
     expect(player.war).toBeCloseTo(13.99 * 18, 0); // the Lv.35 Longshots' watt × 18 DEX
   });

@@ -9,8 +9,9 @@ import { pressed } from './input';
 import type { Floor, LootRates, Mob, ScrollLine, ScrollTier } from './types';
 
 /* ============================================================
- * Equipment: a weapon and an armor piece, one equipped per slot,
- * plus a 30-slot inventory of spares (see inventory.ts).
+ * Equipment: two weapon slots — a left and a right hand — and an
+ * armor piece, plus a 30-slot inventory of spares (see
+ * inventory.ts).
  *
  * Every piece you pick up goes into the inventory; what you wear is
  * only what you put on from there. Each piece is a specific item at a
@@ -18,9 +19,20 @@ import type { Floor, LootRates, Mob, ScrollLine, ScrollTier } from './types';
  * the step at or below its level and a mob drops one step above its own
  * (#1572), so a pair picked up in the Craggy Mountains is worth more than
  * one bought on the Beach.
+ *
+ * The two hands are averaged, not summed (#901): your attack is the mean of
+ * the weapons you hold, so a lone weapon reads its full watt and an empty
+ * hand costs nothing. The hands stay distinct pieces so future per-weapon
+ * effects can hang on them (#821); today the second hand adds no damage of
+ * its own.
  * ============================================================ */
 
 export type GearKind = 'weapon' | 'armor';
+
+/** A weapon's slot: the left hand (`weapon`) or the right (#901). */
+export type WeaponSlot = 'weapon' | 'offhand';
+/** A slot the worn UI can address: either hand or the armor. */
+export type WornSlot = WeaponSlot | 'armor';
 
 /** One scroll applied to a piece (#1500): its line and tier, and whether the
  *  attempt succeeded. A failed scroll still took its slot and granted nothing;
@@ -108,15 +120,19 @@ export const weaponWatt = (i: GearItem): number => P.WATT_BASE * gearCurve(i.lvl
 export const armorDef = (i: GearItem): number =>
   P.DEF_BASE * (P.DEF_END / P.DEF_BASE) ** ((i.lvl - 1) / (MAX_LEVEL - 1));
 
-/** The two slots. Both start wearing the tier-1 pieces (the Repeaters and a
- *  Linen Tabard), the same numbers the bare fallbacks give at Lv.1. */
-export const gear: { weapon: GearItem | null; armor: GearItem | null } = {
-  weapon: gearFor('weapon', 1), armor: gearFor('armor', 1),
+/** The slots. Both hands start wearing the tier-1 Repeaters and the back a
+ *  Linen Tabard, the same numbers the bare fallbacks give at Lv.1. The two
+ *  hands hold separate pieces, so they can diverge (#901). */
+export const gear: { weapon: GearItem | null; offhand: GearItem | null; armor: GearItem | null } = {
+  weapon: gearFor('weapon', 1), offhand: gearFor('weapon', 1), armor: gearFor('armor', 1),
 };
 
-/** True when `item` beats what is in its slot (the bag's sort order). */
+/** True when `item` beats what you wear in its slot (the bag's sort order):
+ *  armour against the tabard, a weapon against your better hand (#901). */
 export const isUpgrade = (item: GearItem): boolean =>
-  (gear[item.kind]?.lvl ?? 0) < item.lvl;
+  item.kind === 'weapon'
+    ? Math.max(gear.weapon?.lvl ?? 0, gear.offhand?.lvl ?? 0) < item.lvl
+    : (gear.armor?.lvl ?? 0) < item.lvl;
 
 /* ---------------- Applied scrolls (#1500) ----------------
    A piece holds scrolls in its own slots — one below Lv.30, two at Lv.30-55,
@@ -141,9 +157,9 @@ export const wornBonus = (i: GearItem | null, line: ScrollLine): number => {
 };
 
 /** The total of one line's successful scroll bonuses across the pieces you
- *  wear (see wornBonus). */
+ *  wear — both hands and the armor (see wornBonus). */
 export const wornScroll = (line: ScrollLine): number =>
-  wornBonus(gear.weapon, line) + wornBonus(gear.armor, line);
+  wornBonus(gear.weapon, line) + wornBonus(gear.offhand, line) + wornBonus(gear.armor, line);
 
 /** Apply one scroll of `line` and `tier` to a piece: the tier rolls its own
  *  success chance. Success records the scroll with its bonus live; failure
@@ -197,31 +213,44 @@ export function equip(item: GearItem): boolean {
 }
 
 /** Put on the grid's i-th piece, if your level and DEX and VIT are enough to
- *  lift it; what it replaces takes its place in the grid. */
-export function wear(i: number): boolean {
+ *  lift it. Armour replaces what it supersedes, the old piece taking the
+ *  freed slot. A weapon fills a free hand first — the left, then the right —
+ *  and with both hands full it goes to the hand `into` names (#901), the
+ *  piece that hand held taking the freed slot; nothing is overwritten
+ *  silently. */
+export function wear(i: number, into: WeaponSlot = 'weapon'): boolean {
   const slot = inventory[i];
   if (!slot || slot.what !== 'gear' || !liftable(slot.gear)) return false;
-  const old = gear[slot.gear.kind];
-  gear[slot.gear.kind] = slot.gear;
+  if (slot.gear.kind === 'armor') {
+    const old = gear.armor;
+    gear.armor = slot.gear;
+    if (old) slot.gear = old; else inventory.splice(i, 1);
+    recalcStats(); // the piece you just put on is your attack now
+    return true;
+  }
+  // a weapon: a free hand takes it first, the left before the right (#901)
+  const hand = !gear.weapon ? 'weapon' : !gear.offhand ? 'offhand' : into;
+  const old = gear[hand];
+  gear[hand] = slot.gear;
   if (old) slot.gear = old; else inventory.splice(i, 1);
-  recalcStats(); // the piece you just put on is your attack now
+  recalcStats();
   return true;
 }
 
-/** Take off what is in a slot, into the grid (if there is room). */
-export function unequip(kind: GearKind): boolean {
-  const item = gear[kind];
+/** Take off what a slot holds, into the grid (if there is room). */
+export function unequip(slot: WornSlot): boolean {
+  const item = gear[slot];
   if (!item) return false;
   if (!addGear(item)) return false; // it stays on
-  gear[kind] = null;
-  recalcStats(); // back to the 10-watt crossbows you always have
+  gear[slot] = null;
+  recalcStats(); // the hand is bare again: the average loses one vote
   return true;
 }
 
 /** Wipe the slots and the grid back to the starting kit (a new run): the
- *  tier-1 pieces back on, the bag empty. */
+ *  tier-1 pieces back on — a Repeaters in each hand — the bag empty. */
 export function clearGear(): void {
-  gear.weapon = gearFor('weapon', 1); gear.armor = gearFor('armor', 1); clearInventory();
+  gear.weapon = gearFor('weapon', 1); gear.offhand = gearFor('weapon', 1); gear.armor = gearFor('armor', 1); clearInventory();
   recalcStats();
 }
 
@@ -340,9 +369,28 @@ export function takeGear(d: GearDrop, byPet = false): boolean {
 }
 
 /* The two numbers everything else reads. */
-/** The equipped weapon's watt (10 with no weapon): the base attack's attack
- *  term. Multiplied by DEX in combat.baseAttack. */
-export const baseWatt = (): number => (gear.weapon ? weaponWatt(gear.weapon) : P.WATT_BASE);
+/** The stronger hand's weapon, or null when both hands are bare: the piece a
+ *  new weapon is weighed against (#901). */
+export const bestWeapon = (): GearItem | null => {
+  const l = gear.weapon, r = gear.offhand;
+  if (!l) return r;
+  if (!r) return l;
+  return weaponWatt(r) > weaponWatt(l) ? r : l;
+};
+/** The stronger hand's watt, or the bare fallback when both are bare: the bar
+ *  an offered weapon has to beat (see beatsEquipped and the bag's pane). */
+export const bestWeaponWatt = (): number => {
+  const b = bestWeapon();
+  return b ? weaponWatt(b) : P.WATT_BASE;
+};
+/** The weapons' averaged watt (the bare fallback with none held): the base
+ *  attack's attack term (#901). A lone weapon reads its full watt; an empty
+ *  hand costs nothing. Multiplied by DEX in combat.baseAttack. */
+export const baseWatt = (): number => {
+  const held = [gear.weapon, gear.offhand].filter((w): w is GearItem => !!w);
+  if (!held.length) return P.WATT_BASE;
+  return held.reduce((n, w) => n + weaponWatt(w), 0) / held.length;
+};
 /** The equipped armour's DEF plus its applied defense scrolls' share. */
 export const gearDef = (): number =>
   (gear.armor ? armorDef(gear.armor) : 0) * (1 + wornScroll('defense'));

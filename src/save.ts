@@ -26,7 +26,7 @@ import type { ScrollLine, ScrollTier, SkillKey } from './types';
    ============================================================ */
 
 const KEY = 'archer-game:save';
-const VERSION = 13; // 6: the bag is a 30-slot grid; 7: SPI and LUK merge into WIS; 8: potions are one of four tiers; 9: the 1-60 is six ten-level paths; 10: the 1-60 is twelve five-level areas; 11: gear carries its applied scrolls (#1500); 12: the stats and status scroll lines split, the 10% tier is 30% (#1776); 13: the Lv.60 Candy Canes are the Jolly Repeaters (#1782)
+const VERSION = 14; // 6: the bag is a 30-slot grid; 7: SPI and LUK merge into WIS; 8: potions are one of four tiers; 9: the 1-60 is six ten-level paths; 10: the 1-60 is twelve five-level areas; 11: gear carries its applied scrolls (#1500); 12: the stats and status scroll lines split, the 10% tier is 30% (#1776); 13: the Lv.60 Candy Canes are the Jolly Repeaters (#1782); 14: the second weapon slot, the right hand (#901)
 export const SAVE_EVERY = 5; // s between autosaves
 
 export interface SaveData {
@@ -70,8 +70,9 @@ export interface SaveData {
   chair?: ChairKind | null;
   /** cheers held and recharging, and any cheer buff on you (see cheer.ts) */
   cheer?: { n: number; since: number; until: number; from: string };
-  /** The equipped weapon and armor (absent in older saves: nothing worn). */
-  gear?: { weapon: GearItem | null; armor: GearItem | null };
+  /** The equipped weapons and armor (absent in older saves: nothing worn).
+   *  The right hand (`offhand`) is absent in v13 and earlier saves (#901). */
+  gear?: { weapon: GearItem | null; armor: GearItem | null; offhand?: GearItem | null };
   /** v5 and earlier: spare gear in a 4-slot bag, before the grid replaced it. */
   bag?: GearItem[];
   /** What the 30-slot grid holds (absent in older saves: an empty grid). */
@@ -100,7 +101,7 @@ export function snapshot(): SaveData {
     petLicense: pet.licensed, petKind: pet.kind, petCustoms: pet.customs, petBought: [...pet.bought], petHats: [...pet.hats], petHat: pet.hat, petFed: pet.fed, petXp: { ...pet.xp },
     chairs: [...chair.owned],
     chair: chair.kind,
-    gear: { weapon: gear.weapon, armor: gear.armor },
+    gear: { weapon: gear.weapon, offhand: gear.offhand, armor: gear.armor },
     inv: inventory.map((i) => ({ ...i }) as Item),
     cheer: { ...cheer },
     bossesBeaten: [...game.bossesBeaten],
@@ -221,6 +222,10 @@ export function migrate(d: SaveData): SaveData {
     d.stats.wis = Math.max(d.stats.spi ?? 0, d.stats.luk ?? 0);
   if (v < 12) renameScrolls(d);
   if (v < 13) renameCanes(d);
+  // v14 (#901) gave a second weapon slot: an older save's weapon is copied
+  // into the right hand, its scrolls stripped, so the averaged watt and the
+  // attack bonuses read exactly as they did before
+  if (v < 14 && d.gear) d.gear.offhand = d.gear.weapon ? { ...d.gear.weapon, scrolls: undefined } : null;
   d.v = VERSION;
   return d;
 }
@@ -257,6 +262,7 @@ export function apply(d: unknown): Place | null {
   loadChair(s.chairs ?? (s.chair ? [s.chair] : []), s.chair);
   loadCheer(s.cheer);
   gear.weapon = cleanGear(s.gear?.weapon, 'weapon');
+  gear.offhand = cleanGear(s.gear?.offhand, 'weapon');
   gear.armor = cleanGear(s.gear?.armor, 'armor');
   inventory.length = 0;
   for (const v of Array.isArray(s.inv) ? s.inv.slice(0, SLOTS) : []) {

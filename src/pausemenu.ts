@@ -7,8 +7,8 @@ import { ctx } from './canvas';
 import { game, player } from './state';
 import { dev, resetStats } from './dev';
 import { applyStats, STAT_INFO, STAT_KEYS, statTotal, recalcStats } from './progress';
-import { armorDef, gear, req, REQ_STATS, shortOf, wear, weaponWatt } from './gear';
-import type { GearItem, GearKind } from './gear';
+import { armorDef, bestWeaponWatt, gear, req, REQ_STATS, shortOf, wear, weaponWatt } from './gear';
+import type { GearItem, WornSlot } from './gear';
 import { SLOTS, inventory, itemLabel } from './inventory';
 import type { Item } from './inventory';
 import { drawItemIcon } from './itemicons';
@@ -89,7 +89,7 @@ const BAG_W = 228;
  *  their own content's height instead (see pageSize). */
 const PAGE_INNER: Partial<Record<PausePage, { w: number; h: number }>> = {
   stats: { w: 228, h: 140 },
-  inventory: { w: BAG_W, h: 134 },
+  inventory: { w: BAG_W, h: 158 },
   skills: { w: SKILLS_W, h: SKILLS_H },
   map: { w: 228, h: 156 },
   help: { w: 228, h: 164 },
@@ -409,12 +409,16 @@ function wrap(s: string, n: number): string[] {
 /* ---- the bag page: the grid of what you carry, and a pane ----
    The grid on the left is your thirty slots, five to a row, holding what you
    carry in the order you picked it up; the pane on the right names what you
-   wear and gives the selected slot its own numbers. Z on a slot opens its
-   menu, and what it replaces takes the freed slot. The pair you wear isn't
-   part of the grid, so the cursor only ever walks the items in your bag. */
+   wear — each hand and the armor — and gives the selected slot its own
+   numbers. Z on a slot opens its menu, and what it replaces takes the freed
+   slot. The pieces you wear aren't part of the grid, so the cursor only ever
+   walks the items in your bag. */
 
-/** The worn pair, top to bottom of the pane. */
-const WORN: GearKind[] = ['weapon', 'armor'];
+/** The worn pieces the pane names, top to bottom: each hand, then the armor
+ *  (#901). */
+const WORN: { slot: WornSlot; label: string }[] = [
+  { slot: 'weapon', label: 'LEFT' }, { slot: 'offhand', label: 'RIGHT' }, { slot: 'armor', label: 'ARMOR' },
+];
 
 /** The bag's grid (#1544): thirty slots, five to a row, every slot drawn. */
 const BAG_COLS = 5;
@@ -490,9 +494,13 @@ export function itemNumber(item: Item): string {
 export const itemNumberColour = (item: Item): string =>
   item.what === 'gear' && player.level < item.gear.lvl ? WORSE : HI;
 
-/** The change against the piece you wear in that slot (bare skin counts 0). */
+/** The change against the piece you wear in that slot: a weapon against your
+ *  better hand's watt (#901), armour against the tabard. Bare hands and bare
+ *  skin count as the bare fallbacks (see bestWeaponWatt). */
 export const itemDelta = (item: Item): number =>
-  item.what === 'gear' ? Math.round(statOf(item.gear) - (gear[item.gear.kind] ? statOf(gear[item.gear.kind]!) : 0)) : 0;
+  item.what === 'gear'
+    ? Math.round(statOf(item.gear) - (item.gear.kind === 'weapon' ? bestWeaponWatt() : gear.armor ? statOf(gear.armor) : 0))
+    : 0;
 
 /** A piece of gear's own number and what it's called: `12 WATT`. */
 export const gearStat = (g: GearItem): string => `${Math.round(statOf(g))} ${statName(g)}`;
@@ -534,20 +542,20 @@ function drawCell(m: PauseMenu, i: number): void {
 
 /** The pane: what you wear at the top, the selected item's numbers below. */
 function drawInfo(m: PauseMenu): void {
-  const p = INFO, h = GRID_H + 4, y0 = LIST_TOP + 2;
+  const p = INFO, h = GRID_H + 28, y0 = LIST_TOP + 2;
   ctx.fillStyle = '#0d1526'; ctx.fillRect(p.x, LIST_TOP - 1, p.w, h);
   ctx.strokeStyle = '#2e3d57'; ctx.lineWidth = 1;
   ctx.strokeRect(p.x + 0.5, LIST_TOP - 0.5, p.w - 1, h - 1);
-  // the pair you wear: icon and name only, their numbers are on their rows
-  WORN.forEach((kind, i) => {
-    const y = y0 + i * 24, worn = gear[kind];
-    tinyText(ctx, kind.toUpperCase(), p.x + 4, y, DIM, 'left');
+  // the pieces you wear: icon and name only, their numbers are on their rows
+  WORN.forEach((w, i) => {
+    const y = y0 + i * 24, worn = gear[w.slot];
+    tinyText(ctx, w.label, p.x + 4, y, DIM, 'left');
     if (!worn) { tinyText(ctx, 'NOTHING', p.x + 4, y + 9, FAINT, 'left'); return; }
     itemIcon(p.x + 4, y + 7, { what: 'gear', gear: worn });
     tinyText(ctx, worn.name, p.x + 21, y + 9, HI, 'left');
   });
   // the selected row: its name, its own number, and the change it makes
-  const sel = rowItem(m.row), y = y0 + 52;
+  const sel = rowItem(m.row), y = y0 + 76;
   ctx.fillStyle = '#2e3d57'; ctx.fillRect(p.x + 2, y - 5, p.w - 4, 1);
   if (!sel) { tinyText(ctx, 'NOTHING SELECTED', p.x + 4, y + 2, FAINT, 'left'); return; }
   tinyText(ctx, rowName(sel), p.x + 4, y + 2, HI, 'left');
@@ -599,16 +607,21 @@ export function moveSlot(m: PauseMenu, d: -1 | 1): void {
 }
 
 /* ---- the bag page's item menu ----
-   Z on a row opens a short menu over it: the piece goes on (gear only),
-   gets thrown away, or the menu closes. Four keys, no fifth. */
+   Z on a row opens a short menu over it: the piece goes on (gear only — a
+   weapon with both hands full asks which hand takes it, #901), gets thrown
+   away, or the menu closes. Four keys, no fifth. */
 
 /** The menu's options for the row it sits on: gear can go on, anything can
- *  be tossed, and CANCEL closes. */
+ *  be tossed, and CANCEL closes. A weapon with both hands full asks which
+ *  hand takes it instead (#901) — never a silent overwrite. */
 export function menuOptions(i: number): string[] {
   const s = rowItem(i);
   if (!s) return [];
   const out: string[] = [];
-  if (s.what === 'gear') out.push('EQUIP');
+  if (s.what === 'gear') {
+    if (s.gear.kind === 'weapon' && gear.weapon && gear.offhand) out.push('TO LEFT', 'TO RIGHT');
+    else out.push('EQUIP');
+  }
   out.push('TOSS');
   out.push('CANCEL');
   return out;
@@ -641,9 +654,10 @@ export const menuPick = (m: PauseMenu): string => menuOptions(m.menu!.slot)[m.me
 export function menuApply(m: PauseMenu): void {
   sfx.confirm();
   const i = m.menu!.slot, slot = inventory[i];
-  if (menuPick(m) === 'EQUIP') {
+  const pick = menuPick(m);
+  if (pick === 'EQUIP' || pick === 'TO LEFT' || pick === 'TO RIGHT') {
     // a piece too heavy for you stays in the bag, and the bag's foot says why
-    if (!wear(i) && slot.what === 'gear') m.warn = whyNot(slot.gear);
+    if (!wear(i, pick === 'TO RIGHT' ? 'offhand' : 'weapon') && slot.what === 'gear') m.warn = whyNot(slot.gear);
     closeItemMenu(m);
   } else {
     // the item goes for good, so the shared confirm dialog asks first (#1619)
