@@ -581,6 +581,9 @@ export interface DamageOpts {
    *  doubled by Twin Echoes — see shotCount). They land one per NUM_GAP and
    *  the mob dies after the last of them. Defaults to 1. */
   hits?: number;
+  /** Magic damage (Wind Arrows, #1306): its base attack is the weapon's watt
+   *  × your WIS in place of DEX (see magicAttack). */
+  magic?: boolean;
   /** The Fervor stacks this hit counts, when not the ones you carry now
    *  (Trefoil Tempest hits with the stacks it had before spending them). */
   fervor?: number;

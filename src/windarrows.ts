@@ -2,7 +2,7 @@
  * Wind Arrows (#706): a passive riding on the Z slot. Every Z shot that lands
  * (Quick Shot, Double Shot, Bolt Flurry and each Gale Stream shot) summons a
  * wind arrow into an enemy in Bolt Flurry's reach, for the skill's own
- * damage. With Twin Echoes the shadow archer's arrow summons one too. Each
+ * damage, as magic: it scales off WIS in place of DEX (#1306). With Twin Echoes the shadow archer's arrow summons one too. Each
  * wind arrow is a hit like any other, so it rolls its own crit and miss.
  *
  * The rework (#1401): an arrow spawns a tile behind the player, a tile or so
@@ -36,7 +36,7 @@ export function windArrows(face: 1 | -1): void {
   // one per archer: yours, then the shadow's a beat behind it
   for (let i = 0; i < echoCount(); i++) {
     const m = targets[i % targets.length];
-    spawnArrow(x, cy + (Math.random() * 2 - 1) * TILE, m.x, () => damage(m, r.dmg, { fx: 'windHit' }),
+    spawnArrow(x, cy + (Math.random() * 2 - 1) * TILE, m.x, () => damage(m, r.dmg, { fx: 'windHit', magic: true }),
       { speed: P.WIND_V, sprite: 'wind', dir: face, delay: i * NUM_GAP * 2,
         homeY: () => m.y + m.h / 2, fade: P.WIND_FADE, noMuzzle: true });
   }

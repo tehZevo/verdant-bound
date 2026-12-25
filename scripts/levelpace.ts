@@ -257,6 +257,9 @@ function rowAt(level: number): Row {
   const vitPts = Math.max(0, weapon.vit - P.STAT_START);
   const dex = P.STAT_START + Math.max(0, (level - 1) * AP_PER_LEVEL - vitPts);
   const attack = weapon.watt * dex * passiveDmg();
+  // Wind arrows are magic (#1306): they scale with WIS, not DEX, and this
+  // build leaves WIS at its start, so each one is that fraction of a Z arrow
+  const windShare = wind * P.STAT_START / dex;
   const crit = critFactor(fervor);
   // The statuses the rotation keeps up are assumed always on (#1646): burning
   // from Ember Rain's recast (Lv.30), stunned from Bolt Flurry's (Lv.60),
@@ -277,7 +280,7 @@ function rowAt(level: number): Row {
     if (burning && key === zKey) dmg *= 1.30; // the Z attack's burn bonus
     if (stunned && STUN_BONUS.includes(key)) dmg *= 1.30;
     if (airborne && key === 'skyward-assault') dmg *= 1.30;
-    const shots = ((s.hits ?? 1) + (key === zKey ? wind : 0)) * echo;
+    const shots = ((s.hits ?? 1) + (key === zKey ? windShare : 0)) * echo;
     const hit = attack * crit * dmg * shots;
     oneEnemy += hit;
     wholeFight += hit * (s.targets ?? 1);
