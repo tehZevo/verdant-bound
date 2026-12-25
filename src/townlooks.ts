@@ -36,11 +36,11 @@ export const TOWN_LOOKS: Record<string, Extra[]> = {
   'Wrackhaven Cove': [hair(17), ...eyes(GREEN, BLUE)],    // copper
   'Stillwater Town': [hair(8), ...eyes(BLUE, GREEN)],     // sky
   'Thistledown Rest': [hair(14), ...eyes(VIOLET, GREEN)],   // rose (#1023)
-  'Lanternhollow Town': [hair(11), ...eyes(AMBER, RED)],  // gold
+  'Lantern Inn': [hair(11), ...eyes(AMBER, RED)],         // gold (#1023)
   'Emberfold Village': [hair(16), ...eyes(RED, AMBER)],   // ember
   'Highcrag Hold': [hair(21), ...eyes(BROWN, AMBER)],     // olive
   'Cloudharbor Town': [hair(9), ...eyes(BLUE, BROWN)],    // snow
-  'Windrest Camp': [hair(5), ...eyes(HAZEL, BROWN)],      // orange
+  'The Toy Box': [hair(5), ...eyes(HAZEL, BROWN)],        // orange (#1023)
   'Summit Lodge': [hair(1), ...eyes(BROWN, BLUE)],        // platinum
   'Hollowmere Town': [hair(18), ...eyes(BLUE, GREEN)],    // peach
   'Bellcourt Abbey': [hair(22), ...eyes(AMBER, VIOLET)],  // plum
