@@ -148,6 +148,10 @@ export const PROPS: Record<string, Prop[]> = {
     (p) => { p(3, B - 2, '#4a3220', 18, 2); p(5, B - 3, '#4a3220', 14, 1); p(6, B - 3, '#7a5a3a', 6, 1); p(14, B - 2, '#6a4a30', 3, 1); p(1, B - 1, '#c8642a', 2, 1); p(21, B - 2, '#e8a040', 2, 1); }, // a muddy wallow, leaves at its edge
     (p) => { p(4, B - 7, '#5a3a22', 16, 7); p(4, B - 7, '#7a5432', 16, 2); p(3, B - 6, '#a8804a', 2, 5); p(3, B - 4, '#7a5432', 2, 1); p(10, B - 9, '#c8642a', 3, 2); p(15, B - 8, '#e8a040', 2, 1); }, // a fallen log, leaves on it
   ],
+  'Beetle Warren': [ // #798
+    (p) => { disc(p, 12, B - 6, 6, '#6a4228'); disc(p, 11, B - 7, 4, '#8a5a3a'); p(9, B - 9, '#a87450', 2, 1); p(15, B - 3, '#4a2e1a', 2, 1); }, // a rolled ball of earth
+    (p) => { for (const [x, dy] of [[7, 0], [10, 0], [13, 0], [8, 3], [11, 3], [10, 6]]) { disc(p, x, B - 2 - dy, 2, '#e8e0c0'); p(x - 1, B - 3 - dy, '#fffaf0'); } }, // a heap of eggs
+  ],
   'Echoing Caves': [
     (p) => { shard(p, 10, 22, 4, '#5a5870', '#3e3c50'); shard(p, 16, 12, 3, '#4e4c62', '#34324a'); }, // stalagmites
     (p) => { shard(p, 12, 16, 3, '#6ae0d8', '#2fa8a0'); shard(p, 8, 9, 2, '#9ff3ea', '#3fbfb4'); }, // a glowing crystal
