@@ -440,11 +440,11 @@ export const MOB_TYPES: MobType[] = [
   // The Spire's boss (#1481, AREA_BOSS below): a golem wound up like the rest
   // of the clockwork. It fields only as that boss, never on the roster.
   { n: 'Clockwork Golem', lvl: 60, hp: 150, ...mobSize('Clockwork Golem'), tier: 'M', body: 'golem', spd: 40, dmg: 4.5, col: '#5a6070', drops: ['Mainspring'] },
-  // Toy Block Towers (wind-up toys, plush and bricks; #693): its assets
-  // only, not on the map yet. The Brick Golem, its strongest walker, is its boss
-  { n: 'Windup Mouse', lvl: 61, hp: 80, ...mobSize('Windup Mouse'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8a8b8', drops: ['Tin Gear'], jump: true },
-  { n: 'Teddy Bear', lvl: 63, hp: 115, ...mobSize('Teddy Bear'), tier: 'M', body: 'biped', spd: 55, dmg: 3.4, col: '#b87a4a', drops: ['Plush Stuffing'] },
-  { n: 'Brick Golem', lvl: 65, hp: 150, ...mobSize('Brick Golem'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#e0402e', drops: ['Toy Brick'] },
+  // Toy Block Towers (wind-up toys, plush and bricks, Lv.31-35; #693, #1023):
+  // the second 30-60 road's first area. The Brick Golem, its strongest walker, is its boss
+  { n: 'Windup Mouse', lvl: 31, hp: 80, ...mobSize('Windup Mouse'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#a8a8b8', drops: ['Tin Gear'], jump: true },
+  { n: 'Teddy Bear', lvl: 33, hp: 115, ...mobSize('Teddy Bear'), tier: 'M', body: 'biped', spd: 55, dmg: 3.4, col: '#b87a4a', drops: ['Plush Stuffing'] },
+  { n: 'Brick Golem', lvl: 35, hp: 150, ...mobSize('Brick Golem'), tier: 'M', body: 'biped', spd: 40, dmg: 4.5, col: '#e0402e', drops: ['Toy Brick'] },
   // Haunted Mansion (plush dolls, a lone candle and a candelabra, floating,
   // and a lumbering grandfather clock, Lv.66-70; #803, #1536, #1555, #1787),
   // past the Old Keep. The Patchwork Doll, its
@@ -468,15 +468,15 @@ export const MOB_TYPES: MobType[] = [
   // Old Keep (Lv.61-65, Banneret Keep's left way up)
   { n: 'Armor Knight', lvl: 61, hp: 125, ...mobSize('Armor Knight'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#8a8e9c', drops: ['Knight\'s Plate'] },
   { n: 'Black Knight', lvl: 65, hp: 150, ...mobSize('Black Knight'), tier: 'M', body: 'biped', spd: 42, dmg: 4.5, col: '#2a2c34', drops: ['Blackened Plate'] },
-  // Ember Wastes
-  { n: 'Cinder Hound', lvl: 76, hp: 115, ...mobSize('Cinder Hound'), tier: 'S', body: 'wide', spd: 100, dmg: 3.4, status: 'burn', col: '#3a2a26', drops: ['Cinder Fang'], jump: true },
-  { n: 'Magma Hound', lvl: 80, hp: 150, ...mobSize('Magma Hound'), tier: 'S', body: 'wide', spd: 105, dmg: 4.5, status: 'burn', col: '#a8401a', drops: ['Magma Fang'], jump: true },
+  // Ember Wastes (Lv.41-45, the second 30-60 road, #1023)
+  { n: 'Cinder Hound', lvl: 41, hp: 115, ...mobSize('Cinder Hound'), tier: 'S', body: 'wide', spd: 100, dmg: 3.4, status: 'burn', col: '#3a2a26', drops: ['Cinder Fang'], jump: true },
+  { n: 'Magma Hound', lvl: 45, hp: 150, ...mobSize('Magma Hound'), tier: 'S', body: 'wide', spd: 105, dmg: 4.5, status: 'burn', col: '#a8401a', drops: ['Magma Fang'], jump: true },
   // Starfall Observatory
   { n: 'Star Sprite', lvl: 81, hp: 80, ...mobSize('Star Sprite'), tier: 'S', body: 'round', spd: 120, dmg: 2.4, status: 'burn', col: '#fff0a0', fly: true, drops: ['Star Dust'] },
   { n: 'Comet Golem', lvl: 85, hp: 115, ...mobSize('Comet Golem'), tier: 'M', body: 'biped', spd: 58, dmg: 3.4, status: 'burn', col: '#4a5a7a', drops: ['Comet Shard'] },
-  // Frozen Summit
-  { n: 'Frost Wolf', lvl: 86, hp: 80, ...mobSize('Frost Wolf'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, status: 'chill', col: '#c8dcf0', drops: ['Frost Fang'], jump: true },
-  { n: 'Ice Yeti', lvl: 90, hp: 150, ...mobSize('Ice Yeti'), tier: 'M', body: 'biped', spd: 50, dmg: 4.5, status: 'chill', col: '#7ab0e0', drops: ['Yeti Fur'] },
+  // Frozen Summit (Lv.51-55, the second 30-60 road, #1023)
+  { n: 'Frost Wolf', lvl: 51, hp: 80, ...mobSize('Frost Wolf'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, status: 'chill', col: '#c8dcf0', drops: ['Frost Fang'], jump: true },
+  { n: 'Ice Yeti', lvl: 55, hp: 150, ...mobSize('Ice Yeti'), tier: 'M', body: 'biped', spd: 50, dmg: 4.5, status: 'chill', col: '#7ab0e0', drops: ['Yeti Fur'] },
   // Dragon Den (#1661, Lv.81-85): the first area of a Bellcourt Abbey route
   // (#921). Its assets only, not on the map yet: nothing above Lv.70 is built.
   // The Black Dragon, its strongest walker, is its boss

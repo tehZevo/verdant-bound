@@ -79,6 +79,9 @@ export interface Path {
   next?: string;
   /** Cold areas have icy ground on every floor. */
   icy?: boolean;
+  /** Not open yet (#1023): no town's portal leads in, while the road it
+   *  belongs to still has areas missing. */
+  hidden?: boolean;
   /** A line or two about it, for the MAP page (#1558). */
   desc: string;
 }
@@ -114,6 +117,9 @@ export const TOWNS: readonly Town[] = [
   // the second 10-30's rest (#1023), between the Hollow and the Hills; after
   // the event town, so every town before it keeps its layout and palette
   { id: 'thistle', name: 'Thistledown Rest', look: 'Rolling Hills', rest: true, desc: 'A windswept rest where the hollow opens onto the hills, thistles nodding in the breeze.' },
+  // the second 30-60's rests (#1023): the toy town at 40 and an inn at 50
+  { id: 'toybox', name: 'The Toy Box', look: 'Toy Block Towers', rest: true, desc: 'A little town of brick houses and toy stalls, wound up and ticking.' },
+  { id: 'lantern', name: 'Lantern Inn', rest: true, desc: 'A warm inn where the burrows open onto the snow, its lanterns lit all night.' },
 ];
 
 // The straight 1-60: twelve areas of two to five floors each (the shortest at
@@ -149,6 +155,13 @@ export const PATHS: readonly Path[] = [
   { id: 'canopy', name: 'Canopy Climb', from: ['reedmouth'], to: ['thistle'], floors: 2, lvl: [11, 15], layouts: { stack: 5, zigzag: 3 }, size: 'tall', desc: 'A climb through the treetops, where slimes cling to the leaves and vines.' },
   { id: 'heartwood', name: 'Heartwood Hollow', from: ['reedmouth'], to: ['thistle'], floors: 3, lvl: [16, 20], layouts: { stack: 3, zigzag: 3, open: 2 }, next: 'canopy', desc: 'The hollow heart of an old tree, lit by glowing sap and moths.' },
   { id: 'hills', name: 'Rolling Hills', from: ['thistle'], to: ['mossgate'], floors: 3, lvl: [21, 25], layouts: { stack: 2, open: 5 }, size: 'wide', desc: 'Green windswept hills, burrowed through by moles, hedgehogs and badgers.' },
+  // Mossgate's second way up (#1023): a parallel 30-60 through the toy towers,
+  // the wastes and the summit, merging with the branch road at Banneret. It
+  // opens once its three new areas (#797, #798, #800) are in: until then the
+  // way in is hidden.
+  { id: 'toys', name: 'Toy Block Towers', from: ['mossgate'], to: ['toybox'], floors: 4, lvl: [31, 35], layouts: { stack: 4, zigzag: 3, open: 1 }, size: 'tall', hidden: true, desc: 'Towers of toy blocks, stacked sky-high and patrolled by windups.' },
+  { id: 'wastes', name: 'Ember Wastes', from: ['toybox'], to: ['lantern'], floors: 5, lvl: [41, 45], layouts: { stack: 3, open: 4 }, size: 'wide', desc: 'Scorched wastes of ash and glowing cracks, where fire hounds roam.' },
+  { id: 'summit', name: 'Frozen Summit', from: ['lantern'], to: ['banneret'], floors: 5, lvl: [51, 55], layouts: { stack: 4, zigzag: 3, open: 1 }, size: 'tall', icy: true, desc: 'An icy peak swept by snow, home to wolves and yetis.' },
   { id: 'swamp', name: 'Murky Swamp', from: ['thistle'], to: ['mossgate'], floors: 4, lvl: [26, 30], layouts: { stack: 3, open: 4 }, next: 'hills', desc: 'A murky, sucking swamp where poisonous slimes lurk.' },
 ];
 
@@ -167,9 +180,9 @@ export const isTownId = (id: string): boolean => TOWN_BY_ID.has(id);
 export const townIndex = (id: string): number => Math.max(0, TOWNS.findIndex((t) => t.id === id));
 
 /** A path is warpable (reachable from a town's portals) when its area has a
- *  backdrop. The backdrop-less maps stay in PATHS for the dev menu, which
+ *  backdrop and isn't hidden. The backdrop-less maps stay in PATHS for the dev menu, which
  *  warps to towns directly, so they remain testable. */
-export const isWarpable = (p: Path): boolean => p.name in BACKDROPS;
+export const isWarpable = (p: Path): boolean => p.name in BACKDROPS && !p.hidden;
 
 /** The paths a town leads up into, left to right (backdrop-less ones hidden). */
 export const pathsFrom = (town: string): Path[] => PATHS.filter((p) => p.from.includes(town) && isWarpable(p));
@@ -292,7 +305,7 @@ export const ownSky = (p: Place): string | undefined => (isTown(p) ? townById(p.
 export const areaOf = (p: Place): string => (isTown(p) ? townArea(p.town) : pathById(p.path)?.name ?? 'Harbor');
 
 /** Cold areas have icy ground on every floor; towns never do.
- *  No live area is cold yet: flag a path `icy` when a cold one (Frozen Summit) joins the map. */
+ *  Frozen Summit is the first (#1023). */
 export const isIcy = (p: Place): boolean => !isTown(p) && !!pathById(p.path)?.icy;
 
 /** What a room is called, after its town's name ("Saltwick Port Shop"). The

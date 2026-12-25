@@ -394,8 +394,8 @@ describe('the blacksmith', () => {
   });
 
   it('a Lv.61-and-up trophy crushes into 2 powder', () => {
-    addTrophy('Toy Brick'); // the Lv.65 Brick Golem's: red, so Might
-    crush('Toy Brick', 1);
+    addTrophy('Red Scale'); // the Lv.81 Red Dragon's: red, so Might
+    crush('Red Scale', 1);
     expect(powderCount('might')).toBe(2);
   });
 

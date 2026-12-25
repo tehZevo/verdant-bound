@@ -1128,6 +1128,10 @@ describe('the map', () => {
     expect(nextPlace({ path: 'heartwood', floor: 3 })).toEqual({ town: 'thistle' });
   });
 
+  it('Mossgate shows no way into the second 30-60 road until it opens (#1023)', () => {
+    expect(pathsFrom('mossgate').filter((p) => !p.next).map((p) => p.id)).toEqual(['grotto']);
+  });
+
   it('Murky Swamp ends at Mossgate, where the two roads merge (#1023)', () => {
     expect(nextPlace({ path: 'swamp', floor: 4 })).toEqual({ town: 'mossgate' });
   });
@@ -1138,9 +1142,10 @@ describe('the map', () => {
       grotto: 4, ruins: 4, dreamwood: 5, caverns: 5, tidepools: 5, clockwork: 5,
       oldkeep: 5, mansion: 5, chapel: 5, skyreef: 5,
       canopy: 2, heartwood: 3, hills: 3, swamp: 4,
+      toys: 4, wastes: 5, summit: 5,
     };
     for (const p of PATHS) expect(p.floors, p.name).toBe(counts[p.id]);
-    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(76); // the 1-60 in 44 floors, and 20 more over the two 61-70 branches
+    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(90); // the 1-60 in 44 floors, and 20 more over the two 61-70 branches
   });
 
   it('a place from untrusted data clamps a floor past the path to its last', () => {
@@ -1332,10 +1337,7 @@ describe('floor size', () => {
 });
 
 describe('icy ground (a property of the cold areas)', () => {
-  // no live area is cold today, so these checks flag Tide Pools icy for their duration
-  beforeEach(() => { pathById('tidepools')!.icy = true; });
   afterEach(() => {
-    delete pathById('tidepools')!.icy;
     drops.length = 0;
     game.mobs = [];
     release();
@@ -1355,13 +1357,8 @@ describe('icy ground (a property of the cold areas)', () => {
     return player.x - x;
   }
 
-  it('no live area is icy yet', () => {
-    delete pathById('tidepools')!.icy;
-    expect(PATHS.some((p) => p.icy)).toBe(false);
-  });
-
   it('the cold areas are icy on every floor, the rest are not', () => {
-    for (const path of ['tidepools']) {
+    for (const path of ['summit']) {
       expect(isIcy({ path, floor: 1 })).toBe(true);
       expect(isIcy({ path, floor: pathById(path)!.floors })).toBe(true);
     }
@@ -1372,13 +1369,13 @@ describe('icy ground (a property of the cold areas)', () => {
   it('on ice your grip drops, and you slide further after letting go', () => {
     arena();
     const dry = slideDistance();
-    gotoPlace({ path: 'tidepools', floor: 1 });
+    gotoPlace({ path: 'summit', floor: 1 });
     expect(grip()).toBe(ICE_GRIP);
     expect(slideDistance()).toBeGreaterThan(dry * 2);
   });
 
   it('an icy floor pays its flat coin rate', () => {
-    gotoPlace({ path: 'tidepools', floor: 1 });
+    gotoPlace({ path: 'summit', floor: 1 });
     drops.length = 0;
     const m = dummy(100);
     m.level = 10;
