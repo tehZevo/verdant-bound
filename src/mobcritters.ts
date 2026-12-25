@@ -1014,3 +1014,92 @@ export function whelp(q: MobPaint, s: Pose, L: Look): void {
   else { q(14, 4 + bob, L.e, 2, 1); q(17, 7 + bob, FANG); }
   wingAt(0, L.a, L.d); // the near wing over its back
 }
+
+/* ---------------- the hill animals (Rolling Hills, #1023) ---------------- */
+
+const SOIL = '#6a4a2a', SNOUT = '#f0a0a8', CLAW = '#f0e8d0', BADGER_WHITE = '#f0f0ea';
+
+/** Mole: a plump velvet body, low to the ground, a long pink snout, pink
+ *  spade hands out front and eyes so small they are a dark dot. Walking, it
+ *  shuffles, hands paddling in turn. Idle it digs: hands scoop, flicking clods
+ *  of soil up behind it, then it sniffs the air. */
+export function mole(q: MobPaint, s: Pose, L: Look): void {
+  const { w } = L, step = s.walk >= 0 ? s.walk % 2 : 0, up = s.air ? 1 : 0;
+  const dig = s.idle === 0 || s.idle === 1, sniff = s.idle === 3 ? 1 : 0;
+  // the back feet and the stub of a tail
+  q(3, 10 - up, L.d, 2, 1); q(1, 7 - up, L.a, 2, 1);
+  ell(q, 2, 3 - up, w - 5, 8, L.c);
+  q(4, 4 - up, L.l, 4, 1); // the sheen on its velvet
+  q(4, 10 - up, L.d, w - 9, 1);
+  // the snout, lifted to sniff, and its nose
+  const hx = w - 4 - (s.hurt ? 1 : 0), hy = 6 - sniff - up;
+  q(hx, hy, SNOUT, 3, 2); q(hx + 2, hy - 1 + (sniff ? 0 : 1), L.a);
+  if (s.hurt) q(w - 6, 9 - up, MOUTH, 2, 1);
+  else q(w - 6, 5 - up, L.e); // the tiny eye
+  // the spade hands: paddling in turn, scooping (idle), or flung wide (hurt)
+  const near = s.hurt ? -2 : dig ? (s.idle === 0 ? -1 : 1) : step ? 1 : 0;
+  q(w - 7 + near, 9 - up, SNOUT, 3, 2); q(w - 5 + near, 10 - up, CLAW);
+  q(w - 9 - near, 9 - up, SNOUT, 2, 2);
+  // soil flicked up behind it while it digs
+  if (s.idle === 1) { q(0, 4, SOIL, 2, 1); q(1, 2, SOIL); }
+  if (s.idle === 2) { q(0, 1, SOIL); q(2, 0, SOIL); }
+}
+
+/** Hedgehog: a dome of spines over a small brown body, a pale pointed face
+ *  and a black button nose, little feet scurrying under it. The spines are a
+ *  saw-edged back, tipped light. Hurt, it balls up, spines all round. Idle it
+ *  snuffles, nose down to the grass, then lifts its head and blinks. */
+export function hedgehog(q: MobPaint, s: Pose, L: Look): void {
+  const { w } = L, step = s.walk >= 0 ? s.walk % 2 : 0, up = s.air ? 1 : 0;
+  if (s.hurt) {
+    // curled into a spiky ball
+    ell(q, 3, 1, w - 6, 10, L.d);
+    for (let x = 4; x < w - 4; x += 2) { q(x, 0, L.c); q(x + 1, 3, L.c); }
+    for (let y = 2; y < 9; y += 2) { q(2, y, L.c); q(w - 3, y + 1, L.c); }
+    q(2, 5, L.l); q(w - 3, 5, L.l); q(Math.floor(w / 2), 6, L.a); // a glimpse of its nose
+    return;
+  }
+  // feet scurrying
+  for (const [i, x] of [5, w - 7].entries()) q(x + (step && i ? 1 : 0), 10 - up, L.a, 2, 1);
+  // the face, pale, pointing forward (nose down while it snuffles)
+  const down = s.idle === 1 || s.idle === 2 ? 1 : 0, hx = w - 7, hy = 5 + down - up;
+  ell(q, hx, hy, 6, 5, L.l);
+  q(hx + 5, hy + 2 + down, L.l); q(w - 1, hy + 2 + down, OUT); // the snout and nose
+  eye1(q, hx + 3, hy + 1, L, s);
+  // the dome of spines, saw-edged, tipped light
+  const dw = w - 6, top = 2 - up;
+  ell(q, 1, top, dw, 9, L.d);
+  // a spike every other column, standing up off the dome's curve, tipped light
+  for (let x = 2; x < dw; x += 2) {
+    const t = (x + 0.5 - 1 - dw / 2) / (dw / 2), y = top + Math.round(4.5 * (1 - Math.sqrt(Math.max(0, 1 - t * t))));
+    q(x, y - 1, L.d); q(x, y - 2, L.c);
+  }
+  for (let x = 3; x < dw - 1; x += 3) q(x, top + 3 + (x % 2), L.c, 1, 2);
+  q(w - 7, 3 - up, L.d, 1, 3); // the spines' front edge, over its brow
+}
+
+/** Badger: a low, broad grey body on short black legs, a white head with a
+ *  black stripe back through each eye, a stubby tail. Walking, it trundles,
+ *  the diagonal pairs together. Idle it lowers its head and roots at the
+ *  ground, then looks up with a snort. */
+export function badger(q: MobPaint, s: Pose, L: Look): void {
+  const { w } = L, step = s.walk >= 0 ? s.walk % 2 : 0, up = s.air ? 1 : 0;
+  const root = s.idle === 1 || s.idle === 2 ? 1 : 0;
+  [4, 7, w - 10, w - 7].forEach((x, i) => {
+    if (s.air) { q(x + (i < 2 ? -1 : 1), 8, L.a, 2, 2); return; }
+    q(x + (step && i % 2 ? 1 : 0), 9, L.a, 2, 2);
+  });
+  q(1, 4 - up, L.d, 2, 2); // the stub of a tail
+  ell(q, 2, 2 - up, w - 8, 8, L.c);
+  q(5, 3 - up, L.l, 6, 1); // the silver on its back
+  q(4, 9 - up, L.d, w - 12, 1);
+  // the head: white, a black stripe back through the eye, the snout dipped to root
+  const hx = w - 8 - (s.hurt ? 1 : 0), hy = 2 + root * 2 - up;
+  ell(q, hx, hy, 7, 6, BADGER_WHITE);
+  q(hx + 1, hy + 2, L.a, 5, 2); // the stripe
+  q(hx + 6, hy + 3, OUT); // the nose
+  q(hx + 1, hy - 1, L.a, 2, 1); // the ear
+  if (s.hurt) { q(hx + 3, hy + 2, BADGER_WHITE); q(hx + 4, hy + 4, MOUTH, 2, 1); }
+  else if (s.idle !== 2) q(hx + 3, hy + 2, BADGER_WHITE); // a glint in the stripe
+  if (s.idle === 3) q(w - 1, hy + 1, L.l); // the snort
+}

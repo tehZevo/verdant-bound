@@ -14,7 +14,7 @@
    ============================================================ */
 
 import { VARIANT_ART } from './variantart';
-import { bat, bee, bird, blossom, doll, dragon, fox, frog, golem, grandfatherClock, horned, manta, moth, mouse, otter, rabbit, shroom, snowman, teddy, whelp, type Pose } from './mobcritters';
+import { badger, bat, bee, bird, blossom, doll, dragon, fox, frog, golem, grandfatherClock, hedgehog, horned, manta, mole, moth, mouse, otter, rabbit, shroom, snowman, teddy, whelp, type Pose } from './mobcritters';
 
 export type MobPaint = (x: number, y: number, col: string, w?: number, h?: number) => void;
 
@@ -644,6 +644,10 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Borer Beetle': { look: L(18, 12, '#3a5a58', '#1e3634', '#7af0e0', '#9ff3ea', '#3fd8c8'), plan: bug({ spikes: true, bore: true }) },
   Glowmoth: { look: L(20, 12, '#3a8a84', '#1e5a56', '#d8fff8', '#04201e', '#4ae0d0'), plan: species('flier', { antennae: true }, moth) },
   // Toy Block Towers (#693): wind-up toys, plush and bricks
+  // Rolling Hills (#1023)
+  Mole: { look: L(18, 12, '#3a3440', '#24202a', '#6a6274', '#101010', '#f0a0a8'), plan: species('quad', { snout: true }, mole) },
+  Hedgehog: { look: L(15, 12, '#c8a878', '#6a4a30', '#e8d8b8', '#101010', '#4a3020'), plan: species('quad', { snout: true }, hedgehog) },
+  Badger: { look: L(22, 12, '#8a8a90', '#5a5a62', '#c8c8d0', '#101010', '#1a1a20'), plan: species('quad', { tail: true, snout: true }, badger) },
   'Windup Mouse': { look: L(18, 12, '#a8a8b8', '#6a6a7a', '#e8e8f0', '#101010', '#d8b050'), plan: species('quad', { ears: true, tail: true, snout: true, key: true }, mouse) },
   'Teddy Bear': { look: L(18, 24, '#b87a4a', '#7a4a2a', '#e8c098', '#101010', '#e8a0a0'), plan: species('biped', { ears: true, arms: true }, teddy) },
   'Brick Golem': { look: L(18, 24, '#e0402e', '#a82a1e', '#ff8a7a', '#ffffff', '#f0c020'), plan: biped({ studs: true, arms: true, wobble: true }) },

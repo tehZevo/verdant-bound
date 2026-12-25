@@ -29,6 +29,9 @@ export interface MapStop {
   y0: number;
   y1: number;
   below?: Pt;
+  /** A town where routes merge (#1023): where each later route's line comes up
+   *  from, besides `below` (the route that placed it). */
+  joins?: Pt[];
 }
 
 /** A town's ways up: the paths that leave it and don't follow another at a seam. */
@@ -57,7 +60,13 @@ function layout(): MapStop[] {
         path = seamInto(path)[0];
       }
       const end = last.to[0];
-      if (!end || placed.has(end)) return;
+      if (!end) return;
+      if (placed.has(end)) {
+        // a merge: the town keeps its spot, and this route's line joins it
+        const at = stops.find((t) => t.kind === 'town' && t.id === end);
+        if (at && at !== town) (at.joins ??= []).push(below);
+        return;
+      }
       placed.add(end);
       stops.push({ kind: 'town', id: end, x, y0: y + TOWN_GAP, y1: y + TOWN_GAP, below });
     });

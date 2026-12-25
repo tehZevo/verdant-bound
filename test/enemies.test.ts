@@ -604,9 +604,8 @@ describe('flying enemies', () => {
   });
 });
 
-describe('the shelved Canopy Climb slimes (#714)', () => {
-  it('stay tagged to their theme while the area is off the map', () => {
-    expect(pathById('canopy')).toBe(undefined); // shelved by the straight-chain rewire (#1024)
+describe('the Canopy Climb slimes (#714)', () => {
+  it('field in Canopy Climb', () => {
     expect(areaMobs('Canopy Climb').map((m) => m.n)).toEqual(['Canopy Slime', 'Vine Slime']);
   });
 

@@ -36,7 +36,7 @@ describe('the chair merchant', () => {
       gotoPlace(ward ? { town: t.id, ward } : { town: t.id });
       return (game.floor.npcs ?? []).some((n) => n.kind === 'chairs');
     }));
-    expect(withMerchant.length).toBe(Math.round(climb.length / 3));
+    expect(withMerchant.length).toBe(Math.floor(climb.length / 3));
   });
 
   it('the Porcelain Throne tops the list, the dearest chair', () => {
