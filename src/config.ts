@@ -414,11 +414,13 @@ export const MOB_TYPES: MobType[] = [
   // Dreamwood (the moth and fox, Lv.41-45)
   { n: 'Dream Moth', lvl: 41, hp: 80, ...mobSize('Dream Moth'), tier: 'S', body: 'wide', spd: 90, dmg: 2.4, col: '#c8b0e8', fly: true, drops: ['Dream Dust'] },
   { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), tier: 'S', body: 'wide', spd: 125, dmg: 3.4, col: '#d8e4f0', drops: ['Spectral Pelt'], jump: true },
+  { n: 'Shadow Fox', lvl: 43, hp: 150, ...mobSize('Shadow Fox'), tier: 'S', body: 'wide', spd: 115, dmg: 4.5, col: '#4a3a6a', drops: ['Shadow Pelt'], jump: true }, // #1860
   // Crystal Caverns (the golems, Lv.46-50)
   { n: 'Crystal Golem', lvl: 46, hp: 150, ...mobSize('Crystal Golem'), tier: 'M', body: 'golem', spd: 40, dmg: 4.5, status: 'chill', col: '#7a6ac8', drops: ['Crystal Shard'], attack: 'slam' },
   // the Caverns' small dragon (#1661): an amethyst whelp flitting among the golems
   { n: 'Dragon Whelp', lvl: 48, hp: 80, ...mobSize('Dragon Whelp'), tier: 'S', dh: 2, body: 'wide', spd: 105, dmg: 2.4, status: 'chill', col: '#8a5ad8', fly: true, drops: ['Whelp Horn'] },
   { n: 'Quartz Golem', lvl: 50, hp: 115, ...mobSize('Quartz Golem'), tier: 'M', body: 'golem', spd: 50, dmg: 3.4, col: '#e8dce8', drops: ['Quartz Chunk'] },
+  { n: 'Shard Bat', lvl: 47, hp: 80, ...mobSize('Shard Bat'), tier: 'S', body: 'wide', spd: 110, dmg: 2.4, col: '#5a5a8a', fly: true, drops: ['Bat Crystal'] }, // #1860
   // Tide Pools (the jellies, Lv.51-55)
   { n: 'Jellyfish', lvl: 51, hp: 125, ...mobSize('Jellyfish'), tier: 'S', body: 'round', spd: 50, dmg: 3.8, col: '#e8a0d8', fly: true, drops: ['Jelly Stinger'] },
   { n: 'Blue Jelly', lvl: 55, hp: 90, ...mobSize('Blue Jelly'), tier: 'S', body: 'round', spd: 65, dmg: 2.7, col: '#70a8f0', fly: true, drops: ['Blue Glob'] },
@@ -465,6 +467,7 @@ export const MOB_TYPES: MobType[] = [
   // Sky Reef (Lv.66-70, past the Chapel Spire)
   { n: 'Reef Ray', lvl: 66, hp: 80, ...mobSize('Reef Ray'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, col: '#5ad8c8', fly: true, drops: ['Ray Fin'] },
   { n: 'Storm Ray', lvl: 70, hp: 115, ...mobSize('Storm Ray'), tier: 'S', body: 'wide', spd: 125, dmg: 3.4, col: '#3a4a7a', fly: true, drops: ['Storm Fin'] },
+  { n: 'Coral Crawler', lvl: 68, hp: 150, ...mobSize('Coral Crawler'), tier: 'S', body: 'wide', spd: 60, dmg: 4.5, col: '#d8705a', drops: ['Coral Branch'] }, // #1860
   // Old Keep (Lv.61-65, Banneret Keep's left way up)
   { n: 'Armor Knight', lvl: 61, hp: 125, ...mobSize('Armor Knight'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#8a8e9c', drops: ['Knight\'s Plate'] },
   { n: 'Black Knight', lvl: 65, hp: 150, ...mobSize('Black Knight'), tier: 'M', body: 'biped', spd: 42, dmg: 4.5, col: '#2a2c34', drops: ['Blackened Plate'] },
@@ -490,6 +493,7 @@ export const MOB_TYPES: MobType[] = [
   // Chapel Spire (Lv.61-65, Banneret Keep's right way up)
   { n: 'Gargoyle', lvl: 61, hp: 115, ...mobSize('Gargoyle'), tier: 'S', body: 'bird', spd: 100, dmg: 3.4, col: '#7a7a84', fly: true, drops: ['Stone Wing'] },
   { n: 'Bronze Gargoyle', lvl: 65, hp: 150, ...mobSize('Bronze Gargoyle'), tier: 'S', body: 'bird', spd: 95, dmg: 4.5, status: 'burn', col: '#a8803a', fly: true, drops: ['Bronze Wing'] },
+  { n: 'Choir Spirit', lvl: 63, hp: 125, ...mobSize('Choir Spirit'), tier: 'S', body: 'round', spd: 85, dmg: 3.8, col: '#e8e8f8', fly: true, drops: ['Hymn Sheet'] }, // #1860
 ];
 
 /** The mob registry keyed by name: every MobType above, by its `n` (the array
@@ -515,20 +519,20 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Murky Swamp': ['Slime', 'Bog Slime'],
   'Mushroom Grotto': ['Mushling', 'Spore Puff', 'Toadstool'],
   'Sunken Ruins': ['Ruin Guardian', 'Ruin Sentinel'],
-  'Dreamwood': ['Dream Moth', 'Ghost Fox'],
-  'Crystal Caverns': ['Crystal Golem', 'Dragon Whelp', 'Quartz Golem'],
+  'Dreamwood': ['Dream Moth', 'Shadow Fox', 'Ghost Fox'],
+  'Crystal Caverns': ['Crystal Golem', 'Shard Bat', 'Dragon Whelp', 'Quartz Golem'],
   'Tide Pools': ['Jellyfish', 'Blue Jelly'],
   'Void Garden': ['Void Blossom', 'Thorn Blossom'],
   'Clockwork Spire': ['Windup Soldier', 'Clockwork Bird', 'Black Snail', 'Windup Captain'],
   'Toy Block Towers': ['Windup Mouse', 'Teddy Bear', 'Brick Golem'],
   'Haunted Mansion': ['Candle', 'Candelabra', 'Stitched Doll', 'Grandfather Clock', 'Patchwork Doll'],
   'Mirror Lake': ['Reflection', 'Dark Reflection'],
-  'Sky Reef': ['Reef Ray', 'Storm Ray'],
+  'Sky Reef': ['Reef Ray', 'Coral Crawler', 'Storm Ray'],
   'Old Keep': ['Armor Knight', 'Black Knight'],
   'Ember Wastes': ['Cinder Hound', 'Magma Hound'],
   'Starfall Observatory': ['Star Sprite', 'Comet Golem'],
   'Frozen Summit': ['Frost Wolf', 'Ice Yeti'],
-  'Chapel Spire': ['Gargoyle', 'Bronze Gargoyle'],
+  'Chapel Spire': ['Gargoyle', 'Choir Spirit', 'Bronze Gargoyle'],
   'Dragon Den': ['Red Dragon', 'Blue Dragon', 'Black Dragon'],
 };
 

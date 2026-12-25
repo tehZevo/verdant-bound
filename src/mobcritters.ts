@@ -1103,3 +1103,68 @@ export function badger(q: MobPaint, s: Pose, L: Look): void {
   else if (s.idle !== 2) q(hx + 3, hy + 2, BADGER_WHITE); // a glint in the stripe
   if (s.idle === 3) q(w - 1, hy + 1, L.l); // the snort
 }
+
+/* ---------------- the returning singletons (#1860) ---------------- */
+
+const SHADE = '#3a2a5a', CRYSTAL = '#c8f0ff', CRYSTAL_D = '#6ab0e0', HALO = '#ffe890', CORAL = '#ff8a7a', CORAL_L = '#ffc0a8';
+
+/** Shadow Fox: a fox of dusk, wisps of shadow peeling off its back and tail
+ *  and drifting up behind it, a beat apart. */
+export function shadowFox(q: MobPaint, s: Pose, L: Look): void {
+  const t = s.walk >= 0 ? s.walk : s.idle >= 0 ? s.idle : 0;
+  // the wisps, rising and fading behind it
+  q(1 + (t % 2), 2 - (t % 2), SHADE); q(3, (t + 1) % 3, SHADE); q(6 + (t % 2), (t + 2) % 3, SHADE);
+  fox({ idle: 'sniff' })(q, s, L);
+}
+
+/** Shard Bat: a cave bat grown over with crystal, a cluster of shards on
+ *  its crown and a shard at each wing's elbow, catching the light. */
+export function shardBat(q: MobPaint, s: Pose, L: Look): void {
+  bat(q, s, L);
+  const { w } = L, cx = Math.floor(w / 2), up = s.walk === 0 || s.walk === 3 ? 1 : 0;
+  // the crown: three shards, the middle one tallest
+  q(cx - 1, 0, CRYSTAL, 1, 2); q(cx, 0, CRYSTAL_D, 1, 3); q(cx + 1, 1, CRYSTAL, 1, 2);
+  if (!s.hurt) { q(3, 4 - up * 2, CRYSTAL); q(w - 4, 4 - up * 2, CRYSTAL); } // the elbow shards
+}
+
+/** Choir Spirit: a floating hooded singer, a pale face in a deep hood, mouth
+ *  open in an O, a halo over it, the robe trailing away to a wisp. It sways
+ *  as it drifts; idle it sings, a note rising off it. */
+export function choirSpirit(q: MobPaint, s: Pose, L: Look): void {
+  const { w, h } = L, sway = s.walk === 1 ? 1 : s.walk === 3 ? -1 : 0, cx = Math.floor(w / 2) + sway;
+  q(cx - 2, 0, HALO, 4, 1); // the halo
+  // the robe: a hood narrowing to a trailing wisp
+  ell(q, cx - 5, 2, 10, 7, L.c);
+  q(cx - 4, 7, L.c, 8, 2); q(cx - 3, 9, L.c, 6, 1); q(cx - 1 - sway, 10, L.d, 2, 1); q(cx - sway * 2, h - 1, L.d);
+  q(cx - 4, 3, L.l, 1, 3); // the light on the hood
+  q(cx + 3, 6, L.d, 1, 3); // the fold down its robe
+  // the face, deep in the hood's shadow
+  q(cx - 3, 3, L.d, 6, 5);
+  q(cx - 2, 4, '#f8e8d8', 4, 3);
+  eye(q, cx - 1, 4, L, s.hurt); eye(q, cx + 1, 4, L, s.hurt);
+  const sing = s.idle === 1 || s.idle === 2 || s.walk === 2;
+  q(cx, 6, sing || s.hurt ? MOUTH : L.d); // the mouth, an O when it sings
+  if (s.idle === 2) { q(w - 2, 1, L.a); q(w - 1, 0, L.a); q(w - 2, 0, L.a); } // a note
+}
+
+/** Coral Crawler: a low reef crab whose shell has grown into coral, branches
+ *  of it standing up off its back, six legs scuttling under it, a stalked eye
+ *  and a raised claw at the front. */
+export function coralCrawler(q: MobPaint, s: Pose, L: Look): void {
+  const { w } = L, step = s.walk >= 0 ? s.walk % 2 : 0, wave = s.idle === 1 || s.idle === 2 ? 1 : 0;
+  // the legs, alternate ones lifted
+  [4, 7, 10, w - 9].forEach((x, i) => q(x + (step && i % 2 ? 1 : 0), 10 - (step && i % 2 ? 1 : 0), L.d, 1, 2));
+  // the shell
+  ell(q, 2, 5, w - 6, 6, L.c);
+  q(4, 6, L.l, 5, 1);
+  q(3, 9, L.d, w - 8, 1);
+  // the coral, branching up off its back
+  q(5, 2, CORAL, 1, 4); q(4, 2, CORAL); q(6, 1, CORAL_L);
+  q(9, 3, CORAL, 1, 3); q(10, 2, CORAL, 1, 2); q(8, 3, CORAL_L);
+  q(12, 3, CORAL_L, 1, 3);
+  // the eye on its stalk and the claw, raised to wave or to pinch
+  const ex = w - 6;
+  q(ex, 4, L.d, 1, 2); eye(q, ex, 3, L, s.hurt);
+  const cy = 6 - wave * 2 - (s.atk === 1 ? 1 : 0);
+  q(w - 4, cy, L.a, 3, 2); q(w - 2, cy - 1, L.a); q(w - 4, cy + 2, L.d, 1, 2);
+}

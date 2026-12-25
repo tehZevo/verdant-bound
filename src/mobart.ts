@@ -14,7 +14,7 @@
    ============================================================ */
 
 import { VARIANT_ART } from './variantart';
-import { badger, bat, bee, bird, blossom, doll, dragon, fox, frog, golem, grandfatherClock, hedgehog, horned, manta, mole, moth, mouse, otter, rabbit, shroom, snowman, teddy, whelp, type Pose } from './mobcritters';
+import { badger, bat, choirSpirit, coralCrawler, bee, bird, blossom, doll, dragon, fox, frog, golem, grandfatherClock, hedgehog, horned, manta, mole, moth, mouse, otter, rabbit, shadowFox, shardBat, shroom, snowman, teddy, whelp, type Pose } from './mobcritters';
 
 export type MobPaint = (x: number, y: number, col: string, w?: number, h?: number) => void;
 
@@ -194,32 +194,6 @@ const bug = (feat: { spikes?: boolean; bore?: boolean; hide?: boolean; yawn?: bo
     p(bx, by, L.l, bs, bs); if (bs === 3) p(bx + 1, by + 1, L.c); else p(bx, by, '#ffffff');
   }
   if (feat.bubble && idle === 3) { p(w - 4, ry - 5, L.l); p(w - 1, ry - 5, L.l); p(w - 3, ry - 6, L.l); } // popped
-});
-
-/** A body between two wings that beat up and down. Features: beak, stripes, antennae, gears. */
-const flier = (feat: { beak?: boolean; stripes?: boolean; antennae?: boolean; gear?: boolean }): Plan => plan('flier', feat, (p, f0, L) => {
-  // hurt: wings flung up in the V, head knocked back a pixel
-  // wings up, level, down, level
-  const hurt = f0 === HURT, f = hurt ? 0 : f0;
-  const { w, h } = L, cx = Math.floor(w / 2), by = Math.floor(h / 2) - 2;
-  // wings: raised in a V, or swept down
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < cx - 2; i++) {
-      const x = side < 0 ? cx - 3 - i : cx + 2 + i;
-      const y = f === 2 ? by + 1 + Math.floor(i / 2) : f % 2 ? by : by - Math.floor(i / 1.5);
-      p(x, y, OUT, 1, 4); p(x, y + 1, i % 3 === 2 ? L.l : i >= cx - 4 ? L.d : L.a, 1, 2); // the tips darker
-    }
-  }
-  oval(p, cx - 4, by - 1, 9, 7, L.c);
-  if (feat.stripes) { p(cx - 2, by, OUT, 1, 5); p(cx + 1, by, OUT, 1, 5); }
-  if (feat.gear) { p(cx - 1, by + 1, L.l, 3, 3); p(cx, by + 2, OUT); }
-  const hx = cx + 3 - (hurt ? 1 : 0);
-  box(p, hx, by - 3, 4, 4, L.c);
-  eye(p, hx + 2, by - 2, L, hurt);
-  if (feat.beak) { if (hurt) { p(hx + 4, by - 2, L.d, 2, 1); p(hx + 4, by, L.d, 2, 1); } else p(cx + 7, by - 1, L.d, 2, 1); }
-  else if (hurt) p(hx + 3, by - 1, OUT, 2, 1);
-  if (feat.antennae) { p(cx + 4, by - 6, OUT, 1, 3); p(cx + 6, by - 6, OUT, 1, 3); }
-  p(cx - 1, h - 2, OUT, 3, 1); // tail or stinger
 });
 
 /** A round floating or oozing body. Features: tentacles, drips, sparkle, hood;
@@ -594,7 +568,6 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   // Crystal Caverns
   'Crystal Golem': { look: L(26, 24, '#7a6ac8', '#4a3a8a', '#b8a8f0', '#e8f8ff', '#c8f0ff'), plan: golemPlan({ crystal: true, admire: true }) },
   Snowman: { look: L(18, 24, '#f0f6ff', '#a8c0dc', '#ffffff', '#1a1a24', '#f08a2a'), plan: species('biped', {}, snowman) },
-  'Shard Bat': { look: L(18, 12, '#5a44b0', '#2a1a6a', '#d8ccff', '#a8e8ff', '#a890f0'), plan: flier({}) },
   // Sunken Ruins
   'Ruin Guardian': { look: L(17, 24, '#5a7a7a', '#3a5a5a', '#8aaaaa', '#7af0e0', '#c8a040'), plan: biped({ helm: true, arms: true, nod: true }) },
   Jellyfish: { look: L(12, 12, '#e8a0d8', '#b860a8', '#fff0fa', '#5a1a4a', '#f8d0f0'), plan: blob({ tentacles: true }) },
@@ -603,7 +576,6 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Clockwork Bird': { look: L(18, 12, '#a8803a', '#6a5030', '#e8c870', '#101010', '#c8a050'), plan: birdPlan({ gear: true }) },
   // Dreamwood
   'Dream Moth': { look: L(20, 12, '#c8b0e8', '#8a70b0', '#fff0fa', '#1a1030', '#ffc8e8'), plan: species('flier', { antennae: true }, moth) },
-  'Shadow Fox': { look: L(20, 15, '#3a2e4a', '#241a30', '#6a5a8a', '#ffd070', '#8a6ab8'), plan: quad({ ears: true, tail: true, snout: true, twitch: true }) },
   // Mirror Lake
   Reflection: { look: L(16, 24, '#a8c8e8', '#6a8ab0', '#e8f4ff', '#1a2a40', '#ffffff'), plan: biped({ hair: true, arms: true, wave: true }) },
   'Ice Wisp': { look: L(14, 14, '#c8e8ff', '#7ab0e0', '#ffffff', '#1a3a5a', '#e8f8ff'), plan: blob({ sparkle: true }) },
@@ -622,10 +594,8 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Keep Rat': { look: L(16, 11, '#6a5a4a', '#3a2e24', '#a8988a', '#ff4a3a', '#d8a0a0'), plan: quad({ ears: true, tail: true, snout: true, gnaw: true }) },
   // Chapel Spire
   Gargoyle: { look: L(18, 12, '#7a7a84', '#4a4a54', '#a8a8b4', '#ff3a3a', '#5a5a64'), plan: birdPlan({ horns: true }) },
-  'Choir Spirit': { look: L(14, 18, '#fff0c8', '#c8a860', '#ffffff', '#3a2a10', '#f0c860'), plan: blob({ hood: true, tentacles: true }) },
   // Sky Reef
   'Reef Ray': { look: L(22, 13, '#5ad8c8', '#2a8a8a', '#d8fff8', '#0a2a2a', '#ff9ab8'), plan: species('flier', {}, manta({ spots: true })) },
-  'Coral Crawler': { look: L(18, 12, '#ff9ab8', '#c85a78', '#ffd8e4', '#1a0a10', '#5ad8c8'), plan: bug({ spikes: true, bubble: true }) },
   // Frozen Summit
   Yeti: { look: L(20, 24, '#f0f6ff', '#a8c0dc', '#ffffff', '#3a6ab8', '#7ab0e0'), plan: biped({ rocky: true, arms: true, thump: true }) },
   'Frost Wolf': { look: L(24, 12, '#c8dcf0', '#7a98bc', '#ffffff', '#3ad8ff', '#e8f8ff'), plan: species('quad', { ears: true, tail: true, snout: true }, fox({ ruff: true, idle: 'howl' })) },
@@ -648,6 +618,11 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   Mole: { look: L(18, 12, '#3a3440', '#24202a', '#6a6274', '#101010', '#f0a0a8'), plan: species('quad', { snout: true }, mole) },
   Hedgehog: { look: L(15, 12, '#c8a878', '#6a4a30', '#e8d8b8', '#101010', '#4a3020'), plan: species('quad', { snout: true }, hedgehog) },
   Badger: { look: L(22, 12, '#8a8a90', '#5a5a62', '#c8c8d0', '#101010', '#1a1a20'), plan: species('quad', { tail: true, snout: true }, badger) },
+  // the returning singletons (#1860)
+  'Shadow Fox': { look: L(22, 12, '#4a3a6a', '#2a1a48', '#8a7ab0', '#ff5a8a', '#6a5a9a'), plan: species('quad', { ears: true, tail: true, snout: true }, shadowFox) },
+  'Shard Bat': { look: L(18, 12, '#5a5a8a', '#34345a', '#a8b8e0', '#c8f0ff', '#34345a'), plan: species('flier', {}, shardBat) },
+  'Choir Spirit': { look: L(14, 12, '#e8e8f8', '#a8a8c8', '#ffffff', '#3a3a5a', '#ffe890'), plan: species('flier', {}, choirSpirit) },
+  'Coral Crawler': { look: L(20, 12, '#d8705a', '#8a3a2a', '#f8b8a0', '#101010', '#f8b8a0'), plan: species('quad', { snout: true }, coralCrawler) },
   'Windup Mouse': { look: L(18, 12, '#a8a8b8', '#6a6a7a', '#e8e8f0', '#101010', '#d8b050'), plan: species('quad', { ears: true, tail: true, snout: true, key: true }, mouse) },
   'Teddy Bear': { look: L(18, 24, '#b87a4a', '#7a4a2a', '#e8c098', '#101010', '#e8a0a0'), plan: species('biped', { ears: true, arms: true }, teddy) },
   'Brick Golem': { look: L(18, 24, '#e0402e', '#a82a1e', '#ff8a7a', '#ffffff', '#f0c020'), plan: biped({ studs: true, arms: true, wobble: true }) },
