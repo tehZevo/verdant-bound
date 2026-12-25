@@ -486,6 +486,9 @@ export const MOB_TYPES: MobType[] = [
   // Frozen Summit (Lv.51-55, the second 30-60 road, #1023)
   { n: 'Frost Wolf', lvl: 51, hp: 80, ...mobSize('Frost Wolf'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, status: 'chill', col: '#c8dcf0', drops: ['Frost Fang'], jump: true },
   { n: 'Ice Yeti', lvl: 55, hp: 150, ...mobSize('Ice Yeti'), tier: 'M', body: 'biped', spd: 50, dmg: 4.5, status: 'chill', col: '#7ab0e0', drops: ['Yeti Fur'] },
+  // Keep Undercroft (the keep's vermin, Lv.56-60, the second 30-60 road; #800)
+  { n: 'Keep Rat', lvl: 56, hp: 115, ...mobSize('Keep Rat'), tier: 'S', dh: -1, body: 'wide', spd: 100, dmg: 3.4, col: '#6a5a4a', drops: ['Rat Tail'] },
+  { n: 'Iron Hog', lvl: 60, hp: 150, ...mobSize('Iron Hog'), tier: 'S', dh: 1, body: 'wide', spd: 60, dmg: 4.5, col: '#6a7a8a', drops: ['Rivet Plate'] },
   // Dragon Den (#1661, Lv.81-85): the first area of a Bellcourt Abbey route
   // (#921). Its assets only, not on the map yet: nothing above Lv.70 is built.
   // The Black Dragon, its strongest walker, is its boss
@@ -525,6 +528,7 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Murky Swamp': ['Slime', 'Bog Slime'],
   'Tusker Grove': ['Boar', 'Wild Boar'],
   'Beetle Warren': ['Beetle', 'Horned Beetle'],
+  'Keep Undercroft': ['Keep Rat', 'Iron Hog'],
   'Mushroom Grotto': ['Mushling', 'Spore Puff', 'Toadstool'],
   'Sunken Ruins': ['Ruin Guardian', 'Ruin Sentinel'],
   'Dreamwood': ['Dream Moth', 'Shadow Fox', 'Ghost Fox'],

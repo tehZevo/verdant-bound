@@ -146,7 +146,9 @@ function buildPlan(plan: TownPlan, k: TownKit): PlanDoors {
     // as one long climb (#1520)
     ladder(10, balcony.top, west.top);
     deco('lamp', at(10) - 4, balcony.top); deco('flowers', at(8) + 4, balcony.top);
-    return { x: at(24) + T / 2, y: east.top };
+    // a second way up (Mossgate's) goes right of the first, at the ground's
+    // end: stepping back left would put it on the pets keeper
+    return { x: at(24) + T / 2, y: east.top, ups: [{ x: doorX(0), y: G }, { x: doorX(0) + 44, y: G }] };
   }
   if (plan === 'market') {
     // two stall decks (the shop left, the sage's building right, a tile

@@ -1128,8 +1128,12 @@ describe('the map', () => {
     expect(nextPlace({ path: 'heartwood', floor: 3 })).toEqual({ town: 'thistle' });
   });
 
-  it('Mossgate shows no way into the second 30-60 road until it opens (#1023)', () => {
-    expect(pathsFrom('mossgate').filter((p) => !p.next).map((p) => p.id)).toEqual(['grotto']);
+  it('Mossgate has a second way up, into Toy Block Towers (#1023)', () => {
+    expect(pathsFrom('mossgate').filter((p) => !p.next).map((p) => p.id)).toEqual(['grotto', 'toys']);
+  });
+
+  it('Keep Undercroft ends at Banneret Keep, where the two roads merge (#1023)', () => {
+    expect(nextPlace({ path: 'undercroft', floor: 5 })).toEqual({ town: 'banneret' });
   });
 
   it('Murky Swamp ends at Mossgate, where the two roads merge (#1023)', () => {
@@ -1142,10 +1146,10 @@ describe('the map', () => {
       grotto: 4, ruins: 4, dreamwood: 5, caverns: 5, tidepools: 5, clockwork: 5,
       oldkeep: 5, mansion: 5, chapel: 5, skyreef: 5,
       canopy: 2, heartwood: 3, hills: 3, swamp: 4,
-      toys: 4, grove: 4, wastes: 5, warren: 5, summit: 5,
+      toys: 4, grove: 4, wastes: 5, warren: 5, summit: 5, undercroft: 5,
     };
     for (const p of PATHS) expect(p.floors, p.name).toBe(counts[p.id]);
-    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(99); // the 1-60 in 44 floors, and 20 more over the two 61-70 branches
+    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(104); // the 1-60 in 44 floors, and 20 more over the two 61-70 branches
   });
 
   it('a place from untrusted data clamps a floor past the path to its last', () => {

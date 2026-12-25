@@ -1201,3 +1201,16 @@ export function boar(q: MobPaint, s: Pose, L: Look): void {
   if (s.idle === 2) { q(w - 2, hy + 5, SOIL); q(w - 4, hy + 3, SOIL); } // soil tossed up
   if (s.idle === 3) q(w - 1, hy - 1, L.l); // the huff
 }
+
+/** Iron Hog (Keep Undercroft, #800): a boar gone to seed in the keep's
+ *  cellars, strapped into scavenged plate: riveted bands over its back and a
+ *  dented brow plate, its own bristles poking through between them. */
+export function ironHog(q: MobPaint, s: Pose, L: Look): void {
+  boar(q, s, L);
+  const { w } = L, up = s.air ? 1 : 0, root = s.idle === 1 || s.idle === 2 ? 1 : 0;
+  // the bands, riveted, across its back
+  for (const x of [4, 8, 12]) { q(x, 3 - up, L.a, 2, 6); q(x, 3 - up, L.l, 1, 1); q(x + 1, 5 - up, OUT); }
+  // the brow plate, over the head
+  const hx = w - 8 - (s.hurt ? 1 : 0), hy = 4 + root * 2 - up;
+  q(hx + 1, hy, L.a, 4, 1); q(hx + 1, hy, L.l, 2, 1);
+}

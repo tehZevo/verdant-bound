@@ -6,7 +6,8 @@ import { hash, ropeEndLink, ropeKnot, ropeTassel, ropeTasselTop, ropeTuft, TOP_Y
    Chapel Spire (pale limestone and stained glass), Sky Reef (coral
    grown on cloud stone), Frozen Summit (packed snow over blue ice),
    Toy Block Towers (interlocking plastic bricks), Dragon Den (dark rock
-   veined with gold, the hoard spilling over it).
+   veined with gold, the hoard spilling over it), Keep Undercroft (damp
+   rubble vaults under Banneret Keep).
    ============================================================ */
 
 /** A hanging icicle or drip: `len` px long, tapering to a point. */
@@ -415,7 +416,62 @@ const den: Tileset = {
   },
 };
 
+/* ---------------- Keep Undercroft: damp rubble vaults, wet flags, drains and chains (#800) ---------------- */
+const DAMP = '#4a5048', MORTAR = '#1e221e', SLIME = '#5a7a3a', IRON = '#3a3a42', IRON_LIT = '#6a6a76';
+const undercroft: Tileset = {
+  name: 'Keep Undercroft',
+  sky: ['#0e100e', '#1e221e', '#0a0c0a'],
+  fill(x, y, v) {
+    // rough rubble courses: small uneven stones, damp and green-streaked low down
+    const row = Math.floor(y / 5), off = (row * 7 + v * 3) % 9, sx = (x + off) % 9, sy = y % 5;
+    if (sy === 4 || sx === 8) return MORTAR;
+    if (sy === 0 && sx < 7) return '#6a7068'; // lit along the top
+    if (sx === 7) return '#3a403a';
+    const stone = ((x + off) / 9 | 0) + row * 5 + v;
+    if (y > 9 && hash(x, y, v + 350) < 0.12) return SLIME; // damp creeping up
+    if (hash(x, y, v + 351) < 0.04) return '#3a403a';
+    return ['#545a52', DAMP, '#5a6058', '#4e544c'][stone & 3];
+  },
+  surface(x, d, v) {
+    // wet flagstones, a puddle shine here and there
+    if (d === 0) return (x + v * 5) % 11 < 3 ? '#8a9aa8' : '#7a8078';
+    if (d === 1) return x % 7 === 6 ? MORTAR : '#5e645c';
+    if (d === 2) return MORTAR;
+    return null;
+  },
+  edge: { outer: '#0a0c0a', inner: MORTAR, light: '#7a8078', surfOuter: MORTAR, surfInner: '#7a8078', style: 'bevel', r: 2 },
+  top(p, v, w, e) {
+    const y = TOP_Y;
+    if (w) { p(0, y - 1, '#5e645c', 3, 1); }
+    if (e) { p(17, y - 1, '#5e645c', 3, 1); }
+    if (v === 1) { // a drain grate in the floor, a trickle beside it
+      p(6, y, IRON, 6, 1); for (let x = 6; x < 12; x += 2) p(x, y, '#0e100e'); p(13, y - 1, '#8a9aa8', 2, 1);
+    }
+    if (v === 2) { // an old barrel
+      p(6, y - 7, '#5a3e24', 6, 7); p(6, y - 7, '#7a5a34', 6, 1); p(6, y - 5, IRON, 6, 1); p(6, y - 2, IRON, 6, 1); p(7, y - 6, '#8a6a44', 1, 4);
+    }
+    if (v === 3) { // a candle stub in a wall niche's drip of wax
+      p(10, y - 4, '#e8e0c8', 2, 4); p(9, y - 1, '#e8e0c8', 4, 1); p(10, y - 6, '#ff9a40', 2, 2); p(10, y - 7, '#ffe070');
+    }
+  },
+  sway: [],
+  glow: [3],
+  bottom(p, v) {
+    if (v === 1) drip(p, 6, 5, '#5a7a3a', '#8ab85a'); // slime dripping from the vault
+    if (v === 2) { p(9, 0, IRON, 1, 6); p(8, 6, IRON, 3, 1); p(8, 7, IRON_LIT, 1, 2); p(10, 7, IRON, 1, 2); } // a shackle on a chain
+    if (v === 3) drip(p, 11, 3, '#6a7068', '#8a9aa8'); // a water drip
+  },
+  rope(p) { // an iron chain
+    for (let y = 0; y < 16; y += 4) { p(7, y, IRON, 2, 3); p(7, y, IRON_LIT, 1, 2); p(8, y + 3, '#0e100e'); }
+  },
+  ropeEnd(p) { ropeEndLink(p, IRON, IRON_LIT, '#1a1a20'); },
+  ladder(p) { // iron rungs set into the wall
+    p(3, 0, IRON, 2, 16); p(11, 0, IRON, 2, 16); p(3, 0, IRON_LIT, 1, 16); p(11, 0, IRON_LIT, 1, 16);
+    p(5, 3, IRON, 6, 1); p(5, 11, IRON, 6, 1); p(5, 3, IRON_LIT, 6, 1);
+  },
+};
+
 export const FRONTIER: Record<string, Tileset> = {
   'Ember Wastes': wastes, 'Old Keep': keep, 'Chapel Spire': chapel, 'Sky Reef': reef, 'Frozen Summit': summit,
-  'Toy Block Towers': toy, 'Dragon Den': den,
+  'Toy Block Towers': toy, 'Dragon Den': den, 'Keep Undercroft': undercroft,
 };

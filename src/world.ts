@@ -156,14 +156,14 @@ export const PATHS: readonly Path[] = [
   { id: 'heartwood', name: 'Heartwood Hollow', from: ['reedmouth'], to: ['thistle'], floors: 3, lvl: [16, 20], layouts: { stack: 3, zigzag: 3, open: 2 }, next: 'canopy', desc: 'The hollow heart of an old tree, lit by glowing sap and moths.' },
   { id: 'hills', name: 'Rolling Hills', from: ['thistle'], to: ['mossgate'], floors: 3, lvl: [21, 25], layouts: { stack: 2, open: 5 }, size: 'wide', desc: 'Green windswept hills, burrowed through by moles, hedgehogs and badgers.' },
   // Mossgate's second way up (#1023): a parallel 30-60 through the toy towers,
-  // the wastes and the summit, merging with the branch road at Banneret. It
-  // opens once its three new areas (#797, #798, #800) are in: until then the
-  // way in is hidden.
-  { id: 'toys', name: 'Toy Block Towers', from: ['mossgate'], to: ['toybox'], floors: 4, lvl: [31, 35], layouts: { stack: 4, zigzag: 3, open: 1 }, size: 'tall', hidden: true, desc: 'Towers of toy blocks, stacked sky-high and patrolled by windups.' },
+  // the grove, the wastes, the warren, the summit and the undercroft, merging
+  // with the branch road at Banneret.
+  { id: 'toys', name: 'Toy Block Towers', from: ['mossgate'], to: ['toybox'], floors: 4, lvl: [31, 35], layouts: { stack: 4, zigzag: 3, open: 1 }, size: 'tall', desc: 'Towers of toy blocks, stacked sky-high and patrolled by windups.' },
   { id: 'grove', name: 'Tusker Grove', from: ['mossgate'], to: ['toybox'], floors: 4, lvl: [36, 40], layouts: { stack: 3, zigzag: 2, open: 3 }, next: 'toys', desc: 'An autumn oak thicket, its leaf litter churned up by rooting boars.' }, // #797
   { id: 'wastes', name: 'Ember Wastes', from: ['toybox'], to: ['lantern'], floors: 5, lvl: [41, 45], layouts: { stack: 3, open: 4 }, size: 'wide', desc: 'Scorched wastes of ash and glowing cracks, where fire hounds roam.' },
   { id: 'warren', name: 'Beetle Warren', from: ['toybox'], to: ['lantern'], floors: 5, lvl: [46, 50], layouts: { stack: 4, zigzag: 3, open: 1 }, next: 'wastes', desc: 'Clay burrows under the roots, bored through by beetles and heaped with their eggs.' }, // #798
   { id: 'summit', name: 'Frozen Summit', from: ['lantern'], to: ['banneret'], floors: 5, lvl: [51, 55], layouts: { stack: 4, zigzag: 3, open: 1 }, size: 'tall', icy: true, desc: 'An icy peak swept by snow, home to wolves and yetis.' },
+  { id: 'undercroft', name: 'Keep Undercroft', from: ['lantern'], to: ['banneret'], floors: 5, lvl: [56, 60], layouts: { stack: 4, zigzag: 3, open: 1 }, size: 'wide', next: 'summit', desc: 'The damp vaults under Banneret Keep, overrun by rats and an iron-plated hog.' }, // #800
   { id: 'swamp', name: 'Murky Swamp', from: ['thistle'], to: ['mossgate'], floors: 4, lvl: [26, 30], layouts: { stack: 3, open: 4 }, next: 'hills', desc: 'A murky, sucking swamp where poisonous slimes lurk.' },
 ];
 

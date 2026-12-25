@@ -27,7 +27,6 @@ export function px(s: Sprite, gx: number, gy: number, col: string, gw = 1, gh = 
    poses, 1 and 3 the strides. Each enemy also has a hurt frame for its
    hitstun (eyes squeezed shut, mouth open, recoiling), like a MapleStory
    mob's hit1. */
-const SHUT = '#1a1010';
 
 /* Garden Snail: a boxy shell with a squared spiral groove, on a soft blue
    foot; eyes up on stalks. It glides: the stalks sway and the foot ripples. */
@@ -111,15 +110,6 @@ const festiveHurt = (): Sprite => grid(festiveRows(marked(snailRows(0), [
   [11, 4, 'k'], [12, 4, 'k'], [13, 4, 'k'], [13, 5, 'k'], [13, 6, 'k'],
 ]), 0), FESTIVE_PAL);
 
-/** A four-legged trotter: on a stride the body lifts 1px and the legs splay. */
-function quadruped(s: Sprite, f: number, legs: [number, number], legY: number, legW: number, col: string): number {
-  const up = f % 2, lean = f === 1 ? 1 : f === 3 ? -1 : 0;
-  px(s, legs[0] - lean, legY - up, col, legW, legW + up);
-  px(s, legs[1] + lean, legY - up, col, legW, legW + up);
-  return up;
-}
-
-
 function wispSprite(f: number): Sprite {
   // the flame-tail under it flickers side to side
   const s = make(16, 17), t = [0, -1, 0, 1][f];
@@ -145,39 +135,6 @@ function wispHurt(): Sprite {
   return s;
 }
 
-/** The iron hog standing or trotting: body lifted `up` (negative: sagging),
- *  head lowered `nod`, eye open, half-lidded or shut. */
-function hog(s: Sprite, up: number, nod: number, eye: 'open' | 'lidded' | 'shut'): void {
-  px(s, 3, 4 - up, '#8fa2b8', 19, 13);
-  px(s, 3, 4 - up, '#6f8096', 19, 3);
-  px(s, 19, 7 - up + nod, '#5a6b80', 5, 6);
-  if (eye === 'open') px(s, 22, 8 - up + nod, '#ffffff', 1, 1);
-  else if (eye === 'lidded') px(s, 22, 8 - up + nod, '#c8d0dc', 1, 1);
-  else px(s, 21, 8 - up + nod, SHUT, 2, 1);
-}
-function hogSprite(f: number): Sprite {
-  const s = make(26, 21);
-  hog(s, quadruped(s, f, [5, 16], 17, 4, '#5a6b80'), 0, 'open');
-  return s;
-}
-/** Idle, drowsy: its eye droops, it sags on its legs with its head hung and
- *  nods off, then jolts awake, head up. */
-function hogIdle(i: number): Sprite {
-  const s = make(26, 21);
-  quadruped(s, 0, [5, 16], 17, 4, '#5a6b80');
-  hog(s, [0, 0, -1, 0][i], [0, 1, 2, -1][i], (['open', 'lidded', 'shut', 'open'] as const)[i]);
-  return s;
-}
-function hogHurt(): Sprite {
-  const s = make(26, 21);
-  px(s, 4, 17, '#5a6b80', 4, 4); px(s, 17, 17, '#5a6b80', 4, 4);
-  px(s, 3, 4, '#8fa2b8', 19, 13);
-  px(s, 3, 4, '#6f8096', 19, 3);
-  px(s, 19, 5, '#5a6b80', 5, 6);
-  px(s, 21, 7, SHUT, 2, 1); px(s, 22, 6, SHUT);
-  px(s, 22, 10, SHUT, 2, 2);
-  return s;
-}
 
 /** An enemy's walk/flap cycle, how fast it plays, its hurt pose, its
  *  idle loop (IDLE_FPS) for standing still (empty if it has none yet, so
@@ -387,7 +344,6 @@ export const MOB_GEN: Record<string, () => MobAnim> = {
   'Garden Snail': () => anim(snailSprite, 4, 6, snailHurt, snailIdle),
   'Festive Snail': () => anim(festiveSprite, 4, 6, festiveHurt, festiveIdle),
   'Wisp': () => anim(wispSprite, 4, 8, wispHurt),
-  'Iron Hog': () => anim(hogSprite, 4, 7, hogHurt, hogIdle),
   'Enemy Crab': () => anim(crabSprite, 4, 7, crabHurt, crabIdle),
   'Hermit Crab': () => anim(hermitSprite, 4, 5, hermitHurt, hermitIdle),
   'Gull': () => anim(gullSprite, 4, 10, gullHurt),
