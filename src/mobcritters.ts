@@ -915,3 +915,102 @@ function ellRing(q: MobPaint, x0: number, y0: number, w: number, h: number, ring
   ell(q, x0, y0, w, h, ring);
   ell(q, x0 + 1, y0 + 1, w - 2, h - 2, fill);
 }
+
+/* ---------------- the dragons (#1661) ---------------- */
+
+const FANG = '#ffffff', SMOKE = '#8a8490';
+
+/** A dragon, the Dragon Den's walkers (red, blue and black share it, each in
+ *  its own colours): a scaled body on four thick clawed legs, a long tail
+ *  ending in a spade, a horned head reared up on its neck, spines down its
+ *  back and a bat wing half-raised over it. Colours: c the scales, d their
+ *  shade (the far legs, the wing's bones), l the belly and horns, e the eye,
+ *  a the wing's membrane and the spines.
+ *  It prowls, legs stepping in pairs, its wing lifting and settling with the
+ *  stride. Idle it puffs smoke from its nostrils, blinks, then swishes its
+ *  tail. Hurt: its head thrown back, eyes shut, jaw open, wing flung up. */
+export function dragon(q: MobPaint, s: Pose, L: Look): void {
+  const step = s.walk >= 0 ? s.walk % 2 : 0, bob = s.walk === 1 || s.walk === 3 ? 1 : 0;
+  const back = s.hurt ? -1 : 0, rear = s.hurt ? -2 : 0, swish = s.idle === 3 ? -2 : 0;
+  const lift = s.hurt ? 3 : s.walk >= 0 ? [0, 1, 2, 1][s.walk] : s.idle === 3 ? 1 : 0;
+  // a leg: a thigh (or shoulder) bulge, a shin down to a clawed foot; tucked when airborne
+  const leg = (x: number, thigh: number, col: string, up: number): void => {
+    ell(q, x - 2, 15 - bob, thigh, 8, col);
+    if (s.air) { q(x - 1, 22 - bob, col, 4, 2); return; }
+    q(x, 21 - bob, col, 3, 7 - up + bob);
+    q(x, 28 - up, col, 5, 1); q(x + 5, 28 - up, OUT); // the foot, a claw ahead
+  };
+  const pace = (i: number): number => (step && i % 2 ? 1 : 0);
+  leg(18 + back, 6, L.d, pace(1)); leg(32 + back, 5, L.d, pace(0)); // the far pair, in shade
+  // the tail: thick at the hip, tapering in a smooth sweep down to a spade tip
+  const ty = swish - bob;
+  poly(q, [[12 + back, 14 - bob], [12 + back, 20 - bob], [7 + back, 21 + ty], [2 + back, 22 + ty], [2 + back, 20 + ty], [7 + back, 18 + ty]], L.c);
+  q(back, 20 + swish - bob, L.a, 2, 3); q(back + 1, 19 + swish - bob, L.a);
+  // the body: long and low, lit along the back, its belly a pale curve
+  ell(q, 9 + back, 13 - bob, 24, 10, L.c);
+  q(14 + back, 21 - bob, L.l, 12, 1); q(17 + back, 22 - bob, L.l, 6, 1);
+  q(13 + back, 14 - bob, L.l, 5, 1);
+  leg(12 + back, 7, L.c, pace(0)); leg(27 + back, 5, L.c, pace(1)); // the near pair
+  // the neck: a slim curve up from the chest to the head
+  for (let i = 0; i < 7; i++) q(29 + back + Math.round(i * 0.7), 14 - i - bob + (i > 3 ? rear : 0), L.c, 3, 3);
+  const hx = 33 + back * 2, hy = 3 + rear - bob;
+  // the head: a round skull and a long wedge of a snout, pale along the jaw
+  ell(q, hx, hy, 6, 6, L.c);
+  poly(q, [[hx + 4, hy + 1], [hx + 10, hy + 3], [hx + 10, hy + 6], [hx + 3, hy + 6]], L.c);
+  q(hx + 4, hy + 5, L.l, 6, 1);
+  q(hx + 9, hy + 3, OUT); // the nostril
+  // the horns: two swept back over the neck
+  q(hx, hy, L.l, 2, 1); q(hx - 1, hy - 1, L.l, 2, 1); q(hx - 2, hy - 2, L.l);
+  q(hx + 2, hy - 1, L.l, 2, 1); q(hx + 1, hy - 2, L.l);
+  // the eye: a narrowed glare under its brow, a blink, or shut tight
+  if (s.hurt || s.idle === 2) q(hx + 2, hy + 2, OUT, 2, 1);
+  else { q(hx + 2, hy + 2, L.e, 2, 1); q(hx + 2, hy + 1, OUT, 2, 1); }
+  // the jaw: dropped open when hurt (or breathing in), else a fang over the lip
+  if (s.hurt || s.atk === 1) { q(hx + 4, hy + 6, MOUTH, 5, 1); q(hx + 4, hy + 7, L.l, 4, 1); }
+  else q(hx + 7, hy + 6, FANG);
+  if (s.idle === 1) { q(hx + 10, hy + 1, SMOKE, 2, 1); q(hx + 11, hy - 1, SMOKE); q(hx + 12, hy - 2, SMOKE); } // a puff of smoke
+  // the spines down its back, in membrane
+  for (const x of [12, 16, 20, 24]) q(x + back, 12 - bob, L.a, 2, 1);
+  q(28 + back, 11 - bob, L.a);
+  // the wing: a membrane between three long bones, raised from the shoulder,
+  // its trailing edge scalloped between them
+  const sx = 21 + back, sy = 13 - bob, up = 2 - lift;
+  const tips: [number, number][] = [[sx - 3, up], [sx - 9, up + 2], [sx - 15, up + 7]];
+  poly(q, [[sx, sy], tips[0], tips[1], [sx - 9, up + 6], tips[2], [sx - 11, up + 10], [sx - 5, sy]], L.a);
+  for (const [ex, ey] of tips) {
+    const n = Math.max(Math.abs(ex - sx), Math.abs(ey - sy));
+    for (let i = 0; i <= n; i++) q(Math.round(sx + ((ex - sx) * i) / n), Math.round(sy + ((ey - sy) * i) / n), L.d);
+  }
+}
+
+/** A dragon whelp, Crystal Caverns' flier: a small round-bellied dragon with
+ *  stubby horns, a curling tail and two bat wings beating over its back.
+ *  Colours as the dragon's: c scales, d shade, l belly and horns, e eye,
+ *  a the wings. Hurt: wings dropped, eyes shut, mouth open. */
+export function whelp(q: MobPaint, s: Pose, L: Look): void {
+  const beat = s.hurt ? 2 : s.walk >= 0 ? s.walk : 0, bob = beat === 1 || beat === 3 ? 1 : 0;
+  // its wings' tips by beat: raised high, level, swept down, level
+  const TIPS: [number, number][][] = [
+    [[9, 0], [5, 1], [2, 4]], [[8, 2], [4, 4], [1, 7]], [[8, 11], [4, 12], [2, 10]], [[8, 2], [4, 4], [1, 7]],
+  ];
+  const wingAt = (dx: number, col: string, bone: string): void => {
+    const sx = 10 + dx, sy = 6 + bob, t = TIPS[beat].map(([x, y]) => [x + dx, y + bob] as [number, number]);
+    poly(q, [[sx, sy], t[0], t[1], t[2], [sx - 2, sy + 1]], col);
+    const n = Math.max(Math.abs(t[0][0] - sx), Math.abs(t[0][1] - sy));
+    for (let i = 0; i <= n; i++) q(Math.round(sx + ((t[0][0] - sx) * i) / n), Math.round(sy + ((t[0][1] - sy) * i) / n), bone);
+  };
+  wingAt(2, L.d, L.d); // the far wing, in shade
+  // the tail curling behind, its spade tip in the wing colour
+  poly(q, [[7, 7 + bob], [7, 10 + bob], [2, 11 + bob], [3, 9 + bob]], L.c);
+  q(0, 10 + bob, L.a, 3, 2);
+  // the body and pale belly, the head and snout
+  ell(q, 5, 5 + bob, 10, 7, L.c);
+  q(7, 10 + bob, L.l, 6, 1);
+  ell(q, 12, 2 + bob, 6, 6, L.c);
+  q(16, 4 + bob, L.c, 4, 3); q(16, 6 + bob, L.l, 4, 1); q(19, 4 + bob, OUT);
+  q(12, 1 + bob, L.l, 2, 1); q(11, 0 + bob, L.l); // a stubby horn
+  q(8, 12, L.d, 2, 2); q(12, 12, L.d, 2, 2); // its tucked feet
+  if (s.hurt) { q(14, 4 + bob, OUT, 2, 1); q(17, 7 + bob, MOUTH, 2, 1); }
+  else { q(14, 4 + bob, L.e, 2, 1); q(17, 7 + bob, FANG); }
+  wingAt(0, L.a, L.d); // the near wing over its back
+}

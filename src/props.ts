@@ -196,6 +196,16 @@ export const PROPS: Record<string, Prop[]> = {
     (p) => { for (const [x, h] of [[9, 14], [13, 18], [16, 9]]) { p(x, B - h, '#3a2420', 2, h); p(x, B - h, '#ff7a30', 1, 2); } p(7, B - 2, '#2a1a18', 12, 2); }, // charred stumps
     (p) => { disc(p, 12, B - 5, 6, '#4a2e26'); p(8, B - 6, '#ff8a3a', 2, 1); p(12, B - 8, '#ffc060', 1, 1); p(14, B - 4, '#ff6a2a', 3, 1); }, // a glowing cinder rock
   ],
+  'Dragon Den': [ // #1661
+    (p) => { // a heap of the hoard: coins piled round a jewelled crown
+      for (let y = 0; y < 8; y++) p(4 + y, B - 1 - y, y % 2 ? '#a8782a' : '#f0c040', 16 - y * 2, 1);
+      p(9, B - 11, '#f0c040', 6, 3); for (const x of [9, 11, 13]) p(x, B - 13, '#f0c040', 2, 2); p(11, B - 10, '#d83a3a', 2, 1); p(8, B - 4, '#fff0a0', 1, 1); p(15, B - 6, '#fff0a0', 1, 1);
+    },
+    (p) => { // a dragon's ribs, curving up out of the ground
+      for (const [x, h] of [[6, 10], [10, 14], [14, 14], [18, 10]]) { p(x, B - h, '#e8e0d0', 2, h); p(x + 2, B - h, '#e8e0d0', 1, 2); p(x, B - h, '#ffffff', 1, h); }
+      p(5, B - 2, '#a8a090', 16, 2);
+    },
+  ],
   'Old Keep': [
     (p) => { p(8, B - 18, '#6a6670', 8, 18); p(8, B - 18, '#8a8690', 2, 18); for (const x of [8, 11, 14]) p(x, B - 20, '#6a6670', 2, 2); p(11, B - 12, '#2a2630', 2, 4); }, // a crenellated pillar
     (p) => { p(11, B - 24, '#4a3a2a', 1, 24); p(12, B - 23, '#a83a3a', 8, 9); p(12, B - 19, '#e8c060', 8, 1); p(12, B - 14, '#7a2a2a', 4, 1); }, // a tattered banner

@@ -329,6 +329,13 @@ export const BACKDROPS: Record<string, Backdrop> = {
     mid: (p) => { scatter(2, 61, (x) => fall(p, x, 6, '#a8401a70', '#ffb04090')); CLOUDS('#2a1a1650', 3, 10, 62)(p); },
     particles: { kind: 'spores', cols: ['#ff9a40', '#ffd070', '#ff5a1a'], n: 18 },
   },
+  'Dragon Den': { // #1661
+    // far: mounds of the hoard, glinting gold, in the dark of the cavern
+    far: (p) => scatter(5, 310, (x, y, r) => { const h = 18 + Math.round(r * 22); peak(p, x, y, h, '#a8782a50', '#f0c04070', 4); p(x - 3, y - h + 6, '#fff0a080', 2, 1); p(x + 4, y - h + 10, '#fff0a080', 1, 1); }),
+    // near: stalactites hanging in the dark, lit from below by a red glow
+    mid: (p) => scatter(7, 311, (x, y, r) => { for (let i = 0; i < 16 + r * 18; i++) p(x - Math.max(0, 5 - i / 4), y + i, '#0e0a10b0', Math.max(1, 10 - i / 2), 1); p(x - 1, y + 16 + r * 18, '#ff6a2a60', 2, 1); }),
+    particles: { kind: 'glints', cols: ['#fff0a0', '#f0c040', '#ff9a40'], n: 12 },
+  },
   'Old Keep': {
     // far: a curtain of towers with lit windows; near: hanging banners
     far: (p) => scatter(5, 63, (x, _y, r, i) => tower(p, x, 12 + Math.round(r * 10), '#1a1e2880', '#f0c06090', i + 64)),

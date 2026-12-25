@@ -106,7 +106,7 @@ describe('status effects', () => {
 
   it('a third of the roster names an element the game knows', () => {
     const withOne = MOB_TYPES.filter((m) => m.status);
-    expect(withOne.length).toBe(17);
+    expect(withOne.length).toBe(20);
     expect(withOne.filter((m) => !STATUS[m.status!]).map((m) => m.n)).toEqual([]);
   });
 
