@@ -480,6 +480,9 @@ export const MOB_TYPES: MobType[] = [
   // Starfall Observatory
   { n: 'Star Sprite', lvl: 81, hp: 80, ...mobSize('Star Sprite'), tier: 'S', body: 'round', spd: 120, dmg: 2.4, status: 'burn', col: '#fff0a0', fly: true, drops: ['Star Dust'] },
   { n: 'Comet Golem', lvl: 85, hp: 115, ...mobSize('Comet Golem'), tier: 'M', body: 'biped', spd: 58, dmg: 3.4, status: 'burn', col: '#4a5a7a', drops: ['Comet Shard'] },
+  // Beetle Warren (the beetles, Lv.46-50, the second 30-60 road; #798)
+  { n: 'Beetle', lvl: 46, hp: 115, ...mobSize('Beetle'), tier: 'S', dh: -2, body: 'wide', spd: 60, dmg: 3.4, col: '#3a7a4a', drops: ['Beetle Shell'] },
+  { n: 'Horned Beetle', lvl: 50, hp: 150, ...mobSize('Horned Beetle'), tier: 'S', body: 'wide', spd: 55, dmg: 4.5, col: '#8a5a2a', drops: ['Beetle Horn'] },
   // Frozen Summit (Lv.51-55, the second 30-60 road, #1023)
   { n: 'Frost Wolf', lvl: 51, hp: 80, ...mobSize('Frost Wolf'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, status: 'chill', col: '#c8dcf0', drops: ['Frost Fang'], jump: true },
   { n: 'Ice Yeti', lvl: 55, hp: 150, ...mobSize('Ice Yeti'), tier: 'M', body: 'biped', spd: 50, dmg: 4.5, status: 'chill', col: '#7ab0e0', drops: ['Yeti Fur'] },
@@ -521,6 +524,7 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Rolling Hills': ['Mole', 'Hedgehog', 'Badger'],
   'Murky Swamp': ['Slime', 'Bog Slime'],
   'Tusker Grove': ['Boar', 'Wild Boar'],
+  'Beetle Warren': ['Beetle', 'Horned Beetle'],
   'Mushroom Grotto': ['Mushling', 'Spore Puff', 'Toadstool'],
   'Sunken Ruins': ['Ruin Guardian', 'Ruin Sentinel'],
   'Dreamwood': ['Dream Moth', 'Shadow Fox', 'Ghost Fox'],

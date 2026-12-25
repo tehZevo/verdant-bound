@@ -3,7 +3,7 @@ import { hash, ropeFray, ropeKnot, ropeTassel, ropeTasselTop, ropeTuft, TOP_Y, t
 /* ============================================================
    NATURE TILESETS: the early, earthly areas.
    Tide Pools, Swamp, Mountain, Sky, Meadow, Riverbank, Hills, Canopy Climb,
-   Heartwood Hollow, Tusker Grove.
+   Heartwood Hollow, Tusker Grove, Beetle Warren.
    (Pieces and sizes: see tileset.ts / tilekit.ts.)
    ============================================================ */
 
@@ -702,8 +702,68 @@ const grove: Tileset = {
   },
 };
 
+/* ---------------- Beetle Warren: clay burrows under the roots, egg clutches, shed shells (#798) ---------------- */
+const CLAY = '#8a5a3a', CLAY_D = '#6a4228', CLAY_L = '#a87450', ROOT = '#3a2a1e', ROOT_L = '#5a4230', EGG = '#e8e0c0';
+const warren: Tileset = {
+  name: 'Beetle Warren',
+  sway: [0],
+  sky: ['#1a120c', '#3a2618', '#140e08'],
+  fill(x, y, v) {
+    // packed clay in burrowed layers, a tunnel bored through some tiles
+    if (v === 2) {
+      const k = ((x + 0.5 - 11) / 2) ** 2 + ((y + 0.5 - 10) / 1.5) ** 2;
+      if (k < 1) return '#2a1a10'; // a small bore-hole
+      if (k < 1.8) return CLAY_D;
+    }
+    let col = (y + (hash(x >> 2, 0, v + 340) * 3 | 0)) % 6 < 3 ? CLAY : '#7e5234';
+    if (hash(x, y, v + 341) < 0.04) col = CLAY_L;
+    if (v === 1 && (y === 4 || (y === 5 && x > 6 && x < 12) || (x === 9 && y > 5))) col = ROOT; // a root threading through
+    if (v === 3 && hash(x, y, 342) < 0.025) col = '#c8b89a'; // grit
+    return col;
+  },
+  surface(x, d, v) {
+    // dry clay crust, a fringe of fine roots under it
+    if (d === 0) return '#c89a6a';
+    if (d === 1) return CLAY_L;
+    if (d === 2) return CLAY;
+    if (d <= 4 && (x + v) % 4 === 1) return ROOT_L;
+    return null;
+  },
+  edge: { outer: '#140c06', inner: '#4a2e1a', surfOuter: '#5a3a22', surfInner: CLAY_L, style: 'round', r: 3 },
+  top(p, v, w, e) {
+    const y = TOP_Y;
+    for (let x = 2; x < 18; x++) if (hash(x, v, 343) < 0.2) p(x, y - 1, '#a87450'); // loose crumbs
+    if (w) { p(0, y, '#c89a6a', 2, 1); p(1, y + 1, CLAY, 1, 2); }
+    if (e) { p(18, y, '#c89a6a', 2, 1); p(18, y + 1, CLAY, 1, 2); }
+    if (v === 1) { // a clutch of eggs
+      for (const [x, dy] of [[6, 0], [8, 0], [7, 2], [10, 0]]) { p(x, y - 2 - dy, EGG, 2, 2); p(x, y - 2 - dy, '#fffaf0'); }
+    }
+    if (v === 2) { // a shed beetle shell, split down its back
+      p(5, y - 3, '#3a5a3a', 7, 3); p(6, y - 4, '#3a5a3a', 5, 1); p(8, y - 4, '#1a2a1a', 1, 4); p(6, y - 3, '#6a9a6a', 2, 1);
+    }
+    if (v === 3) { // a root arching out of the clay and back in
+      p(4, y - 1, ROOT, 1, 2); p(5, y - 3, ROOT, 1, 2); p(6, y - 4, ROOT, 5, 1); p(11, y - 3, ROOT, 1, 2); p(12, y - 1, ROOT, 1, 2); p(7, y - 4, ROOT_L, 2, 1);
+    }
+  },
+  bottom(p, v) {
+    // roots dangling from the burrow's roof
+    for (let i = 0; i <= v; i++) { const x = 2 + Math.floor(hash(i, v, 344) * 12); p(x, 0, ROOT, 1, 3 + i * 2); p(x - 1, 2 + i, ROOT_L); }
+  },
+  rope(p) { // a long hanging root
+    p(7, 0, ROOT, 2, 16); p(7, 0, ROOT_L, 1, 16);
+    for (let y = 3; y < 13; y += 6) { p(5, y, ROOT, 2, 1); p(9, y + 3, ROOT, 2, 1); }
+  },
+  ropeEnd(p) { ropeFray(p, ROOT, ROOT_L); },
+  ladder(p) { // rungs of root grown across the burrow
+    p(3, 0, ROOT, 2, 16); p(11, 0, ROOT, 2, 16);
+    p(3, 0, ROOT_L, 1, 16); p(11, 0, ROOT_L, 1, 16);
+    p(5, 4, ROOT, 6, 2); p(5, 4, ROOT_L, 6, 1); p(5, 12, ROOT, 6, 2); p(5, 12, ROOT_L, 6, 1);
+  },
+};
+
 export const NATURE: Record<string, Tileset> = {
   'Murky Swamp': swamp, 'Craggy Mountains': mountain, 'Endless Sky': sky, 'Sunny Meadows': meadow, 'Misty Riverbank': riverbank, 'Rolling Hills': hills,
   'Tide Pools': tidePools, Harbor: harbor, 'Canopy Climb': canopy,
   'Heartwood Hollow': heartwood, 'Tusker Grove': grove,
+  'Beetle Warren': warren,
 };

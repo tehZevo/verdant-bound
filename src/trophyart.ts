@@ -766,6 +766,8 @@ export const TROPHIES: Record<string, Trophy> = {
   'Coral Branch': { col: '#ff8a7a', rows: BRANCH },
   'Boar Tusk': { col: '#f0e8c8', rows: TUSK },
   'Wild Bristle': { col: '#5a3a24', rows: FUR },
+  'Beetle Shell': { col: '#3a7a4a', rows: CHUNK },
+  'Beetle Horn': { col: '#8a5a2a', rows: GOAT_HORN },
   'Mole Claw': { col: '#3a3440', rows: MOLE_CLAW },
   'Hedgehog Quill': { col: '#6a4a30', rows: QUILL },
   'Badger Pelt': { col: '#8a8a90', rows: PELT },
