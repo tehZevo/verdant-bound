@@ -433,6 +433,18 @@ const MOLE_CLAW = [ // a mole's spade hand, its five claws spread
   '..oddddo..',
   '...oooo...',
 ];
+const HYMN = [ // a page of a hymn, a curl at its corner, two notes on its lines
+  '.oooooooo.',
+  'owwwwwwwwo',
+  'oggggggkwo',
+  'owwwwwkkwo',
+  'oggkgggkwo',
+  'owkkwwwwwo',
+  'ogkggggggo',
+  'owwwwwwwoo',
+  'owwwwwwoo.',
+  '.ooooooo..',
+];
 const FANG = [
   '.oooooo...',
   'ollllllo..',
@@ -736,6 +748,10 @@ export const TROPHIES: Record<string, Trophy> = {
   'Ember Shard': { col: '#8a2a1a', rows: FLAME_SHARD },
   'Frog Leg': { col: '#5aa84a', rows: LEG },
   'Otter Pelt': { col: '#8a5a34', rows: PELT },
+  'Shadow Pelt': { col: '#4a3a6a', rows: PELT },
+  'Bat Crystal': { col: '#7ab8e8', rows: SHARD },
+  'Hymn Sheet': { col: '#e8e8f8', rows: HYMN },
+  'Coral Branch': { col: '#ff8a7a', rows: BRANCH },
   'Mole Claw': { col: '#3a3440', rows: MOLE_CLAW },
   'Hedgehog Quill': { col: '#6a4a30', rows: QUILL },
   'Badger Pelt': { col: '#8a8a90', rows: PELT },

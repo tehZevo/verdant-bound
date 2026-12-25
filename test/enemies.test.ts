@@ -604,6 +604,20 @@ describe('flying enemies', () => {
   });
 });
 
+describe('the returning singletons (#1860)', () => {
+  it('Shadow Fox fields in Dreamwood', () => {
+    expect(areaMobs('Dreamwood').map((m) => m.n)).toContain('Shadow Fox');
+  });
+
+  it('Choir Spirit fields in Chapel Spire', () => {
+    expect(areaMobs('Chapel Spire').map((m) => m.n)).toContain('Choir Spirit');
+  });
+
+  it('Coral Crawler fields in Sky Reef', () => {
+    expect(areaMobs('Sky Reef').map((m) => m.n)).toContain('Coral Crawler');
+  });
+});
+
 describe('the Canopy Climb slimes (#714)', () => {
   it('field in Canopy Climb', () => {
     expect(areaMobs('Canopy Climb').map((m) => m.n)).toEqual(['Canopy Slime', 'Vine Slime']);
@@ -737,7 +751,7 @@ describe('Dragon Den (#1661)', () => {
 
 describe('the dragon whelp (#1661)', () => {
   it('flits through Crystal Caverns between its golems', () => {
-    expect(areaMobs('Crystal Caverns').map((m) => m.n)).toEqual(['Crystal Golem', 'Dragon Whelp', 'Quartz Golem']);
+    expect(areaMobs('Crystal Caverns').map((m) => m.n)).toEqual(['Crystal Golem', 'Shard Bat', 'Dragon Whelp', 'Quartz Golem']);
   });
 
   it('stands at Lv.48', () => {
