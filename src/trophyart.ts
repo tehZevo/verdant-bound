@@ -273,6 +273,30 @@ const OLD_PENDULUM = [ // a clock's brass pendulum, its rod worn, its bob catchi
   '..oYyyYYo.',
   '...ooooo..',
 ];
+const SCALE = [ // a dragon's scale: a broad shield, ridged down its middle
+  '..........',
+  '..oooooo..',
+  '.olllccdo.',
+  'olcclcccdo',
+  'olcclccddo',
+  '.olcclcdo.',
+  '.olcclcdo.',
+  '..olccdo..',
+  '...olcdo..',
+  '....ooo...',
+];
+const WHELP_HORN = [ // a whelp's stubby horn, curling to a point
+  '......oo..',
+  '.....olo..',
+  '....olco..',
+  '...olcdo..',
+  '..olccdo..',
+  '.olcccdo..',
+  '.olccddo..',
+  '.ocdddo...',
+  '..oooo....',
+  '..........',
+];
 const CLOTH_PATCH = [ // a square of cloth, its edge stitched round
   '..........',
   'oooooooooo',
@@ -730,6 +754,10 @@ export const TROPHIES: Record<string, Trophy> = {
   'Wooden Joint': { col: '#a87a4a', rows: JOINT },
   'Felt Eye': { col: '#2a4a5a', rows: FELT_EYE },
   'Cloth Patch': { col: '#b48ad8', rows: CLOTH_PATCH },
+  'Red Scale': { col: '#c8382a', rows: SCALE },
+  'Blue Scale': { col: '#3a6ad0', rows: SCALE },
+  'Black Scale': { col: '#4a4a5a', rows: SCALE },
+  'Whelp Horn': { col: '#e8d0ff', rows: WHELP_HORN },
   'Old Pendulum': { col: '#7a4a2a', rows: OLD_PENDULUM },
   'Mirror Shard': { col: '#a8c8e8', rows: MIRROR },
   'Shadow Shard': { col: '#3a4a6a', rows: MIRROR },

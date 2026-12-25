@@ -415,6 +415,8 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Ghost Fox', lvl: 45, hp: 115, ...mobSize('Ghost Fox'), tier: 'S', body: 'wide', spd: 125, dmg: 3.4, col: '#d8e4f0', drops: ['Spectral Pelt'], jump: true },
   // Crystal Caverns (the golems, Lv.46-50)
   { n: 'Crystal Golem', lvl: 46, hp: 150, ...mobSize('Crystal Golem'), tier: 'M', body: 'golem', spd: 40, dmg: 4.5, status: 'chill', col: '#7a6ac8', drops: ['Crystal Shard'], attack: 'slam' },
+  // the Caverns' small dragon (#1661): an amethyst whelp flitting among the golems
+  { n: 'Dragon Whelp', lvl: 48, hp: 80, ...mobSize('Dragon Whelp'), tier: 'S', dh: 2, body: 'wide', spd: 105, dmg: 2.4, status: 'chill', col: '#8a5ad8', fly: true, drops: ['Whelp Horn'] },
   { n: 'Quartz Golem', lvl: 50, hp: 115, ...mobSize('Quartz Golem'), tier: 'M', body: 'golem', spd: 50, dmg: 3.4, col: '#e8dce8', drops: ['Quartz Chunk'] },
   // Tide Pools (the jellies, Lv.51-55)
   { n: 'Jellyfish', lvl: 51, hp: 125, ...mobSize('Jellyfish'), tier: 'S', body: 'round', spd: 50, dmg: 3.8, col: '#e8a0d8', fly: true, drops: ['Jelly Stinger'] },
@@ -474,6 +476,12 @@ export const MOB_TYPES: MobType[] = [
   // Frozen Summit
   { n: 'Frost Wolf', lvl: 86, hp: 80, ...mobSize('Frost Wolf'), tier: 'S', body: 'wide', spd: 115, dmg: 2.4, status: 'chill', col: '#c8dcf0', drops: ['Frost Fang'], jump: true },
   { n: 'Ice Yeti', lvl: 90, hp: 150, ...mobSize('Ice Yeti'), tier: 'M', body: 'biped', spd: 50, dmg: 4.5, status: 'chill', col: '#7ab0e0', drops: ['Yeti Fur'] },
+  // Dragon Den (#1661, Lv.81-85): the first area of a Bellcourt Abbey route
+  // (#921). Its assets only, not on the map yet: nothing above Lv.70 is built.
+  // The Black Dragon, its strongest walker, is its boss
+  { n: 'Red Dragon', lvl: 81, hp: 115, ...mobSize('Red Dragon'), tier: 'M', dh: 6, body: 'wide', spd: 70, dmg: 3.4, status: 'burn', col: '#c8382a', drops: ['Red Scale'] },
+  { n: 'Blue Dragon', lvl: 83, hp: 125, ...mobSize('Blue Dragon'), tier: 'M', dh: 6, body: 'wide', spd: 65, dmg: 3.8, status: 'chill', col: '#3a6ad0', drops: ['Blue Scale'] },
+  { n: 'Black Dragon', lvl: 85, hp: 150, ...mobSize('Black Dragon'), tier: 'M', dh: 6, body: 'wide', spd: 60, dmg: 4.5, col: '#2a2a36', drops: ['Black Scale'] },
   // Chapel Spire (Lv.61-65, Banneret Keep's right way up)
   { n: 'Gargoyle', lvl: 61, hp: 115, ...mobSize('Gargoyle'), tier: 'S', body: 'bird', spd: 100, dmg: 3.4, col: '#7a7a84', fly: true, drops: ['Stone Wing'] },
   { n: 'Bronze Gargoyle', lvl: 65, hp: 150, ...mobSize('Bronze Gargoyle'), tier: 'S', body: 'bird', spd: 95, dmg: 4.5, status: 'burn', col: '#a8803a', fly: true, drops: ['Bronze Wing'] },
@@ -502,7 +510,7 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Mushroom Grotto': ['Mushling', 'Spore Puff', 'Toadstool'],
   'Sunken Ruins': ['Ruin Guardian', 'Ruin Sentinel'],
   'Dreamwood': ['Dream Moth', 'Ghost Fox'],
-  'Crystal Caverns': ['Crystal Golem', 'Quartz Golem'],
+  'Crystal Caverns': ['Crystal Golem', 'Dragon Whelp', 'Quartz Golem'],
   'Tide Pools': ['Jellyfish', 'Blue Jelly'],
   'Void Garden': ['Void Blossom', 'Thorn Blossom'],
   'Clockwork Spire': ['Windup Soldier', 'Clockwork Bird', 'Black Snail', 'Windup Captain'],
@@ -515,6 +523,7 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Starfall Observatory': ['Star Sprite', 'Comet Golem'],
   'Frozen Summit': ['Frost Wolf', 'Ice Yeti'],
   'Chapel Spire': ['Gargoyle', 'Bronze Gargoyle'],
+  'Dragon Den': ['Red Dragon', 'Blue Dragon', 'Black Dragon'],
 };
 
 /** An area's boss when it is not the area's strongest walker (see bossType

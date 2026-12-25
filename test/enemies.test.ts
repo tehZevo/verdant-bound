@@ -694,6 +694,70 @@ describe('Toy Block Towers (#693)', () => {
   });
 });
 
+describe('Dragon Den (#1661)', () => {
+  it('fields its three dragons', () => {
+    expect(areaMobs('Dragon Den').map((m) => m.n)).toEqual(['Red Dragon', 'Blue Dragon', 'Black Dragon']);
+  });
+
+  it('is guarded by the black dragon', () => {
+    expect(bossType('Dragon Den').n).toBe('Black Dragon');
+  });
+
+  it('the red dragon stands at Lv.81', () => {
+    expect(MOB_BY_NAME['Red Dragon'].lvl).toBe(81);
+  });
+
+  it('the blue dragon stands at Lv.83', () => {
+    expect(MOB_BY_NAME['Blue Dragon'].lvl).toBe(83);
+  });
+
+  it('the black dragon stands at Lv.85', () => {
+    expect(MOB_BY_NAME['Black Dragon'].lvl).toBe(85);
+  });
+
+  it('the red dragon burns', () => {
+    expect(MOB_BY_NAME['Red Dragon'].status).toBe('burn');
+  });
+
+  it('the blue dragon chills', () => {
+    expect(MOB_BY_NAME['Blue Dragon'].status).toBe('chill');
+  });
+
+  it('has its own tileset', () => {
+    expect(TILESETS['Dragon Den']?.name).toBe('Dragon Den');
+  });
+
+  it('has its own backdrop', () => {
+    expect(BACKDROPS['Dragon Den']).toBeDefined();
+  });
+
+  it('is not on the map yet: no path leads there', () => {
+    expect(PATHS.filter((p) => p.name === 'Dragon Den')).toEqual([]);
+  });
+});
+
+describe('the dragon whelp (#1661)', () => {
+  it('flits through Crystal Caverns between its golems', () => {
+    expect(areaMobs('Crystal Caverns').map((m) => m.n)).toEqual(['Crystal Golem', 'Dragon Whelp', 'Quartz Golem']);
+  });
+
+  it('stands at Lv.48', () => {
+    expect(MOB_BY_NAME['Dragon Whelp'].lvl).toBe(48);
+  });
+
+  it('flies', () => {
+    expect(MOB_BY_NAME['Dragon Whelp'].fly).toBe(true);
+  });
+
+  it('is much smaller than the den\'s dragons', () => {
+    expect(MOB_BY_NAME['Dragon Whelp'].h).toBeLessThan(MOB_BY_NAME['Red Dragon'].h);
+  });
+
+  it('drops a Whelp Horn', () => {
+    expect(MOB_BY_NAME['Dragon Whelp'].drops).toEqual(['Whelp Horn']);
+  });
+});
+
 describe('the gulls, shelved with no area at all (#1126, #1465, #1490)', () => {
   it('leave Tide Pools to its two jellies', () => {
     expect(areaMobs('Tide Pools').map((m) => m.n)).toEqual(['Jellyfish', 'Blue Jelly']);

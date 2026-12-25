@@ -14,7 +14,7 @@
    ============================================================ */
 
 import { VARIANT_ART } from './variantart';
-import { bat, bee, bird, blossom, doll, fox, frog, golem, grandfatherClock, horned, manta, moth, mouse, otter, rabbit, shroom, snowman, teddy, type Pose } from './mobcritters';
+import { bat, bee, bird, blossom, doll, dragon, fox, frog, golem, grandfatherClock, horned, manta, moth, mouse, otter, rabbit, shroom, snowman, teddy, whelp, type Pose } from './mobcritters';
 
 export type MobPaint = (x: number, y: number, col: string, w?: number, h?: number) => void;
 
@@ -657,6 +657,12 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Patchwork Doll': { look: L(28, 24, '#b48ad8', '#7a5a9a', '#f4e0c0', '#3a2a4a', '#8ac87a'), plan: species('biped', { plush: true }, (q, s, L) => doll(q, s, L, 0, 'giggle')) },
   // its heavy walker (#1787): a walnut grandfather clock, ghost-eyed
   'Grandfather Clock': { look: L(22, 32, '#7a4a2a', '#4a2a18', '#a87048', '#7af0d0', '#e0b040'), plan: species('biped', { arms: true }, grandfatherClock) },
+  // the Dragon Den's three dragons (#1661): one beast in three colours
+  'Red Dragon': { look: L(46, 30, '#c8382a', '#7a1e18', '#f0c080', '#ffd040', '#e8803a'), plan: species('quad', {}, dragon) },
+  'Blue Dragon': { look: L(46, 30, '#3a6ad0', '#1e3a7a', '#c8e0f0', '#ffffff', '#7ac8f0'), plan: species('quad', {}, dragon) },
+  'Black Dragon': { look: L(46, 30, '#2a2a36', '#14141c', '#8a8a9a', '#c040f0', '#5a3a7a'), plan: species('quad', {}, dragon) },
+  // Crystal Caverns' small dragon (#1661), amethyst like its crystals
+  'Dragon Whelp': { look: L(22, 14, '#8a5ad8', '#3a2280', '#d8c0f8', '#ffe060', '#f8e8ff'), plan: species('flier', {}, whelp) },
   'Bog Slime': { look: L(15, 12, '#7a5a8a', '#4a3a5a', '#c8a8d8', '#1a1020', '#a8c060'), plan: blob({ bounce: true, drip: true, spots: true, burp: true }) },
   Toadstool: { look: L(22, 24, '#d83a3a', '#6a4a4a', '#f0e4d0', '#1a1010', '#ffffff'), plan: biped({ cap: true, sway: true }) },
   'Quartz Golem': { look: L(26, 24, '#e8dce8', '#a898b0', '#ffffff', '#ff70b0', '#ffb0d8'), plan: golemPlan({ crystal: true, doze: true }) },

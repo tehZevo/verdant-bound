@@ -5,7 +5,8 @@ import { hash, ropeEndLink, ropeKnot, ropeTassel, ropeTasselTop, ropeTuft, TOP_Y
    Ember Wastes (scorched lava rock), Old Keep (castle masonry),
    Chapel Spire (pale limestone and stained glass), Sky Reef (coral
    grown on cloud stone), Frozen Summit (packed snow over blue ice),
-   Toy Block Towers (interlocking plastic bricks).
+   Toy Block Towers (interlocking plastic bricks), Dragon Den (dark rock
+   veined with gold, the hoard spilling over it).
    ============================================================ */
 
 /** A hanging icicle or drip: `len` px long, tapering to a point. */
@@ -361,7 +362,60 @@ const toy: Tileset = {
   },
 };
 
+/* ---------------- Dragon Den: dark cavern rock veined with gold, the hoard spilling over it (#1661) ---------------- */
+const GOLD = '#f0c040', GOLD_LIT = '#fff0a0', GOLD_SHADE = '#a8782a';
+/** A coin lying on a top, its rim lit. */
+const coin = (p: Paint, x: number, y: number): void => { p(x, y, GOLD, 2, 1); p(x, y, GOLD_LIT); };
+const den: Tileset = {
+  name: 'Dragon Den',
+  sky: ['#0e0a12', '#2a1418', '#6a2a1a'],
+  fill(x, y, v) {
+    // slabs of dark cavern rock; now and then a short vein of gold runs
+    // through one, and claw gouges score another
+    if (v === 1 && y > 4 && y < 12 && (x - Math.round(y * 0.5) === 6 || x - Math.round(y * 0.5) === 7)) return y % 3 ? GOLD : GOLD_LIT;
+    if (v === 3 && y > 3 && y < 12 && (x - y === 1 || x - y === 4 || x - y === 7)) return '#120c10'; // claw marks
+    if (hash(x, y, v + 301) < 0.004) return '#c040f0'; // a glint of gemstone
+    return (x >> 2) % 2 === ((y + 2) >> 2) % 2 ? '#2a2026' : '#342830';
+  },
+  surface(x, d, v) {
+    // a scorched crust, coins scattered through its top
+    if (d === 0) return (x + v * 5) % 7 === 0 ? GOLD_LIT : '#5a4a48';
+    if (d === 1) return (x + v * 5) % 7 === 0 || (x + v * 3) % 11 === 0 ? GOLD : '#4a3a3a';
+    if (d === 2) return '#3a2a2c';
+    return null;
+  },
+  edge: { outer: '#08060a', inner: '#1a1218', surfOuter: '#2a2026', surfInner: '#5a4a48', style: 'chip', r: 2 },
+  top(p, v, w, e) {
+    const y = TOP_Y;
+    if (w) coin(p, 1, y - 1);
+    if (e) coin(p, 17, y - 1);
+    if (v === 1) { // a heap of coins, a goblet on top
+      p(4, y - 2, GOLD_SHADE, 10, 2); p(5, y - 3, GOLD, 8, 1); p(7, y - 4, GOLD, 4, 1); p(6, y - 3, GOLD_LIT, 2, 1);
+      p(8, y - 8, GOLD, 3, 2); p(9, y - 6, GOLD_SHADE, 1, 2); p(8, y - 8, GOLD_LIT);
+    }
+    if (v === 2) { // a bleached skull
+      p(11, y - 4, '#e8e0d0', 5, 4); p(12, y - 5, '#e8e0d0', 3, 1); p(12, y - 3, '#141018', 1, 1); p(14, y - 3, '#141018', 1, 1); p(12, y - 1, '#a8a090', 3, 1);
+    }
+    if (v === 3) { coin(p, 4, y - 1); coin(p, 7, y - 1); p(10, y - 2, '#c040f0', 2, 2); p(10, y - 2, '#f0a0ff'); } // spilled coins and a gem
+  },
+  glow: [1, 3],
+  bottom(p, v) {
+    // stalactites of dark rock, a few dripping molten gold
+    for (let i = 0; i < 1 + (v >> 1); i++) drip(p, 3 + Math.floor(hash(i, v, 302) * 10), 3 + Math.floor(hash(v, i, 303) * 5), '#2a2026', i === 0 && v > 1 ? GOLD : '#4a3a40');
+  },
+  rope(p) { // a heavy gold chain
+    for (let y = 0; y < 16; y += 4) { p(7, y, GOLD_SHADE, 2, 3); p(7, y + 1, GOLD_LIT, 1, 1); }
+  },
+  ropeEnd(p) { // its last link
+    ropeEndLink(p, GOLD_SHADE, GOLD_LIT, '#6a4a1a');
+  },
+  ladder(p) { // bone rails lashed with gold-wired rungs
+    p(3, 0, '#d8d0c0', 2, 16); p(11, 0, '#d8d0c0', 2, 16); p(3, 0, '#f4ecdc', 1, 16); p(11, 0, '#f4ecdc', 1, 16);
+    p(5, 7, GOLD_SHADE, 6, 2); p(5, 7, GOLD, 6, 1);
+  },
+};
+
 export const FRONTIER: Record<string, Tileset> = {
   'Ember Wastes': wastes, 'Old Keep': keep, 'Chapel Spire': chapel, 'Sky Reef': reef, 'Frozen Summit': summit,
-  'Toy Block Towers': toy,
+  'Toy Block Towers': toy, 'Dragon Den': den,
 };
