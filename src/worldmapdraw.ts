@@ -93,8 +93,9 @@ function drawTrail(stops: MapStop[], w: number, h: number, focus: number): void 
   // halfway up), then an area's own stretch with a tick per floor
   ctx.fillStyle = FAINT;
   for (const s of stops) {
-    if (s.below) {
-      const bx = sx(s.below.x), by = sy(s.below.y), x = sx(s.x), y = sy(s.y0), mid = Math.round((by + y) / 2);
+    for (const from of [s.below, ...(s.joins ?? [])]) {
+      if (!from) continue;
+      const bx = sx(from.x), by = sy(from.y), x = sx(s.x), y = sy(s.y0), mid = Math.round((by + y) / 2);
       line(bx, by, bx, mid); line(bx, mid, x, mid); line(x, mid, x, y);
     }
     if (s.kind === 'path') line(sx(s.x), sy(s.y0), sx(s.x), sy(s.y1));

@@ -12,7 +12,7 @@ import { net } from '../src/net';
 import { grip, ICE_GRIP } from '../src/move';
 import { coinValue, drops } from '../src/economy';
 import { gear, gearFor } from '../src/gear';
-import { cleanPlace, isIcy, isTown, mobLevel, pathById, PATHS, pathsInto, placeKey, relatedAreas, START, START_TOWN, townById, townDepth, TOWNS, type Path } from '../src/world';
+import { cleanPlace, isIcy, isTown, mobLevel, nextPlace, pathById, PATHS, pathsFrom, pathsInto, placeKey, relatedAreas, START, START_TOWN, townById, townDepth, TOWNS, type Path } from '../src/world';
 import { forgetDiscoveries, pathFound } from '../src/discovery';
 import { FLOOR_H, hereOnMap, MAP, mapUi, shownStops } from '../src/worldmap';
 import { stopMobs } from '../src/worldmapdraw';
@@ -1120,14 +1120,27 @@ describe('the map', () => {
     }
   });
 
+  it('Reedmouth has a second way up, into Canopy Climb (#1023)', () => {
+    expect(pathsFrom('reedmouth').filter((p) => !p.next).map((p) => p.id)).toEqual(['meadows', 'canopy']);
+  });
+
+  it('Heartwood Hollow ends at Thistledown Rest (#1023)', () => {
+    expect(nextPlace({ path: 'heartwood', floor: 3 })).toEqual({ town: 'thistle' });
+  });
+
+  it('Murky Swamp ends at Mossgate, where the two roads merge (#1023)', () => {
+    expect(nextPlace({ path: 'swamp', floor: 4 })).toEqual({ town: 'mossgate' });
+  });
+
   it('each area runs its hand-picked floor count, shortening toward the bottom', () => {
     const counts: Record<string, number> = {
       shore: 2, woods: 2, meadows: 2, caves: 3, riverbank: 3, crags: 4,
       grotto: 4, ruins: 4, dreamwood: 5, caverns: 5, tidepools: 5, clockwork: 5,
       oldkeep: 5, mansion: 5, chapel: 5, skyreef: 5,
+      canopy: 2, heartwood: 3, hills: 3, swamp: 4,
     };
     for (const p of PATHS) expect(p.floors, p.name).toBe(counts[p.id]);
-    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(64); // the 1-60 in 44 floors, and 20 more over the two 61-70 branches
+    expect(Object.values(counts).reduce((a, b) => a + b, 0)).toBe(76); // the 1-60 in 44 floors, and 20 more over the two 61-70 branches
   });
 
   it('a place from untrusted data clamps a floor past the path to its last', () => {

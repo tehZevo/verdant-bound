@@ -35,7 +35,7 @@ export const TOWN_LOOKS: Record<string, Extra[]> = {
   'Tidewatch Outpost': [hair(2), ...eyes(BLUE, BROWN)],   // navy
   'Wrackhaven Cove': [hair(17), ...eyes(GREEN, BLUE)],    // copper
   'Stillwater Town': [hair(8), ...eyes(BLUE, GREEN)],     // sky
-  'Thistledown Station': [hair(14), ...eyes(VIOLET, GREEN)],// rose
+  'Thistledown Rest': [hair(14), ...eyes(VIOLET, GREEN)],   // rose (#1023)
   'Lanternhollow Town': [hair(11), ...eyes(AMBER, RED)],  // gold
   'Emberfold Village': [hair(16), ...eyes(RED, AMBER)],   // ember
   'Highcrag Hold': [hair(21), ...eyes(BROWN, AMBER)],     // olive

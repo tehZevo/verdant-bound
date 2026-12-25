@@ -409,6 +409,30 @@ const WING_DUST = [ // a moth's wing scale-dust: a little heap with a sparkle
 ];
 
 /* ---------------- fangs, horns, stingers ---------------- */
+const QUILL = [ // a hedgehog's spine, banded, tipped pale
+  '........oo',
+  '.......olo',
+  '......olco',
+  '.....olco.',
+  '....odco..',
+  '...odco...',
+  '..olco....',
+  '.odco.....',
+  'odco......',
+  'oo........',
+];
+const MOLE_CLAW = [ // a mole's spade hand, its five claws spread
+  '.o.o.o.o..',
+  'owowowowo.',
+  'owowowowo.',
+  'oppppppppo',
+  'oppppppppo',
+  'opppppppo.',
+  '.oppppppo.',
+  '..oddddo..',
+  '..oddddo..',
+  '...oooo...',
+];
 const FANG = [
   '.oooooo...',
   'ollllllo..',
@@ -712,6 +736,9 @@ export const TROPHIES: Record<string, Trophy> = {
   'Ember Shard': { col: '#8a2a1a', rows: FLAME_SHARD },
   'Frog Leg': { col: '#5aa84a', rows: LEG },
   'Otter Pelt': { col: '#8a5a34', rows: PELT },
+  'Mole Claw': { col: '#3a3440', rows: MOLE_CLAW },
+  'Hedgehog Quill': { col: '#6a4a30', rows: QUILL },
+  'Badger Pelt': { col: '#8a8a90', rows: PELT },
   'Poison Gland': { col: '#3a6ae0', rows: GLAND },
   'Goooat Horn': { col: '#e8e4dc', rows: GOAT_HORN },
   'Raaaam Horn': { col: '#8a8478', rows: RAM_HORN },

@@ -111,6 +111,9 @@ export const TOWNS: readonly Town[] = [
   // the Christmas event's stop (#1580), through a portal in Mossgate in December;
   // last, so the towns before it keep their layouts and palettes
   { id: 'jollyville', name: 'Jollyville', look: 'Jollyville', rest: true, gate: 'mossgate', desc: 'A snowy holiday village, open only in December.' },
+  // the second 10-30's rest (#1023), between the Hollow and the Hills; after
+  // the event town, so every town before it keeps its layout and palette
+  { id: 'thistle', name: 'Thistledown Rest', look: 'Rolling Hills', rest: true, desc: 'A windswept rest where the hollow opens onto the hills, thistles nodding in the breeze.' },
 ];
 
 // The straight 1-60: twelve areas of two to five floors each (the shortest at
@@ -141,6 +144,12 @@ export const PATHS: readonly Path[] = [
   { id: 'mansion', name: 'Haunted Mansion', from: ['banneret'], to: ['hollowmere'], floors: 5, lvl: [66, 70], layouts: { stack: 3, zigzag: 2, open: 2 }, size: 'wide', next: 'oldkeep', desc: 'A haunted manor of flickering candles and stitched dolls.' },
   { id: 'chapel', name: 'Chapel Spire', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [61, 65], layouts: { stack: 5, zigzag: 3 }, size: 'tall', desc: 'A tall chapel tower where stone gargoyles keep watch.' },
   { id: 'skyreef', name: 'Sky Reef', from: ['banneret'], to: ['bellcourt'], floors: 5, lvl: [66, 70], layouts: { stack: 2, open: 5 }, size: 'tall', next: 'chapel', desc: 'A reef adrift in the sky, where rays glide on the storm.' },
+  // Reedmouth's second way up (#1023): a parallel 10-30 through the canopy and
+  // the hills, merging with the river road at Mossgate
+  { id: 'canopy', name: 'Canopy Climb', from: ['reedmouth'], to: ['thistle'], floors: 2, lvl: [11, 15], layouts: { stack: 5, zigzag: 3 }, size: 'tall', desc: 'A climb through the treetops, where slimes cling to the leaves and vines.' },
+  { id: 'heartwood', name: 'Heartwood Hollow', from: ['reedmouth'], to: ['thistle'], floors: 3, lvl: [16, 20], layouts: { stack: 3, zigzag: 3, open: 2 }, next: 'canopy', desc: 'The hollow heart of an old tree, lit by glowing sap and moths.' },
+  { id: 'hills', name: 'Rolling Hills', from: ['thistle'], to: ['mossgate'], floors: 3, lvl: [21, 25], layouts: { stack: 2, open: 5 }, size: 'wide', desc: 'Green windswept hills, burrowed through by moles, hedgehogs and badgers.' },
+  { id: 'swamp', name: 'Murky Swamp', from: ['thistle'], to: ['mossgate'], floors: 4, lvl: [26, 30], layouts: { stack: 3, open: 4 }, next: 'hills', desc: 'A murky, sucking swamp where poisonous slimes lurk.' },
 ];
 
 const TOWN_BY_ID = new Map(TOWNS.map((t) => [t.id, t]));

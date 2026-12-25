@@ -383,7 +383,7 @@ export const MOB_TYPES: MobType[] = [
   // areas are the Meadows and the Caves; the slimes stay tagged to their theme
   // until the map widens
   { n: 'Canopy Slime', lvl: 11, hp: 115, ...mobSize('Canopy Slime'), tier: 'S', body: 'round', spd: 70, dmg: 3.4, col: '#6ae08a', drops: ['Canopy Gel'], jump: true },
-  { n: 'Vine Slime', lvl: 17, hp: 150, ...mobSize('Vine Slime'), tier: 'S', body: 'round', spd: 60, dmg: 4.5, col: '#3aa868', drops: ['Vine Tendril'], jump: true },
+  { n: 'Vine Slime', lvl: 15, hp: 150, ...mobSize('Vine Slime'), tier: 'S', body: 'round', spd: 60, dmg: 4.5, col: '#3aa868', drops: ['Vine Tendril'], jump: true },
   // Heartwood Hollow (inside the great tree, past the canopy, Lv.16-20; #715):
   // its assets only, not on the map yet
   { n: 'Sap Slime', lvl: 16, hp: 115, ...mobSize('Sap Slime'), tier: 'S', body: 'round', spd: 65, dmg: 3.4, col: '#4ae0d0', drops: ['Glowing Sap'], jump: true },
@@ -483,6 +483,10 @@ export const MOB_TYPES: MobType[] = [
   { n: 'Red Dragon', lvl: 81, hp: 115, ...mobSize('Red Dragon'), tier: 'M', dh: 6, body: 'wide', spd: 70, dmg: 3.4, status: 'burn', col: '#c8382a', drops: ['Red Scale'] },
   { n: 'Blue Dragon', lvl: 83, hp: 125, ...mobSize('Blue Dragon'), tier: 'M', dh: 6, body: 'wide', spd: 65, dmg: 3.8, status: 'chill', col: '#3a6ad0', drops: ['Blue Scale'] },
   { n: 'Black Dragon', lvl: 85, hp: 150, ...mobSize('Black Dragon'), tier: 'M', dh: 6, body: 'wide', spd: 60, dmg: 4.5, col: '#2a2a36', drops: ['Black Scale'] },
+  // Rolling Hills (the hill animals, Lv.21-25, #1023)
+  { n: 'Mole', lvl: 21, hp: 115, ...mobSize('Mole'), tier: 'S', body: 'wide', spd: 60, dmg: 3.4, col: '#3a3440', drops: ['Mole Claw'] },
+  { n: 'Hedgehog', lvl: 23, hp: 150, ...mobSize('Hedgehog'), tier: 'S', body: 'round', spd: 55, dmg: 4.5, col: '#c8a878', drops: ['Hedgehog Quill'] },
+  { n: 'Badger', lvl: 25, hp: 125, ...mobSize('Badger'), tier: 'S', body: 'wide', spd: 75, dmg: 3.8, col: '#8a8a90', drops: ['Badger Pelt'] },
   // Chapel Spire (Lv.61-65, Banneret Keep's right way up)
   { n: 'Gargoyle', lvl: 61, hp: 115, ...mobSize('Gargoyle'), tier: 'S', body: 'bird', spd: 100, dmg: 3.4, col: '#7a7a84', fly: true, drops: ['Stone Wing'] },
   { n: 'Bronze Gargoyle', lvl: 65, hp: 150, ...mobSize('Bronze Gargoyle'), tier: 'S', body: 'bird', spd: 95, dmg: 4.5, status: 'burn', col: '#a8803a', fly: true, drops: ['Bronze Wing'] },
@@ -507,6 +511,7 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Heartwood Hollow': ['Sap Slime', 'Borer Beetle', 'Glowmoth'],
   'Misty Riverbank': ['Frog', 'Otter', 'Poison Frog'],
   'Craggy Mountains': ['Goooat', 'Sheep', 'Raaaam'],
+  'Rolling Hills': ['Mole', 'Hedgehog', 'Badger'],
   'Murky Swamp': ['Slime', 'Bog Slime'],
   'Mushroom Grotto': ['Mushling', 'Spore Puff', 'Toadstool'],
   'Sunken Ruins': ['Ruin Guardian', 'Ruin Sentinel'],
