@@ -471,6 +471,9 @@ export const MOB_TYPES: MobType[] = [
   // Old Keep (Lv.61-65, Banneret Keep's left way up)
   { n: 'Armor Knight', lvl: 61, hp: 125, ...mobSize('Armor Knight'), tier: 'M', body: 'biped', spd: 45, dmg: 3.8, col: '#8a8e9c', drops: ['Knight\'s Plate'] },
   { n: 'Black Knight', lvl: 65, hp: 150, ...mobSize('Black Knight'), tier: 'M', body: 'biped', spd: 42, dmg: 4.5, col: '#2a2c34', drops: ['Blackened Plate'] },
+  // Tusker Grove (the boars, Lv.36-40, the second 30-60 road; #797)
+  { n: 'Boar', lvl: 36, hp: 115, ...mobSize('Boar'), tier: 'S', body: 'wide', spd: 78, dmg: 3.4, col: '#7a5a44', drops: ['Boar Tusk'] },
+  { n: 'Wild Boar', lvl: 40, hp: 150, w: 23, h: 18, tier: 'S', dh: 3, body: 'wide', spd: 70, dmg: 4.5, col: '#8a5a3a', drops: ['Wild Bristle'] },
   // Ember Wastes (Lv.41-45, the second 30-60 road, #1023)
   { n: 'Cinder Hound', lvl: 41, hp: 115, ...mobSize('Cinder Hound'), tier: 'S', body: 'wide', spd: 100, dmg: 3.4, status: 'burn', col: '#3a2a26', drops: ['Cinder Fang'], jump: true },
   { n: 'Magma Hound', lvl: 45, hp: 150, ...mobSize('Magma Hound'), tier: 'S', body: 'wide', spd: 105, dmg: 4.5, status: 'burn', col: '#a8401a', drops: ['Magma Fang'], jump: true },
@@ -517,6 +520,7 @@ export const AREA_MOBS: Record<string, string[]> = {
   'Craggy Mountains': ['Goooat', 'Sheep', 'Raaaam'],
   'Rolling Hills': ['Mole', 'Hedgehog', 'Badger'],
   'Murky Swamp': ['Slime', 'Bog Slime'],
+  'Tusker Grove': ['Boar', 'Wild Boar'],
   'Mushroom Grotto': ['Mushling', 'Spore Puff', 'Toadstool'],
   'Sunken Ruins': ['Ruin Guardian', 'Ruin Sentinel'],
   'Dreamwood': ['Dream Moth', 'Shadow Fox', 'Ghost Fox'],

@@ -445,6 +445,18 @@ const HYMN = [ // a page of a hymn, a curl at its corner, two notes on its lines
   'owwwwwwoo.',
   '.ooooooo..',
 ];
+const TUSK = [ // a boar's tusk, curving up to a point
+  '........o.',
+  '.......olo',
+  '......olco',
+  '.....olcdo',
+  '....olcdo.',
+  '...olcdo..',
+  'oolccdo...',
+  'olccdo....',
+  'oddoo.....',
+  'ooo.......',
+];
 const FANG = [
   '.oooooo...',
   'ollllllo..',
@@ -752,6 +764,8 @@ export const TROPHIES: Record<string, Trophy> = {
   'Bat Crystal': { col: '#7ab8e8', rows: SHARD },
   'Hymn Sheet': { col: '#e8e8f8', rows: HYMN },
   'Coral Branch': { col: '#ff8a7a', rows: BRANCH },
+  'Boar Tusk': { col: '#f0e8c8', rows: TUSK },
+  'Wild Bristle': { col: '#5a3a24', rows: FUR },
   'Mole Claw': { col: '#3a3440', rows: MOLE_CLAW },
   'Hedgehog Quill': { col: '#6a4a30', rows: QUILL },
   'Badger Pelt': { col: '#8a8a90', rows: PELT },

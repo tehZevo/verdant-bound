@@ -3,7 +3,7 @@ import { hash, ropeFray, ropeKnot, ropeTassel, ropeTasselTop, ropeTuft, TOP_Y, t
 /* ============================================================
    NATURE TILESETS: the early, earthly areas.
    Tide Pools, Swamp, Mountain, Sky, Meadow, Riverbank, Hills, Canopy Climb,
-   Heartwood Hollow.
+   Heartwood Hollow, Tusker Grove.
    (Pieces and sizes: see tileset.ts / tilekit.ts.)
    ============================================================ */
 
@@ -640,8 +640,70 @@ const harbor: Tileset = {
   },
 };
 
+/* ---------------- Tusker Grove: an autumn oak thicket, leaf litter, acorns, churned wallows (#797) ---------------- */
+const RUSSET = '#c8642a', AMBER_LEAF = '#e8a040', OAK = '#5a3a22', OAK_LIT = '#7a5432', ACORN = '#8a5a2a';
+/** An acorn: a nut under its little cap. */
+const acorn = (p: Paint, x: number, y: number): void => { p(x, y - 2, ACORN, 2, 2); p(x, y - 3, '#5a3a1a', 2, 1); p(x, y - 2, '#b07a3a'); };
+const grove: Tileset = {
+  name: 'Tusker Grove',
+  sway: [0, 2],
+  sky: ['#6a4a3a', '#c89060', '#f0d8a8'],
+  fill(x, y, v) {
+    // dark loam, rooted through, churned to mud in the wallow tiles
+    if (v === 2 && y >= 3 && y <= 8) {
+      const k = ((x + 0.5 - 9) / 7) ** 2 + ((y + 0.5 - 6) / 2.6) ** 2;
+      if (k < 1) return k < 0.4 && x < 9 ? '#6a4a30' : '#4a3220'; // a wallow, hoof-churned
+    }
+    let col = hash(x >> 2, y >> 1, v + 330) < 0.35 ? '#3e2a1a' : '#4a3220';
+    if (hash(x, y, v + 331) < 0.05) col = '#5e4430';
+    if (v === 1 && (x + (y >> 1)) % 9 === 0 && y > 4) col = '#6a4a2a'; // a root, slanting down
+    return col;
+  },
+  surface(x, d, v) {
+    // leaf litter: russet and amber leaves over a thin moss line
+    if (d === 0) return hash(x, v, 332) < 0.5 ? AMBER_LEAF : RUSSET;
+    if (d === 1) return hash(x, v, 333) < 0.3 ? AMBER_LEAF : '#a84a22';
+    if (d === 2) return '#6a7a2a';
+    if (d === 3 && hash(x, v, 334) < 0.6) return '#4a5a22';
+    return null;
+  },
+  edge: { outer: '#1e140a', inner: '#3e2a1a', surfOuter: '#5a2a12', surfInner: '#a84a22', style: 'round', r: 2 },
+  top(p, v, w, e) {
+    const y = TOP_Y;
+    // fallen leaves heaped on the litter
+    for (let x = 2; x < 18; x++) if (hash(x, v, 335) < 0.3) p(x, y - 1, hash(x, v, 336) < 0.5 ? AMBER_LEAF : RUSSET);
+    if (w) { p(0, y, RUSSET, 2, 1); p(1, y + 1, '#a84a22', 1, 2); }
+    if (e) { p(18, y, RUSSET, 2, 1); p(18, y + 1, '#a84a22', 1, 2); }
+    if (v === 1) { acorn(p, 6, y); acorn(p, 9, y); acorn(p, 14, y); } // a scatter of acorns
+    if (v === 2) { // a bracken frond, curling over
+      for (let i = 0; i < 6; i++) p(10 + (i >> 1), y - 1 - i, '#8a7a2a');
+      for (const [dx, dy] of [[-1, 2], [1, 3], [0, 4], [2, 5]]) p(10 + dx, y - 1 - dy, '#b0a040', 2, 1);
+    }
+    if (v === 3) { // a tusk-gouged stump
+      p(5, y - 6, OAK, 7, 6); p(5, y - 6, OAK_LIT, 7, 1); p(6, y - 5, '#a8804a', 5, 1);
+      p(8, y - 4, '#2a1a0e', 1, 3); p(10, y - 3, '#2a1a0e', 1, 2); // the gouges
+    }
+  },
+  bottom(p, v) {
+    if (v === 0) return;
+    // oak roots hanging out of the loam
+    for (let i = 0; i < v; i++) { const x = 3 + Math.floor(hash(i, v, 337) * 10); p(x, 0, '#5a3e24', 1, 2 + i); p(x + 1, 1 + i, '#5a3e24'); }
+  },
+  rope(p) { // a twisted ivy vine
+    p(7, 0, '#4a5a22', 2, 16); p(7, 0, '#6a7a2a', 1, 16);
+    for (let y = 1; y < 16; y += 5) { p(5, y, RUSSET, 2, 2); p(9, y + 2, AMBER_LEAF, 2, 2); }
+  },
+  ropeEnd(p) { ropeKnot(p, '#4a5a22', '#6a7a2a', RUSSET); },
+  ladder(p) { // rough oak branches lashed together
+    p(3, 0, OAK, 2, 16); p(11, 0, OAK, 2, 16);
+    p(3, 0, OAK_LIT, 1, 16); p(11, 0, OAK_LIT, 1, 16);
+    p(4, 5, '#3a2414', 1, 2); p(12, 12, '#3a2414', 1, 2); // knots
+    p(5, 8, OAK, 6, 2); p(5, 8, OAK_LIT, 6, 1); p(4, 8, '#8a7a2a', 1, 2); p(11, 9, '#8a7a2a', 1, 2); // the lashing
+  },
+};
+
 export const NATURE: Record<string, Tileset> = {
   'Murky Swamp': swamp, 'Craggy Mountains': mountain, 'Endless Sky': sky, 'Sunny Meadows': meadow, 'Misty Riverbank': riverbank, 'Rolling Hills': hills,
   'Tide Pools': tidePools, Harbor: harbor, 'Canopy Climb': canopy,
-  'Heartwood Hollow': heartwood,
+  'Heartwood Hollow': heartwood, 'Tusker Grove': grove,
 };

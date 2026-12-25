@@ -119,36 +119,6 @@ function quadruped(s: Sprite, f: number, legs: [number, number], legY: number, l
   return up;
 }
 
-/** The pig standing or trotting: body lifted `up`, head lowered `nod`, eye open or `shut`. */
-function pig(s: Sprite, up: number, nod: number, shut: boolean): void {
-  px(s, 3, 4 - up, '#e79ac4', 16, 11);
-  px(s, 16, 6 - up + nod, '#d07fae', 5, 6);
-  px(s, 19, 7 - up + nod, shut ? '#d07fae' : '#ffffff', 1, 1);
-  if (nod) px(s, 20, 10 - up + nod, '#a85a88', 1, 1); // a nostril, snout to the dirt
-}
-function pigSprite(f: number): Sprite {
-  const s = make(23, 18);
-  pig(s, quadruped(s, f, [5, 14], 15, 3, '#c56f9f'), 0, false);
-  return s;
-}
-/** Idle, content: it roots, snout dipped to the dirt, roots deeper with its
- *  eyes shut in bliss, then lifts its head again. */
-function pigIdle(i: number): Sprite {
-  const s = make(23, 18);
-  quadruped(s, 0, [5, 14], 15, 3, '#c56f9f');
-  pig(s, 0, [0, 2, 3, 0][i], i === 2);
-  return s;
-}
-/** Hurt: legs braced apart, snout tossed up, eye shut, squealing. */
-function pigHurt(): Sprite {
-  const s = make(23, 18);
-  px(s, 4, 15, '#c56f9f', 3, 3); px(s, 15, 15, '#c56f9f', 3, 3);
-  px(s, 3, 4, '#e79ac4', 16, 11);
-  px(s, 16, 4, '#d07fae', 5, 6);
-  px(s, 18, 6, SHUT, 2, 1); px(s, 19, 5, SHUT);
-  px(s, 19, 9, SHUT, 2, 2);
-  return s;
-}
 
 function wispSprite(f: number): Sprite {
   // the flame-tail under it flickers side to side
@@ -416,7 +386,6 @@ const artMob = (name: string, fps: number): MobAnim => {
 export const MOB_GEN: Record<string, () => MobAnim> = {
   'Garden Snail': () => anim(snailSprite, 4, 6, snailHurt, snailIdle),
   'Festive Snail': () => anim(festiveSprite, 4, 6, festiveHurt, festiveIdle),
-  'Boar': () => anim(pigSprite, 4, 9, pigHurt, pigIdle),
   'Wisp': () => anim(wispSprite, 4, 8, wispHurt),
   'Iron Hog': () => anim(hogSprite, 4, 7, hogHurt, hogIdle),
   'Enemy Crab': () => anim(crabSprite, 4, 7, crabHurt, crabIdle),
