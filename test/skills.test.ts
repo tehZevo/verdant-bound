@@ -5,7 +5,7 @@ import { setKey } from '../src/input';
 import { linkable, linkHeld } from '../src/links';
 import type { Mob, SkillKey } from '../src/types';
 import { atkSpeed, cdSlot, delayTime, tossTime, useTime } from '../src/castrules';
-import { activeSkill, skillStats, shotCount } from '../src/progress';
+import { activeSkill, recalcStats, skillStats, shotCount } from '../src/progress';
 import { cast } from '../src/skills';
 import { game, gotoPlace, player, spawnMob } from '../src/state';
 import { surfaceYAt } from '../src/surface';
@@ -1588,6 +1588,31 @@ describe('Wind Arrows (passive)', () => {
     }
     return seen;
   }
+
+  /** How much one wind arrow takes off a fresh enemy. */
+  function windArrowHit(): number {
+    game.mobs.length = 0;
+    const m = dummy(140);
+    windArrows(1);
+    step(60);
+    return 1e6 - m.hp;
+  }
+
+  it('a wind arrow hits harder with more WIS (#1306)', () => {
+    windReady();
+    const before = windArrowHit();
+    player.stats.wis += 10;
+    recalcStats();
+    expect(windArrowHit()).toBeGreaterThan(before);
+  });
+
+  it('a wind arrow hits no harder with more DEX (#1306)', () => {
+    windReady();
+    const before = windArrowHit();
+    player.stats.dex += 10;
+    recalcStats();
+    expect(windArrowHit()).toBe(before);
+  });
 
   it('a Double Shot that lands summons one wind arrow', () => {
     windReady();

@@ -5,7 +5,7 @@ import { sfx } from './audio';
 import { ELITE, P } from './config';
 import { dev } from './dev';
 import { localKill } from './boost';
-import { dropGear, wornScroll } from './gear';
+import { baseWatt, dropGear, wornScroll } from './gear';
 import { dropCoins, openDropSlots, closeDropSlots } from './economy';
 import { game, gainExp, gotoPlace, later, player } from './state';
 import { FEED_GAIN, feedMsg } from './feed';
@@ -46,15 +46,19 @@ export const twinEchoMult = (): number => passiveBonus('twin-echoes') > 0 ? 0.6 
 /** (1) Base attack: the weapon's watt × your DEX (see recalcStats). This is
  *  the "attack" the whole build raises; gear is the watt, not a bonus. */
 export const baseAttack = (): number => game.player.war;
+/** (1, magic) Magic attack (#1306): the same, with WIS in place of DEX — the
+ *  weapon's watt × your WIS, plus the attack scrolls' bonus. */
+export const magicAttack = (): number => baseWatt() * statTotal('wis') + wornScroll('attack');
 
 /** (2) Modifiers: multiplicative buffs stacked on base attack — passives
  *  (Twin Echoes) and the pet boost (#1708). Crit (which Fervor feeds),
  *  variance and the airborne bonus are per-hit and applied in damage(), not here. */
 export const damageModifiers = (): number => passiveDmg() * twinEchoMult() * petBoostMult();
 
-/** (3) Applied damage, before the target's defense: base attack × modifiers ×
- *  the attack skill's own multiplier (mult, e.g. Double Shot's 120%). */
-export const appliedDamage = (mult: number): number => baseAttack() * damageModifiers() * mult;
+/** (3) Applied damage, before the target's defense: base attack (or magic
+ *  attack) × modifiers × the attack skill's own multiplier (mult, e.g. Double
+ *  Shot's 120%). */
+export const appliedDamage = (mult: number, magic = false): number => (magic ? magicAttack() : baseAttack()) * damageModifiers() * mult;
 
 /** No miss roll ever goes past this: however lopsided the level gap is, one
  *  hit in ten lands (#1521). The stacked miss-plus-evasion roll in hurtPlayer
@@ -206,7 +210,7 @@ function applyHit(target: Mob, mult: number, opts: DamageOpts, k: number): boole
     return false;
   }
   // the weapon in hand multiplies everything the bow fires (see baseAttack)
-  let dmg = appliedDamage(mult) * rand(0.7, 1);
+  let dmg = appliedDamage(mult, opts.magic) * rand(0.7, 1);
   const crit = Math.random() < critChance(opts.fervor);
   if (crit) dmg *= critMult(opts.fervor);
   if (opts.airborne && airborne(target)) dmg *= 1.30;  // Rush Toss airborne bonus

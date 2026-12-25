@@ -221,10 +221,11 @@ export const SKILLS: Record<SkillKey, SkillDef> = {
        desc: 'Mid-air E: rain burning bolts down onto enemies beneath you, setting them alight, half damage vs burning' },
   // Passives: no key; their effect is `bonus` (0 until learned).
   // Rides on the Z slot (Quick Shot, Double Shot, Bolt Flurry, Gale Stream):
-  // every shot that lands summons a wind arrow into an enemy (#706).
+  // every shot that lands summons a wind arrow into an enemy (#706), its
+  // damage magic, from WIS in place of DEX (#1306).
   'wind-arrows': { id: 'wind-arrows', name: 'Wind Arrows', job: 2, passive: true,
         cd: 0, mp: 0, dmg: 120, hits: 1, targets: 1,
-        desc: 'Every Z shot that lands summons a wind arrow at a random enemy in range for 120% damage' },
+        desc: 'Every Z shot that lands summons a wind arrow at a random enemy in range for 120% magic damage, based on WIS' },
   // A defensive passive: a shell of water that blunts every hit. It only
   // raises a shield while Fervor is high, so it asks for the Fleetfoot skill.
   'aqua-barrier': { id: 'aqua-barrier', name: 'Aqua Barrier', job: 3, passive: true,
