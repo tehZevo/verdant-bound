@@ -144,6 +144,10 @@ export const PROPS: Record<string, Prop[]> = {
     (p) => { disc(p, 10, B - 5, 6, '#8a8a7a'); disc(p, 16, B - 4, 4, '#7a7a6a'); p(6, B - 8, '#a8a898', 4, 1); }, // rocks
     (p) => { p(11, B - 20, '#8a6a44', 2, 20); p(5, B - 19, '#c89a64', 14, 5); p(16, B - 18, '#c89a64', 3, 3); p(7, B - 17, '#6a4a2a', 7, 1); }, // a signpost
   ],
+  'Tusker Grove': [ // #797
+    (p) => { p(3, B - 2, '#4a3220', 18, 2); p(5, B - 3, '#4a3220', 14, 1); p(6, B - 3, '#7a5a3a', 6, 1); p(14, B - 2, '#6a4a30', 3, 1); p(1, B - 1, '#c8642a', 2, 1); p(21, B - 2, '#e8a040', 2, 1); }, // a muddy wallow, leaves at its edge
+    (p) => { p(4, B - 7, '#5a3a22', 16, 7); p(4, B - 7, '#7a5432', 16, 2); p(3, B - 6, '#a8804a', 2, 5); p(3, B - 4, '#7a5432', 2, 1); p(10, B - 9, '#c8642a', 3, 2); p(15, B - 8, '#e8a040', 2, 1); }, // a fallen log, leaves on it
+  ],
   'Echoing Caves': [
     (p) => { shard(p, 10, 22, 4, '#5a5870', '#3e3c50'); shard(p, 16, 12, 3, '#4e4c62', '#34324a'); }, // stalagmites
     (p) => { shard(p, 12, 16, 3, '#6ae0d8', '#2fa8a0'); shard(p, 8, 9, 2, '#9ff3ea', '#3fbfb4'); }, // a glowing crystal

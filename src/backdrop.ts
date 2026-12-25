@@ -288,6 +288,11 @@ export const BACKDROPS: Record<string, Backdrop> = {
     far: NONE,
     mid: NONE,
   },
+  'Tusker Grove': { // #797: an autumn oak thicket, leaves drifting down
+    far: (p) => scatter(6, 320, (x, y, r, i) => { trunk(p, x, 4 + Math.round(r * 3), '#3a221480', i + 320); blob(p, x + 2, y, 14 + Math.round(r * 8), '#8a3a1a60'); }),
+    mid: (p) => scatter(4, 321, (x, y, r, i) => { trunk(p, x, 7 + Math.round(r * 4), '#2a180ca0', i + 330); blob(p, x + 4, y, 18, i % 2 ? '#a8501ea0' : '#c87a2aa0'); }),
+    particles: { kind: 'leaves', cols: ['#e8a040', '#c8642a', '#a84a22'], n: 12 },
+  },
   'Mushroom Grotto': {
     far: (p) => scatter(5, 27, (x, y, r) => mushroom(p, x, y, 10 + Math.round(r * 10), '#3a2a4a70', '#5a2a5a70')),
     mid: (p) => scatter(3, 28, (x, y, r) => mushroom(p, x, y, 16 + Math.round(r * 10), '#c8b8d830', '#b4508a50')),

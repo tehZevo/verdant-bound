@@ -28,7 +28,6 @@ const DRAWN_DEATH: Record<string, Drawn> = {
   Gull: { kind: 'flier', look: look(18, 12, '#f4f7fc', '#9aa6b8', '#ffffff', '#0d1424', '#9aa6b8'), feat: { beak: true } },
   'Cool Gull': { kind: 'flier', look: look(18, 12, '#f4f7fc', '#9aa6b8', '#ffffff', '#141820', '#9aa6b8'), feat: { beak: true } },
   'Storm Gull': { kind: 'flier', look: look(18, 12, '#6a7488', '#262c3a', '#ffe870', '#f0f4ff', '#262c3a'), feat: { beak: true, stripes: true } },
-  Boar: { kind: 'quad', look: look(23, 18, '#e79ac4', '#c56f9f', '#ffd0e8', SHUT, '#d07fae'), feat: { snout: true, tail: true } },
   'Wild Boar': { kind: 'quad', look: look(23, 18, '#8a5a3a', '#5a3a24', '#b88a5a', '#1e120a', '#f0e8c8'), feat: { snout: true, horns: true, ears: true } },
   'Iron Hog': { kind: 'quad', look: look(26, 21, '#8fa2b8', '#5a6b80', '#c8d4e0', SHUT, '#6f8096'), feat: { snout: true } },
   Wisp: { kind: 'blob', look: look(16, 17, '#b98cf5', '#9a6fe0', '#e8dcff', '#1a1030', '#9a6fe0'), feat: {} },
