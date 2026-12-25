@@ -14,7 +14,7 @@
    ============================================================ */
 
 import { VARIANT_ART } from './variantart';
-import { badger, bat, bee, bird, blossom, boar, choirSpirit, coralCrawler, doll, dragon, fox, frog, golem, grandfatherClock, hedgehog, horned, manta, mole, moth, mouse, otter, rabbit, shadowFox, shardBat, shroom, snowman, teddy, whelp, type Pose } from './mobcritters';
+import { badger, bat, bee, bird, blossom, boar, ironHog, choirSpirit, coralCrawler, doll, dragon, fox, frog, golem, grandfatherClock, hedgehog, horned, manta, mole, moth, mouse, otter, rabbit, shadowFox, shardBat, shroom, snowman, teddy, whelp, type Pose } from './mobcritters';
 
 export type MobPaint = (x: number, y: number, col: string, w?: number, h?: number) => void;
 
@@ -591,7 +591,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   'Ash Wisp': { look: L(14, 14, '#ff9a40', '#a8401a', '#ffe070', '#2a0e04', '#ffd070'), plan: blob({ sparkle: true, drip: true }) },
   // Old Keep
   'Armor Knight': { look: L(16, 24, '#8a8e9c', '#4e5262', '#c8ccd8', '#ff5a3a', '#a83a3a'), plan: biped({ helm: true, arms: true, salute: true }) },
-  'Keep Rat': { look: L(16, 11, '#6a5a4a', '#3a2e24', '#a8988a', '#ff4a3a', '#d8a0a0'), plan: quad({ ears: true, tail: true, snout: true, gnaw: true }) },
+  'Keep Rat': { look: L(17, 11, '#6a5a4a', '#3a2e24', '#a8988a', '#ff4a3a', '#d8a0a0'), plan: quad({ ears: true, tail: true, snout: true, gnaw: true }) },
   // Chapel Spire
   Gargoyle: { look: L(18, 12, '#7a7a84', '#4a4a54', '#a8a8b4', '#ff3a3a', '#5a5a64'), plan: birdPlan({ horns: true }) },
   // Sky Reef
@@ -616,6 +616,8 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
   // Toy Block Towers (#693): wind-up toys, plush and bricks
   // Tusker Grove (#797): redrawn from the old pink pig in the critters' style
   Boar: { look: L(21, 13, '#a08470', '#5a4434', '#c8ae96', '#101010', '#3a2a1c'), plan: species('quad', { snout: true, tail: true, ears: true }, boar) },
+  // Keep Undercroft (#800): redrawn from the old flat sprite, a boar in scavenged plate
+  'Iron Hog': { look: L(22, 14, '#7a6a5a', '#4a3e34', '#a8988a', '#ff8a3a', '#6a7a8a'), plan: species('quad', { snout: true, tail: true, ears: true }, ironHog) },
   // Rolling Hills (#1023)
   Mole: { look: L(18, 12, '#3a3440', '#24202a', '#6a6274', '#101010', '#f0a0a8'), plan: species('quad', { snout: true }, mole) },
   Hedgehog: { look: L(15, 12, '#c8a878', '#6a4a30', '#e8d8b8', '#101010', '#4a3020'), plan: species('quad', { snout: true }, hedgehog) },
@@ -664,7 +666,7 @@ export const MOB_ART: Record<string, { look: Look; plan: Plan }> = {
 };
 
 /** Hand-drawn enemies (sprites.ts). Their variants are drawn too (variantart.ts). */
-export const DRAWN = ['Garden Snail', 'Wisp', 'Iron Hog', 'Enemy Crab', 'Hermit Crab', 'Gull'];
+export const DRAWN = ['Garden Snail', 'Wisp', 'Enemy Crab', 'Hermit Crab', 'Gull'];
 
 /** Paint frame `f` of an enemy: 0 or 1 for its walk cycle, HURT for its hit pose. */
 export function paintMob(name: string, f: number, p: MobPaint): void {

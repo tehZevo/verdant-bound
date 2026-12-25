@@ -152,6 +152,10 @@ export const PROPS: Record<string, Prop[]> = {
     (p) => { disc(p, 12, B - 6, 6, '#6a4228'); disc(p, 11, B - 7, 4, '#8a5a3a'); p(9, B - 9, '#a87450', 2, 1); p(15, B - 3, '#4a2e1a', 2, 1); }, // a rolled ball of earth
     (p) => { for (const [x, dy] of [[7, 0], [10, 0], [13, 0], [8, 3], [11, 3], [10, 6]]) { disc(p, x, B - 2 - dy, 2, '#e8e0c0'); p(x - 1, B - 3 - dy, '#fffaf0'); } }, // a heap of eggs
   ],
+  'Keep Undercroft': [ // #800
+    (p) => { p(5, B - 10, '#5a3e24', 7, 10); p(5, B - 10, '#7a5a34', 7, 1); p(5, B - 7, '#3a3a42', 7, 1); p(5, B - 3, '#3a3a42', 7, 1); p(13, B - 7, '#5a3e24', 6, 7); p(13, B - 7, '#7a5a34', 6, 1); p(13, B - 4, '#3a3a42', 6, 1); }, // stacked barrels
+    (p) => { p(6, B - 4, '#8a7a5a', 12, 4); p(6, B - 4, '#a8987a', 12, 1); p(8, B - 6, '#e8e0c8', 2, 2); p(14, B - 6, '#c8c0a8', 2, 2); p(11, B - 5, '#5a4a3a'); }, // a sack of grain, nibbled
+  ],
   'Echoing Caves': [
     (p) => { shard(p, 10, 22, 4, '#5a5870', '#3e3c50'); shard(p, 16, 12, 3, '#4e4c62', '#34324a'); }, // stalagmites
     (p) => { shard(p, 12, 16, 3, '#6ae0d8', '#2fa8a0'); shard(p, 8, 9, 2, '#9ff3ea', '#3fbfb4'); }, // a glowing crystal

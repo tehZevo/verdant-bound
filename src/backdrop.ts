@@ -298,6 +298,11 @@ export const BACKDROPS: Record<string, Backdrop> = {
     mid: (p) => scatter(7, 323, (x, _y, r) => { for (let y = 0; y < 30 + r * 40; y++) p(x + Math.round(Math.sin(y / 6) * 1.5), y, '#2a1a10b0', 2, 1); }),
     particles: { kind: 'spores', cols: ['#c89a6a', '#a87450'], n: 10 },
   },
+  'Keep Undercroft': { // #800: vaulted arches receding into the dark, a torch here and there
+    far: (p) => scatter(5, 324, (x, _y, r) => { p(x, 0, '#1a1e1a90', 4, LAYER); blob(p, x + 18, 0, 16 + Math.round(r * 4), '#1a1e1a90'); }),
+    mid: (p) => scatter(4, 325, (x, y) => { p(x, y, '#2a2420c0', 2, 6); p(x - 1, y - 3, '#ff9a40a0', 4, 3); p(x, y - 4, '#ffe070a0', 2, 1); }),
+    particles: { kind: 'fireflies', cols: ['#ffb060', '#ff8a3a'], n: 6 },
+  },
   'Mushroom Grotto': {
     far: (p) => scatter(5, 27, (x, y, r) => mushroom(p, x, y, 10 + Math.round(r * 10), '#3a2a4a70', '#5a2a5a70')),
     mid: (p) => scatter(3, 28, (x, y, r) => mushroom(p, x, y, 16 + Math.round(r * 10), '#c8b8d830', '#b4508a50')),
